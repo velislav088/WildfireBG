@@ -14,6 +14,18 @@ if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
 endif()
 
 option(WILDFIRE_BUILD_TESTS "Build the engine tests" ON)
+option(WILDFIRE_ENABLE_CUDA "Build the CUDA engine (needs the CUDA toolkit)" OFF)
+
+if(WILDFIRE_ENABLE_CUDA)
+    # RTX 5050 (sm_120) and GTX 1660 (sm_75) unless the caller sets CMAKE_CUDA_ARCHITECTURES.
+    if(NOT DEFINED CMAKE_CUDA_ARCHITECTURES)
+        set(CMAKE_CUDA_ARCHITECTURES "75;120")
+    endif()
+    enable_language(CUDA)
+    set(CMAKE_CUDA_STANDARD 17)
+    set(CMAKE_CUDA_STANDARD_REQUIRED ON)
+    find_package(CUDAToolkit REQUIRED)
+endif()
 
 # Strict IEEE floating point: no -ffast-math, no FMA contraction. The CPU reference must be
 # bit-reproducible on one compiler and platform (docs/model/spread-model.md).
@@ -24,7 +36,7 @@ else()
     set(WILDFIRE_CXX_FLAGS -Wall -Wextra -Wpedantic -ffp-contract=off)
 endif()
 function(wildfire_strict_flags target)
-    target_compile_options(${target} PRIVATE ${WILDFIRE_CXX_FLAGS})
+    target_compile_options(${target} PRIVATE $<$<COMPILE_LANGUAGE:CXX>:${WILDFIRE_CXX_FLAGS}>)
 endfunction()
 
 # ---- Third-party dependencies, pinned by tag ------------------------------------------------
@@ -74,7 +86,6 @@ add_library(wildfire_core STATIC
     src/cli.cpp
     src/config.cpp
     src/engine_cpu.cpp
-    src/engine_cuda_stub.cpp
     src/geotiff.cpp
     src/landscape.cpp
     src/request.cpp
@@ -85,6 +96,22 @@ target_include_directories(wildfire_core
 target_link_libraries(wildfire_core PUBLIC nlohmann_json::nlohmann_json PRIVATE yaml-cpp::yaml-cpp)
 
 wildfire_strict_flags(wildfire_core)
+
+if(WILDFIRE_ENABLE_CUDA)
+    # --fmad=false: no fused multiply-add, so device arithmetic rounds like the CPU's.
+    # No --use_fast_math: exp() and division stay IEEE-accurate.
+    target_sources(wildfire_core PRIVATE src/engine_cuda.cu)
+    target_compile_options(wildfire_core PRIVATE $<$<COMPILE_LANGUAGE:CUDA>:--fmad=false>)
+    if(MSVC)
+        target_compile_options(wildfire_core PRIVATE $<$<COMPILE_LANGUAGE:CUDA>:-Xcompiler=/utf-8,/fp:precise>)
+    else()
+        target_compile_options(wildfire_core PRIVATE $<$<COMPILE_LANGUAGE:CUDA>:-Xcompiler=-ffp-contract=off>)
+    endif()
+    target_compile_definitions(wildfire_core PUBLIC WILDFIRE_HAVE_CUDA=1)
+    target_link_libraries(wildfire_core PUBLIC CUDA::cudart_static)
+else()
+    target_sources(wildfire_core PRIVATE src/engine_cuda_stub.cpp)
+endif()
 
 add_executable(wildfire-sim src/main.cpp)
 wildfire_strict_flags(wildfire-sim)

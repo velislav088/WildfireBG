@@ -19,6 +19,7 @@ struct EnsembleResult {
     std::vector<std::uint32_t> burn_counts;  // per cell, members in which the cell burned
     int members_completed = 0;
     std::string device = "cpu";  // "cpu" or "cuda:<device name>", written to run_manifest.json
+    int batches = 1;             // member batches the engine used (CUDA batches by device memory)
 };
 
 // Order in which burning cells are visited within a step. The result must not depend on it
