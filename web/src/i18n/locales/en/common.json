@@ -1,0 +1,62 @@
+{
+  "app": {
+    "title": "WildfireBG",
+    "subtitle": "Explore how wind shapes fire spread",
+    "instructions": "Click the map to choose an ignition point, set the wind, then run a simulation.",
+    "mock": "Demo mode · canned results",
+    "live": "Connected to the simulation API",
+    "notice": "Unvalidated educational estimate. Not an operational forecast."
+  },
+  "controls": {
+    "title": "Simulation",
+    "landscape": "Landscape",
+    "synthetic": "Synthetic hills",
+    "otherLandscape": "{{name}}",
+    "selectPoint": "Choose an ignition point on the map",
+    "coordinates": "Ignition: {{lat}}°, {{lon}}°",
+    "speed": "Wind speed",
+    "speedValue": "{{value}} m/s",
+    "direction": "Wind toward",
+    "directionValue": "{{value}}° clockwise from north",
+    "windHelp": "The direction the wind blows toward.",
+    "invalidWind": "Use a speed from 0 to 30 m/s and a direction from 0 to 360°.",
+    "run": "Run simulation",
+    "submitting": "Submitting…"
+  },
+  "status": {
+    "title": "Run status",
+    "runId": "Run {{id}}",
+    "queued": "Queued",
+    "running": "Running",
+    "succeeded": "Succeeded",
+    "failed": "Failed",
+    "expired": "Expired",
+    "placeholder": "Simulation completed. Preview area shown on map."
+  },
+  "map": {
+    "label": "Map of Bulgaria. Click to set the ignition point.",
+    "zoomIn": "Zoom in",
+    "zoomOut": "Zoom out",
+    "zoomInSymbol": "+",
+    "zoomOutSymbol": "−",
+    "tilesAttribution": "© OpenStreetMap contributors"
+  },
+  "errors": {
+    "invalid_request": "Check the simulation inputs.",
+    "ignition_outside_landscape": "Choose an ignition point inside the landscape.",
+    "ignition_not_burnable": "This cell cannot burn. Choose another ignition point.",
+    "limit_exceeded": "This run exceeds the simulation limits.",
+    "landscape_not_found": "This landscape is unavailable.",
+    "run_not_found": "This run could not be found.",
+    "run_not_ready": "The result is not ready yet.",
+    "rate_limited": "Too many submissions. Please try again later.",
+    "engine_error": "The simulation engine could not complete this run.",
+    "service_unavailable": "The simulation service is unavailable. Please try again later.",
+    "generic": "Something went wrong. Please try again."
+  },
+  "attribution": {
+    "elevation": "Elevation: Copernicus DEM © ESA / Airbus (produced using Copernicus data).",
+    "landCover": "Land cover: Copernicus Global Land Cover © European Union, Copernicus Land Monitoring Service.",
+    "weather": "Weather context: Open-Meteo (CC BY 4.0), https://open-meteo.com"
+  }
+}
