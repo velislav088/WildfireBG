@@ -1,6 +1,6 @@
 # T-007: Burn-probability overlay
 
-- **Status:** In review (fixture acceptance checks pass; real engine follows in T-006)
+- **Status:** Done (merged in #28; real CPU overlay verified during T-006)
 - **Owner:** agent:codex
 - **Sprint:** 1 (prototype critical path)
 - **Depends on:** T-003 merged. Can start before T-006 using a fixture file; final check needs T-006.
@@ -34,12 +34,12 @@ legend and an opacity control. This is the visible result of the prototype.
 
 ## Acceptance criteria
 
-- [ ] After a `succeeded` run, the overlay appears on the map, aligned with the grid described in the result's `grid` field.
-- [ ] Probability 0 is transparent; 1 is the strongest colour; the legend matches the ramp.
-- [ ] The opacity slider has a visible label, works with the keyboard, and keeps its value across runs.
-- [ ] The educational-estimate notice is visible whenever the overlay is shown.
-- [ ] Decoding errors and `engine_error` runs show a translated message, and the overlay is not drawn.
-- [ ] `npm run lint`, `npm run typecheck`, `npm test -- --run` and `npm run build` pass. CI `web` job is green.
+- [x] After a `succeeded` run, the overlay appears on the map, aligned with the grid described in the result's `grid` field.
+- [x] Probability 0 is transparent; 1 is the strongest colour; the legend matches the ramp.
+- [x] The opacity slider has a visible label, works with the keyboard, and keeps its value across runs.
+- [x] The educational-estimate notice is visible whenever the overlay is shown.
+- [x] Decoding errors and `engine_error` runs show a translated message, and the overlay is not drawn.
+- [x] `npm run lint`, `npm run typecheck`, `npm test -- --run` and `npm run build` pass. CI `web` job is green.
 
 ## How to test
 
