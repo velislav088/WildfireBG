@@ -1,0 +1,29 @@
+# CLAUDE.md
+
+Entry point for Claude Code. Codex reads `AGENTS.md`, which uses the same rules.
+The full context lives in `agents/`.
+
+## Start every session here
+
+1. Read the latest file in `checkpoints/`.
+2. Read `agents/README.md`, then `agents/shared/*`.
+3. Read `agents/claude/role.md` and `agents/claude/workflow.md`.
+4. Read your task brief in `agents/tasks/active/`. Work only inside its scope.
+
+## Hard rules
+
+- Never push to `main`. One branch and one PR per task: `<type>/<task-id>-<slug>`.
+- Conventional Commits in English. Subject lines are 72 characters or fewer.
+- No `Co-Authored-By` trailers and no AI attribution in commits or PR text.
+  Everything is authored under the maintainer's account.
+- Keep the SPDX header `SPDX-License-Identifier: GPL-3.0-or-later` on every new source file.
+- Contracts are changed only through an ADR and the maintainer's approval:
+  `docs/engine-interface.md`, `docs/api.md`, and the schema of `config/spread_model.yaml`.
+- No secrets and no large data files in git.
+- If the brief is ambiguous, ask. Do not invent requirements.
+- End each session with a checkpoint in `checkpoints/`.
+
+## Your ownership
+
+`sim/` (C++17 engine, CPU reference first, CUDA second), `config/`, and
+`docs/model/`. Codex owns `api/` and `web/`.
