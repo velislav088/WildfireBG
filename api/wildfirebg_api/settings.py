@@ -1,0 +1,40 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+import os
+from dataclasses import dataclass, field
+from pathlib import Path
+
+
+@dataclass
+class Settings:
+    database_url: str = field(
+        default_factory=lambda: os.getenv(
+            "WILDFIRE_DATABASE_URL", "postgresql://wildfire:change-me@localhost:5432/wildfire"
+        )
+    )
+    environment: str = field(default_factory=lambda: os.getenv("WILDFIRE_ENV", "production"))
+    landscapes_dir: Path = field(
+        default_factory=lambda: Path(os.getenv("WILDFIRE_LANDSCAPES_DIR", "./data/landscapes"))
+    )
+    runs_dir: Path = field(default_factory=lambda: Path(os.getenv("WILDFIRE_RUNS_DIR", "./runs")))
+    engine_config: Path = field(
+        default_factory=lambda: Path(
+            os.getenv("WILDFIRE_ENGINE_CONFIG", "./config/spread_model.yaml")
+        )
+    )
+    engine_bin: Path = field(
+        default_factory=lambda: Path(os.getenv("WILDFIRE_ENGINE_BIN", "./sim/build/wildfire-sim"))
+    )
+    max_ensemble: int = field(
+        default_factory=lambda: min(2000, int(os.getenv("WILDFIRE_MAX_ENSEMBLE", "2000")))
+    )
+    max_grid_cells: int = field(
+        default_factory=lambda: int(os.getenv("WILDFIRE_MAX_GRID_CELLS", "512"))
+    )
+    rate_limit_per_hour: int = field(
+        default_factory=lambda: int(os.getenv("WILDFIRE_RATE_LIMIT_PER_HOUR", "30"))
+    )
+    cors_origins: list[str] = field(
+        default_factory=lambda: os.getenv("WILDFIRE_CORS_ORIGINS", "http://localhost:5173").split(
+            ","
+        )
+    )

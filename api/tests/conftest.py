@@ -1,0 +1,188 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+import json
+import os
+import shutil
+import socket
+import subprocess
+from pathlib import Path
+from typing import Any
+from uuid import uuid4
+
+import numpy as np
+import psycopg
+import pytest
+import rasterio
+from fastapi.testclient import TestClient
+from rasterio.transform import from_origin
+
+from wildfirebg_api.engine import EngineResult
+from wildfirebg_api.main import create_app
+from wildfirebg_api.queue import Queue
+from wildfirebg_api.settings import Settings
+
+
+@pytest.fixture(scope="session")
+def database_url(tmp_path_factory: Any) -> Any:
+    supplied = os.environ.get("WILDFIRE_TEST_DATABASE_URL")
+    if supplied:
+        yield supplied
+        return
+    candidates = [
+        Path(os.environ.get("PG_BIN", ".venv/postgres/pgsql/bin")),
+        *Path("/usr/lib/postgresql").glob("*/bin"),
+    ]
+    executable = "initdb.exe" if os.name == "nt" else "initdb"
+    binary = next((p for p in candidates if (p / executable).exists()), None)
+    if binary is None and shutil.which("initdb"):
+        binary = Path(shutil.which("initdb")).parent
+    if binary is None:
+        pytest.fail("Install PostgreSQL 16 or set WILDFIRE_TEST_DATABASE_URL / PG_BIN")
+    data = tmp_path_factory.mktemp("postgres") / "data"
+    subprocess.run(
+        [str(binary / "initdb"), "-D", str(data), "-A", "trust", "-U", "postgres"],
+        check=True,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+    )
+    with socket.socket() as sock:
+        sock.bind(("127.0.0.1", 0))
+        port = sock.getsockname()[1]
+    ctl = str(binary / "pg_ctl")
+    options = f"-h 127.0.0.1 -p {port}"
+    if os.name != "nt":
+        # Debian builds otherwise use /var/run/postgresql, unwritable by the CI user.
+        options += f" -k {data.parent}"
+    started = subprocess.run(
+        [
+            ctl,
+            "-D",
+            str(data),
+            "-l",
+            str(data.parent / "pg.log"),
+            "-o",
+            options,
+            "-w",
+            "start",
+        ],
+        stdin=subprocess.DEVNULL,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+    )
+    if started.returncode:
+        pytest.fail((data.parent / "pg.log").read_text())
+    try:
+        yield f"postgresql://postgres@127.0.0.1:{port}/postgres"
+    finally:
+        subprocess.run(
+            [ctl, "-D", str(data), "-m", "immediate", "-w", "stop"], check=True, capture_output=True
+        )
+
+
+@pytest.fixture
+def queue(database_url: Any) -> Any:
+    schema = "test_" + uuid4().hex
+    with psycopg.connect(database_url, autocommit=True) as conn:
+        conn.execute(f'CREATE SCHEMA "{schema}"')
+    url = psycopg.conninfo.make_conninfo(database_url, options=f"-c search_path={schema}")
+    result = Queue(url)
+    result.migrate()
+    try:
+        yield result
+    finally:
+        with psycopg.connect(database_url, autocommit=True) as conn:
+            conn.execute(f'DROP SCHEMA "{schema}" CASCADE')
+
+
+class FakeEngine:
+    """Only tests configure this adapter; production never selects it."""
+
+    def __init__(self, exit_code: Any = 0, timeout: Any = False) -> None:
+        self.exit_code = exit_code
+        self.timeout = timeout
+        self.available = True
+        self.requests = []
+
+    def healthy(self) -> Any:
+        return self.available
+
+    def run(self, request: Any, landscape_dir: Any, out_dir: Any) -> Any:
+        self.requests.append(request)
+        if self.timeout:
+            raise TimeoutError("fake timeout")
+        if self.exit_code:
+            return EngineResult(exit_code=self.exit_code)
+        with rasterio.open(landscape_dir / "fuel.tif") as src:
+            profile = src.profile | {"dtype": "float32", "nodata": None}
+            values = np.full(src.shape, 0.5, dtype="float32")
+        with rasterio.open(out_dir / "burn_probability.tif", "w", **profile) as dst:
+            dst.write(values, 1)
+        (out_dir / "run_manifest.json").write_text(
+            json.dumps(
+                {
+                    "schema_version": 1,
+                    "engine_version": "0.1.0",
+                    "request": request,
+                }
+            )
+        )
+        return EngineResult(exit_code=0)
+
+
+@pytest.fixture
+def setup(tmp_path: Any, queue: Any) -> Any:
+    landscapes = tmp_path / "landscapes"
+    landscape = landscapes / "synthetic-01"
+    landscape.mkdir(parents=True)
+    (landscape / "manifest.json").write_text(
+        json.dumps(
+            {
+                "schema_version": 1,
+                "name": "Synthetic hills",
+                "crs": "EPSG:32635",
+                "rows": 4,
+                "cols": 4,
+                "cell_size_m": 30,
+            }
+        )
+    )
+    fuel = np.ones((4, 4), dtype="uint8")
+    fuel[0, 0] = 0
+    with rasterio.open(
+        landscape / "fuel.tif",
+        "w",
+        driver="GTiff",
+        width=4,
+        height=4,
+        count=1,
+        dtype="uint8",
+        crs="EPSG:32635",
+        transform=from_origin(350000, 4740000, 30, 30),
+    ) as dst:
+        dst.write(fuel, 1)
+    config = tmp_path / "model.yaml"
+    config.write_text("model_version: 0.1-provisional\n")
+    settings = Settings(
+        database_url=queue.database_url,
+        landscapes_dir=landscapes,
+        runs_dir=tmp_path / "runs",
+        engine_config=config,
+        environment="development",
+    )
+    engine = FakeEngine()
+    app = create_app(settings, queue=queue, engine=engine)
+    with TestClient(app) as client:
+        yield client, app.state.service, engine
+
+
+@pytest.fixture
+def payload(setup: Any) -> Any:
+    from pyproj import Transformer
+
+    lon, lat = Transformer.from_crs(32635, 4326, always_xy=True).transform(350045, 4739955)
+    return {
+        "landscape_id": "synthetic-01",
+        "ignition": {"lat": lat, "lon": lon},
+        "wind": {"speed_ms": 6.0, "toward_deg": 225.0},
+        "ensemble_size": 10,
+        "max_steps": 20,
+    }

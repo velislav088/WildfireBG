@@ -1,0 +1,102 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+import re
+from importlib.resources import files
+from uuid import uuid4
+
+import psycopg
+from psycopg.rows import dict_row
+from psycopg.types.json import Jsonb
+
+from .models import ApiError, DomainError, ErrorCode
+
+RUN_ID = re.compile(r"run_[0-9a-f]{32}\Z")
+
+
+class Queue:
+    def __init__(self, database_url: str) -> None:
+        self.database_url = database_url
+
+    def connect(self) -> psycopg.Connection:
+        conn = psycopg.connect(self.database_url, row_factory=dict_row, connect_timeout=3)
+        conn.execute("SET TIME ZONE 'UTC'")
+        return conn
+
+    def migrate(self) -> None:
+        with self.connect() as conn:
+            conn.execute(files("wildfirebg_api.migrations").joinpath("0001_init.sql").read_text())
+
+    def healthy(self) -> bool:
+        with self.connect() as conn:
+            conn.execute("SELECT 1 FROM runs LIMIT 1")
+        return True
+
+    def submit(
+        self, request: dict, engine_request: dict, seed: int, client: str, rate_limit: int
+    ) -> dict:
+        with self.connect() as conn:
+            # Transaction-scoped per-client lock makes concurrent rate checks atomic.
+            conn.execute("SELECT pg_advisory_xact_lock(hashtextextended(%s, 0))", (client,))
+            count = conn.execute(
+                """SELECT count(*) AS n FROM runs WHERE client_address = %s
+                AND created_at > CURRENT_TIMESTAMP - interval '1 hour'""",
+                (client,),
+            ).fetchone()
+            if count["n"] >= rate_limit:
+                raise DomainError(ErrorCode.rate_limited, 429, "Submission limit reached")
+            return conn.execute(
+                """INSERT INTO runs
+                (id, state, request, engine_request, seed, client_address)
+                VALUES (%s, 'queued', %s, %s, %s, %s) RETURNING *""",
+                ("run_" + uuid4().hex, Jsonb(request), Jsonb(engine_request), seed, client),
+            ).fetchone()
+
+    def get(self, run_id: str) -> dict:
+        if not RUN_ID.fullmatch(run_id):
+            raise DomainError(ErrorCode.run_not_found, 404)
+        with self.connect() as conn:
+            run = conn.execute("SELECT * FROM runs WHERE id = %s", (run_id,)).fetchone()
+        if run is None:
+            raise DomainError(ErrorCode.run_not_found, 404)
+        return run
+
+    def claim(self, lease_seconds: int = 300) -> dict | None:
+        with self.connect() as conn:
+            return conn.execute(
+                """UPDATE runs SET state = 'running',
+                started_at = CURRENT_TIMESTAMP, finished_at = NULL, error = NULL,
+                lease_until = CURRENT_TIMESTAMP + %s * interval '1 second', lease_token = %s
+                WHERE id = (SELECT id FROM runs WHERE state = 'queued'
+                    ORDER BY created_at, id FOR UPDATE SKIP LOCKED LIMIT 1)
+                RETURNING *""",
+                (lease_seconds, uuid4().hex),
+            ).fetchone()
+
+    def requeue_expired(self) -> int:
+        with self.connect() as conn:
+            return conn.execute("""UPDATE runs SET state = 'queued', lease_token = NULL,
+                lease_until = NULL, started_at = NULL WHERE state = 'running'
+                AND lease_until <= CURRENT_TIMESTAMP""").rowcount
+
+    def finish(self, run: dict, error: ApiError | None) -> bool:
+        with self.connect() as conn:
+            return (
+                conn.execute(
+                    """UPDATE runs SET state = %s, error = %s,
+                finished_at = CURRENT_TIMESTAMP, lease_until = NULL
+                WHERE id = %s AND state = 'running' AND lease_token = %s
+                AND lease_until > CURRENT_TIMESTAMP""",
+                    (
+                        "failed" if error else "succeeded",
+                        Jsonb(error.model_dump()) if error else None,
+                        run["id"],
+                        run["lease_token"],
+                    ),
+                ).rowcount
+                == 1
+            )
+
+
+if __name__ == "__main__":
+    from .settings import Settings
+
+    Queue(Settings().database_url).migrate()

@@ -1,6 +1,6 @@
 # T-002: Job API skeleton with a fake engine
 
-- **Status:** Ready
+- **Status:** In review (local acceptance checks passed; awaiting CI)
 - **Owner:** agent:codex
 - **Sprint:** 0
 - **Depends on:** none (uses a fake engine adapter; real engine joins in T-006 integration)
