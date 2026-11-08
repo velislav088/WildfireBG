@@ -16,31 +16,13 @@
 
 #include <algorithm>
 
+#include "precompute.hpp"
 #include "wildfire/model.hpp"
 
 namespace wildfire {
 namespace {
 
 enum : std::uint8_t { kUnburned = 0, kBurning = 1, kBurned = 2 };
-
-struct Precomputed {
-    double wind[kNeighbourCount];      // W per neighbour direction
-    double distance[kNeighbourCount];  // metres per neighbour direction
-    double base_times_moisture[256];   // base[fuel] * f_moisture
-};
-
-Precomputed precompute(const ModelConfig& c, const Landscape& l, const Request& r) {
-    Precomputed p{};
-    for (int n = 0; n < kNeighbourCount; ++n) {
-        p.wind[n] = wind_factor(c.wind_coefficient, r.wind_speed_ms, wind_cos_theta(r.wind_toward_deg, n));
-        p.distance[n] = neighbour_is_diagonal(n) ? l.cell_size_m * 1.4142135623730951 : l.cell_size_m;
-    }
-    for (int code = 0; code < 256; ++code) {
-        const FuelClass& f = c.fuel_classes[static_cast<std::size_t>(code)];
-        p.base_times_moisture[code] = f.defined ? f.base_ignition * c.fuel_moisture_fraction : 0.0;
-    }
-    return p;
-}
 
 // Reusable per-member buffers. Only cells that were touched are reset between members.
 struct MemberState {
@@ -99,8 +81,8 @@ void run_member(const ModelConfig& c, const Landscape& l, const Request& r, cons
             const int col = static_cast<int>(idx % cols);
             const double elevation_i = l.elevation[static_cast<std::size_t>(idx)];
             for (int n = 0; n < kNeighbourCount; ++n) {
-                const int nr = row + kNeighbourDr[n];
-                const int nc = col + kNeighbourDc[n];
+                const int nr = row + neighbour_dr(n);
+                const int nc = col + neighbour_dc(n);
                 if (nr < 0 || nr >= rows || nc < 0 || nc >= cols) continue;
                 const std::int64_t j = static_cast<std::int64_t>(nr) * cols + nc;
                 const auto ju = static_cast<std::size_t>(j);

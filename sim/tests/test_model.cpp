@@ -176,3 +176,14 @@ TEST(CounterDraw, NoCorrelationBetweenAdjacentCounters) {
     EXPECT_LT(std::fabs(correlation(step_a, step_b)), kMaxCorrelation);
     EXPECT_LT(std::fabs(correlation(m0, m1)), kMaxCorrelation);
 }
+
+TEST(Neighbourhood, OffsetsFollowTheSpecOrder) {
+    // N, NE, E, SE, S, SW, W, NW
+    const int dr[8] = {-1, -1, 0, 1, 1, 1, 0, -1};
+    const int dc[8] = {0, 1, 1, 1, 0, -1, -1, -1};
+    for (int n = 0; n < kNeighbourCount; ++n) {
+        EXPECT_EQ(neighbour_dr(n), dr[n]) << n;
+        EXPECT_EQ(neighbour_dc(n), dc[n]) << n;
+        EXPECT_EQ(neighbour_is_diagonal(n), dr[n] != 0 && dc[n] != 0) << n;
+    }
+}
