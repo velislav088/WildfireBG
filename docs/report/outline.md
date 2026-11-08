@@ -1,6 +1,7 @@
 # Documentation outline (about 5 pages)
 
-Status: outline only.
+Status: superseded by the draft in [`report.md`](report.md) (T-022, Linear WIL-40). Kept as the
+original outline.
 
 1. Introduction and purpose.
 2. Data sources and licences (`docs/data/sources.md`).
