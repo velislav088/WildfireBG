@@ -13,6 +13,8 @@
 
 #include "test_landscape.hpp"
 #include "wildfire/cli.hpp"
+#include "wildfire/engine_cuda.hpp"
+#include "wildfire/errors.hpp"
 
 using namespace wildfire;
 namespace fs = std::filesystem;
@@ -44,7 +46,8 @@ protected:
         fs::remove_all(root_, ec);
     }
 
-    int run(std::vector<std::string> extra = {}, const EnsembleRunner& runner = run_ensemble_cpu) {
+    int run(std::vector<std::string> extra = {}, const EnsembleRunner& runner = run_ensemble_cpu,
+            const EnsembleRunner& cuda_runner = run_ensemble_cuda) {
         support::write_text(root_ / "request.json", request_.dump());
         std::vector<std::string> args = {"run",         "--config", WILDFIRE_REPO_CONFIG,
                                          "--request",   (root_ / "request.json").string(),
@@ -52,7 +55,7 @@ protected:
                                          "--out",       out_.string()};
         args.insert(args.end(), extra.begin(), extra.end());
         std::ostringstream out, err;
-        const int code = run_cli(args, out, err, runner);
+        const int code = run_cli(args, out, err, runner, cuda_runner);
         stdout_ = out.str();
         stderr_ = err.str();
         return code;
@@ -184,3 +187,50 @@ TEST_F(Cli, Exit5InternalError) {
     };
     EXPECT_EQ(run({}, incomplete), 5);
 }
+
+// ---- --device (T-005) -----------------------------------------------------------------------
+
+TEST_F(Cli, DeviceDefaultsToCpu) {
+    ASSERT_EQ(run(), 0) << stdout_;
+    EXPECT_EQ(json::parse(support::read_file(out_ / "run_manifest.json"))["device"], "cpu");
+}
+
+TEST_F(Cli, UnknownDeviceIsExit2) {
+    EXPECT_EQ(run({"--device", "tpu"}), 2);
+    EXPECT_EQ(summary()["error"], "invalid_request");
+}
+
+TEST_F(Cli, DeviceCudaUsesTheCudaRunnerAndRecordsItsName) {
+    bool cpu_called = false;
+    const EnsembleRunner cpu = [&](const ModelConfig& c, const Landscape& l, const Request& r) {
+        cpu_called = true;
+        return run_ensemble_cpu(c, l, r);
+    };
+    const EnsembleRunner fake_cuda = [](const ModelConfig& c, const Landscape& l, const Request& r) {
+        EnsembleResult result = run_ensemble_cpu(c, l, r);
+        result.device = "cuda:Fake GPU";
+        return result;
+    };
+    ASSERT_EQ(run({"--device", "cuda"}, cpu, fake_cuda), 0) << stdout_;
+    EXPECT_FALSE(cpu_called);
+    EXPECT_EQ(json::parse(support::read_file(out_ / "run_manifest.json"))["device"], "cuda:Fake GPU");
+}
+
+TEST_F(Cli, CudaFailureIsExit5WithAClearMessage) {
+    const EnsembleRunner failing = [](const ModelConfig&, const Landscape&, const Request&) -> EnsembleResult {
+        fail(ExitCode::kInternalError, "cuda: no CUDA device found");
+    };
+    EXPECT_EQ(run({"--device", "cuda"}, run_ensemble_cpu, failing), 5);
+    EXPECT_EQ(summary()["error"], "engine_error");
+    EXPECT_NE(summary()["message"].get<std::string>().find("no CUDA device"), std::string::npos);
+    EXPECT_FALSE(std::filesystem::exists(out_ / "burn_probability.tif"));
+}
+
+#ifndef WILDFIRE_HAVE_CUDA
+TEST_F(Cli, DeviceCudaWithoutCudaBuildFailsCleanly) {
+    // The real CUDA runner of a build with WILDFIRE_ENABLE_CUDA=OFF.
+    EXPECT_EQ(run({"--device", "cuda"}), 5);
+    EXPECT_EQ(summary()["error"], "engine_error");
+    EXPECT_NE(summary()["message"].get<std::string>().find("WILDFIRE_ENABLE_CUDA"), std::string::npos);
+}
+#endif

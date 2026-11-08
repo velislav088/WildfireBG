@@ -74,6 +74,7 @@ add_library(wildfire_core STATIC
     src/cli.cpp
     src/config.cpp
     src/engine_cpu.cpp
+    src/engine_cuda_stub.cpp
     src/geotiff.cpp
     src/landscape.cpp
     src/request.cpp

@@ -48,6 +48,7 @@ struct Options {
     std::string landscape;
     std::string out;
     bool verify = true;
+    std::string device = "cpu";  // "cpu" or "cuda"
     Limits limits;
 };
 
@@ -84,6 +85,10 @@ Options parse_args(const std::vector<std::string>& args) {
         else if (a == "--max-ensemble") o.limits.max_ensemble = parse_limit(a, v);
         else if (a == "--max-steps") o.limits.max_steps = parse_limit(a, v);
         else if (a == "--max-cells") o.limits.max_cells = parse_limit(a, v);
+        else if (a == "--device") {
+            if (v != "cpu" && v != "cuda") usage("--device must be 'cpu' or 'cuda'");
+            o.device = v;
+        }
         else usage("unknown argument " + a);
     }
     if (o.config.empty() || o.request.empty() || o.landscape.empty() || o.out.empty()) {
@@ -125,7 +130,7 @@ void log(std::ostream& err, const char* level, const std::string& event, const j
 }
 
 int run(const std::vector<std::string>& args, std::ostream& out, std::ostream& err,
-        const EnsembleRunner& runner) {
+        const EnsembleRunner& cpu_runner, const EnsembleRunner& cuda_runner) {
     const Options o = parse_args(args);
 
     std::error_code ec;
@@ -157,7 +162,8 @@ int run(const std::vector<std::string>& args, std::ostream& out, std::ostream& e
 
     const std::string started_at = utc_now_iso8601();
     const auto t0 = std::chrono::steady_clock::now();
-    const EnsembleResult result = runner(config, landscape, request);
+    log(err, "info", "run_started", {{"device", o.device}});
+    const EnsembleResult result = (o.device == "cuda" ? cuda_runner : cpu_runner)(config, landscape, request);
     const auto runtime_ms =
         std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - t0).count();
     if (result.members_completed != request.ensemble_size ||
@@ -178,7 +184,7 @@ int run(const std::vector<std::string>& args, std::ostream& out, std::ostream& e
     manifest["schema_version"] = 1;
     manifest["engine_version"] = WILDFIRE_ENGINE_VERSION;
     manifest["engine_commit"] = WILDFIRE_ENGINE_COMMIT;
-    manifest["device"] = "cpu";
+    manifest["device"] = result.device;
     manifest["config_sha256"] = sha256_hex(config_text);
     manifest["landscape_sha256"] = landscape.manifest_sha256;
     manifest["request"] = request.echo;
@@ -187,7 +193,8 @@ int run(const std::vector<std::string>& args, std::ostream& out, std::ostream& e
     manifest["started_at"] = started_at;
     write_file(fs::path(o.out) / "run_manifest.json", manifest.dump(2) + "\n");
 
-    log(err, "info", "run_finished", {{"ensemble_completed", result.members_completed}, {"runtime_ms", runtime_ms}});
+    log(err, "info", "run_finished",
+        {{"device", result.device}, {"ensemble_completed", result.members_completed}, {"runtime_ms", runtime_ms}});
     ordered_json summary;
     summary["status"] = "succeeded";
     summary["exit_code"] = 0;
@@ -211,14 +218,14 @@ int report_failure(std::ostream& out, std::ostream& err, ExitCode code, const st
 }  // namespace
 
 int run_cli(const std::vector<std::string>& args, std::ostream& out, std::ostream& err,
-            const EnsembleRunner& runner) {
+            const EnsembleRunner& cpu_runner, const EnsembleRunner& cuda_runner) {
     try {
         if (args.size() == 1 && args[0] == "--version") {
             out << json{{"engine_version", WILDFIRE_ENGINE_VERSION}, {"engine_commit", WILDFIRE_ENGINE_COMMIT}}.dump()
                 << '\n';
             return 0;
         }
-        return run(args, out, err, runner);
+        return run(args, out, err, cpu_runner, cuda_runner);
     } catch (const EngineError& e) {
         return report_failure(out, err, e.code(), e.what());
     } catch (const std::exception& e) {
