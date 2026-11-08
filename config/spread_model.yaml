@@ -1,0 +1,51 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# Spread model parameters (schema_version 1). Read only by the engine.
+# Every number here is PROVISIONAL and UNCALIBRATED. Values exist so the engine can run and
+# be tested. They are not validated against any fire. Validation is planned (docs/model).
+# Each parameter says what it means, its unit, and what changing it does.
+
+schema_version: 1
+model_version: "0.1-provisional"
+
+# Ignition and spread stepping
+time_step_s: 60               # One simulation step represents this many seconds. Unit: s.
+neighborhood: moore8          # Each burning cell tries its 8 neighbours. Options: moore8.
+max_ignition_probability: 0.95  # Hard cap on any single-step ignition probability. Keeps the model from becoming deterministic.
+
+# Wind effect: factor = exp(wind_coefficient * wind_speed_ms * cos(theta))
+# theta = angle between the wind's "toward" direction and the direction to the neighbour.
+# Larger coefficient means stronger downwind bias.
+wind_coefficient: 0.07        # Unit: 1 / (m/s). Provisional.
+
+# Slope effect: factor = exp(slope_coefficient * tan(slope_to_neighbour))
+# Positive when the neighbour is uphill. Negative values make downhill spread more likely.
+slope_coefficient: 1.5        # Unit: dimensionless. Provisional.
+
+# Fuel classes. Keys are the codes stored in fuel.tif.
+# base_ignition: per-step ignition probability for a neighbour of this class, before wind and slope.
+# burn_steps: how many steps a cell of this class keeps burning before it burns out.
+fuel_classes:
+  0:
+    name: non_burnable       # Rock, water, urban, bare ground. Never ignites.
+    base_ignition: 0.0
+    burn_steps: 0
+  1:
+    name: grass              # Fast spread, short burn.
+    base_ignition: 0.45
+    burn_steps: 3
+  2:
+    name: shrub              # Medium spread, medium burn.
+    base_ignition: 0.30
+    burn_steps: 5
+  3:
+    name: forest             # Slow ignition, longest burn.
+    base_ignition: 0.20
+    burn_steps: 8
+  4:
+    name: cropland_low       # Low-intensity crop residue. Ignites weakly.
+    base_ignition: 0.15
+    burn_steps: 2
+
+# Fuel moisture is a single fixed value for the MVP. Replaced by per-cell moisture later.
+fuel_moisture_fraction: 0.10  # Dimensionless. Scales every base_ignition. 1.0 means no suppression.
