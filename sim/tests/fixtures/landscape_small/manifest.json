@@ -1,0 +1,20 @@
+{
+  "schema_version": 1,
+  "name": "landscape_small",
+  "crs": "EPSG:32635",
+  "cell_size_m": 30.0,
+  "rows": 64,
+  "cols": 64,
+  "sources": [
+    "synthetic"
+  ],
+  "checksums": {
+    "elevation.tif": "555ff3c3a38bd42a4ae961e939b45ed8141324253cd643140369caef10ce8fae",
+    "fuel.tif": "bf116a18ffb8236731c56975b4e9f747a6c2cb4b23e119d849f3ab4cb0439f76"
+  },
+  "generator": {
+    "script": "scripts/data/make_synthetic_landscape.py",
+    "version": "1.0.0",
+    "seed": 7
+  }
+}
