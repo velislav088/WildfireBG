@@ -190,3 +190,25 @@ TEST(Ensemble, MembersAreIndependentOfEnsembleSize) {
         EXPECT_EQ(a, b);
     }
 }
+
+TEST(Ensemble, VisitOrderDoesNotChangeTheResult) {
+    // ADR-0013: each draw depends only on (seed, member, step, source cell, neighbour), so
+    // visiting burning cells in reverse order burns exactly the same cells.
+    const ModelConfig c = parse_config(support::read_file(WILDFIRE_REPO_CONFIG));
+    const support::LandscapeSpec spec = support::synthetic_landscape(96, 96);
+    Landscape l = flat(96, 96, spec.fuel);
+    for (std::size_t i = 0; i < l.elevation.size(); ++i) l.elevation[i] = spec.elevation[i];
+    l.fuel[48 * 96 + 48] = 1;
+    Request r = request(48, 48, 300, 20, 2026);
+    r.wind_speed_ms = 6.0;
+    r.wind_toward_deg = 90.0;
+    int total_burned = 0;
+    for (std::uint64_t k = 0; k < 20; ++k) {
+        std::vector<std::uint8_t> forward(96 * 96, 0), reverse(96 * 96, 0);
+        simulate_member(c, l, r, k, forward, VisitOrder::kRowMajor);
+        simulate_member(c, l, r, k, reverse, VisitOrder::kReverse);
+        EXPECT_EQ(forward, reverse) << "member " << k;
+        total_burned += count(forward);
+    }
+    EXPECT_GT(total_burned, 20 * 10);  // fires actually spread, so the test is meaningful
+}

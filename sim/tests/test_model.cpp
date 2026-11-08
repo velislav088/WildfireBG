@@ -4,7 +4,9 @@
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <cmath>
+#include <vector>
 
 #include "wildfire/model.hpp"
 
@@ -82,4 +84,95 @@ TEST(IgnitionProbability, ClampAtMaximum) {
 
 TEST(IgnitionProbability, NonBurnableTargetIsZero) {
     EXPECT_EQ(ignition_probability(0.0, 1.0, 100.0, 100.0, 0.95), 0.0);
+}
+
+// ---- ADR-0013 counter-based draws ----------------------------------------------------------
+
+TEST(CounterDraw, MatchesFixedValues) {
+    // Expected values computed independently (Python) from the formula in model.hpp.
+    const std::uint64_t ms = derive_seed(42, 0);
+    EXPECT_DOUBLE_EQ(counter_uniform(ms, 0), 0.270221545570006);
+    EXPECT_DOUBLE_EQ(counter_uniform(ms, 1), 0.28796363071163467);
+    EXPECT_DOUBLE_EQ(counter_uniform(ms, 8), 0.1533159594466348);
+    EXPECT_DOUBLE_EQ(counter_uniform(ms, 123456789), 0.8951718411867239);
+    EXPECT_DOUBLE_EQ(counter_uniform(derive_seed(42, 1), 0), 0.31200722552487536);
+    EXPECT_DOUBLE_EQ(counter_uniform(derive_seed(0, 0), 0), 0.2818803453819423);
+    // counter = (step * cell_count + source) * 8 + neighbour
+    EXPECT_EQ(draw_counter(1, 4096, 32 * 64 + 32, 3), 49411u);
+    EXPECT_DOUBLE_EQ(counter_uniform(ms, draw_counter(1, 4096, 32 * 64 + 32, 3)), 0.24947295380954515);
+    EXPECT_EQ(draw_counter(400, 512 * 512, 256 * 512 + 256, 7), 839911431u);
+    EXPECT_DOUBLE_EQ(counter_uniform(ms, 839911431u), 0.9614147245730201);
+}
+
+TEST(CounterDraw, DistinctTestsGetDistinctCounters) {
+    // Every (step, source cell, neighbour) maps to a different counter.
+    const std::uint64_t cells = 3 * 4;
+    std::vector<std::uint64_t> seen;
+    for (std::uint64_t t = 1; t <= 3; ++t)
+        for (std::uint64_t src = 0; src < cells; ++src)
+            for (int n = 0; n < kNeighbourCount; ++n) seen.push_back(draw_counter(t, cells, src, n));
+    std::sort(seen.begin(), seen.end());
+    EXPECT_EQ(std::adjacent_find(seen.begin(), seen.end()), seen.end());
+}
+
+namespace {
+
+// Pearson correlation of x[i] and y[i].
+double correlation(const std::vector<double>& x, const std::vector<double>& y) {
+    const double n = static_cast<double>(x.size());
+    double sx = 0, sy = 0, sxx = 0, syy = 0, sxy = 0;
+    for (std::size_t i = 0; i < x.size(); ++i) {
+        sx += x[i];
+        sy += y[i];
+        sxx += x[i] * x[i];
+        syy += y[i] * y[i];
+        sxy += x[i] * y[i];
+    }
+    const double cov = sxy / n - (sx / n) * (sy / n);
+    return cov / std::sqrt((sxx / n - (sx / n) * (sx / n)) * (syy / n - (sy / n) * (sy / n)));
+}
+
+constexpr std::size_t kSamples = 1000000;
+// For 1e6 independent pairs the correlation has standard deviation 1e-3; 0.005 is five sigma.
+constexpr double kMaxCorrelation = 0.005;
+
+}  // namespace
+
+TEST(CounterDraw, UniformityChiSquare) {
+    // 100 equal bins, 1e6 draws over consecutive counters. Chi-square with 99 degrees of
+    // freedom: the 0.1 % critical value is 148.2. Deterministic, so not flaky.
+    const std::uint64_t ms = derive_seed(2026, 3);
+    std::vector<double> bins(100, 0.0);
+    double sum = 0.0;
+    for (std::uint64_t c = 0; c < kSamples; ++c) {
+        const double u = counter_uniform(ms, c);
+        ASSERT_GE(u, 0.0);
+        ASSERT_LT(u, 1.0);
+        bins[static_cast<std::size_t>(u * 100.0)] += 1.0;
+        sum += u;
+    }
+    const double expected = static_cast<double>(kSamples) / 100.0;
+    double chi2 = 0.0;
+    for (double b : bins) chi2 += (b - expected) * (b - expected) / expected;
+    EXPECT_LT(chi2, 148.2);
+    EXPECT_NEAR(sum / static_cast<double>(kSamples), 0.5, 0.002);
+}
+
+TEST(CounterDraw, NoCorrelationBetweenAdjacentCounters) {
+    const std::uint64_t ms = derive_seed(7, 0);
+    std::vector<double> a(kSamples), b(kSamples), step_a(kSamples), step_b(kSamples), m0(kSamples), m1(kSamples);
+    const std::uint64_t cells = 512 * 512;
+    const std::uint64_t ms1 = derive_seed(7, 1);
+    for (std::size_t i = 0; i < kSamples; ++i) {
+        const std::uint64_t c = i;
+        a[i] = counter_uniform(ms, c);
+        b[i] = counter_uniform(ms, c + 1);                 // next neighbour / next counter
+        step_a[i] = counter_uniform(ms, draw_counter(1, cells, i, 0));
+        step_b[i] = counter_uniform(ms, draw_counter(2, cells, i, 0));  // same test, next step
+        m0[i] = a[i];
+        m1[i] = counter_uniform(ms1, c);                   // same counter, next member
+    }
+    EXPECT_LT(std::fabs(correlation(a, b)), kMaxCorrelation);
+    EXPECT_LT(std::fabs(correlation(step_a, step_b)), kMaxCorrelation);
+    EXPECT_LT(std::fabs(correlation(m0, m1)), kMaxCorrelation);
 }
