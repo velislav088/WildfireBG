@@ -3,17 +3,14 @@
 // CPU reference engine. Implements the step rule in docs/model/spread-model.md literally:
 //
 //   1. every burning cell decrements its countdown; at 0 it becomes burned
-//   2. for every still-burning cell i, in row-major order, and each in-grid neighbour j in the
-//      order N, NE, E, SE, S, SW, W, NW: if j is unburned, draw u; if u < p_ij, mark j
+//   2. for every still-burning cell i and each in-grid neighbour j that is unburned: take the
+//      counter-based draw u for (seed, member, step, i, neighbour) (ADR-0013); if u < p_ij, mark j
 //   3. marked cells start burning at the end of the step with countdown burn_steps[fuel(j)]
 //   4. stop when nothing burns or after max_steps steps
 //
-// A draw is made for every unburned in-grid neighbour, including non-burnable ones (p = 0)
-// and ones already marked this step. That keeps the random stream a pure function of the
-// state, as the spec requires, at the cost of some unused draws.
-//
-// Only burning cells are visited each step. The burning list is kept sorted by cell index,
-// which is row-major order, so the draw order is the one the spec defines.
+// Because each draw is a pure function of the test's identity, the order in which burning cells
+// are visited does not change the result. Tests with p_ij = 0 (non-burnable targets) are skipped:
+// their draw could never ignite anything. Only burning cells are visited each step.
 
 #include "wildfire/engine.hpp"
 
@@ -68,10 +65,11 @@ struct MemberState {
 
 // Runs member `member`; afterwards state.touched lists every cell that burned.
 void run_member(const ModelConfig& c, const Landscape& l, const Request& r, const Precomputed& pre,
-                std::uint64_t member, MemberState& s) {
-    SplitMix64 rng{derive_seed(r.seed, member)};
+                std::uint64_t member, MemberState& s, VisitOrder order) {
+    const std::uint64_t member_seed = derive_seed(r.seed, member);
     const int rows = l.rows;
     const int cols = l.cols;
+    const auto cell_count = static_cast<std::uint64_t>(rows) * static_cast<std::uint64_t>(cols);
 
     const std::int64_t start = static_cast<std::int64_t>(r.ignition_row) * cols + r.ignition_col;
     s.status[static_cast<std::size_t>(start)] = kBurning;
@@ -92,9 +90,11 @@ void run_member(const ModelConfig& c, const Landscape& l, const Request& r, cons
         }
         s.burning.swap(s.next_burning);
 
-        // 2. Spread attempts in row-major order of burning cells, fixed neighbour order.
+        // 2. Spread attempts. The visit order does not affect the draws (ADR-0013).
         s.ignited.clear();
-        for (std::int64_t idx : s.burning) {
+        const std::size_t burning_count = s.burning.size();
+        for (std::size_t b = 0; b < burning_count; ++b) {
+            const std::int64_t idx = s.burning[order == VisitOrder::kRowMajor ? b : burning_count - 1 - b];
             const int row = static_cast<int>(idx / cols);
             const int col = static_cast<int>(idx % cols);
             const double elevation_i = l.elevation[static_cast<std::size_t>(idx)];
@@ -109,7 +109,10 @@ void run_member(const ModelConfig& c, const Landscape& l, const Request& r, cons
                 const double p = ignition_probability(pre.base_times_moisture[l.fuel[ju]], 1.0, pre.wind[n],
                                                       slope_factor(c.slope_coefficient, tan_s),
                                                       c.max_ignition_probability);
-                if (rng.uniform() < p) s.ignited.push_back(j);
+                if (p <= 0.0) continue;  // cannot ignite: no draw needed
+                const std::uint64_t counter =
+                    draw_counter(static_cast<std::uint64_t>(t), cell_count, static_cast<std::uint64_t>(idx), n);
+                if (counter_uniform(member_seed, counter) < p) s.ignited.push_back(j);
             }
         }
 
@@ -134,10 +137,10 @@ void run_member(const ModelConfig& c, const Landscape& l, const Request& r, cons
 }  // namespace
 
 void simulate_member(const ModelConfig& config, const Landscape& landscape, const Request& request,
-                     std::uint64_t member, std::vector<std::uint8_t>& burned) {
+                     std::uint64_t member, std::vector<std::uint8_t>& burned, VisitOrder order) {
     const Precomputed pre = precompute(config, landscape, request);
     MemberState state(static_cast<std::size_t>(landscape.rows) * static_cast<std::size_t>(landscape.cols));
-    run_member(config, landscape, request, pre, member, state);
+    run_member(config, landscape, request, pre, member, state, order);
     for (std::int64_t idx : state.touched) burned[static_cast<std::size_t>(idx)] = 1;
 }
 
@@ -149,7 +152,7 @@ EnsembleResult run_ensemble_cpu(const ModelConfig& config, const Landscape& land
     MemberState state(cells);
     for (int k = 0; k < request.ensemble_size; ++k) {
         state.reset();
-        run_member(config, landscape, request, pre, static_cast<std::uint64_t>(k), state);
+        run_member(config, landscape, request, pre, static_cast<std::uint64_t>(k), state, VisitOrder::kRowMajor);
         for (std::int64_t idx : state.touched) ++result.burn_counts[static_cast<std::size_t>(idx)];
         ++result.members_completed;
     }
