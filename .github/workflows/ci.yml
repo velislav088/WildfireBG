@@ -52,6 +52,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install generator dependencies
+        run: pip install numpy
       - name: Configure and build
         run: cmake -S sim -B sim/build -DCMAKE_BUILD_TYPE=Release && cmake --build sim/build --parallel
       - name: Test
