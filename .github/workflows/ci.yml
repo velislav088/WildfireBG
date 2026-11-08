@@ -12,10 +12,30 @@ jobs:
   repo-checks:
     name: Repository checks (SPDX headers, commit messages)
     runs-on: ubuntu-latest
+    outputs:
+      sim: ${{ steps.modules.outputs.sim }}
+      api: ${{ steps.modules.outputs.api }}
+      web: ${{ steps.modules.outputs.web }}
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+      - name: Detect available modules
+        id: modules
+        shell: bash
+        run: |
+          for module in sim api web; do
+            case "$module" in
+              sim) manifest=sim/CMakeLists.txt ;;
+              api) manifest=api/pyproject.toml ;;
+              web) manifest=web/package.json ;;
+            esac
+            if [[ -f "$manifest" ]]; then
+              echo "$module=true" >> "$GITHUB_OUTPUT"
+            else
+              echo "$module=false" >> "$GITHUB_OUTPUT"
+            fi
+          done
       - name: SPDX license headers
         run: bash scripts/check_spdx.sh
       - name: Conventional Commit subjects
@@ -27,7 +47,8 @@ jobs:
 
   sim:
     name: Engine (C++, CMake, GoogleTest)
-    if: hashFiles('sim/CMakeLists.txt') != ''
+    needs: repo-checks
+    if: needs.repo-checks.outputs.sim == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -38,7 +59,8 @@ jobs:
 
   api:
     name: API (Python, pytest)
-    if: hashFiles('api/pyproject.toml') != ''
+    needs: repo-checks
+    if: needs.repo-checks.outputs.api == 'true'
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -56,7 +78,8 @@ jobs:
 
   web:
     name: Web (Vite, Vitest, TypeScript)
-    if: hashFiles('web/package.json') != ''
+    needs: repo-checks
+    if: needs.repo-checks.outputs.web == 'true'
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -76,9 +99,10 @@ jobs:
 
   gpu:
     name: GPU tests (self-hosted runner, maintainer machine)
+    needs: repo-checks
     # GitHub-hosted runners have no GPU. This job only runs when the
     # maintainer's self-hosted runner is registered with the label below.
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && hashFiles('sim/CMakeLists.txt') != ''
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.repo-checks.outputs.sim == 'true'
     runs-on: [self-hosted, gpu-sm120]
     steps:
       - uses: actions/checkout@v4
