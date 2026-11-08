@@ -69,5 +69,7 @@ screenshot), length tuning (M-08), the validation result (T-011), and the hosted
 
 ## Notes for the next session
 
-- Rule for the report: copy numbers from source files and link them. Re-run the link and verbatim-row
-  check (the script is in this checkpoint's PR description) after any edit.
+- Rule for the report: copy numbers from source files and link them. After any edit, repeat the two
+  checks: every relative link in `report.md` resolves to a file and a GitHub heading anchor, and every
+  table row copied from `docs/model/benchmarks.md` appears in it verbatim. The check was an ad-hoc
+  Python snippet, not committed; a committed version would be a small T-015 (WIL-50) addition.
