@@ -8,7 +8,7 @@ The order of work for each agent. Dates and goals come from `docs/plan.md`.
 2. Take the next open item in **your** lane, in order. Check its gate first.
 3. If the next item says **brief pending**, stop and tell the maintainer. Do not start it from memory.
 4. Never start an item in the other agent's lane.
-5. If a gate is not met, write it in your checkpoint and wait.
+5. If a gate is not met, write it in your checkpoint. Then take the next item in your lane whose gate is met, and say so in the checkpoint. If none is open, wait.
 
 The maintainer writes or approves each brief before its item starts.
 
@@ -32,8 +32,8 @@ Exit: browser run end-to-end on CPU; CUDA matches CPU within tolerance.
 |------|------:|------|------|-------|
 | Claude | 4 | T-005 CUDA kernels matching CPU within 0.01, sm_120 and sm_75 | T-001 and T-004 merged | pending |
 | Claude | 5 | T-008 Bulgaria landscape pipeline: D1–D7 fetch scripts with checksums | T-004 merged | pending |
-| Codex | 3 | T-006 engine adapter calling the real `wildfire-sim` CLI | T-001 merged, T-002 merged | pending |
-| Codex | 4 | T-007 burn-probability overlay on the map | T-006 merged, T-003 merged | pending |
+| Codex | 3 | T-006 engine adapter calling the real `wildfire-sim` CLI | T-001, T-002 and T-004 merged | [brief](active/T-006-real-engine-adapter.md), #6 |
+| Codex | 4 | T-007 burn-probability overlay on the map | T-003 merged (uses a fixture until T-006 lands) | [brief](active/T-007-burn-probability-overlay.md), #7 |
 | Codex | 5 | T-009 Playwright test: one run from click to overlay | T-007 merged | pending |
 
 ## Sprint 2 (23 Nov – 1 Dec): real landscape, validation, polish
