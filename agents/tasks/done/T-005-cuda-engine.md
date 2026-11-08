@@ -1,6 +1,6 @@
 # T-005: CUDA engine matching the CPU reference
 
-- **Status:** Ready
+- **Status:** Done (PRs #29 and this one)
 - **Owner:** agent:claude
 - **Sprint:** 1
 - **Depends on:** T-001 merged (done), T-004 merged (done)
@@ -44,29 +44,29 @@ than the CPU. The CPU engine stays the reference and the default.
 
 ## Acceptance criteria
 
-- [ ] ADR-0013 is implemented on the CPU: the draw is a pure function of (seed, member, step, source cell,
+- [x] ADR-0013 is implemented on the CPU: the draw is a pure function of (seed, member, step, source cell,
   neighbour). A test asserts that the draw for a given test is the same whatever the loop order. A
   statistical check (uniformity, and no correlation between adjacent counters) is in the test suite.
-- [ ] CPU determinism still holds: two runs with the same inputs give byte-identical `burn_probability.tif`.
-- [ ] `WILDFIRE_ENABLE_CUDA=OFF` (the default) builds and tests exactly as before, with no CUDA toolkit installed.
+- [x] CPU determinism still holds: two runs with the same inputs give byte-identical `burn_probability.tif`.
+- [x] `WILDFIRE_ENABLE_CUDA=OFF` (the default) builds and tests exactly as before, with no CUDA toolkit installed.
   Hosted CI stays CPU-only.
-- [ ] With `WILDFIRE_ENABLE_CUDA=ON`, the engine builds for `sm_120` (RTX 5050) and `sm_75` (GTX 1660), set through
+- [x] With `WILDFIRE_ENABLE_CUDA=ON`, the engine builds for `sm_120` (RTX 5050) and `sm_75` (GTX 1660), set through
   `CMAKE_CUDA_ARCHITECTURES`. Build with `--fmad=false` and without fast-math, so the CUDA probability maths follows
   the CPU formulae. Run on the RTX 5050. The `sm_75` build is checked by compiling only, until it can be run on
   the GTX 1660 desktop.
-- [ ] Equivalence: for the 64 x 64 fixture and the 512 x 512 synthetic landscape, at least three seeds, wind 0 and
+- [x] Equivalence: for the 64 x 64 fixture and the 512 x 512 synthetic landscape, at least three seeds, wind 0 and
   6 m/s, 500 members, the maximum cell difference between CPU and CUDA is at most 0.01. The test prints the maximum
   difference and the number of cells that differ at all.
-- [ ] CUDA is deterministic: two runs with the same inputs give identical output.
-- [ ] Tests that need a GPU carry the CTest label `gpu` and report as skipped, not failed, when no CUDA device is
+- [x] CUDA is deterministic: two runs with the same inputs give identical output.
+- [x] Tests that need a GPU carry the CTest label `gpu` and report as skipped, not failed, when no CUDA device is
   present.
-- [ ] Memory is bounded: members are processed in batches sized from the free device memory, so a 2000-member run
+- [x] Memory is bounded: members are processed in batches sized from the free device memory, so a 2000-member run
   on a 2048 x 2048 landscape does not fail with an allocation error on an 8 GB card. A test or a documented
   measurement shows it.
-- [ ] Benchmark recorded in `sim/README.md`: 512 x 512, 500 members, 400 steps, median of 5 runs, CPU (one thread)
+- [x] Benchmark recorded in `sim/README.md`: 512 x 512, 500 members, 400 steps, median of 5 runs, CPU (one thread)
   and CUDA on the RTX 5050, with the measured speed-up. Target: 5 times or more. If it is lower, say so, with a
   profile of where the time goes. Do not tune silently.
-- [ ] All engine tests pass, including the GPU ones on the RTX 5050. CI is green.
+- [x] All engine tests pass, including the GPU ones on the RTX 5050. CI is green.
 
 ## How to test
 
