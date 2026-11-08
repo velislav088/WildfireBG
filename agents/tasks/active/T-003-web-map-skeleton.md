@@ -1,6 +1,6 @@
 # T-003: Web map skeleton with i18n
 
-- **Status:** Ready
+- **Status:** In review (local checks and browser QA passed; CI pending)
 - **Owner:** agent:codex
 - **Sprint:** 0
 - **Depends on:** T-002 for the live API; this task uses mocked API responses first
