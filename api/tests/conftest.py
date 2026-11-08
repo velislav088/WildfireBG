@@ -48,7 +48,11 @@ def database_url(tmp_path_factory: Any) -> Any:
         sock.bind(("127.0.0.1", 0))
         port = sock.getsockname()[1]
     ctl = str(binary / "pg_ctl")
-    subprocess.run(
+    options = f"-h 127.0.0.1 -p {port}"
+    if os.name != "nt":
+        # Debian builds otherwise use /var/run/postgresql, unwritable by the CI user.
+        options += f" -k {data.parent}"
+    started = subprocess.run(
         [
             ctl,
             "-D",
@@ -56,15 +60,16 @@ def database_url(tmp_path_factory: Any) -> Any:
             "-l",
             str(data.parent / "pg.log"),
             "-o",
-            f"-h 127.0.0.1 -p {port}",
+            options,
             "-w",
             "start",
         ],
-        check=True,
         stdin=subprocess.DEVNULL,
         stdout=subprocess.DEVNULL,
         stderr=subprocess.DEVNULL,
     )
+    if started.returncode:
+        pytest.fail((data.parent / "pg.log").read_text())
     try:
         yield f"postgresql://postgres@127.0.0.1:{port}/postgres"
     finally:
