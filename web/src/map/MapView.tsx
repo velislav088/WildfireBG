@@ -3,18 +3,23 @@ import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
-import type { Point, Result } from '../api/types';
+import type { Point } from '../api/types';
+import type { DecodedRaster } from './decoder';
+import { ApiError } from '../api/client';
 
 interface Props {
   point: Point | null;
-  result: Result | null;
+  raster: DecodedRaster | null;
+  opacity: number;
+  onError: (error: unknown) => void;
   onSelect: (point: Point) => void;
 }
 
-export default function MapView({ point, result, onSelect }: Props): JSX.Element {
+export default function MapView({ point, raster, opacity, onError, onSelect }: Props): JSX.Element {
   const { t } = useTranslation();
   const container = useRef<HTMLDivElement>(null);
   const map = useRef<L.Map | null>(null);
+  const image = useRef<L.ImageOverlay | null>(null);
   useEffect(() => {
     if (!container.current) return;
     const instance = L.map(container.current, {
@@ -62,24 +67,33 @@ export default function MapView({ point, result, onSelect }: Props): JSX.Element
     };
   }, [point]);
   useEffect(() => {
-    if (!result || !map.current) return;
-    const { lat, lon } = result.grid.origin;
-    const square = L.rectangle(
-      [
-        [lat - 0.05, lon],
-        [lat, lon + 0.05],
-      ],
-      {
-        color: '#d47f19',
-        fillOpacity: 0.6,
-        weight: 1,
-      },
-    ).addTo(map.current);
-    map.current.fitBounds(square.getBounds(), { maxZoom: 12 });
-    return () => {
-      square.remove();
-    };
-  }, [result]);
+    if (!raster || !map.current) return;
+    try {
+      const canvas = document.createElement('canvas');
+      canvas.width = raster.width;
+      canvas.height = raster.height;
+      const context = canvas.getContext('2d');
+      if (!context) throw new ApiError('engine_error');
+      const pixels = context.createImageData(raster.width, raster.height);
+      pixels.data.set(raster.rgba);
+      context.putImageData(pixels, 0, 0);
+      const layer = L.imageOverlay(canvas.toDataURL('image/png'), raster.bounds, {
+        className: 'probability-image',
+        interactive: false,
+      }).addTo(map.current);
+      image.current = layer;
+      map.current.fitBounds(raster.bounds, { maxZoom: 17 });
+      return () => {
+        layer.remove();
+        image.current = null;
+      };
+    } catch {
+      onError(new ApiError('engine_error'));
+    }
+  }, [raster, onError]);
+  useEffect(() => {
+    image.current?.setOpacity(opacity);
+  }, [opacity, raster]);
   return (
     <div
       ref={container}

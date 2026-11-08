@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import App from '../App';
 import { MockApi } from '../api/mock';
 import { ApiError } from '../api/client';
@@ -9,17 +11,23 @@ import '../i18n';
 vi.mock('../map/MapView', () => ({
   default: (props: {
     onSelect: (point: { lat: number; lon: number }) => void;
-    result: unknown;
+    raster: unknown;
   }) => (
     <div>
       <button onClick={() => props.onSelect({ lat: 42.7, lon: 25.5 })}>test map click</button>
-      {props.result ? <div data-testid="placeholder" /> : null}
+      {props.raster ? <div data-testid="probability-layer" /> : null}
     </div>
   ),
 }));
 
 describe('map run controls', () => {
-  it('selects coordinates, validates wind, submits and shows a successful placeholder', async () => {
+  beforeEach(() => {
+    vi.spyOn(MockApi.prototype, 'probability').mockImplementation(
+      async () =>
+        Uint8Array.from(readFileSync(resolve('src/test/fixtures/burn_probability.tif'))).buffer,
+    );
+  });
+  it('selects coordinates, validates wind, submits and shows a successful probability overlay', async () => {
     render(<App api={new MockApi()} />);
     const button = await screen.findByRole('button', { name: 'Run simulation' });
     expect(button).toBeDisabled();
@@ -34,9 +42,54 @@ describe('map run controls', () => {
     fireEvent.change(screen.getByLabelText('Wind toward'), { target: { value: '225' } });
     fireEvent.click(button);
     await screen.findByText(/run_mock_1/);
-    await waitFor(() => expect(screen.getByTestId('placeholder')).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByTestId('probability-layer')).toBeInTheDocument());
+    expect(
+      screen.getByRole('img', { name: 'Burn probability from 0 to 100 percent' }),
+    ).toBeInTheDocument();
     expect(screen.getByText('Succeeded')).toBeInTheDocument();
     expect(screen.getByText(/Elevation: Copernicus DEM/)).toBeInTheDocument();
+  });
+
+  it('keeps opacity across replacement runs', async () => {
+    render(<App api={new MockApi()} />);
+    await screen.findByRole('button', { name: 'Run simulation' });
+    fireEvent.click(screen.getByText('test map click'));
+    fireEvent.click(screen.getByRole('button', { name: 'Run simulation' }));
+    const slider = await screen.findByRole('slider', { name: 'Overlay opacity' });
+    fireEvent.change(slider, { target: { value: '0.25' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Run simulation' }));
+    await screen.findByText(/run_mock_2/);
+    expect(await screen.findByRole('slider', { name: 'Overlay opacity' })).toHaveValue('0.25');
+  });
+
+  it('shows a translated error and no layer when decoding fails', async () => {
+    vi.spyOn(MockApi.prototype, 'probability').mockResolvedValue(new ArrayBuffer(4));
+    render(<App api={new MockApi()} />);
+    await screen.findByRole('button', { name: 'Run simulation' });
+    fireEvent.click(screen.getByText('test map click'));
+    fireEvent.click(screen.getByRole('button', { name: 'Run simulation' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'The simulation engine could not complete this run.',
+    );
+    expect(screen.queryByTestId('probability-layer')).not.toBeInTheDocument();
+  });
+
+  it('does not draw a layer for a failed engine run', async () => {
+    const api = new MockApi();
+    const read = api.run.bind(api);
+    vi.spyOn(api, 'run').mockImplementation(async (id) => ({
+      ...(await read(id)),
+      state: 'failed',
+      error: { code: 'engine_error', message: 'developer detail', details: {} },
+    }));
+    render(<App api={api} />);
+    await screen.findByRole('button', { name: 'Run simulation' });
+    fireEvent.click(screen.getByText('test map click'));
+    fireEvent.click(screen.getByRole('button', { name: 'Run simulation' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'The simulation engine could not complete this run.',
+    );
+    expect(screen.queryByTestId('probability-layer')).not.toBeInTheDocument();
   });
 
   it.each(['engine_error', 'unknown_future_code'])('translates %s', async (code) => {

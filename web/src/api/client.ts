@@ -55,4 +55,17 @@ export class HttpApi implements Api {
   result(id: string, signal?: AbortSignal): Promise<Result> {
     return this.json(`/v1/runs/${encodeURIComponent(id)}/result`, { signal });
   }
+
+  async probability(result: Result, signal?: AbortSignal): Promise<ArrayBuffer> {
+    try {
+      const response = await fetch(new URL(result.burn_probability_url, this.base + '/'), {
+        signal,
+      });
+      if (!response.ok) throw new ApiError('engine_error');
+      return await response.arrayBuffer();
+    } catch (error) {
+      if (signal?.aborted) throw error;
+      throw new ApiError('engine_error');
+    }
+  }
 }
