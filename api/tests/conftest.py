@@ -105,6 +105,9 @@ class FakeEngine:
     def healthy(self) -> Any:
         return self.available
 
+    def version(self) -> str | None:
+        return "0.1.0" if self.available else None
+
     def run(self, request: Any, landscape_dir: Any, out_dir: Any) -> Any:
         self.requests.append(request)
         if self.timeout:

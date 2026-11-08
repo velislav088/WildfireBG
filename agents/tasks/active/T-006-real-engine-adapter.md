@@ -1,6 +1,6 @@
 # T-006: Real engine adapter
 
-- **Status:** Ready (gated)
+- **Status:** In review (real CPU and browser checks pass; CI pending)
 - **Owner:** agent:codex
 - **Sprint:** 1 (prototype critical path)
 - **Depends on:** T-001 merged (engine binary), T-002 merged (API skeleton), T-004 merged (synthetic landscape)

@@ -35,3 +35,23 @@ Spec: agents/tasks/active/T-002-job-api-skeleton.md.
 - Independent review: lease fencing, atomic claims and file boundaries sound.
   Fixed UTC session setting, stable malformed-manifest errors and wheel resource
   packaging. No deferred minor findings.
+
+## T-006 plan and progress
+
+Spec: agents/tasks/active/T-006-real-engine-adapter.md. Gates met: #18, #19, #20.
+1. Write real stub-executable tests for exit mapping, timeout termination, safe
+   arguments/environment and request schema. Implement SubprocessEngine with a
+   fixed cwd, shell=False, request/log beside the empty output and 120s timeout.
+2. Wire production API/worker and version health. Use the confirmed manifest CRS
+   plus fuel transform; reject inconsistent manifest/raster grids. Keep lease
+   longer than configured timeout and fence all completions.
+3. Run unit suite without engine, then opt-in real CPU/HTTP fixture integration,
+   then actual browser click through real engine output. Review, document,
+   checkpoint and merge after all required checks and CI.
+
+Observed red-to-green: missing adapter before implementation, manifest/raster
+mismatch acceptance and preservation of engine-native errors in private logs.
+47 tests pass without engine; one engine test skips. Real engine integration
+passed, and actual browser run_04a79b8fa8f2407cb4f3f0ddd154bf10 rendered CPU output.
+No sim/config/contract edits. API-scoped .env.example supplies new variables;
+root environment example is left untouched under the user's ownership boundary.

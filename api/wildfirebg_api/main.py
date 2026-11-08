@@ -12,7 +12,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from starlette.exceptions import HTTPException
 from starlette.responses import Response
 
-from .engine import Engine, UnavailableEngine
+from .engine import Engine, SubprocessEngine
 from .models import (
     DomainError,
     ErrorCode,
@@ -35,7 +35,10 @@ def create_app(
     settings = settings or Settings()
     logging.basicConfig(stream=sys.stdout, level=logging.INFO, format="%(message)s")
     service = Service(
-        settings, queue or Queue(settings.database_url), engine or UnavailableEngine()
+        settings,
+        queue or Queue(settings.database_url),
+        engine
+        or SubprocessEngine(settings.engine_bin, settings.engine_config, settings.engine_timeout_s),
     )
     errors = {status: {"model": ErrorResponse} for status in (404, 409, 422, 429, 503)}
     app = FastAPI(title="WildfireBG", version="0.1.0", responses=errors)

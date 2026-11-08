@@ -6,6 +6,9 @@ from pathlib import Path
 
 @dataclass
 class Settings:
+    engine_timeout_s: float = field(
+        default_factory=lambda: float(os.getenv("WILDFIRE_ENGINE_TIMEOUT_S", "120"))
+    )
     database_url: str = field(
         default_factory=lambda: os.getenv(
             "WILDFIRE_DATABASE_URL", "postgresql://wildfire:change-me@localhost:5432/wildfire"

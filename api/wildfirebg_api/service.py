@@ -26,9 +26,10 @@ class Service:
         self.landscapes = Landscapes(settings.landscapes_dir)
 
     def health(self) -> Health:
-        if not self.queue.healthy() or not self.engine.healthy():
+        version = self.engine.version()
+        if not self.queue.healthy() or not version:
             raise DomainError(ErrorCode.service_unavailable, 503, "Dependency unavailable")
-        return Health()
+        return Health(engine_version=version)
 
     def submit(self, request: RunRequest, client: str) -> Submission:
         if request.seed is not None and self.settings.environment != "development":

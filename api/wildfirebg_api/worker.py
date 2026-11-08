@@ -1,10 +1,11 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 import json
 import logging
+import math
 import sys
 import time
 
-from .engine import Engine, UnavailableEngine
+from .engine import Engine, SubprocessEngine
 from .landscapes import Landscapes
 from .models import ApiError, ErrorCode
 from .queue import Queue
@@ -24,7 +25,9 @@ class Worker:
 
     def once(self) -> bool:
         self.queue.requeue_expired()
-        run = self.queue.claim()
+        run = self.queue.claim(
+            lease_seconds=max(300, math.ceil(self.settings.engine_timeout_s) + 30)
+        )
         if run is None:
             return False
         error = None
@@ -34,9 +37,7 @@ class Worker:
             out.mkdir(parents=True)
             result = self.engine.run(run["engine_request"], landscape.directory, out)
             if result.exit_code:
-                code = {2: ErrorCode.invalid_request, 4: ErrorCode.limit_exceeded}.get(
-                    result.exit_code, ErrorCode.engine_error
-                )
+                code = {4: ErrorCode.limit_exceeded}.get(result.exit_code, ErrorCode.engine_error)
                 error = ApiError(code=code, message="Engine run failed")
             elif not all(
                 (out / name).is_file() for name in ("burn_probability.tif", "run_manifest.json")
@@ -64,7 +65,7 @@ def main() -> None:
     settings = Settings()
     worker = Worker(
         Queue(settings.database_url),
-        UnavailableEngine(),
+        SubprocessEngine(settings.engine_bin, settings.engine_config, settings.engine_timeout_s),
         Landscapes(settings.landscapes_dir),
         settings,
     )
