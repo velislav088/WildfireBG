@@ -66,3 +66,8 @@
   maintainer's GitHub noreply address, with no co-author trailers.
 - The repository is not yet pushed. The first push should happen only after the maintainer confirms the
   content, since it becomes public.
+- Five foundation commits exist locally on `main`, authored by velislav088 with no trailers.
+  `git push` and all GitHub write calls (labels, issues) returned 403 "not accessible" for the
+  integration. Reads work through the REST API. Labels and the Sprint 0 issues (T-001 to T-004 and
+  ADR-0012) still need creating once write access exists.
+- Project board: not linked or populated (no write access).
