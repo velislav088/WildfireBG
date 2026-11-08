@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<!-- Figure 1, WildfireBG architecture (docs/report/report.md, section 3). Every box exists in the
+     repository; see docs/architecture.md and checkpoints/2026-11-09-claude-T-022-figure-architecture.md. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 520" width="900" height="520"
+     font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13" fill="#1f2933">
+  <title>WildfireBG architecture: web app, API server, worker, PostgreSQL and the wildfire-sim engine</title>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#52606d"/>
+    </marker>
+  </defs>
+  <rect x="0" y="0" width="900" height="520" fill="#ffffff"/>
+
+  <!-- Boxes -->
+  <g stroke="#52606d" stroke-width="1.5">
+    <rect x="20" y="170" width="200" height="120" rx="8" fill="#e3f2fd"/>
+    <rect x="310" y="30" width="230" height="110" rx="8" fill="#e8f5e9"/>
+    <rect x="310" y="205" width="230" height="95" rx="8" fill="#fff8e1"/>
+    <rect x="310" y="370" width="230" height="110" rx="8" fill="#e8f5e9"/>
+    <rect x="640" y="370" width="240" height="110" rx="8" fill="#fbe9e7"/>
+    <rect x="640" y="30" width="240" height="250" rx="8" fill="#f5f7fa" stroke-dasharray="6 4"/>
+  </g>
+
+  <!-- Web app -->
+  <text x="120" y="196" text-anchor="middle" font-weight="bold" font-size="15">Web app</text>
+  <text x="120" y="216" text-anchor="middle">web/ (React, Vite, TypeScript)</text>
+  <text x="120" y="236" text-anchor="middle">Leaflet map, wind controls</text>
+  <text x="120" y="256" text-anchor="middle">probability overlay</text>
+  <text x="120" y="276" text-anchor="middle">i18n (react-i18next)</text>
+
+  <!-- API server -->
+  <text x="425" y="56" text-anchor="middle" font-weight="bold" font-size="15">API server</text>
+  <text x="425" y="76" text-anchor="middle">api/ (Python, FastAPI, uvicorn)</text>
+  <text x="425" y="96" text-anchor="middle">validates requests, queues runs,</text>
+  <text x="425" y="116" text-anchor="middle">serves results</text>
+
+  <!-- Database -->
+  <text x="425" y="232" text-anchor="middle" font-weight="bold" font-size="15">PostgreSQL 16</text>
+  <text x="425" y="252" text-anchor="middle">runs and job queue</text>
+  <text x="425" y="272" text-anchor="middle">(ADR-0009)</text>
+
+  <!-- Worker -->
+  <text x="425" y="396" text-anchor="middle" font-weight="bold" font-size="15">Worker</text>
+  <text x="425" y="416" text-anchor="middle">api/ (separate process)</text>
+  <text x="425" y="436" text-anchor="middle">claims a run, writes request.json,</text>
+  <text x="425" y="456" text-anchor="middle">runs the engine, records the result</text>
+
+  <!-- Engine -->
+  <text x="760" y="396" text-anchor="middle" font-weight="bold" font-size="15">Engine: wildfire-sim</text>
+  <text x="760" y="416" text-anchor="middle">sim/ (C++17)</text>
+  <text x="760" y="436" text-anchor="middle">--device cpu (reference, default)</text>
+  <text x="760" y="456" text-anchor="middle">--device cuda (optional build)</text>
+
+  <!-- Files -->
+  <text x="760" y="56" text-anchor="middle" font-weight="bold" font-size="15">Files on disk</text>
+  <text x="660" y="86">config/spread_model.yaml</text>
+  <text x="672" y="104" font-size="12" fill="#52606d">model parameters</text>
+  <text x="660" y="134">landscapes directory</text>
+  <text x="672" y="152" font-size="12" fill="#52606d">elevation.tif, fuel.tif, manifest.json</text>
+  <text x="660" y="182">runs directory</text>
+  <text x="672" y="200" font-size="12" fill="#52606d">burn_probability.tif,</text>
+  <text x="672" y="216" font-size="12" fill="#52606d">run_manifest.json</text>
+
+  <!-- Arrows -->
+  <g stroke="#52606d" stroke-width="1.6" fill="none" marker-end="url(#arrow)">
+    <path d="M220,205 L308,105" marker-start="url(#arrow)"/>
+    <path d="M425,142 L425,203" marker-start="url(#arrow)"/>
+    <path d="M425,368 L425,302" marker-start="url(#arrow)"/>
+    <path d="M540,425 L638,425"/>
+    <path d="M760,368 L760,282" marker-start="url(#arrow)"/>
+    <path d="M638,190 L542,110"/>
+  </g>
+
+  <!-- Arrow labels -->
+  <g font-size="12" fill="#323f4b">
+    <text x="150" y="128">HTTP + JSON</text>
+    <text x="150" y="144">docs/api.md</text>
+    <text x="435" y="170">store run,</text>
+    <text x="435" y="186">read status</text>
+    <text x="435" y="330">claim run (lease),</text>
+    <text x="435" y="346">set status</text>
+    <text x="548" y="413">subprocess</text>
+    <text x="548" y="447" font-size="11">CLI + files</text>
+    <text x="770" y="318">reads config and</text>
+    <text x="770" y="334">landscape, writes</text>
+    <text x="770" y="350">run output</text>
+    <text x="548" y="210">serves result</text>
+    <text x="548" y="226">files</text>
+  </g>
+</svg>
