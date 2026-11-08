@@ -16,6 +16,7 @@ add_executable(wildfire_tests
     test_inputs.cpp
     test_engine.cpp
     test_cli.cpp
+    test_fixture_landscape.cpp
     determinism/test_determinism.cpp)
 target_include_directories(wildfire_tests PRIVATE support)
 wildfire_strict_flags(wildfire_tests)
@@ -29,3 +30,12 @@ gtest_discover_tests(wildfire_tests DISCOVERY_TIMEOUT 60)
 add_test(NAME cli_process_version COMMAND wildfire-sim --version)
 add_test(NAME cli_process_bad_usage COMMAND wildfire-sim run --config)
 set_tests_properties(cli_process_bad_usage PROPERTIES WILL_FAIL TRUE)
+
+# Synthetic landscape generator (T-004): determinism and committed-fixture check.
+# Needs Python 3 with numpy; reported as skipped (exit 77) when numpy is missing.
+find_package(Python3 COMPONENTS Interpreter)
+if(Python3_Interpreter_FOUND)
+    add_test(NAME synthetic_landscape_generator
+        COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/../scripts/data/test_make_synthetic_landscape.py)
+    set_tests_properties(synthetic_landscape_generator PROPERTIES SKIP_RETURN_CODE 77)
+endif()
