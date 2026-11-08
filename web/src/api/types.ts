@@ -45,4 +45,5 @@ export interface Api {
   submit(request: RunRequest, signal?: AbortSignal): Promise<Submission>;
   run(id: string, signal?: AbortSignal): Promise<Run>;
   result(id: string, signal?: AbortSignal): Promise<Result>;
+  probability(result: Result, signal?: AbortSignal): Promise<ArrayBuffer>;
 }

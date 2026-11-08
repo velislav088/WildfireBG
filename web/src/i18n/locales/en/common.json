@@ -41,6 +41,14 @@
     "zoomOutSymbol": "−",
     "tilesAttribution": "© OpenStreetMap contributors"
   },
+  "overlay": {
+    "title": "Burn probability",
+    "legend": "Burn probability from 0 to 100 percent",
+    "range": "{{min}} – {{max}}",
+    "zero": "{{value}} is transparent",
+    "opacity": "Overlay opacity",
+    "opacityValue": "{{value}} opacity"
+  },
   "errors": {
     "invalid_request": "Check the simulation inputs.",
     "ignition_outside_landscape": "Choose an ignition point inside the landscape.",

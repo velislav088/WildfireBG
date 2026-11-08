@@ -43,7 +43,7 @@ it('rejects visible expression literals as well as raw JSX and accessible attrib
   ).toEqual(['Hidden label', 'Hidden text', 'Raw text']);
 });
 
-it.each(['App.tsx', 'map/MapView.tsx'])(
+it.each(['App.tsx', 'map/MapView.tsx', 'map/OverlayControls.tsx'])(
   'keeps visible JSX text and accessible labels translated in %s',
   (path) => {
     expect(visibleLiterals(readFileSync(resolve('src', path), 'utf8'))).toEqual([]);

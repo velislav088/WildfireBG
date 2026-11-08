@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import { ApiError } from './client';
 import type { Api, Landscape, Result, Run, RunRequest, Submission } from './types';
+import fixtureUrl from '../test/fixtures/burn_probability.tif?url';
 
 export class MockApi implements Api {
   private runs = new Map<string, { run: Run; polls: number }>();
@@ -52,5 +53,11 @@ export class MockApi implements Api {
       burn_probability_url: '/mock/burn_probability.tif',
       manifest_url: '/mock/manifest',
     };
+  }
+
+  async probability(_result: Result, signal?: AbortSignal): Promise<ArrayBuffer> {
+    const response = await fetch(fixtureUrl, { signal });
+    if (!response.ok) throw new ApiError('engine_error');
+    return response.arrayBuffer();
   }
 }

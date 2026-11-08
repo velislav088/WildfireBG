@@ -3,8 +3,10 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ApiError } from './api/client';
 import { isTerminal, pollRun } from './api/poll';
-import type { Api, Landscape, Point, Result, Run } from './api/types';
+import type { Api, Landscape, Point, Run } from './api/types';
 import MapView from './map/MapView';
+import OverlayControls from './map/OverlayControls';
+import { decodeProbability, type DecodedRaster } from './map/decoder';
 
 interface Props {
   api: Api;
@@ -19,7 +21,8 @@ export default function App({ api, mock = false }: Props): JSX.Element {
   const [speed, setSpeed] = useState('6');
   const [direction, setDirection] = useState('225');
   const [run, setRun] = useState<Pick<Run, 'id' | 'state'> | null>(null);
-  const [result, setResult] = useState<Result | null>(null);
+  const [raster, setRaster] = useState<DecodedRaster | null>(null);
+  const [opacity, setOpacity] = useState(0.75);
   const [errorCode, setErrorCode] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const submission = useRef<AbortController | null>(null);
@@ -61,8 +64,10 @@ export default function App({ api, mock = false }: Props): JSX.Element {
         if (value.state === 'succeeded') {
           void api
             .result(runId, controller.signal)
-            .then((value) => {
-              if (!controller.signal.aborted) setResult(value);
+            .then(async (value) => {
+              const bytes = await api.probability(value, controller.signal);
+              const decoded = await decodeProbability(bytes, value.grid, controller.signal);
+              if (!controller.signal.aborted) setRaster(decoded);
             })
             .catch((error: unknown) => {
               if (!controller.signal.aborted) showError(error);
@@ -100,7 +105,7 @@ export default function App({ api, mock = false }: Props): JSX.Element {
     const controller = new AbortController();
     submission.current = controller;
     setSubmitting(true);
-    setResult(null);
+    setRaster(null);
     setErrorCode(null);
     setRun(null);
     try {
@@ -215,11 +220,18 @@ export default function App({ api, mock = false }: Props): JSX.Element {
               {t(i18n.exists(`errors.${errorCode}`) ? `errors.${errorCode}` : 'errors.generic')}
             </p>
           )}
-          {result && <p className="hint">{t('status.placeholder')}</p>}
+          {raster && <OverlayControls opacity={opacity} onOpacity={setOpacity} />}
           <p className="notice">{t('app.notice')}</p>
         </aside>
         <section className="map-panel">
-          <MapView point={point} onSelect={select} result={result} />
+          <MapView
+            point={point}
+            onSelect={select}
+            raster={raster}
+            opacity={opacity}
+            onError={showError}
+          />
+          {raster && <p className="map-notice">{t('app.notice')}</p>}
         </section>
       </main>
       <footer>

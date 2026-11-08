@@ -23,3 +23,19 @@ Chromium QA exercised real map clicks, wind, status and placeholder at desktop
 and 360px; scrollWidth equals viewport width and no page errors. Shared CUA host
 was unavailable. Independent review found no polling/lifecycle defect. Strengthened
 the i18n AST guard with a failing-then-passing expression-literal regression.
+
+## T-007 implementation plan and evidence
+
+Spec: agents/tasks/active/T-007-burn-probability-overlay.md; gate met by #21.
+1. Test ramp/alpha, grid bounds and real tiny fixture decoding; implement pure map
+   modules. Keep binary HTTP loading in src/api and cancellation on the run signal.
+2. Test App success, opacity retention, corrupt results and failed runs; replace
+   square with a Leaflet image overlay, shared legend and translated controls.
+3. Browser-check actual pixels, keyboard opacity and 360px sizing, review, run all
+   four module commands, and merge only with green CI.
+
+Progress: 24 tests and all module commands pass. Browser QA saw a decoded 64x64
+image, keyboard opacity 0.75 to 0.70 retained on a second run, visible on-map
+educational notice, no page errors, scrollWidth=innerWidth=360. The legend's
+low-positive purple was pinned by a failing-then-passing regression. Zero has a
+separate transparency swatch so the continuous bar matches positive probabilities.

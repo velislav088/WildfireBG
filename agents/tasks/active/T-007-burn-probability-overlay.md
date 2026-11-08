@@ -1,6 +1,6 @@
 # T-007: Burn-probability overlay
 
-- **Status:** Ready
+- **Status:** In review (fixture acceptance checks pass; real engine follows in T-006)
 - **Owner:** agent:codex
 - **Sprint:** 1 (prototype critical path)
 - **Depends on:** T-003 merged. Can start before T-006 using a fixture file; final check needs T-006.
