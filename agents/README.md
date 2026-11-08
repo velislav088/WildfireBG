@@ -5,8 +5,9 @@ Two agents build this project: **Claude Code** and **OpenAI Codex**. The maintai
 
 ## Operating model
 
-1. Work is split into **tasks** (`agents/tasks/active/T-NNN-*.md`). Each task has one
-   owner agent, a scope, and acceptance criteria.
+1. Work is split into **tasks**. Tasks, order, owners, blockers and due dates live in Linear
+   (team WIL, project "WildfireBG: tournament build"); see `shared/linear-workflow.md`. Each task
+   has one owner agent, a scope, and acceptance criteria, with a brief in `agents/tasks/active/`.
 2. An agent starts a session by reading, in this order: the latest checkpoint, this
    file, `agents/shared/`, its role and workflow, and its task brief.
 3. The agent works on a branch, opens a PR, and ends the session with a checkpoint.
@@ -22,6 +23,7 @@ the next session.
 | `shared/project-context.md` | What the project is, its scope and non-goals |
 | `shared/conventions.md` | Code, commit, branch and documentation rules |
 | `shared/definition-of-done.md` | When a task counts as finished |
+| `shared/linear-workflow.md` | How to pick, track and close work in Linear |
 | `shared/glossary.md` | Fire and project terms, used consistently |
 | `shared/do-not-touch.md` | Locked decisions and paths |
 | `claude/role.md`, `claude/workflow.md` | Claude Code: what it owns and how it works |

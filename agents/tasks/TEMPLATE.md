@@ -4,7 +4,7 @@
 - **Owner:** agent:claude | agent:codex | maintainer
 - **Sprint:** 0 | 1 | 2
 - **Depends on:** T-NNN, or none
-- **GitHub issue:** #
+- **Linear issue:** WIL-
 - **Related ADRs:** ADR-NNNN, or none
 - **Branch:** `<type>/T-NNN-<slug>`
 

@@ -11,7 +11,7 @@ humans and for agents picking up work later.
    the i18n layer, so they can be translated (Bulgarian is planned).
 2. **Nothing goes straight to `main`.** All changes go through a pull request.
    CI must pass before merge.
-3. **Every change is linked to a task** (a GitHub issue and a file under
+3. **Every change is linked to a task** (a Linear issue, id `WIL-n`, and a file under
    `agents/tasks/`) and, if it changes a decision or contract, to an ADR.
 4. **No secrets in the repository.** Use environment variables. Only
    `.env.example` is committed.
