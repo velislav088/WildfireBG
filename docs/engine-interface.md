@@ -104,3 +104,20 @@ in `docs/model/spread-model.md`.
   ignores unknown fields only in manifests, never in requests.
 - Removing or renaming a field, changing an exit code, or changing a unit is a major
   change and needs an ADR.
+
+## Clarifications to v1 (accepted 8 November 2026)
+
+These fill gaps found while implementing the CPU engine (T-001). They do not change any field,
+unit or exit code.
+
+1. The landscape `manifest.json` field `checksums` is an object:
+   `{"elevation.tif": "<sha256 hex>", "fuel.tif": "<sha256 hex>"}`.
+2. In `run_manifest.json`, `landscape_sha256` is the SHA-256 of the landscape's `manifest.json` bytes
+   (which pin both rasters), and `config_sha256` is the SHA-256 of the config file bytes.
+3. An invalid invocation (unknown flag, `--out` missing or not empty) is exit 2.
+4. Exit 2 is for a wrong type, an unknown field, or a value below its minimum. Exit 4 is for a value
+   above an operator cap. The caps are the CLI flags `--max-ensemble` (default 2000), `--max-steps`
+   (default 1000) and `--max-cells` (default 2048 x 2048). `--no-verify` turns off checksum verification.
+5. On stdout the engine prints one JSON summary line, `{"status", "exit_code", ...}`, with `error` set on
+   failure. The process exit code is authoritative. The format is documented in `sim/README.md`.
+6. Random draws follow ADR-0013 (counter-based). A draw is not made for neighbours that cannot ignite.
