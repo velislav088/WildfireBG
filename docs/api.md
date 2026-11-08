@@ -93,4 +93,4 @@ never from user input (no path traversal).
 
 Engine failures are reported with two of these codes. Engine exit codes 2, 3 and 5 are reported as
 `engine_error`, and exit 4 as `limit_exceeded`. The engine's own error name (for example
-`landscape_error` for exit 3) is logged, and is not returned to clients. (Accepted 8 November 2026.)
+landscape_error for exit 3) is logged, and is not returned to clients. (Accepted 8 November 2026.)
