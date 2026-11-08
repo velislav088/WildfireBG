@@ -1,0 +1,34 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// CPU reference engine: runs the ensemble and counts, per cell, the members in which the
+// cell burned. docs/model/spread-model.md is the specification.
+
+#pragma once
+
+#include <cstdint>
+#include <vector>
+
+#include "wildfire/config.hpp"
+#include "wildfire/landscape.hpp"
+#include "wildfire/request.hpp"
+
+namespace wildfire {
+
+struct EnsembleResult {
+    std::vector<std::uint32_t> burn_counts;  // per cell, members in which the cell burned
+    int members_completed = 0;
+};
+
+// Simulates one member. Sets burned[idx] = 1 for every cell that burned. `burned` must be
+// sized rows * cols and zeroed by the caller.
+void simulate_member(const ModelConfig& config, const Landscape& landscape,
+                     const Request& request, std::uint64_t member,
+                     std::vector<std::uint8_t>& burned);
+
+EnsembleResult run_ensemble_cpu(const ModelConfig& config, const Landscape& landscape,
+                                const Request& request);
+
+// burn_probability = count / N, as float32.
+std::vector<float> burn_probability(const EnsembleResult& result, int ensemble_size);
+
+}  // namespace wildfire
