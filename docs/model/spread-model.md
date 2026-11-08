@@ -47,7 +47,7 @@ S(s)   = exp( slope_coefficient × tan(s) )
 θ_ij   = angle between wind "toward" direction φ and the vector from i to j
 s_ij   = atan( (elevation[j] − elevation[i]) / distance_ij )   (radians)
 distance_ij = cell_size_m for orthogonal neighbours, cell_size_m × √2 for diagonal
-f_moisture = fuel_moisture_fraction
+f_moisture = fuel_moisture_fraction   (a dimensionless multiplier, not a moisture content)
 ```
 
 Notes:
@@ -96,3 +96,32 @@ unvalidated.
 - Land cover is mapped to fuel classes by a simple table. The mapping is itself uncertain.
 - Parameters are not calibrated. Changing them changes the results. The config file is the
   single place to change them.
+- The model has a sharp threshold. With the other parameters fixed, a fire on a uniform grass
+  field dies out when `fuel_moisture_fraction` is about 0.2 or less and fills the whole 15 km
+  grid when it is about 0.4 or more. Between 0.25 and 0.35 the footprint at 400 steps grows
+  from under 1 km² to about 100 km². This is typical of spread models built on random
+  neighbour-to-neighbour ignition. Small parameter changes can therefore change results a lot,
+  and results must be presented as scenarios, not forecasts.
+
+## Parameter history
+
+| Model version | Change | Reason |
+|---------------|--------|--------|
+| 0.1-provisional | Initial values. `fuel_moisture_fraction` 0.10. | Placeholders so the engine could run. |
+| 0.2-provisional | `fuel_moisture_fraction` 0.10 to 0.30. No other value changed. | The 0.10 value was a mistake: it was meant as a moisture content but acts as a multiplier, so it cut every ignition probability by 90 percent. Grass ignited at about 0.045 per neighbour per step and fires died within a few cells. |
+
+How 0.30 was chosen (8 November 2026, CPU engine, 512 × 512 synthetic landscape, 30 m cells,
+400 steps, 100 members, wind 6 m/s toward the east):
+
+- Below 0.25 the fire stays under about 1 km across or dies out. At 0.40 and above it reaches
+  the grid edge with probability near 1 almost everywhere, so the map has no gradient.
+- At 0.30 the footprint at 400 steps is 37 to 80 km² (probability above 0.05) from eight random
+  ignition points in grass, shrub and forest. Almost every burned cell has an intermediate
+  probability, so the overlay shows a gradient, and most fires stay inside the grid.
+- A check on flat, uniform grass confirmed the wind term: a 6 m/s wind toward the east moves
+  the burn-probability centroid about 4 km east, and a 12 m/s wind toward the north moves it
+  about 4.7 km north.
+
+This is a choice for a readable demonstration, not a calibration. It does not make the model
+more accurate. Calibration against the Kresna 2017 fire (T-011) may replace it.
+

@@ -142,11 +142,11 @@ TEST(Request, NotJsonIsInvalid) {
 
 TEST(Config, RepositoryConfigLoads) {
     const ModelConfig c = parse_config(repo_config());
-    EXPECT_EQ(c.model_version, "0.1-provisional");
+    EXPECT_EQ(c.model_version, "0.2-provisional");
     EXPECT_DOUBLE_EQ(c.max_ignition_probability, 0.95);
     EXPECT_DOUBLE_EQ(c.wind_coefficient, 0.07);
     EXPECT_DOUBLE_EQ(c.slope_coefficient, 1.5);
-    EXPECT_DOUBLE_EQ(c.fuel_moisture_fraction, 0.10);
+    EXPECT_DOUBLE_EQ(c.fuel_moisture_fraction, 0.30);
     EXPECT_FALSE(c.burnable(0));
     EXPECT_TRUE(c.burnable(1));
     EXPECT_EQ(c.fuel_classes[3].burn_steps, 8);
