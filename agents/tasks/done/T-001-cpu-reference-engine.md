@@ -1,6 +1,6 @@
 # T-001: Build the CPU reference engine
 
-- **Status:** Ready
+- **Status:** Done (PR #18)
 - **Owner:** agent:claude
 - **Sprint:** 0
 - **Depends on:** none
@@ -35,15 +35,15 @@ first working output of the project.
 
 ## Acceptance criteria
 
-- [ ] `cmake -S sim -B sim/build && cmake --build sim/build` succeeds on Windows (MSVC 2026) and Linux (GCC 13+ or Clang 17+).
-- [ ] `wildfire-sim run` implements the exit codes in `docs/engine-interface.md` (0, 2, 3, 4, 5), each with a test.
-- [ ] Request validation rejects unknown fields and out-of-range values exactly as documented.
-- [ ] Ensemble member `k` uses `derive_seed(S, k)`. The derivation function is documented in the header and has a unit test with fixed expected values.
-- [ ] Spread follows `docs/model/spread-model.md` step by step, including the fixed neighbour order and the end-of-step ignition rule. Tests cover: wind factor at 0, 90 and 180 degrees, slope factor sign, non-burnable target never ignites, clamp at `max_ignition_probability`.
-- [ ] Determinism test: two runs with the same inputs and seed produce byte-identical `burn_probability.tif` (or identical raw buffers, if the writer is deferred).
-- [ ] `run_manifest.json` contains every field in `docs/engine-interface.md`.
-- [ ] Performance measured and recorded: a 512×512 synthetic landscape, 500 members, median of 5 runs, on the maintainer's laptop. Result goes in the PR and in `sim/README.md`. Target: under 60 seconds. If it misses, the PR says so with the measurement; do not optimize silently.
-- [ ] All engine tests pass in CTest.
+- [x] `cmake -S sim -B sim/build && cmake --build sim/build` succeeds on Windows (MSVC 2026) and Linux (GCC 13+ or Clang 17+).
+- [x] `wildfire-sim run` implements the exit codes in `docs/engine-interface.md` (0, 2, 3, 4, 5), each with a test.
+- [x] Request validation rejects unknown fields and out-of-range values exactly as documented.
+- [x] Ensemble member `k` uses `derive_seed(S, k)`. The derivation function is documented in the header and has a unit test with fixed expected values.
+- [x] Spread follows `docs/model/spread-model.md` step by step, including the fixed neighbour order and the end-of-step ignition rule. Tests cover: wind factor at 0, 90 and 180 degrees, slope factor sign, non-burnable target never ignites, clamp at `max_ignition_probability`.
+- [x] Determinism test: two runs with the same inputs and seed produce byte-identical `burn_probability.tif` (or identical raw buffers, if the writer is deferred).
+- [x] `run_manifest.json` contains every field in `docs/engine-interface.md`.
+- [x] Performance measured and recorded: a 512×512 synthetic landscape, 500 members, median of 5 runs, on the maintainer's laptop. Result goes in the PR and in `sim/README.md`. Target: under 60 seconds. If it misses, the PR says so with the measurement; do not optimize silently.
+- [x] All engine tests pass in CTest.
 
 ## How to test
 
