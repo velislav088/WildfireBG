@@ -22,6 +22,7 @@ packages = ["wildfirebg_api", "wildfirebg_api.migrations"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+markers = ["engine: opt-in real CPU engine integration test"]
 
 [tool.ruff]
 target-version = "py312"

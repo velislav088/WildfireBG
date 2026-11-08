@@ -106,6 +106,17 @@ def test_nonfinite_input(setup: Any, payload: Any) -> None:
     )
 
 
+def test_manifest_grid_must_match_the_fuel_raster(setup: Any, payload: Any) -> None:
+    import json
+
+    client, service, _ = setup
+    path = service.settings.landscapes_dir / "synthetic-01/manifest.json"
+    manifest = json.loads(path.read_text())
+    manifest["rows"] = 3
+    path.write_text(json.dumps(manifest))
+    error(client.post("/v1/runs", json=payload), 503, "service_unavailable")
+
+
 def test_seed_environment_policy(setup: Any, payload: Any) -> None:
     client, service, _ = setup
     response = client.post("/v1/runs", json=payload | {"seed": 42})

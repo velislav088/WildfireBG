@@ -6,6 +6,7 @@ from pathlib import Path
 
 import rasterio
 from pyproj import Transformer
+from rasterio.crs import CRS
 
 from .models import DomainError, ErrorCode, Grid, Ignition, LandscapeInfo
 
@@ -14,10 +15,11 @@ from .models import DomainError, ErrorCode, Grid, Ignition, LandscapeInfo
 class Landscape:
     directory: Path
     info: LandscapeInfo
+    crs: CRS
 
     def cell(self, ignition: Ignition) -> dict[str, int]:
         with rasterio.open(self.directory / "fuel.tif") as raster:
-            x, y = Transformer.from_crs(4326, raster.crs, always_xy=True).transform(
+            x, y = Transformer.from_crs(4326, self.crs, always_xy=True).transform(
                 ignition.lon, ignition.lat
             )
             if not math.isfinite(x) or not math.isfinite(y):
@@ -32,7 +34,7 @@ class Landscape:
 
     def grid(self) -> Grid:
         with rasterio.open(self.directory / "fuel.tif") as raster:
-            lon, lat = Transformer.from_crs(raster.crs, 4326, always_xy=True).transform(
+            lon, lat = Transformer.from_crs(self.crs, 4326, always_xy=True).transform(
                 raster.bounds.left, raster.bounds.top
             )
         return Grid(
@@ -56,7 +58,11 @@ class Landscapes:
                     id=path.parent.name,
                     **{key: data[key] for key in ("name", "rows", "cols", "cell_size_m")},
                 )
-                result.append(Landscape(path.parent, info))
+                crs = CRS.from_user_input(data["crs"])
+                with rasterio.open(path.parent / "fuel.tif") as fuel:
+                    if (fuel.height, fuel.width) != (info.rows, info.cols) or fuel.crs != crs:
+                        raise ValueError("Manifest and fuel grid differ")
+                result.append(Landscape(path.parent, info, crs))
             except (OSError, ValueError, KeyError, TypeError) as exc:
                 raise DomainError(
                     ErrorCode.service_unavailable, 503, "Landscape metadata unavailable"

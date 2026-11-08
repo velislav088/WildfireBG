@@ -45,7 +45,7 @@ def test_expired_lease_requeues_and_stale_worker_cannot_finish(setup: Any, paylo
 @pytest.mark.parametrize(
     "exit_code,timeout,code",
     [
-        (2, False, "invalid_request"),
+        (2, False, "engine_error"),
         (3, False, "engine_error"),
         (4, False, "limit_exceeded"),
         (5, False, "engine_error"),

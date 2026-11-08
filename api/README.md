@@ -5,8 +5,9 @@ Owner: Codex. Contract: `docs/api.md`.
 
 Implements the v1 routes, strict validation, spatial ignition lookup, server seeds,
 PostgreSQL queue, leases, rate limiting and output serving. Unit tests inject a
-test-only `FakeEngine`; production uses an unavailable adapter until T-006 lands.
-Consequently `/v1/health` correctly returns 503 without the real adapter.
+test-only `FakeEngine`; production uses `SubprocessEngine` to invoke the real CPU
+CLI. `/v1/health` discovers the binary's version and returns 503 when the binary
+or database cannot be reached.
 
 ## Setup and run
 
@@ -18,7 +19,7 @@ python -m venv api/.venv
 pip install -e 'api[dev]'
 ```
 
-Use PostgreSQL 16. Copy the root `.env.example` values into your shell's environment
+Use PostgreSQL 16. Copy `api/.env.example` values into your shell's environment
 (the API does not load `.env` automatically). All relative paths resolve from the
 working directory. Run the following from the repository root:
 
@@ -29,8 +30,8 @@ uvicorn wildfirebg_api.main:app --host 127.0.0.1 --port 8000
 python -m wildfirebg_api.worker
 ```
 
-Until T-006, the production worker marks jobs failed with `engine_error`; it never
-silently produces fake simulation output. `/docs` exposes OpenAPI.
+The worker invokes the real engine. `/docs` exposes OpenAPI. An unreachable binary
+fails runs with `engine_error`; production never silently produces fake output.
 
 ## Environment
 
@@ -40,8 +41,9 @@ silently produces fake simulation output. `/docs` exposes OpenAPI.
 | `WILDFIRE_ENV` | `production`; only `development` accepts client seeds |
 | `WILDFIRE_LANDSCAPES_DIR` | `./data/landscapes`; one child directory per landscape |
 | `WILDFIRE_RUNS_DIR` | `./runs`; output root, not a user-supplied path |
-| `WILDFIRE_ENGINE_BIN` | `./sim/build/wildfire-sim`; reserved for T-006 |
-| `WILDFIRE_ENGINE_CONFIG` | `./config/spread_model.yaml`; reserved for T-006 |
+| `WILDFIRE_ENGINE_BIN` | `./sim/build/wildfire-sim`; real CLI executable (use `.exe` on Windows) |
+| `WILDFIRE_ENGINE_CONFIG` | `./config/spread_model.yaml`; passed through to CLI |
+| `WILDFIRE_ENGINE_TIMEOUT_S` | `120`; positive finite deadline; child is killed and waited for on timeout |
 | `WILDFIRE_MAX_GRID_CELLS` | `512`; maximum rows and columns, as in the root example |
 | `WILDFIRE_MAX_ENSEMBLE` | `2000`; operator may reduce the HTTP contract cap |
 | `WILDFIRE_RATE_LIMIT_PER_HOUR` | `30` successful submissions per client address |
@@ -49,28 +51,29 @@ silently produces fake simulation output. `/docs` exposes OpenAPI.
 
 Each landscape directory has `manifest.json`, `fuel.tif` and `elevation.tif` as
 specified in `docs/engine-interface.md`. The API uses manifest dimensions, name
-and cell size, and the fuel raster's CRS/affine transform to map WGS84 clicks to
+and cell size, validates manifest CRS/dimensions against the fuel raster, and uses
+that CRS and the fuel raster's affine transform to map WGS84 clicks to
 cells. Fuel code 0 and nodata cells are not burnable. It does not read model
 coefficients or change model parameters.
 Result `grid.origin` uses the north-west outer corner, matching T-007's explicit
 assumption while the contract's corner wording remains unspecified.
 
 Submissions use a transaction-scoped per-client lock for atomic rate checks.
-Workers claim with `FOR UPDATE SKIP LOCKED`, with a 300-second lease. Expired
+Workers claim with `FOR UPDATE SKIP LOCKED`, with a lease of at least 300 seconds
+and at least 30 seconds beyond the configured engine timeout. Expired
 leases requeue on the next worker iteration. Each claim gets its own output
 directory and token; a late worker cannot publish a newer attempt's results.
 Run `python -m wildfirebg_api.worker` with one or more independent processes.
-Keep a future real engine timeout below the lease, or add lease renewal in T-006.
 
 Outputs are served only for succeeded runs. The id must match a server-generated
 run id and exist in PostgreSQL. Paths use the stored id and lease token, with a
 resolved-root containment check. Configure proxy client-address trust explicitly
 when deploying; arbitrary forwarded headers are not accepted by this service.
 
-Engine exit 2 maps to `invalid_request`, exit 4 to `limit_exceeded`, other exits
-and timeouts to `engine_error`. This uses the HTTP stable code list; the maintainer
-delegated resolution of the exit-3 mismatch with the engine document. No contract
-was edited.
+Engine exits 2, 3 and 5 map to `engine_error`, exit 4 to `limit_exceeded`; unknown
+exits and timeouts also map to `engine_error`. Exit 2 logs `engine_validation_bug`
+because the API already validated the input. This follows the approved HTTP
+contract clarification and the T-006 brief. No contract was edited here.
 
 ## Tests
 
@@ -92,3 +95,51 @@ Each test has an isolated schema and generated 4x4 georeferenced landscape.
 conversion, seeds, file paths and UTC timestamps. `test_queue_worker.py` exercises
 concurrent claims, lease recovery, stale completions and fake engine failures.
 `test_contract.py` checks documented methods/routes/codes against OpenAPI.
+
+## Real CPU prototype
+
+Build the engine as described in sim/README.md (or set WILDFIRE_ENGINE_BIN to an
+existing build). Use the committed 64x64 landscape for a fast integration check:
+
+```sh
+# From the repository root, with the API virtual environment active:
+export WILDFIRE_ENGINE_BIN="$PWD/sim/build/wildfire-sim"
+export WILDFIRE_ENGINE_CONFIG="$PWD/config/spread_model.yaml"
+export WILDFIRE_LANDSCAPES_DIR="$PWD/sim/tests/fixtures"
+export WILDFIRE_RUNS_DIR="$PWD/runs"
+# Also configure WILDFIRE_DATABASE_URL and both development CORS origins.
+python -m wildfirebg_api.queue
+uvicorn wildfirebg_api.main:app --host 127.0.0.1 --port 8000
+# Another terminal with the same environment:
+python -m wildfirebg_api.worker
+```
+
+On PowerShell use `$env:WILDFIRE_ENGINE_BIN='C:/absolute/path/wildfire-sim.exe'`
+and the equivalent `$env:` assignments for the other values. Paths with spaces
+are safe; commands are argument lists with no shell. Working directory is the
+configured model file's parent. The child receives only PATH, system directory,
+temporary directory and locale variables; credentials and application secrets
+are not inherited.
+
+The real adapter writes request JSON and a private engine log beside each attempt
+directory, so `--out` stays empty before invocation. The log captures stderr plus
+the final stdout summary, preserving engine-native error names without returning
+them to clients. The API exposes only the TIFF and run manifest for successful runs.
+
+From api/, opt into the actual binary check (unit tests otherwise skip it):
+
+```sh
+WILDFIRE_ENGINE_BIN=/absolute/path/wildfire-sim pytest -q -m engine
+```
+
+The marked integration test uses `landscape_small`, a seeded centre-cell request,
+the real PostgreSQL queue, and HTTP routes to verify a valid 64x64 float32 result.
+Stub executable tests separately prove all exits, actual process termination,
+empty output, fixed cwd, scrubbed environment and server-derived command paths.
+
+For the web prototype, start Vite with
+`VITE_API_BASE_URL=http://127.0.0.1:8000` and allow its origin via
+`WILDFIRE_CORS_ORIGINS=http://localhost:5173,http://127.0.0.1:5173`.
+The small synthetic tile is around 41.96810 N, 24.59810 E; zoom in before selecting
+an ignition. It is artificial terrain at an arbitrary geographical location.
+The landscape endpoint has no bounds yet, so the UI cannot highlight this extent.
