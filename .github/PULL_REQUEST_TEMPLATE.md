@@ -5,7 +5,7 @@ This title becomes the squash commit message and feeds the release notes.
 
 ## Linked work
 
-- Task / issue: closes #
+- Linear issue: WIL-___ (and GitHub issue #, if one exists)
 - Task brief: `agents/tasks/active/T-___.md`
 - ADR (if this changes a decision or contract): `docs/decisions/ADR-____.md` or N/A
 

@@ -20,8 +20,10 @@ the next session.
   (template `checkpoints/TEMPLATE.md`): what was done, decisions changed, blockers,
   next three actions, and which agent should take them. The next session reads the
   latest checkpoint first.
-- **Tracking:** GitHub Issues carry the sprint and agent labels; the GitHub Project
-  board shows Ready, In progress, Blocked and Done. Each issue links to its brief.
+- **Tracking:** Linear (team WIL, project "WildfireBG: tournament build") carries milestones
+  (sprints), agent and area labels, priorities, due dates and blocking relations. Each issue
+  links to its brief. This replaces the GitHub Project board (changed 8 November 2026; see
+  `agents/shared/linear-workflow.md`).
 - **Ownership:** each agent owns a module (see `AGENTS.md` and `CLAUDE.md`). Shared
   areas (`docs/`, `agents/`, `.github/`) are changed through PRs that name the affected agent.
 - **Review:** the agent that did not write a change reviews it, when available. The

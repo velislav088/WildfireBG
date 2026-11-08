@@ -31,4 +31,4 @@ reviewer confirms it.
 - [ ] Commits contain no AI attribution or co-author trailers.
 - [ ] Checkpoint written in `checkpoints/`.
 - [ ] Task brief status updated, and moved to `tasks/done/` after merge.
-- [ ] GitHub issue closed by the PR, and the Project board card moved to Done.
+- [ ] Linear issue set to Done with a comment (PR link, what is next). The PR body names its Linear id.

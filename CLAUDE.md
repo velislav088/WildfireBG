@@ -8,7 +8,9 @@ The full context lives in `agents/`.
 1. Read the latest file in `checkpoints/`.
 2. Read `agents/README.md`, then `agents/shared/*`.
 3. Read `agents/claude/role.md` and `agents/claude/workflow.md`.
-4. Read your task brief in `agents/tasks/active/`. Work only inside its scope.
+4. Read `agents/shared/linear-workflow.md`, then take your next issue in Linear (team WIL,
+   project "WildfireBG: tournament build", your agent label, state Todo, not blocked).
+5. Read its brief in `agents/tasks/active/`. Work only inside its scope.
 
 ## Hard rules
 

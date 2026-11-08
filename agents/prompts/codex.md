@@ -13,11 +13,11 @@ Before doing anything, read in this order:
 2. The latest file in `checkpoints/` (by date in the filename)
 3. `agents/README.md`, then every file in `agents/shared/`
 4. `agents/codex/role.md` and `agents/codex/workflow.md`
-5. `agents/tasks/SPRINT-QUEUE.md`, to find your next item
-6. The brief for that item in `agents/tasks/active/`
+5. `agents/shared/linear-workflow.md`, then your next issue in Linear (project "WildfireBG: tournament build", your agent label, state Todo, not blocked)
+6. The brief for that issue in `agents/tasks/active/` (write it from the issue if it is missing)
 
 Then:
-- Check the item's gate in the queue. If the gate is not met, say so in one short message and stop.
+- Check the issue's blockers in Linear. If it is blocked, say so in one short message and take the next unblocked issue; if there is none, stop.
 - Create a branch `<type>/<task-id>-<slug>` from the latest `main`. Never push to `main`.
 - Work only in `api/` and `web/` (and the CI checks in `scripts/`). Do not change `sim/`, `config/` or `docs/model/`. Do not change `docs/api.md` or `docs/engine-interface.md`: if a contract is wrong, write it in the checkpoint and ask.
 - Use the fake engine adapter in tests. Do not require a GPU or the real engine binary for unit tests.
@@ -25,10 +25,10 @@ Then:
 - Add the SPDX header `SPDX-License-Identifier: GPL-3.0-or-later` to every new source file.
 - Before each push run `cd api && ruff check . && pytest -q` for API work, and `cd web && npm run lint && npm run typecheck && npm test -- --run && npm run build` for web work.
 - Every user-visible string goes through i18n keys. Every error uses a stable code from `docs/api.md`.
-- Open the PR with `.github/PULL_REQUEST_TEMPLATE.md`. Use REST (`gh api repos/velislav088/WildfireBG/pulls`), not GraphQL. Link the issue with "Closes #N".
+- Open the PR with `.github/PULL_REQUEST_TEMPLATE.md`. Use REST (`gh api repos/velislav088/WildfireBG/pulls`), not GraphQL. Put the Linear id (for example `WIL-26`) in the PR body.
 - Before you finish, check every acceptance criterion in the brief, and say which test or check proves each one.
-- Write a checkpoint in `checkpoints/` from `checkpoints/TEMPLATE.md`. Its "Next three actions" must name the next item from `SPRINT-QUEUE.md` for you.
+- Write a checkpoint in `checkpoints/` from `checkpoints/TEMPLATE.md`. Its "Next three actions" must name the next Linear issue for you.
 
-When your PR is merged, move your brief to `agents/tasks/done/`, close the issue, then read `agents/tasks/SPRINT-QUEUE.md` again and start the next item for Codex. If that item has no brief, stop and tell the maintainer what is missing.
+When your PR is merged, move your brief to `agents/tasks/done/`, set the Linear issue to Done with a comment, then pick the next Linear issue for Codex. If that issue is ambiguous, ask the maintainer in a Linear comment.
 
 If anything in the brief is ambiguous, ask first. Do not invent requirements.

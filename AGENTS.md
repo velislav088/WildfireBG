@@ -10,7 +10,9 @@ The full context lives in `agents/`.
 3. `agents/shared/project-context.md`, `agents/shared/conventions.md`,
    `agents/shared/definition-of-done.md`, `agents/shared/do-not-touch.md`.
 4. Your role file: `agents/codex/role.md`, and workflow: `agents/codex/workflow.md`.
-5. Your task brief in `agents/tasks/active/`.
+5. `agents/shared/linear-workflow.md`, then your next issue in Linear (team WIL, project
+   "WildfireBG: tournament build", your agent label, state Todo, not blocked).
+6. The brief for that issue in `agents/tasks/active/`.
 
 ## Hard rules
 

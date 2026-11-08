@@ -1,7 +1,7 @@
 # Project plan: WildfireBG
 
 Single source of truth for scope, schedule and decisions. Decisions are in `docs/decisions/`.
-Progress is in `checkpoints/`. Tasks are in `agents/tasks/` and on the GitHub Project.
+Progress is in `checkpoints/`. Tasks and dates are in Linear (project "WildfireBG: tournament build"); briefs are in `agents/tasks/`.
 
 ## Pitch
 
@@ -66,6 +66,5 @@ All decisions are recorded as ADRs. The index is `docs/decisions/README.md`.
 ## Open items for the maintainer
 
 - Repo owner and name: `velislav088/WildfireBG`.
-- Project board: "WildfireBG Project" on the personal account.
 - Confirm the reglament wording on documentation length and test accounts.
 - Approve ADR-0011 (deployment) and choose the VM provider.
