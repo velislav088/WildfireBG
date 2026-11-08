@@ -1,0 +1,20 @@
+{
+  "schema_version": 1,
+  "name": "synthetic-01",
+  "crs": "EPSG:32635",
+  "cell_size_m": 30.0,
+  "rows": 512,
+  "cols": 512,
+  "sources": [
+    "synthetic"
+  ],
+  "checksums": {
+    "elevation.tif": "52bec8881f5713b757bb8f388f636eb2f78b4a0ff721de684d293dd048eb5c58",
+    "fuel.tif": "0535d16ffce6c2ba9acf476cb594a544c23c6847e5b82b411fdb28cedee98106"
+  },
+  "generator": {
+    "script": "scripts/data/make_synthetic_landscape.py",
+    "version": "1.0.0",
+    "seed": 7
+  }
+}
