@@ -90,8 +90,12 @@ Three modules talk only through documented contracts
                                   └────────────────┘
 ```
 
-*Figure 1. Components and contracts (from [`docs/architecture.md`](../architecture.md)).*
-**[TODO]** Replace with a drawn diagram for the final document.
+![Figure 1: WildfireBG architecture](figures/architecture.svg)
+
+*Figure 1. Components and contracts. The web app calls the API server over HTTP. The API server and
+a separate worker process share PostgreSQL. The worker runs the `wildfire-sim` engine as a
+subprocess, which reads the model parameters and the landscape and writes the run output that the
+API server serves. Text version above, from [`docs/architecture.md`](../architecture.md).*
 
 - **Engine (`sim/`, C++17).** A command-line program, `wildfire-sim run`. It reads a request, the
   model parameters and a landscape, and writes `burn_probability.tif` and a `run_manifest.json`
