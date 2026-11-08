@@ -27,3 +27,30 @@ with the committed manifest before changing anything.
 
 Tests: `python scripts/data/test_make_synthetic_landscape.py`. They also run in CTest as
 `synthetic_landscape_generator` when Python with numpy is found, and are skipped otherwise.
+
+## make_bulgaria_landscape.py (T-008, sources D1 and D2)
+
+Builds a real landscape of Bulgaria in the engine format: elevation from the Copernicus DEM GLO-30
+and fuel classes from Copernicus Global Land Cover 100 m (2019), on a 512 × 512 grid of 30 m cells
+in the tile's UTM zone. One tile so far: `kresna` ("Kresna Gorge", centre 41.80 N 23.15 E,
+EPSG:32634), the area of the August 2017 fire.
+
+```
+pip install -r scripts/data/requirements.txt
+python scripts/data/make_bulgaria_landscape.py --tile kresna --out data/landscapes/kresna
+```
+
+- Sources are cached in `data/cache/` (ignored by git) and checked against the SHA-256 pins in
+  `data/manifest.json` on every run. A changed source stops the script. A source with no pin is an
+  error; after checking a new source by hand, record its pin with
+  `--pin --retrieved YYYY-MM-DD`.
+- The DEM tile (44 MB) is downloaded whole. The land cover is read as a window over HTTP range
+  requests from the 1.7 GB global file on Zenodo, and the pin covers that window.
+- Elevation is resampled bilinearly, land cover by nearest neighbour (effective resolution about
+  100 m). The land-cover to fuel table is an assumption, documented in `docs/data/sources.md`.
+- Re-running gives byte-identical files on the same platform. Only the tile's `manifest.json` is
+  committed (`data/landscapes/kresna/manifest.json`); the rasters are rebuilt by the script.
+- The script prints the bounds (lon/lat and UTM), the elevation range and the share of each fuel class.
+
+Tests (no network): `python scripts/data/test_make_bulgaria_landscape.py`, also in CTest as
+`bulgaria_landscape_pipeline`. Tests that need rasterio skip themselves when it is not installed.
