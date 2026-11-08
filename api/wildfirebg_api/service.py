@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
+import json
 import secrets
 from pathlib import Path
 
@@ -29,7 +30,7 @@ class Service:
         version = self.engine.version()
         if not self.queue.healthy() or not version:
             raise DomainError(ErrorCode.service_unavailable, 503, "Dependency unavailable")
-        return Health(engine_version=version)
+        return Health(engine_version=version, engine_device=self.settings.engine_device)
 
     def submit(self, request: RunRequest, client: str) -> Submission:
         if request.seed is not None and self.settings.environment != "development":
@@ -60,7 +61,19 @@ class Service:
         )
 
     def metadata(self, run_id: str) -> RunMetadata:
-        return RunMetadata.model_validate(self.queue.get(run_id))
+        run = self.queue.get(run_id)
+        if run["state"] == "succeeded":
+            # Optional for legacy manifests; only the current lease may contribute.
+            try:
+                manifest = json.loads(self.file(run_id, "run_manifest.json").read_text())
+                device = manifest.get("device")
+                if isinstance(device, str) and (
+                    device == "cpu" or (device.startswith("cuda:") and len(device) > 5)
+                ):
+                    run["device"] = device
+            except (DomainError, OSError, ValueError, AttributeError):
+                pass
+        return RunMetadata.model_validate(run)
 
     def ready(self, run_id: str) -> dict:
         run = self.queue.get(run_id)

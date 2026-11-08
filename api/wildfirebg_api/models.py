@@ -81,6 +81,7 @@ class RunMetadata(BaseModel):
     request: RunRequest
     error: ApiError | None
     seed: int
+    device: str | None = None
 
 
 class LandscapeInfo(BaseModel):
@@ -116,3 +117,4 @@ class Health(BaseModel):
     status: Literal["ok"] = "ok"
     engine_version: str = "0.1.0"
     database: Literal["ok"] = "ok"
+    engine_device: Literal["cpu", "cuda", "auto"] | None = None
