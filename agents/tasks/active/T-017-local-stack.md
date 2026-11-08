@@ -33,11 +33,11 @@ PostgreSQL, a worker and the engine binary, and the web app needs the API.
 
 ## Acceptance criteria
 
-- [ ] From a clean clone on Windows, following only the runbook, the stack starts and the web app loads.
-- [ ] GET /v1/health reports ok for the database and the engine binary.
-- [ ] With T-006 merged, a run from the browser ends with an overlay on the map, using the built CPU engine and the 512 x 512 synthetic landscape.
-- [ ] The commands print clear errors when a prerequisite is missing (engine binary not built, port in use, database not reachable).
-- [ ] Stop and reset leave no stray processes and no leftover data unless asked.
+- [x] From a clean clone on Windows, following only the runbook, the stack starts and the web app loads.
+- [x] GET /v1/health reports ok for the database and the engine binary.
+- [x] With T-006 merged, a run from the browser ends with an overlay on the map, using the built CPU engine and the 512 x 512 synthetic landscape.
+- [x] The commands print clear errors when a prerequisite is missing (engine binary not built, port in use, database not reachable).
+- [x] Stop and reset leave no stray processes and no leftover data unless asked.
 - [ ] CI is green.
 
 ## How to test
@@ -54,6 +54,9 @@ owned processes are gone and runtime data is removed after stop/reset.
   seed 7, size 512. Never edit sim/, config/ or contracts.
 - Docker client is installed, but Docker Desktop's Linux daemon is unavailable on
   this laptop. Portable PostgreSQL 16 is available and was verified previously.
+- Evidence: `checkpoints/2026-11-09-codex-T-017-local-stack.md`.
+- Main CI currently queues its GPU job without a runner. WIL-63 records that
+  separate finding; this issue stays In Review after merge until main CI is green.
 
 ## Done when
 
