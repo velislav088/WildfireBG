@@ -90,3 +90,7 @@ never from user input (no path traversal).
 `invalid_request`, `ignition_outside_landscape`, `ignition_not_burnable`,
 `limit_exceeded`, `landscape_not_found`, `run_not_found`, `run_not_ready`,
 `rate_limited`, `engine_error`, `service_unavailable`.
+
+Engine failures are reported with two of these codes. Engine exit codes 2, 3 and 5 are reported as
+`engine_error`, and exit 4 as `limit_exceeded`. The engine's own error name (for example
+`landscape_error` for exit 3) is logged, and is not returned to clients. (Accepted 8 November 2026.)
