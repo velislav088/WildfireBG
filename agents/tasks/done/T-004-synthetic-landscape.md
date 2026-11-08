@@ -1,6 +1,6 @@
 # T-004: Synthetic landscape generator for tests and demo
 
-- **Status:** Ready
+- **Status:** Done (PR #20)
 - **Owner:** agent:claude
 - **Sprint:** 0
 - **Depends on:** T-001 raster I/O decision (ADR-0012) for the writer; can start with the manifest and data arrays
@@ -30,13 +30,13 @@ first demo before real Bulgarian data is processed.
 
 ## Acceptance criteria
 
-- [ ] `python scripts/data/make_synthetic_landscape.py --seed 7 --size 512 --out data/synthetic/synthetic-01` produces `elevation.tif`, `fuel.tif` and `manifest.json` matching the engine interface.
-- [ ] The same seed produces byte-identical files on the same platform (test with checksums).
-- [ ] `manifest.json` records the generator version, seed, grid, cell size (30 m), sources (`synthetic`), and SHA-256 checksums of both rasters.
-- [ ] Fuel codes only use the classes in `config/spread_model.yaml` (0 to 4).
-- [ ] Elevation is in metres, float32, with a plausible range (for example 0–600 m) and some slope.
-- [ ] The 64×64 fixture is committed. The 512×512 landscape is not committed; a script regenerates it.
-- [ ] Documented in `docs/data/sources.md` as a synthetic source (row S0) with its licence (project GPL-3.0-or-later).
+- [x] `python scripts/data/make_synthetic_landscape.py --seed 7 --size 512 --out data/synthetic/synthetic-01` produces `elevation.tif`, `fuel.tif` and `manifest.json` matching the engine interface.
+- [x] The same seed produces byte-identical files on the same platform (test with checksums).
+- [x] `manifest.json` records the generator version, seed, grid, cell size (30 m), sources (`synthetic`), and SHA-256 checksums of both rasters.
+- [x] Fuel codes only use the classes in `config/spread_model.yaml` (0 to 4).
+- [x] Elevation is in metres, float32, with a plausible range (for example 0–600 m) and some slope.
+- [x] The 64×64 fixture is committed. The 512×512 landscape is not committed; a script regenerates it.
+- [x] Documented in `docs/data/sources.md` as a synthetic source (row S0) with its licence (project GPL-3.0-or-later).
 
 ## How to test
 
