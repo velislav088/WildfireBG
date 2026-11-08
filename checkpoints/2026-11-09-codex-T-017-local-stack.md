@@ -4,7 +4,7 @@
 - **Session length:** about 35 minutes
 - **Sprint:** 0
 - **Branch(es):** `feat/T-017-local-stack`
-- **PR(s):** pending creation; linked from WIL-21
+- **PR(s):** #37 (WIL-21)
 
 ## Done this session
 

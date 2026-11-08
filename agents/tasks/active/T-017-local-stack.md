@@ -1,6 +1,6 @@
 # T-017: One-command local stack for the demo
 
-- **Status:** In progress
+- **Status:** In review (PR #37)
 - **Owner:** agent:codex
 - **Sprint:** 0
 - **Depends on:** none; T-006 is merged for the real browser check
