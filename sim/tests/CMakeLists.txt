@@ -55,7 +55,8 @@ if(WILDFIRE_ENABLE_CUDA)
     target_compile_definitions(wildfire_gpu_tests PRIVATE
         WILDFIRE_REPO_CONFIG="${PROJECT_SOURCE_DIR}/../config/spread_model.yaml"
         WILDFIRE_FIXTURES_DIR="${CMAKE_CURRENT_SOURCE_DIR}/fixtures"
-        WILDFIRE_SYNTHETIC_01_DIR="${WILDFIRE_SYNTHETIC_01_DIR}")
+        WILDFIRE_SYNTHETIC_01_DIR="${WILDFIRE_SYNTHETIC_01_DIR}"
+        WILDFIRE_KRESNA_DIR="${PROJECT_SOURCE_DIR}/../data/landscapes/kresna")
 
     # The 512x512 synthetic landscape (T-004) is regenerated into the build tree for the
     # equivalence test. Needs Python 3 with numpy.

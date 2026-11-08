@@ -161,3 +161,84 @@ TEST_F(Cuda, CliRunWritesCudaDeviceToTheManifest) {
     std::error_code ec;
     fs::remove_all(out, ec);
 }
+
+// ---- T-010: equivalence scenarios ----------------------------------------------------------
+//
+// Five scenarios that each stress one part of the model, with fixed seeds 11, 22 and 33,
+// 500 members and 400 steps. Each prints one line:
+//   [scenario] <name>: max |p_cpu - p_gpu| = <d> over seeds 11 22 33, cells differing = <n>, burned = <b>
+// docs/model/benchmarks.md records the results. Tolerance 0.01 (docs/model/spread-model.md).
+
+namespace {
+
+Landscape grid_landscape(int size, double elevation, std::uint8_t fuel) {
+    Landscape l;
+    l.rows = size;
+    l.cols = size;
+    l.cell_size_m = 30.0;
+    l.elevation.assign(static_cast<std::size_t>(size) * static_cast<std::size_t>(size), elevation);
+    l.fuel.assign(l.elevation.size(), fuel);
+    return l;
+}
+
+void run_scenario(const char* name, const ModelConfig& c, const Landscape& l, int row, int col, double wind,
+                  double toward_deg) {
+    Comparison worst;
+    for (const std::uint64_t seed : {11ULL, 22ULL, 33ULL}) {
+        Request r = make_request(row, col, wind, seed, 500);
+        r.wind_toward_deg = toward_deg;
+        const Comparison cmp = compare(c, l, r);
+        worst.max_diff = std::max(worst.max_diff, cmp.max_diff);
+        worst.differing_cells = std::max(worst.differing_cells, cmp.differing_cells);
+        worst.burned_cells = std::max(worst.burned_cells, cmp.burned_cells);
+        EXPECT_GT(cmp.burned_cells, 100) << name << " seed " << seed << ": fire did not spread";
+    }
+    std::printf("[scenario] %s: max |p_cpu - p_gpu| = %.6f over seeds 11 22 33, cells differing = %d, burned = %d\n",
+                name, worst.max_diff, worst.differing_cells, worst.burned_cells);
+    EXPECT_LE(worst.max_diff, kTolerance) << name;
+}
+
+}  // namespace
+
+TEST_F(Cuda, ScenarioFlat) {
+    // Uniform grass, flat, calm: only fuel and the draws matter.
+    run_scenario("flat", config_, grid_landscape(256, 100.0, 1), 128, 128, 0.0, 0.0);
+}
+
+TEST_F(Cuda, ScenarioWind) {
+    // Uniform grass, flat, strong wind toward the east: W(theta) from 0.43 to 2.3.
+    run_scenario("wind", config_, grid_landscape(256, 100.0, 1), 128, 64, 12.0, 90.0);
+}
+
+TEST_F(Cuda, ScenarioSlope) {
+    // Uniform grass on a north-south ridge (0.5 m rise per metre on each side), calm. Fires climb
+    // the west flank and run down the east one, so both signs of the slope factor are exercised.
+    Landscape l = grid_landscape(256, 0.0, 1);
+    for (int r = 0; r < 256; ++r) {
+        for (int c = 0; c < 256; ++c) {
+            l.elevation[static_cast<std::size_t>(r * 256 + c)] = 15.0 * (128 - std::abs(c - 128));
+        }
+    }
+    run_scenario("slope", config_, l, 128, 96, 0.0, 0.0);
+}
+
+TEST_F(Cuda, ScenarioMixedFuel) {
+    // All five fuel classes (T-004 style sum-of-sines pattern), flat, 6 m/s wind toward north-east.
+    const support::LandscapeSpec spec = support::synthetic_landscape(256, 256);
+    Landscape l = grid_landscape(256, 100.0, 1);
+    l.fuel = spec.fuel;
+    l.fuel[128 * 256 + 128] = 1;
+    run_scenario("mixed fuel", config_, l, 128, 128, 6.0, 45.0);
+}
+
+TEST_F(Cuda, ScenarioKresnaTile) {
+    // Real terrain and land cover (T-008): data/landscapes/kresna, built by
+    // scripts/data/make_bulgaria_landscape.py --tile kresna --out data/landscapes/kresna.
+    const std::string dir = WILDFIRE_KRESNA_DIR;
+    if (!fs::exists(fs::path(dir) / "elevation.tif")) {
+        GTEST_SKIP() << "Kresna tile not built: run scripts/data/make_bulgaria_landscape.py --tile kresna --out "
+                        "data/landscapes/kresna";
+    }
+    const Landscape l = load_landscape(dir, config_, true);
+    run_scenario("kresna tile", config_, l, 256, 256, 6.0, 45.0);
+}
