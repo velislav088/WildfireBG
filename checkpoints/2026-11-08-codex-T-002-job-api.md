@@ -23,6 +23,8 @@
   Reconcile engine-interface.md's `landscape_error` in a future approved contract task.
 - Test fixtures start a disposable real PostgreSQL cluster, or use an explicitly
   configured test database; no simulated SQL locking and no engine binary/GPU.
+- Result origin is the north-west outer corner, matching the T-007 brief's explicit
+  assumption. The lifecycle test verifies this against the raster transform.
 
 ## Contracts touched
 

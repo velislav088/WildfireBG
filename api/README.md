@@ -52,6 +52,8 @@ specified in `docs/engine-interface.md`. The API uses manifest dimensions, name
 and cell size, and the fuel raster's CRS/affine transform to map WGS84 clicks to
 cells. Fuel code 0 and nodata cells are not burnable. It does not read model
 coefficients or change model parameters.
+Result `grid.origin` uses the north-west outer corner, matching T-007's explicit
+assumption while the contract's corner wording remains unspecified.
 
 Submissions use a transaction-scoped per-client lock for atomic rate checks.
 Workers claim with `FOR UPDATE SKIP LOCKED`, with a 300-second lease. Expired

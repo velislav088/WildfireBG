@@ -33,7 +33,7 @@ class Landscape:
     def grid(self) -> Grid:
         with rasterio.open(self.directory / "fuel.tif") as raster:
             lon, lat = Transformer.from_crs(raster.crs, 4326, always_xy=True).transform(
-                raster.bounds.left, raster.bounds.bottom
+                raster.bounds.left, raster.bounds.top
             )
         return Grid(
             rows=self.info.rows,

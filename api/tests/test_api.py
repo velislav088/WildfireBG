@@ -52,6 +52,12 @@ def test_lifecycle_files_and_server_seed(setup: Any, payload: Any) -> None:
     result = client.get(url + "/result").json()
     assert result["grid"]["rows"] == 4
     assert set(result["grid"]["origin"]) == {"lat", "lon"}
+    from pyproj import Transformer
+
+    expected_lon, expected_lat = Transformer.from_crs(32635, 4326, always_xy=True).transform(
+        350000, 4740000
+    )
+    assert result["grid"]["origin"] == pytest.approx({"lat": expected_lat, "lon": expected_lon})
     assert client.get(result["burn_probability_url"]).content[:2] == b"II"
     assert client.get(result["manifest_url"]).json()["request"] == engine.requests[0]
 
