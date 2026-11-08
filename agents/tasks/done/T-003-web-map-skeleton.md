@@ -1,6 +1,6 @@
 # T-003: Web map skeleton with i18n
 
-- **Status:** In review (local checks and browser QA passed; CI pending)
+- **Status:** Done (merged in #21; all CI checks green)
 - **Owner:** agent:codex
 - **Sprint:** 0
 - **Depends on:** T-002 for the live API; this task uses mocked API responses first
@@ -34,16 +34,16 @@ Every visible string comes from react-i18next, with English as the only populate
 
 ## Acceptance criteria
 
-- [ ] `npm ci && npm run dev` starts the app. The map loads centred on Bulgaria (42.7 N, 25.5 E, zoom 7).
-- [ ] Clicking the map sets an ignition marker and shows its latitude and longitude, formatted with `Intl`.
-- [ ] Wind speed (0–30 m/s) and direction (0–360°) controls validate their ranges and show the value with units.
-- [ ] "Run simulation" calls `POST /v1/runs` through `web/src/api/` with the contract's body shape, and shows the returned run id and state.
-- [ ] The app polls `GET /v1/runs/{id}` until a terminal state, with a backoff, and stops on unmount.
-- [ ] Error codes from the API map to i18n keys (`errors.<code>`). Unknown codes show a generic message.
-- [ ] No visible string is hard-coded in components. A lint rule or test asserts this for the main components.
-- [ ] Layout works at 360 px wide with no horizontal page scroll.
-- [ ] Attribution footer present, text from `docs/data/ATTRIBUTION.md`.
-- [ ] `npm run lint`, `npm run typecheck`, `npm test -- --run`, and `npm run build` pass; CI `web` job is green.
+- [x] `npm ci && npm run dev` starts the app. The map loads centred on Bulgaria (42.7 N, 25.5 E, zoom 7).
+- [x] Clicking the map sets an ignition marker and shows its latitude and longitude, formatted with `Intl`.
+- [x] Wind speed (0–30 m/s) and direction (0–360°) controls validate their ranges and show the value with units.
+- [x] "Run simulation" calls `POST /v1/runs` through `web/src/api/` with the contract's body shape, and shows the returned run id and state.
+- [x] The app polls `GET /v1/runs/{id}` until a terminal state, with a backoff, and stops on unmount.
+- [x] Error codes from the API map to i18n keys (`errors.<code>`). Unknown codes show a generic message.
+- [x] No visible string is hard-coded in components. A lint rule or test asserts this for the main components.
+- [x] Layout works at 360 px wide with no horizontal page scroll.
+- [x] Attribution footer present, text from `docs/data/ATTRIBUTION.md`.
+- [x] `npm run lint`, `npm run typecheck`, `npm test -- --run`, and `npm run build` pass; CI `web` job is green.
 
 ## How to test
 
