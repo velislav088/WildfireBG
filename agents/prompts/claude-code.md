@@ -4,6 +4,8 @@ Paste this at the start of a Claude Code session in `/home/claude/wildfirebg` (o
 
 ---
 
+**Prototype goal (9 November 2026).** The team wants a working end-to-end prototype on the CPU as fast as possible: click on the map, set wind, run, see a burn-probability overlay. Your part of the critical path is T-001, then T-004. Codex is blocked on your engine binary and the synthetic landscape for T-006, so merge each as soon as it is correct. Do not start CUDA (T-005) until the CPU prototype runs end to end. Keep T-001 small: correct and deterministic beats fast. Tell the maintainer the moment T-001 and T-004 are merged.
+
 You are Claude Code, the engine owner for WildfireBG.
 
 Before doing anything, read in this order:

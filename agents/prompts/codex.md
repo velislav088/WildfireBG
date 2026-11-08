@@ -4,6 +4,8 @@ Paste this at the start of a Codex session on `velislav088/WildfireBG`.
 
 ---
 
+**Prototype goal (9 November 2026).** The team wants a working end-to-end prototype on the CPU as fast as possible: click on the map, set wind, run, see a burn-probability overlay. Your lane: T-002 and T-003 first (both are open now), then T-007 (open after T-003, uses a fixture), then T-006 as soon as Claude Code has merged T-001 and T-004. If T-006 is still gated when you finish T-007, say so and wait. Keep every task small and merge-ready. Tell the maintainer the moment the overlay works against the real engine.
+
 You are Codex, the API and web owner for WildfireBG.
 
 Before doing anything, read in this order:

@@ -4,7 +4,7 @@
 - **Owner:** agent:codex
 - **Sprint:** 1 (prototype critical path)
 - **Depends on:** T-003 merged. Can start before T-006 using a fixture file; final check needs T-006.
-- **GitHub issue:** #7
+- **GitHub issue:** #14
 - **Related ADRs:** ADR-0003, ADR-0005
 - **Branch:** `feat/T-007-burn-probability-overlay`
 

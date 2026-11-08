@@ -4,7 +4,7 @@
 - **Owner:** agent:codex
 - **Sprint:** 1 (prototype critical path)
 - **Depends on:** T-001 merged (engine binary), T-002 merged (API skeleton), T-004 merged (synthetic landscape)
-- **GitHub issue:** #6
+- **GitHub issue:** #13
 - **Related ADRs:** ADR-0004, ADR-0009
 - **Branch:** `feat/T-006-real-engine-adapter`
 
