@@ -143,7 +143,7 @@ host-computed tables (`src/precompute.hpp`) and same counter-based draws (ADR-00
   2048 × 2048 with 2000 members runs in 18 batches on the RTX 5050 (8 GB)
   (`Cuda.LargestAllowedRunFitsInDeviceMemory`, 50 steps; memory does not depend on steps).
 
-### Equivalence with the CPU (`Cuda.MatchesCpuOn*`)
+### Equivalence with the CPU (`Cuda.MatchesCpuOn*`; scenarios in `docs/model/benchmarks.md`)
 
 500 members, seeds 42, 7 and 2026, wind 0 and 6 m/s, on `landscape_small` (64 × 64) and
 `synthetic-01` (512 × 512): **max |p_cpu − p_gpu| = 0 in all 12 runs, 0 cells differing**
@@ -158,22 +158,18 @@ A deliberate 5 % change to the device wind factor makes the test fail with diffe
 CLI pipeline (load, validate, simulate, write) on a generated synthetic landscape (sum of sines,
 30 m cells) or on `landscape_dir`, ignition at the centre, `max_steps` 400, wind toward 225°.
 
-### CPU versus CUDA (T-005, 9 November 2026)
+### CPU versus CUDA
 
-Gigabyte A16 laptop: AMD Ryzen 7 260 (CPU engine, one thread) and NVIDIA GeForce RTX 5050 Laptop
-GPU (8 GB, driver 621.14, CUDA 13.5). Windows 11, MSVC 14.51, Release. Model 0.2-provisional,
-engine 0.2.0. 512 × 512, 500 members, 400 steps, median of 5 runs of the full CLI pipeline. Each
-row's CPU and CUDA runs were measured back to back.
+The recorded benchmark and the equivalence scenarios are in **`docs/model/benchmarks.md`** (T-010),
+with the hardware, driver, toolkit, flags, grid, members and steps. Reproduce them with one command:
 
-| Landscape | Wind | CPU | CUDA | Speed-up |
-|-----------|------|-----|------|----------|
-| generated (bench default) | 6 m/s | 4.69 s | 0.360 s | **13.0×** |
-| generated (bench default) | 0 m/s | 3.31 s | 0.268 s | **12.4×** |
-| `synthetic-01` (T-004) | 6 m/s | 5.14 s | 0.381 s | **13.5×** |
-| `synthetic-01` (T-004) | 0 m/s | 2.10 s | 0.193 s | **10.8×** |
+```
+python sim/bench/run_benchmarks.py --build sim/build-cuda
+```
 
-Target: 5× or more. Met. CPU times on this laptop vary by about 20 % between sessions (power and
-thermal state): the same CPU case measured 3.98 s earlier on 9 November.
+Summary (RTX 5050 Laptop GPU against one Ryzen 7 260 thread, 512 × 512, 500 members, 400 steps,
+median of 5): CUDA is **9.8× to 13.4×** faster. CPU and CUDA burn probabilities are identical in all
+five equivalence scenarios.
 
 ### CPU history
 
