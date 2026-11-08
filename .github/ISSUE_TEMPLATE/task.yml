@@ -1,0 +1,40 @@
+name: Task
+description: A unit of work for the maintainer or an AI agent
+labels: ["type:task", "status:ready"]
+body:
+  - type: input
+    id: task_id
+    attributes:
+      label: Task ID
+      description: Matches the brief in agents/tasks/active/ (e.g. T-005)
+    validations:
+      required: true
+  - type: dropdown
+    id: agent
+    attributes:
+      label: Assigned agent
+      options: [agent:claude, agent:codex, maintainer]
+    validations:
+      required: true
+  - type: dropdown
+    id: sprint
+    attributes:
+      label: Sprint
+      options: [sprint:0, sprint:1, sprint:2]
+    validations:
+      required: true
+  - type: textarea
+    id: brief
+    attributes:
+      label: Brief
+      description: One paragraph. The full brief lives in agents/tasks/active/.
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria
+      value: |
+        - [ ]
+    validations:
+      required: true

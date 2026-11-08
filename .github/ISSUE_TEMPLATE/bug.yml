@@ -1,0 +1,38 @@
+name: Bug report
+description: Something does not behave as documented
+labels: ["type:bug", "status:triage"]
+body:
+  - type: input
+    id: commit
+    attributes:
+      label: Commit or version
+      placeholder: e.g. 3f2a1c9
+    validations:
+      required: true
+  - type: dropdown
+    id: module
+    attributes:
+      label: Module
+      options: [sim (engine), api, web, config, docs, ci, other]
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. ...
+        2. ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected and actual behaviour
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: OS, GPU, CUDA version, browser, Python or Node version as relevant.

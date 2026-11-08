@@ -1,0 +1,28 @@
+name: Architecture decision (ADR proposal)
+description: Propose a change to a decision or contract
+labels: ["type:adr", "status:triage"]
+body:
+  - type: input
+    id: title
+    attributes:
+      label: Decision title
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: Context and problem
+    validations:
+      required: true
+  - type: textarea
+    id: options
+    attributes:
+      label: Options considered
+      description: At least two, with trade-offs.
+    validations:
+      required: true
+  - type: textarea
+    id: consequences
+    attributes:
+      label: Expected consequences
+      description: What becomes easier, what becomes harder, and what contracts change.

@@ -1,0 +1,8 @@
+# Default owner: the maintainer reviews everything and is the merge authority.
+*                   @velislav088
+
+# Contracts require maintainer approval even when a PR is otherwise routine.
+/docs/engine-interface.md   @velislav088
+/docs/api.md                @velislav088
+/config/                    @velislav088
+/docs/decisions/            @velislav088
