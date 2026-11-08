@@ -30,8 +30,8 @@ Exit: browser run end-to-end on CPU; CUDA matches CPU within tolerance.
 
 | Lane | Order | Item | Gate | Brief |
 |------|------:|------|------|-------|
-| Claude | 4 | T-005 CUDA kernels matching CPU within 0.01, sm_120 and sm_75 | T-001 and T-004 merged | pending |
-| Claude | 5 | T-008 Bulgaria landscape pipeline: D1–D7 fetch scripts with checksums | T-004 merged | pending |
+| Claude | 4 | T-005 CUDA kernels matching CPU within 0.01, sm_120 and sm_75 (includes ADR-0013) | T-001 and T-004 merged (met) | [brief](active/T-005-cuda-engine.md), #23 |
+| Claude | 5 | T-008 Bulgaria landscape pipeline: Kresna tile from Copernicus DEM and land cover | T-004 merged (met) | [brief](active/T-008-bulgaria-landscape-pipeline.md), #24 |
 | Codex | 3 | T-006 engine adapter calling the real `wildfire-sim` CLI | T-001, T-002 and T-004 merged | [brief](active/T-006-real-engine-adapter.md), #13 |
 | Codex | 4 | T-007 burn-probability overlay on the map | T-003 merged (uses a fixture until T-006 lands) | [brief](active/T-007-burn-probability-overlay.md), #14 |
 | Codex | 5 | T-009 Playwright test: one run from click to overlay | T-007 merged | pending |
