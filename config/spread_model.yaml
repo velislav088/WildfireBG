@@ -6,7 +6,7 @@
 # Each parameter says what it means, its unit, and what changing it does.
 
 schema_version: 1
-model_version: "0.1-provisional"
+model_version: "0.2-provisional"
 
 # Ignition and spread stepping
 time_step_s: 60               # One simulation step represents this many seconds. Unit: s.
@@ -48,4 +48,9 @@ fuel_classes:
     burn_steps: 2
 
 # Fuel moisture is a single fixed value for the MVP. Replaced by per-cell moisture later.
-fuel_moisture_fraction: 0.10  # Dimensionless. Scales every base_ignition. 1.0 means no suppression.
+# Despite its name this is NOT a moisture content. It is a dimensionless multiplier applied to
+# every base_ignition (p = base_ignition * this * wind * slope). 1.0 means no suppression.
+# History: 0.1-provisional used 0.10, which cut every ignition probability by 90 percent and made
+# every fire die within a few cells (grass about 0.045 per neighbour per step). 0.2-provisional
+# uses 0.30, chosen from a measured sweep (see docs/model/spread-model.md, "Parameter history").
+fuel_moisture_fraction: 0.30  # Dimensionless multiplier in [0, 1]. Provisional.

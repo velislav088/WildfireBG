@@ -112,9 +112,12 @@ The engine is single-threaded. Median of 5 runs, 500 members:
 
 | Config | Wind | Median |
 |--------|------|--------|
-| `config/spread_model.yaml` as committed (`fuel_moisture_fraction` 0.10) | 6 m/s | 0.015 s |
+| Model 0.1-provisional (`fuel_moisture_fraction` 0.10, since replaced) | 6 m/s | 0.015 s |
 | Same, with `fuel_moisture_fraction` 1.0 (stress case: fires spread widely) | 6 m/s | 18.3 s |
 | Same, with `fuel_moisture_fraction` 1.0 | 15 m/s | 16.6 s |
 
-Target: under 60 s. Met in both cases. With the committed config most fires burn out within a few
-cells, which is why that run is so fast. The stress row shows the cost when fires spread.
+Target: under 60 s. Met in both cases. With the old 0.10 value most fires burned out within a few
+cells, which is why that run was so fast. The stress rows show the cost when fires spread.
+The committed config is now model 0.2-provisional (`fuel_moisture_fraction` 0.30), where fires
+spread widely but stay inside the grid. Its timing on the Ryzen 7 260 laptop has not been
+measured yet; re-measure it at the start of T-005.
