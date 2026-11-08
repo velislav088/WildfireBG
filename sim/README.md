@@ -3,7 +3,8 @@
 C++17 engine, CPU reference first (ADR-0008), CUDA second (ADR-0003).
 Owner: Claude Code. Contract: `docs/engine-interface.md` (v1). Model: `docs/model/spread-model.md`.
 
-Status: CPU reference engine implemented (T-001). CUDA is T-005.
+Status: CPU reference engine (T-001) and CUDA engine (T-005) implemented. The CPU engine is the
+reference and the default.
 
 ## Build and test
 
@@ -29,6 +30,27 @@ Dependencies (all GPL-3.0-compatible, pinned in `sim/CMakeLists.txt`):
 
 GeoTIFF I/O is in-house (ADR-0012), no GDAL.
 
+### CUDA build (optional)
+
+Off by default: hosted CI and machines without the CUDA toolkit build and test exactly as above.
+With CUDA Toolkit 13.x:
+
+```
+cmake -S sim -B sim/build-cuda -DWILDFIRE_ENABLE_CUDA=ON -DCMAKE_CUDA_ARCHITECTURES="75;120" -DCMAKE_BUILD_TYPE=Release
+cmake --build sim/build-cuda --parallel
+ctest --test-dir sim/build-cuda -L gpu --output-on-failure    # GPU tests only
+ctest --test-dir sim/build-cuda --output-on-failure            # everything
+```
+
+- Architectures: `sm_120` (RTX 5050) and `sm_75` (GTX 1660); the default when
+  `CMAKE_CUDA_ARCHITECTURES` is not set. Device code is built with `--fmad=false` and without
+  fast-math, so it rounds like the CPU code.
+- The GPU tests (CTest label `gpu`) need Python 3 with numpy: the fixture
+  `gpu_generate_synthetic_01` regenerates the 512 × 512 synthetic landscape into the build tree.
+  Each GPU test reports as skipped when no CUDA device is present.
+- `gpu_no_visible_device_is_exit_5` runs the real binary with `CUDA_VISIBLE_DEVICES=-1` and checks
+  that `--device cuda` fails cleanly with exit 5.
+
 ## Run
 
 ```
@@ -46,6 +68,7 @@ Optional flags:
 | `--max-ensemble N` | 2000 | Operator cap on `ensemble.size` |
 | `--max-steps N` | 1000 | Operator cap on `max_steps` |
 | `--max-cells N` | 4194304 (2048 × 2048) | Operator cap on landscape `rows × cols` |
+| `--device cpu\|cuda` | `cpu` | Engine to run. `cuda` needs a CUDA build and a CUDA device; otherwise exit 5 with a `cuda: ...` message. The manifest's `device` is `cpu` or `cuda:<device name>`. |
 
 `wildfire-sim --version` prints `{"engine_version": ..., "engine_commit": ...}`.
 
@@ -104,14 +127,58 @@ minimum, wrong types and unknown fields are 2; values above an operator cap are 
   The build uses strict floating point (`/fp:precise`, `-ffp-contract=off`). It is tested by
   `sim/tests/determinism`.
 
+## CUDA engine
+
+`src/engine_cuda.cu`. Same model functions (`model.hpp`, compiled for host and device), same
+host-computed tables (`src/precompute.hpp`) and same counter-based draws (ADR-0013) as the CPU engine.
+
+- One thread per (member, burning cell). Members of a batch advance in lockstep, one kernel launch
+  per step. Per member and cell: one 32-bit state word (0 unburned, countdown while burning,
+  all ones when burnt out) and two frontier-list entries, 12 bytes in all.
+- Ignition: the thread whose test succeeds changes the target from 0 to its burn steps with
+  `atomicCAS`; only the winner appends it to the next list. Ignition is a union of independent
+  tests, so thread order does not change the result.
+- Burn counts per cell are integer sums over members, so the output is deterministic.
+- Batches: members are processed in batches sized from free device memory (80 % of it).
+  2048 × 2048 with 2000 members runs in 18 batches on the RTX 5050 (8 GB)
+  (`Cuda.LargestAllowedRunFitsInDeviceMemory`, 50 steps; memory does not depend on steps).
+
+### Equivalence with the CPU (`Cuda.MatchesCpuOn*`)
+
+500 members, seeds 42, 7 and 2026, wind 0 and 6 m/s, on `landscape_small` (64 × 64) and
+`synthetic-01` (512 × 512): **max |p_cpu − p_gpu| = 0 in all 12 runs, 0 cells differing**
+(tolerance 0.01). Both engines draw identical numbers, so a difference needs `exp` on the two
+devices to round differently for a draw within one rounding error of p; that did not happen here.
+A deliberate 5 % change to the device wind factor makes the test fail with differences of 0.16 to
+0.23, so it does detect divergence.
+
 ## Performance
 
-`wildfire-bench <config> [runs] [size] [members] [speed_ms]` runs the full CLI pipeline (load,
-validate, simulate, write) on a generated 512 × 512 synthetic landscape (sum of sines, 30 m cells),
-ignition at the centre, `max_steps` 400, wind toward 225°.
+`wildfire-bench <config> [runs] [size] [members] [speed_ms] [device] [landscape_dir]` runs the full
+CLI pipeline (load, validate, simulate, write) on a generated synthetic landscape (sum of sines,
+30 m cells) or on `landscape_dir`, ignition at the centre, `max_steps` 400, wind toward 225°.
+
+### CPU versus CUDA (T-005, 9 November 2026)
+
+Gigabyte A16 laptop: AMD Ryzen 7 260 (CPU engine, one thread) and NVIDIA GeForce RTX 5050 Laptop
+GPU (8 GB, driver 621.14, CUDA 13.5). Windows 11, MSVC 14.51, Release. Model 0.2-provisional,
+engine 0.2.0. 512 × 512, 500 members, 400 steps, median of 5 runs of the full CLI pipeline. Each
+row's CPU and CUDA runs were measured back to back.
+
+| Landscape | Wind | CPU | CUDA | Speed-up |
+|-----------|------|-----|------|----------|
+| generated (bench default) | 6 m/s | 4.69 s | 0.360 s | **13.0×** |
+| generated (bench default) | 0 m/s | 3.31 s | 0.268 s | **12.4×** |
+| `synthetic-01` (T-004) | 6 m/s | 5.14 s | 0.381 s | **13.5×** |
+| `synthetic-01` (T-004) | 0 m/s | 2.10 s | 0.193 s | **10.8×** |
+
+Target: 5× or more. Met. CPU times on this laptop vary by about 20 % between sessions (power and
+thermal state): the same CPU case measured 3.98 s earlier on 9 November.
+
+### CPU history
 
 Hardware: AMD Ryzen 7 260 (8 cores, 16 threads), 15 GB RAM, Windows 11, MSVC 14.51 Release.
-The engine is single-threaded. Median of 5 runs, 500 members:
+The engine is single-threaded. Generated landscape, median of 5 runs, 500 members:
 
 | Config | Wind | Median |
 |--------|------|--------|

@@ -90,8 +90,14 @@ struct SplitMix64 {
 // Rows grow southward and columns grow eastward (north-up raster, row-major storage).
 
 constexpr int kNeighbourCount = 8;
-constexpr int kNeighbourDr[kNeighbourCount] = {-1, -1, 0, 1, 1, 1, 0, -1};
-constexpr int kNeighbourDc[kNeighbourCount] = {0, 1, 1, 1, 0, -1, -1, -1};
+
+// Row and column offsets of neighbour n. Functions rather than arrays so device code can use
+// them (a namespace-scope constexpr array lives in host memory only).
+//   n:  0   1   2   3   4   5   6   7
+//   dr: -1  -1  0   1   1   1   0   -1
+//   dc: 0   1   1   1   0   -1  -1  -1
+WILDFIRE_HD constexpr int neighbour_dr(int n) { return (n == 0 || n == 1 || n == 7) ? -1 : (n >= 3 && n <= 5) ? 1 : 0; }
+WILDFIRE_HD constexpr int neighbour_dc(int n) { return (n >= 1 && n <= 3) ? 1 : (n >= 5 && n <= 7) ? -1 : 0; }
 
 WILDFIRE_HD inline bool neighbour_is_diagonal(int n) { return (n & 1) == 1; }
 
@@ -105,8 +111,8 @@ constexpr double kMaxSlopeTan = 1.7320508075688772;
 // The step (dr, dc) points east by dc and north by -dr.
 WILDFIRE_HD inline double wind_cos_theta(double toward_deg, int n) {
     const double phi = toward_deg * (3.14159265358979323846 / 180.0);
-    const double east = static_cast<double>(kNeighbourDc[n]);
-    const double north = static_cast<double>(-kNeighbourDr[n]);
+    const double east = static_cast<double>(neighbour_dc(n));
+    const double north = static_cast<double>(-neighbour_dr(n));
     const double length = neighbour_is_diagonal(n) ? 1.4142135623730951 : 1.0;
     return (east * std::sin(phi) + north * std::cos(phi)) / length;
 }

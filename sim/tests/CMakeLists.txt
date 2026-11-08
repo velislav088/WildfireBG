@@ -39,3 +39,45 @@ if(Python3_Interpreter_FOUND)
         COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/../scripts/data/test_make_synthetic_landscape.py)
     set_tests_properties(synthetic_landscape_generator PROPERTIES SKIP_RETURN_CODE 77)
 endif()
+
+# CUDA engine tests (T-005), label `gpu`. Built only with WILDFIRE_ENABLE_CUDA=ON. Each test
+# skips itself when no CUDA device is present.
+if(WILDFIRE_ENABLE_CUDA)
+    add_executable(wildfire_gpu_tests support/test_landscape.cpp gpu/test_cuda_engine.cpp)
+    target_include_directories(wildfire_gpu_tests PRIVATE support)
+    wildfire_strict_flags(wildfire_gpu_tests)
+    target_link_libraries(wildfire_gpu_tests PRIVATE wildfire_core GTest::gtest_main)
+    set(WILDFIRE_SYNTHETIC_01_DIR "${CMAKE_CURRENT_BINARY_DIR}/synthetic-01")
+    target_compile_definitions(wildfire_gpu_tests PRIVATE
+        WILDFIRE_REPO_CONFIG="${PROJECT_SOURCE_DIR}/../config/spread_model.yaml"
+        WILDFIRE_FIXTURES_DIR="${CMAKE_CURRENT_SOURCE_DIR}/fixtures"
+        WILDFIRE_SYNTHETIC_01_DIR="${WILDFIRE_SYNTHETIC_01_DIR}")
+
+    # The 512x512 synthetic landscape (T-004) is regenerated into the build tree for the
+    # equivalence test. Needs Python 3 with numpy.
+    find_package(Python3 REQUIRED COMPONENTS Interpreter)
+    add_test(NAME gpu_generate_synthetic_01
+        COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/../scripts/data/make_synthetic_landscape.py
+                --seed 7 --size 512 --out ${WILDFIRE_SYNTHETIC_01_DIR})
+    set_tests_properties(gpu_generate_synthetic_01 PROPERTIES LABELS gpu FIXTURES_SETUP synthetic_01)
+
+    gtest_discover_tests(wildfire_gpu_tests DISCOVERY_TIMEOUT 60
+        PROPERTIES LABELS gpu FIXTURES_REQUIRED synthetic_01 TIMEOUT 1800)
+
+    # A CUDA build on a machine where no device is visible must fail cleanly with exit 5.
+    set(_no_device_out ${CMAKE_CURRENT_BINARY_DIR}/no-device-out)
+    add_test(NAME gpu_no_device_out_setup COMMAND ${CMAKE_COMMAND} -E make_directory ${_no_device_out})
+    add_test(NAME gpu_no_device_out_cleanup COMMAND ${CMAKE_COMMAND} -E rm -rf ${_no_device_out})
+    set_tests_properties(gpu_no_device_out_setup PROPERTIES LABELS gpu FIXTURES_SETUP no_device_out)
+    set_tests_properties(gpu_no_device_out_cleanup PROPERTIES LABELS gpu FIXTURES_CLEANUP no_device_out)
+    add_test(NAME gpu_no_visible_device_is_exit_5
+        COMMAND wildfire-sim run --config ${PROJECT_SOURCE_DIR}/../config/spread_model.yaml
+                --request ${CMAKE_CURRENT_SOURCE_DIR}/fixtures/request_small.json
+                --landscape ${CMAKE_CURRENT_SOURCE_DIR}/fixtures/landscape_small
+                --out ${_no_device_out} --device cuda)
+    set_tests_properties(gpu_no_visible_device_is_exit_5 PROPERTIES
+        LABELS gpu
+        FIXTURES_REQUIRED no_device_out
+        ENVIRONMENT "CUDA_VISIBLE_DEVICES=-1"
+        PASS_REGULAR_EXPRESSION "\"exit_code\":5,\"error\":\"engine_error\"")
+endif()

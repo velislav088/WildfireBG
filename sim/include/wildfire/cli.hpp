@@ -16,6 +16,7 @@
 #include <vector>
 
 #include "wildfire/engine.hpp"
+#include "wildfire/engine_cuda.hpp"
 
 namespace wildfire {
 
@@ -25,6 +26,7 @@ using EnsembleRunner =
 // Returns the process exit code. Never throws. `runner` is replaceable so tests can check
 // that an unexpected failure inside the engine becomes exit code 5.
 int run_cli(const std::vector<std::string>& args, std::ostream& out, std::ostream& err,
-            const EnsembleRunner& runner = run_ensemble_cpu);
+            const EnsembleRunner& cpu_runner = run_ensemble_cpu,
+            const EnsembleRunner& cuda_runner = run_ensemble_cuda);
 
 }  // namespace wildfire

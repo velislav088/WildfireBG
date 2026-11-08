@@ -14,9 +14,16 @@ wildfire-sim run \
   --config   <path to spread_model.yaml> \
   --request  <path to request.json> \
   --landscape <path to landscape directory> \
-  --out      <empty output directory>
+  --out      <empty output directory> \
+  [--device  cpu|cuda]
 ```
 
+- `--device` is optional and defaults to `cpu`, the reference engine. `cuda` runs the CUDA engine,
+  which matches the CPU result within the tolerance in `docs/model/spread-model.md`. Any other value
+  is exit 2. If CUDA is unavailable (an engine built without CUDA, no CUDA device, or a CUDA runtime
+  failure), the run fails with exit 5 and `error` `engine_error`, with a message starting `cuda:`.
+  `run_manifest.json` records the device actually used: `cpu` or `cuda:<device name>`.
+  (Optional flag added in T-005, pre-approved by the maintainer as a minor change.)
 - `--out` must exist and be empty. The engine refuses to overwrite existing output.
 - The engine writes only inside `--out`. It never writes elsewhere.
 - Logs go to stderr as one JSON object per line. Stdout is reserved for a final JSON
