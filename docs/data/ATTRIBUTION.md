@@ -5,22 +5,38 @@ the attribution text in the app footer and in the report.
 
 ## Text for the app footer
 
-> Elevation: Copernicus DEM © ESA / Airbus (produced using Copernicus data).
-> Land cover: Copernicus Global Land Cover © European Union, Copernicus Land Monitoring Service.
+> Elevation: produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and
+> Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved.
+> Land cover: Copernicus Global Land Service, Land Cover 100 m, collection 3, epoch 2019 (v3.0.1),
+> Buchhorn et al., doi:10.5281/zenodo.3939050, CC BY 4.0.
 > Weather context: Open-Meteo (CC BY 4.0), https://open-meteo.com
 
 Update this text when a data source is added or removed.
 
 ## Copernicus DEM
 
-Copernicus DEM GLO-30 is licensed under the Copernicus DEM licence. Where data are
-adapted or modified, the notice must state that it was "produced using Copernicus
-WorldDEM-30 © DLR e.V." Check the current licence wording before publishing.
+The public instance (COP-DEM-GLO-30-F) is licensed under the Copernicus WorldDEM-30 "Full, Free &
+Open" licence. It grants reproduction, distribution, communication to the public, and adaptation and
+combination with other data, free of charge (Articles 4 and 5). Article 6 requires these notices:
+
+- When distributing or communicating the data to the public: "© DLR e.V. 2010-2014 and © Airbus
+  Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights
+  reserved".
+- Where the data have been adapted or modified, which applies to WildfireBG because the DEM is reprojected
+  and resampled: "produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and
+  Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved".
+
+Checked on 9 November 2026 against the licence document linked from the Copernicus Data Space
+COP-DEM page (Copernicus Contributing Missions data access, COP-DEM licences, 2025-06 edition).
 
 ## Copernicus Land Cover
 
-Free and open access under the European Union's Copernicus regulation. Cite the
-product name and year.
+Copernicus Global Land Service Land Cover 100 m, collection 3, is published on Zenodo under
+CC BY 4.0 (checked 9 November 2026). Attribution, as the dataset record gives it:
+
+Buchhorn, M., Smets, B., Bertels, L., De Roo, B., Lesiv, M., Tsendbazar, N.-E., Herold, M. and
+Fritz, S. (2020). Copernicus Global Land Service: Land Cover 100m: collection 3: epoch 2019: Globe
+(Version V3.0.1). Zenodo. doi:10.5281/zenodo.3939050
 
 ## Open-Meteo
 

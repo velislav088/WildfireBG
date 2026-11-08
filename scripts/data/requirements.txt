@@ -1,0 +1,4 @@
+# Python dependencies of the data scripts in scripts/data/ (not of the engine; ADR-0012 limits
+# only the engine). Versions as tested on 9 November 2026 (Python 3.14, Windows 11).
+numpy==2.5.4
+rasterio==1.5.2

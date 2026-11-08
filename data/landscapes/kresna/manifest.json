@@ -1,0 +1,84 @@
+{
+  "schema_version": 1,
+  "tile": "kresna",
+  "name": "Kresna Gorge",
+  "crs": "EPSG:32634",
+  "cell_size_m": 30.0,
+  "rows": 512,
+  "cols": 512,
+  "centre": {
+    "lat": 41.8,
+    "lon": 23.15
+  },
+  "bounds": {
+    "utm": [
+      670920.0,
+      4622130.0,
+      686280.0,
+      4637490.0
+    ],
+    "lonlat": [
+      23.055179,
+      41.72916,
+      23.244562,
+      41.870869
+    ]
+  },
+  "sources": [
+    {
+      "name": "Copernicus DEM GLO-30",
+      "version": "GLO-30 public release (AWS Open Data copy)",
+      "url": "https://copernicus-dem-30m.s3.amazonaws.com/Copernicus_DSM_COG_10_N41_00_E023_00_DEM/Copernicus_DSM_COG_10_N41_00_E023_00_DEM.tif",
+      "retrieved": "2026-11-09",
+      "sha256": "9cac31558e229b1a0bbd13f64a97f3dc7b9f182b6a8023d60d98a6b3bc4c36cd"
+    },
+    {
+      "name": "Copernicus Global Land Service Land Cover 100 m, collection 3, epoch 2019, discrete classification",
+      "version": "v3.0.1 (2019-nrt)",
+      "url": "https://zenodo.org/records/3939050/files/PROBAV_LC100_global_v3.0.1_2019-nrt_Discrete-Classification-map_EPSG-4326.tif",
+      "doi": "10.5281/zenodo.3939050",
+      "licence": "CC BY 4.0",
+      "retrieved": "2026-11-09",
+      "sha256": "8d8e638d6f4786b3da4080b77ef040bb9c8d58ac0f16d07f0ba17e48e36e88fb"
+    }
+  ],
+  "fuel_mapping": {
+    "status": "assumption",
+    "table": {
+      "20": 2,
+      "30": 1,
+      "40": 4,
+      "50": 0,
+      "60": 0,
+      "70": 0,
+      "80": 0,
+      "90": 0,
+      "100": 0,
+      "111": 3,
+      "112": 3,
+      "113": 3,
+      "114": 3,
+      "115": 3,
+      "116": 3,
+      "121": 3,
+      "122": 3,
+      "123": 3,
+      "124": 3,
+      "125": 3,
+      "126": 3,
+      "200": 0
+    }
+  },
+  "resampling": {
+    "elevation": "bilinear",
+    "fuel": "nearest (effective resolution about 100 m)"
+  },
+  "checksums": {
+    "elevation.tif": "82c8ee27b0ea6d4d9ef1c1026a473a919f80aa3847e97e225d4cb7acb0a39c9d",
+    "fuel.tif": "baa7ea0070690d206d7bdf7eaab025602e3ef39835b4cebd5e5dd9af6823ddba"
+  },
+  "generator": {
+    "script": "scripts/data/make_bulgaria_landscape.py",
+    "version": "1.0.0"
+  }
+}

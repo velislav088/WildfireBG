@@ -38,6 +38,10 @@ if(Python3_Interpreter_FOUND)
     add_test(NAME synthetic_landscape_generator
         COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/../scripts/data/test_make_synthetic_landscape.py)
     set_tests_properties(synthetic_landscape_generator PROPERTIES SKIP_RETURN_CODE 77)
+    # Bulgaria landscape pipeline (T-008): no network; rasterio-only tests skip themselves.
+    add_test(NAME bulgaria_landscape_pipeline
+        COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/../scripts/data/test_make_bulgaria_landscape.py)
+    set_tests_properties(bulgaria_landscape_pipeline PROPERTIES SKIP_RETURN_CODE 77)
 endif()
 
 # CUDA engine tests (T-005), label `gpu`. Built only with WILDFIRE_ENABLE_CUDA=ON. Each test
