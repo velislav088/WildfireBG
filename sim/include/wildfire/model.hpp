@@ -20,12 +20,11 @@
 
 namespace wildfire {
 
-// ---- Random numbers ------------------------------------------------------------------------
+// ---- Random numbers (ADR-0013: counter-based draws) ------------------------------------------
 //
-// Generator: splitmix64 (Steele, Lea and Flood 2014; constants as in Vigna's reference code).
-// It has 64 bits of state, which keeps one stream per ensemble member cheap on the GPU.
+// mix64 is the splitmix64 finaliser (Steele, Lea and Flood 2014; constants as in Vigna's
+// reference code):
 //
-//   next():   state += 0x9E3779B97F4A7C15;  return mix64(state)
 //   mix64(z): z = (z ^ (z >> 30)) * 0xBF58476D1CE4E5B9
 //             z = (z ^ (z >> 27)) * 0x94D049BB133111EB
 //             return z ^ (z >> 31)
@@ -34,11 +33,16 @@ namespace wildfire {
 //
 //   derive_seed(S, k) = mix64(S + (k + 1) * 0x9E3779B97F4A7C15)   (arithmetic mod 2^64)
 //
-// That is the (k + 1)-th output of a splitmix64 generator started at state S. Member k then
-// runs its own splitmix64 stream whose initial state is derive_seed(S, k).
+// The draw for one neighbour test is a pure function of (S, k, step, source cell, neighbour).
+// It does not depend on any earlier draw, so the visit order of burning cells does not matter
+// and the CPU and CUDA engines draw identical numbers:
 //
-// Uniform draw on [0, 1): the top 53 bits of next(), times 2^-53. This is exact in double and
-// does not depend on the standard library (std::uniform_real_distribution is not portable).
+//   counter = (step * cell_count + source_cell_index) * 8 + neighbour_index
+//   u       = uniform53( mix64( derive_seed(S, k) XOR mix64(counter + 1) ) )
+//
+// step is 1-based (the spec's t), source_cell_index = row * cols + col, neighbour_index is the
+// position in the order N, NE, E, SE, S, SW, W, NW (0 to 7). uniform53(x) takes the top 53 bits
+// of x times 2^-53: exact in double and independent of the standard library.
 
 constexpr std::uint64_t kSplitMixGamma = 0x9E3779B97F4A7C15ULL;
 
@@ -52,6 +56,22 @@ WILDFIRE_HD constexpr std::uint64_t derive_seed(std::uint64_t seed, std::uint64_
     return mix64(seed + (member + 1) * kSplitMixGamma);
 }
 
+WILDFIRE_HD constexpr double uniform53(std::uint64_t bits) {
+    return static_cast<double>(bits >> 11) * (1.0 / 9007199254740992.0);  // 2^-53
+}
+
+WILDFIRE_HD constexpr std::uint64_t draw_counter(std::uint64_t step, std::uint64_t cell_count,
+                                                 std::uint64_t source_cell, int neighbour) {
+    return (step * cell_count + source_cell) * 8u + static_cast<std::uint64_t>(neighbour);
+}
+
+// u on [0, 1) for one neighbour test. member_seed = derive_seed(S, k).
+WILDFIRE_HD constexpr double counter_uniform(std::uint64_t member_seed, std::uint64_t counter) {
+    return uniform53(mix64(member_seed ^ mix64(counter + 1)));
+}
+
+// Sequential splitmix64 stream. The engine no longer uses it for spread draws (ADR-0013). It is
+// kept because scripts/data/make_synthetic_landscape.py documents its parameters with it.
 struct SplitMix64 {
     std::uint64_t state;
 
@@ -61,9 +81,7 @@ struct SplitMix64 {
     }
 
     // Uniform double on [0, 1).
-    WILDFIRE_HD double uniform() {
-        return static_cast<double>(next() >> 11) * (1.0 / 9007199254740992.0);  // 2^-53
-    }
+    WILDFIRE_HD double uniform() { return uniform53(next()); }
 };
 
 // ---- Neighbourhood ---------------------------------------------------------------------------

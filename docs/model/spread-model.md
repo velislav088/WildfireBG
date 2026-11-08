@@ -60,12 +60,30 @@ Notes:
 
 ## Randomness and reproducibility
 
-- Each ensemble member `k` (0 to `N−1`) has its own RNG stream, seeded with
-  `derive_seed(S, k)` (a documented 64-bit mix function, specified in `sim/include/…`).
-- Each member draws random numbers in a fixed order: step by step, cells in row-major
-  order, neighbours in a fixed order (N, NE, E, SE, S, SW, W, NW). The order is part of the
-  specification.
-- The CPU engine is bit-reproducible for a given seed and inputs.
+Random draws are counter-based (ADR-0013). Each neighbour test gets its own draw, which is a
+pure function of the request seed `S`, the member `k` (0 to `N−1`), the step `t`, the source
+cell `i` and the neighbour `n`:
+
+```
+member_seed = derive_seed(S, k)     = mix64( S + (k + 1) × 0x9E3779B97F4A7C15 )
+counter     = (t × rows × cols + i) × 8 + n
+u           = uniform53( mix64( member_seed XOR mix64(counter + 1) ) )
+```
+
+- `mix64` is the splitmix64 finaliser. `uniform53(x)` is the top 53 bits of `x` times 2⁻⁵³, a
+  double on [0, 1). `t` is 1-based, `i = row × cols + col`, and `n` is the neighbour's position
+  in the order N, NE, E, SE, S, SW, W, NW (0 to 7). All arithmetic is modulo 2⁶⁴. The reference
+  code is `sim/include/wildfire/model.hpp`.
+- The draw does not depend on any earlier draw, so the order in which burning cells are visited
+  does not change the result. The CPU and CUDA engines draw identical numbers for identical inputs.
+- A test against a neighbour that cannot ignite (`p_ij = 0`) takes no draw. It could never succeed.
+- A cell with several burning neighbours is tested once per burning neighbour in a step, each test
+  with its own draw. It ignites if any test succeeds.
+- The test suite checks the construction: fixed values, uniformity (chi-square over 10⁶ draws),
+  and no correlation between adjacent counters, adjacent steps or adjacent members.
+- The CPU engine is bit-reproducible for a given seed and inputs on the same compiler and platform.
+- Engine 0.1.0 used one sequential stream per member. Results from 0.1.0 and from 0.2.0 or later
+  differ for the same seed. Statistically the model is unchanged.
 
 ## Output
 

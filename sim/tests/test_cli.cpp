@@ -88,7 +88,7 @@ TEST_F(Cli, RunManifestHasEveryContractField) {
     }
     EXPECT_EQ(m["schema_version"], 1);
     EXPECT_EQ(m["device"], "cpu");
-    EXPECT_EQ(m["engine_version"], "0.1.0");
+    EXPECT_EQ(m["engine_version"], "0.2.0");
     EXPECT_EQ(m["request"], request_);
     EXPECT_EQ(m["ensemble_completed"], 20);
     EXPECT_EQ(m["config_sha256"].get<std::string>().size(), 64u);

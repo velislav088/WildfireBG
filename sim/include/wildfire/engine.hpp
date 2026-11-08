@@ -19,11 +19,15 @@ struct EnsembleResult {
     int members_completed = 0;
 };
 
+// Order in which burning cells are visited within a step. The result must not depend on it
+// (ADR-0013); kReverse exists so tests can prove that.
+enum class VisitOrder { kRowMajor, kReverse };
+
 // Simulates one member. Sets burned[idx] = 1 for every cell that burned. `burned` must be
 // sized rows * cols and zeroed by the caller.
 void simulate_member(const ModelConfig& config, const Landscape& landscape,
                      const Request& request, std::uint64_t member,
-                     std::vector<std::uint8_t>& burned);
+                     std::vector<std::uint8_t>& burned, VisitOrder order = VisitOrder::kRowMajor);
 
 EnsembleResult run_ensemble_cpu(const ModelConfig& config, const Landscape& landscape,
                                 const Request& request);
