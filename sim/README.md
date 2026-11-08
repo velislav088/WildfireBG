@@ -88,11 +88,14 @@ minimum, wrong types and unknown fields are 2; values above an operator cap are 
 ## Implementation notes
 
 - The model formulae live only in `include/wildfire/model.hpp`, which the CUDA path will reuse.
-- RNG: splitmix64 per member. `derive_seed(S, k) = mix64(S + (k + 1) · 0x9E3779B97F4A7C15)`.
-  Uniform draws use the top 53 bits. The exact definition is in `model.hpp`.
-- Draw order follows the spec: steps, burning cells in row-major order, neighbours
-  N, NE, E, SE, S, SW, W, NW. One draw is made for every unburned in-grid neighbour, including
-  non-burnable ones (p = 0), so the stream does not depend on fuel values.
+- Random draws are counter-based (ADR-0013, engine 0.2.0). The draw for one neighbour test is
+  `uniform53(mix64(derive_seed(S, k) XOR mix64(counter + 1)))`, with
+  `counter = (step · cell_count + source_cell) · 8 + neighbour` and
+  `derive_seed(S, k) = mix64(S + (k + 1) · 0x9E3779B97F4A7C15)`. It depends only on
+  (seed, member, step, source cell, neighbour), so the order in which burning cells are visited
+  does not matter, and the CUDA engine draws the same numbers. Tests against targets that cannot
+  ignite (p = 0) take no draw. Engine 0.1.0 used one sequential splitmix64 stream per member,
+  so its outputs differ from 0.2.0 outputs for the same seed.
 - `tan(s)` is computed as rise / run, bounded to ±tan 60°. The spec's `tan(atan(x))` is
   mathematically the same, without two transcendental calls.
 - A fuel class is burnable when `base_ignition > 0` and `burn_steps > 0`. The config loader
@@ -101,7 +104,7 @@ minimum, wrong types and unknown fields are 2; values above an operator cap are 
   The build uses strict floating point (`/fp:precise`, `-ffp-contract=off`). It is tested by
   `sim/tests/determinism`.
 
-## Performance (T-001 measurement)
+## Performance
 
 `wildfire-bench <config> [runs] [size] [members] [speed_ms]` runs the full CLI pipeline (load,
 validate, simulate, write) on a generated 512 × 512 synthetic landscape (sum of sines, 30 m cells),
@@ -112,12 +115,13 @@ The engine is single-threaded. Median of 5 runs, 500 members:
 
 | Config | Wind | Median |
 |--------|------|--------|
+| **Model 0.2-provisional, as committed (`fuel_moisture_fraction` 0.30), engine 0.2.0** | 6 m/s | **3.98 s** |
+| **Same** | 0 m/s | **5.81 s** |
 | Model 0.1-provisional (`fuel_moisture_fraction` 0.10, since replaced) | 6 m/s | 0.015 s |
 | Same, with `fuel_moisture_fraction` 1.0 (stress case: fires spread widely) | 6 m/s | 18.3 s |
 | Same, with `fuel_moisture_fraction` 1.0 | 15 m/s | 16.6 s |
 
-Target: under 60 s. Met in both cases. With the old 0.10 value most fires burned out within a few
-cells, which is why that run was so fast. The stress rows show the cost when fires spread.
-The committed config is now model 0.2-provisional (`fuel_moisture_fraction` 0.30), where fires
-spread widely but stay inside the grid. Its timing on the Ryzen 7 260 laptop has not been
-measured yet; re-measure it at the start of T-005.
+Target: under 60 s. Met in every case. The bold rows (9 November 2026) are the current engine and
+config. The other rows are T-001 measurements with engine 0.1.0 (sequential RNG), kept for the
+record: with the old 0.10 value most fires burned out within a few cells, and the 1.0 stress rows
+show the cost when fires spread to the grid edge.
