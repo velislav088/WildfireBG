@@ -21,3 +21,4 @@ Format: Status, Context, Decision, Consequences, Alternatives considered.
 | [0009](ADR-0009-postgres-job-queue.md) | PostgreSQL as the job queue | Accepted |
 | [0010](ADR-0010-worker-hosting.md) | Worker hosting: maintainer laptop first | Accepted |
 | [0011](ADR-0011-deployment-compose-caddy-vm.md) | Deployment: Docker Compose and Caddy on one VM | Proposed |
+| [ADR-0012](ADR-0012-raster-io.md) | Raster I/O: minimal GeoTIFF reader and writer | Accepted |
