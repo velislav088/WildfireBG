@@ -1,0 +1,7 @@
+{
+  "schema_version": 1,
+  "ignition": { "row": 32, "col": 32 },
+  "wind": { "speed_ms": 6.0, "toward_deg": 225.0 },
+  "ensemble": { "size": 200, "seed": 42 },
+  "max_steps": 400
+}
