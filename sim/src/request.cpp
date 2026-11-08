@@ -17,9 +17,11 @@ using nlohmann::json;
 
 [[noreturn]] void invalid(const std::string& why) { fail(ExitCode::kInvalidRequest, "request: " + why); }
 
-const json& object_field(const json& obj, const char* key, const std::string& path) {
+// `path` is a const char* on purpose: a std::string temporary argument makes GCC's
+// -Wdangling-reference warn about the returned reference, which points into `obj`.
+const json& object_field(const json& obj, const char* key, const char* path) {
     auto it = obj.find(key);
-    if (it == obj.end()) invalid("missing field '" + path + key + "'");
+    if (it == obj.end()) invalid(std::string("missing field '") + path + key + "'");
     return *it;
 }
 
@@ -31,7 +33,7 @@ void only_keys(const json& obj, const std::set<std::string>& allowed, const std:
 }
 
 double number(const json& obj, const char* key, const std::string& path, double lo, double hi) {
-    const json& v = object_field(obj, key, path);
+    const json& v = object_field(obj, key, path.c_str());
     if (!v.is_number()) invalid("'" + path + key + "' must be a number");
     const double d = v.get<double>();
     if (!(d >= lo && d <= hi)) {
@@ -42,7 +44,7 @@ double number(const json& obj, const char* key, const std::string& path, double 
 
 // Signed integer field. JSON floats such as 3.0 are rejected: the contract says integer.
 std::int64_t integer(const json& obj, const char* key, const std::string& path) {
-    const json& v = object_field(obj, key, path);
+    const json& v = object_field(obj, key, path.c_str());
     if (v.is_number_unsigned()) {
         const auto u = v.get<std::uint64_t>();
         if (u > static_cast<std::uint64_t>(INT64_MAX)) return INT64_MAX;
