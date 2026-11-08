@@ -1,6 +1,6 @@
 # T-010: CUDA equivalence test and recorded benchmark
 
-- **Status:** In progress
+- **Status:** Done (see PR)
 - **Owner:** agent:claude
 - **Sprint:** 2
 - **Depends on:** T-005 (merged, #29 and #33), T-008 (merged, #34)
