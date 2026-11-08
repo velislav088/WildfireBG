@@ -2,6 +2,112 @@
 
 Operational steps for the demo and the hosted service. Filled in during Sprint 2.
 
+## Run the demo locally
+
+The demo uses a private, loopback-only PostgreSQL 16 cluster and the CPU engine.
+Docker Desktop is installed on the verified laptop but its daemon is unavailable,
+so the verified route is portable PostgreSQL. No existing database is reused.
+
+### Prerequisites, once per clean checkout
+
+Windows 11: Git, Python 3.12+, Node 20+, Visual Studio's C++ build tools and Windows
+SDK. Run the build commands in Developer PowerShell. PostgreSQL's official
+[Windows download page](https://www.postgresql.org/download/windows/) links to
+the binary ZIP archive; extract version 16 and note the directory containing
+`pg_ctl.exe`, `initdb.exe` and `postgres.exe`. No Windows database service is needed.
+
+From the repository root:
+
+```powershell
+python -m venv api/.venv
+api/.venv/Scripts/python.exe -m pip install -e "api[dev]" cmake
+Push-Location web
+npm ci
+Pop-Location
+api/.venv/Scripts/cmake.exe -S sim -B sim/build -A x64 -DWILDFIRE_ENABLE_CUDA=OFF -DWILDFIRE_BUILD_TESTS=OFF '-DCMAKE_POLICY_VERSION_MINIMUM=3.5'
+api/.venv/Scripts/cmake.exe --build sim/build --config Release --parallel
+```
+
+Create an uncommitted `.env` at the repository root with your extracted PostgreSQL
+path. Use plain `KEY=value` assignments; quotes around paths with spaces are allowed.
+This file is parsed as data, never executed. Its values override the ambient shell.
+
+```dotenv
+PG_BIN=C:/tools/pgsql/bin
+# Optional; otherwise sim/build/Release/wildfire-sim.exe is found automatically.
+# WILDFIRE_ENGINE_BIN=C:/path/to/built/wildfire-sim.exe
+# Optional existing root containing synthetic-01 (512x512, both rasters + manifest).
+# WILDFIRE_LANDSCAPES_DIR=C:/path/to/landscapes
+# Change these if another application already owns the defaults.
+WILDFIRE_API_PORT=8000
+WILDFIRE_WEB_PORT=5173
+WILDFIRE_DEMO_DB_PORT=5433
+```
+
+### Start, check, stop and reset
+
+```powershell
+./scripts/dev/demo.ps1 start
+./scripts/dev/demo.ps1 status
+Invoke-RestMethod http://127.0.0.1:8000/v1/health
+```
+
+Open the printed URL (default http://127.0.0.1:5173). Health must report
+`status: ok`, `database: ok` and the built engine's version. Start generates the
+seed-7 512x512 `synthetic-01` landscape, initializes PostgreSQL, applies migrations
+and starts the API, worker and Vite. It uses the API virtual environment and
+sets the web API URL and CORS origin to the printed addresses automatically.
+`WILDFIRE_DATABASE_URL` is deliberately replaced for these owned processes so
+the launcher cannot migrate or reset an existing external database.
+
+The synthetic tile is artificial terrain near 41.91 N, 24.68 E. Zoom in around
+that location, click a burnable cell, set wind and run. The CPU result appears as
+burn probability with legend and opacity control. This is an educational,
+unvalidated estimate. Landscape bounds in the interface are a separate task.
+
+```powershell
+./scripts/dev/demo.ps1 stop             # stop owned processes and remove their data
+./scripts/dev/demo.ps1 start
+./scripts/dev/demo.ps1 stop -KeepData   # retain the private database, outputs and logs
+./scripts/dev/demo.ps1 start            # resume retained data
+./scripts/dev/demo.ps1 reset            # stop, then remove all owned runtime data
+```
+
+Runtime files live only under ignored `runs/local-demo/`, with an owner marker.
+Stop/reset check process creation times to avoid killing a reused PID, recover
+owned orphan children, and refuse unmarked directories or paths outside the
+checkout. An explicitly configured external landscape and the engine build are
+prerequisites, so they are never deleted. `reset` ignores `-KeepData`.
+
+Missing engine/dependencies, busy ports and unreachable services produce a nonzero
+exit and a clear error. During startup, logs are under `runs/local-demo/logs/`.
+On failed startup the error includes their last lines before owned runtime data
+is removed. Secrets are redacted from this diagnostic output. Use `status` to
+check a running stack; reset is safe to repeat when it is already stopped.
+
+### Linux entry point
+
+Use a normal user, Python 3.12+ with venv support, Node 20+, CMake/C++ tools and
+native PostgreSQL 16. The [official Ubuntu instructions](https://www.postgresql.org/download/linux/ubuntu/)
+describe installing the desired major version. Do not run initdb as root.
+
+```sh
+python3 -m venv api/.venv
+api/.venv/bin/python -m pip install -e 'api[dev]'
+(cd web && npm ci)
+cmake -S sim -B sim/build -DCMAKE_BUILD_TYPE=Release -DWILDFIRE_ENABLE_CUDA=OFF -DWILDFIRE_BUILD_TESTS=OFF -DCMAKE_POLICY_VERSION_MINIMUM=3.5
+cmake --build sim/build --parallel
+# In .env set PG_BIN=/usr/lib/postgresql/16/bin if those tools are not on PATH.
+bash scripts/dev/demo.sh start
+bash scripts/dev/demo.sh status
+bash scripts/dev/demo.sh stop --keep-data
+bash scripts/dev/demo.sh reset
+```
+
+Both entry points use the same runner and ownership checks. Full-stack acceptance
+is verified on Windows; Linux shell syntax and shared runner tests are checked
+separately. Production deployment is T-014 and is not part of these commands.
+
 ## Sections to complete
 
 - Start the worker on the maintainer's laptop (ADR-0010).
