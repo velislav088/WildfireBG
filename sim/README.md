@@ -24,7 +24,7 @@ Dependencies (all GPL-3.0-compatible, pinned in `sim/CMakeLists.txt`):
 | Library | Version | Licence | Use |
 |---------|---------|---------|-----|
 | nlohmann/json | 3.11.3 | MIT | request, landscape manifest and run manifest JSON |
-| yaml-cpp | 0.8.0 | MIT | `config/spread_model.yaml` |
+| yaml-cpp | 0.9.0 | MIT | `config/spread_model.yaml` |
 | GoogleTest | 1.15.2 | BSD-3-Clause | tests only |
 
 GeoTIFF I/O is in-house (ADR-0012), no GDAL.

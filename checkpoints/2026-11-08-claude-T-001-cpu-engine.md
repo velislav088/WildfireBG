@@ -24,7 +24,7 @@
 - Maintainer decisions this session (no ADR needed, recorded in `sim/README.md` and PR #18):
   - Exit 2 for malformed values, values below the minimum, wrong types and unknown fields. Exit 4 for
     values above an operator cap (`--max-ensemble` 2000, `--max-steps` 1000, `--max-cells` 2048²).
-  - C++ dependencies: nlohmann/json 3.11.3 and yaml-cpp 0.8.0 (both MIT), via FetchContent, next to
+  - C++ dependencies: nlohmann/json 3.11.3 and yaml-cpp 0.9.0 (both MIT), via FetchContent, next to
     GoogleTest 1.15.2.
 - No ADR added or superseded.
 

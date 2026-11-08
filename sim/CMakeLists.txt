@@ -42,15 +42,13 @@ set(JSON_Install OFF CACHE INTERNAL "")
 
 FetchContent_Declare(yaml_cpp
     GIT_REPOSITORY https://github.com/jbeder/yaml-cpp.git
-    GIT_TAG 0.8.0
+    GIT_TAG yaml-cpp-0.9.0  # 0.8.0 fails on current GCC (missing <cstdint>)
     GIT_SHALLOW TRUE)
 set(YAML_CPP_BUILD_TESTS OFF CACHE BOOL "" FORCE)
 set(YAML_CPP_BUILD_TOOLS OFF CACHE BOOL "" FORCE)
 set(YAML_CPP_BUILD_CONTRIB OFF CACHE BOOL "" FORCE)
 set(YAML_CPP_INSTALL OFF CACHE BOOL "" FORCE)
 set(YAML_BUILD_SHARED_LIBS OFF CACHE BOOL "" FORCE)
-# yaml-cpp 0.8.0 declares an old cmake_minimum_required that CMake 4 rejects.
-set(CMAKE_POLICY_VERSION_MINIMUM 3.5)
 
 FetchContent_MakeAvailable(nlohmann_json yaml_cpp)
 
