@@ -1,6 +1,6 @@
 # T-006: Real engine adapter
 
-- **Status:** In review (real CPU and browser checks pass; CI pending)
+- **Status:** Done (merged in #30; all CI checks green)
 - **Owner:** agent:codex
 - **Sprint:** 1 (prototype critical path)
 - **Depends on:** T-001 merged (engine binary), T-002 merged (API skeleton), T-004 merged (synthetic landscape)
@@ -32,13 +32,13 @@ API can run a simulation end to end without the web app.
 
 ## Acceptance criteria
 
-- [ ] With the engine binary and the 64×64 fixture landscape, `POST /v1/runs` ends in `succeeded`, and the output file route serves a valid `burn_probability.tif`.
-- [ ] Engine exit codes map as follows: 0 to `succeeded`; 2, 3 and 5 to `failed` with `engine_error` (the API must have validated the request, so exit 2 means a bug and is logged); 4 to `failed` with `limit_exceeded`. Each mapping has a test using a stub executable.
-- [ ] A run that exceeds `WILDFIRE_ENGINE_TIMEOUT_S` (default 120) is killed, and ends `failed` with `engine_error`. Test with a stub that sleeps.
-- [ ] The arguments passed to the engine are built from run ids and configured directories only. A test asserts no user-supplied string reaches a command line or a file path.
-- [ ] Ignition lat/lon is converted using the landscape manifest. Out-of-grid points return `ignition_outside_landscape`; non-burnable cells return `ignition_not_burnable` (read from `fuel.tif`, or from the manifest if it carries a flag, whichever the engine contract defines).
-- [ ] An integration test marked `engine` runs the real binary and is skipped when `WILDFIRE_ENGINE_BIN` is unset. It is not required in CI yet.
-- [ ] `ruff check` and `pytest -q` pass. CI `api` job is green.
+- [x] With the engine binary and the 64×64 fixture landscape, `POST /v1/runs` ends in `succeeded`, and the output file route serves a valid `burn_probability.tif`.
+- [x] Engine exit codes map as follows: 0 to `succeeded`; 2, 3 and 5 to `failed` with `engine_error` (the API must have validated the request, so exit 2 means a bug and is logged); 4 to `failed` with `limit_exceeded`. Each mapping has a test using a stub executable.
+- [x] A run that exceeds `WILDFIRE_ENGINE_TIMEOUT_S` (default 120) is killed, and ends `failed` with `engine_error`. Test with a stub that sleeps.
+- [x] The arguments passed to the engine are built from run ids and configured directories only. A test asserts no user-supplied string reaches a command line or a file path.
+- [x] Ignition lat/lon is converted using the landscape manifest. Out-of-grid points return `ignition_outside_landscape`; non-burnable cells return `ignition_not_burnable` (read from `fuel.tif`, or from the manifest if it carries a flag, whichever the engine contract defines).
+- [x] An integration test marked `engine` runs the real binary and is skipped when `WILDFIRE_ENGINE_BIN` is unset. It is not required in CI yet.
+- [x] `ruff check` and `pytest -q` pass. CI `api` job is green.
 
 ## How to test
 
