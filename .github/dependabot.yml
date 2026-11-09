@@ -3,17 +3,17 @@ updates:
   - package-ecosystem: github-actions
     directory: /
     schedule:
-      interval: weekly
+      interval: monthly
     labels: ["type:chore", "module:ci"]
 
   - package-ecosystem: pip
     directory: /api
     schedule:
-      interval: weekly
+      interval: monthly
     labels: ["type:chore", "module:api"]
 
   - package-ecosystem: npm
     directory: /web
     schedule:
-      interval: weekly
+      interval: monthly
     labels: ["type:chore", "module:web"]
