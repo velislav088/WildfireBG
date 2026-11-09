@@ -157,6 +157,8 @@ jobs:
           python-version: "3.12"
       - name: Install GPU fixture dependencies
         run: python -m pip install numpy
+      - name: Verify runner guard process boundary
+        run: python -m unittest discover -s scripts/ci -p test_gpu_runner_guard.py -v
       - name: Build CUDA target
         run: cmake -S sim -B sim/build-cuda -G Ninja -DCMAKE_BUILD_TYPE=Release -DWILDFIRE_ENABLE_CUDA=ON -DCMAKE_CUDA_ARCHITECTURES=120 && cmake --build sim/build-cuda --parallel 6
       - name: GPU equivalence tests

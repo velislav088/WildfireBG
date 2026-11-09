@@ -197,6 +197,14 @@ all events except this repository's main pushes before workflow steps; the workf
 condition alone cannot defend against a fork changing its workflow. Keep the installed
 hook outside checkout updates. Never store runner credentials in the repository.
 
+The Windows guard assumes the default `<runner>/_work/<repository>` workspace
+layout. On rejection or unreadable/malformed event data it terminates the worker
+from that exact installation and waits for exit. A nonzero hook exit alone is
+insufficient: later `if: always()` steps can otherwise execute. Keep this hard
+abort when adapting a guard for the homelab. A local Worker harness checks that
+accepted main pushes continue and rejected events cannot write a follow-up marker;
+the Windows GPU job runs this regression without executing any fork workflow.
+
 ## GTX 1660 (sm_75) check on Linux
 
 The CUDA engine is built for `sm_75` but has only run on the RTX 5050 (`sm_120`).
