@@ -18,7 +18,7 @@ No new framework, dependency, API contract or documentation translation is requi
 - [x] Validate recursive key parity and non-empty string values in CI; run removal and empty-value mutations.
 - [x] Run success, error and 360 px browser flows in both locales; verify switching preserves results.
 - [x] Search for hard-coded visible English, review diffs, run all web checks, document evidence.
-- [ ] Write checkpoint, push PR, check remote CI and update Linear to In Review.
+- [x] Write checkpoint, push PR, check remote CI and update Linear to In Review.
 
 ## Review focus
 
