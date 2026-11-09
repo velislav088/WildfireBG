@@ -40,6 +40,8 @@ PG_BIN=C:/tools/pgsql/bin
 # WILDFIRE_LANDSCAPES_DIR=C:/path/to/landscapes
 # Optional extra roots; default is the repository data/landscapes (Kresna tile).
 # WILDFIRE_EXTRA_LANDSCAPES_DIRS=C:/path/to/more/landscapes
+# Optional engine device: cpu (default), cuda (strict) or auto (CUDA, else CPU).
+# WILDFIRE_ENGINE_DEVICE=cpu
 # Change these if another application already owns the defaults.
 WILDFIRE_API_PORT=8000
 WILDFIRE_WEB_PORT=5173
@@ -141,8 +143,26 @@ separately. Production deployment is T-014 and is not part of these commands.
 
 Set `WILDFIRE_ENGINE_DEVICE=cpu`, `cuda` or `auto` in the local demo's root `.env`,
 then stop/start the stack. For manually launched API/worker processes, export the
-same policy to both. CPU is the default. CUDA requires an engine built with CUDA;
-see `sim/README.md` for the laptop build. Strict `cuda` never falls back.
+same policy to both. CPU is the default. Strict `cuda` never falls back: on a
+machine or build without CUDA every run fails with `engine_error`.
+
+`cuda` and `auto` need an engine built with CUDA (Toolkit 13.x; see `sim/README.md`).
+On the Windows laptop the Visual Studio generator cannot enable CUDA, so build with
+Ninja inside the MSVC environment, from `cmd`:
+
+```bat
+call "C:\Program Files\Microsoft Visual Studio\18\Community\VC\Auxiliary\Build\vcvars64.bat"
+cmake -S sim -B sim/build-cuda -G Ninja -DWILDFIRE_ENABLE_CUDA=ON -DCMAKE_CUDA_ARCHITECTURES="75;120" -DCMAKE_BUILD_TYPE=Release
+cmake --build sim/build-cuda --parallel
+```
+
+Then point the stack at that build in `.env`, because `start` otherwise finds the
+CPU build first:
+
+```dotenv
+WILDFIRE_ENGINE_DEVICE=auto
+WILDFIRE_ENGINE_BIN=C:/path/to/checkout/sim/build-cuda/wildfire-sim.exe
+```
 
 `auto` tries CUDA, then retries CPU only when the engine's structured exit-5 error
 reports no CUDA device or an engine built without CUDA support. The private engine

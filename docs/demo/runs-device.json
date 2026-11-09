@@ -1,0 +1,123 @@
+[
+  {
+    "scenario": "cuda-build-kresna",
+    "landscape": "kresna",
+    "viewport": "1280x800",
+    "ignition": {
+      "lat": 41.80225,
+      "lon": 23.15231,
+      "fuel_class": 3
+    },
+    "wind_speed_ms": 6,
+    "members": 500,
+    "browser_wall_ms": 4413,
+    "run_id": "run_708665c55e814f6588a2738172db04e5",
+    "state": "succeeded",
+    "device": "cuda:NVIDIA GeForce RTX 5050 Laptop GPU",
+    "engine_runtime_ms": 1259,
+    "overlay_rendered": true,
+    "overlay_pixels": [
+      512,
+      512
+    ],
+    "horizontal_overflow": false,
+    "device_requested": "cuda",
+    "screenshot": "not kept",
+    "browser_errors": [],
+    "engine_build": "CUDA (-DWILDFIRE_ENABLE_CUDA=ON)"
+  },
+  {
+    "scenario": "auto-cuda-build-kresna",
+    "landscape": "kresna",
+    "viewport": "1280x800",
+    "ignition": {
+      "lat": 41.80225,
+      "lon": 23.15231,
+      "fuel_class": 3
+    },
+    "wind_speed_ms": 6,
+    "members": 500,
+    "browser_wall_ms": 4406,
+    "run_id": "run_82d5f49921b04c93bbdf6dea449903fb",
+    "state": "succeeded",
+    "device": "cuda:NVIDIA GeForce RTX 5050 Laptop GPU",
+    "engine_runtime_ms": 1211,
+    "overlay_rendered": true,
+    "overlay_pixels": [
+      512,
+      512
+    ],
+    "horizontal_overflow": false,
+    "device_requested": "auto",
+    "screenshot": "not kept",
+    "browser_errors": [],
+    "engine_build": "CUDA (-DWILDFIRE_ENABLE_CUDA=ON)"
+  },
+  {
+    "scenario": "auto-cpu-build-kresna",
+    "landscape": "kresna",
+    "viewport": "1280x800",
+    "ignition": {
+      "lat": 41.80225,
+      "lon": 23.15231,
+      "fuel_class": 3
+    },
+    "wind_speed_ms": 6,
+    "members": 500,
+    "browser_wall_ms": 8515,
+    "run_id": "run_decd9bb641af4a6283a8a9d32454f038",
+    "state": "succeeded",
+    "device": "cpu",
+    "engine_runtime_ms": 7370,
+    "overlay_rendered": true,
+    "overlay_pixels": [
+      512,
+      512
+    ],
+    "horizontal_overflow": false,
+    "device_requested": "auto",
+    "screenshot": "not kept",
+    "browser_errors": [],
+    "engine_build": "CPU only"
+  },
+  {
+    "scenario": "cpu-cuda-build-kresna",
+    "landscape": "kresna",
+    "viewport": "1280x800",
+    "ignition": {
+      "lat": 41.80225,
+      "lon": 23.15231,
+      "fuel_class": 3
+    },
+    "wind_speed_ms": 6,
+    "members": 500,
+    "browser_wall_ms": 8458,
+    "run_id": "run_5e54c32cf10c4e439671d9b7ac74a5d7",
+    "state": "succeeded",
+    "device": "cpu",
+    "engine_runtime_ms": 6951,
+    "overlay_rendered": true,
+    "overlay_pixels": [
+      512,
+      512
+    ],
+    "horizontal_overflow": false,
+    "device_requested": "cpu",
+    "screenshot": "not kept",
+    "browser_errors": [],
+    "engine_build": "CUDA (-DWILDFIRE_ENABLE_CUDA=ON)"
+  },
+  {
+    "scenario": "strict-cuda-on-cpu-build",
+    "landscape": "kresna",
+    "device_requested": "cuda",
+    "engine_build": "CPU only",
+    "run_id": "run_7fbe43d8ad494d93861ebb409c59d3fa",
+    "state": "failed",
+    "error_code": "engine_error",
+    "device": null,
+    "fallback_warnings": 0,
+    "engine_log": "cuda: this engine was built without CUDA support (configure with -DWILDFIRE_ENABLE_CUDA=ON)",
+    "submitted_via": "HTTP API (no overlay expected)"
+  }
+]
