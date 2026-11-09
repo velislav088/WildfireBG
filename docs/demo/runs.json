@@ -1,0 +1,99 @@
+[
+  {
+    "scenario": "synthetic",
+    "landscape": "synthetic-01",
+    "viewport": "1280x800",
+    "ignition": {
+      "lat": 41.90787,
+      "lon": 24.67873,
+      "fuel_class": 1
+    },
+    "wind_speed_ms": 6,
+    "members": 500,
+    "browser_wall_ms": 13686,
+    "run_id": "run_62208f26326f4a36b04ad49b211cdf79",
+    "state": "succeeded",
+    "device": "cpu",
+    "engine_runtime_ms": 7010,
+    "overlay_rendered": true,
+    "overlay_pixels": [
+      512,
+      512
+    ],
+    "horizontal_overflow": false,
+    "device_requested": "cpu",
+    "screenshot": "docs/demo/screenshots/desktop-synthetic.png",
+    "browser_errors": []
+  },
+  {
+    "scenario": "kresna",
+    "landscape": "kresna",
+    "viewport": "1280x800",
+    "ignition": {
+      "lat": 41.80225,
+      "lon": 23.15231,
+      "fuel_class": 3
+    },
+    "wind_speed_ms": 6,
+    "members": 500,
+    "browser_wall_ms": 8466,
+    "run_id": "run_735b542547d9461e977e184c955af621",
+    "state": "succeeded",
+    "device": "cpu",
+    "engine_runtime_ms": 6891,
+    "overlay_rendered": true,
+    "overlay_pixels": [
+      512,
+      512
+    ],
+    "horizontal_overflow": false,
+    "device_requested": "cpu",
+    "screenshot": "docs/demo/screenshots/desktop-kresna.png",
+    "browser_errors": []
+  },
+  {
+    "scenario": "outside",
+    "landscape": "kresna",
+    "viewport": "1280x800",
+    "ignition": {
+      "lat": 42.38251,
+      "lon": 22.03033,
+      "fuel_class": null
+    },
+    "wind_speed_ms": 6,
+    "members": 500,
+    "error_text": "Choose an ignition point inside the landscape.",
+    "overlay_rendered": false,
+    "browser_wall_ms": 82,
+    "horizontal_overflow": false,
+    "device_requested": "cpu",
+    "screenshot": "docs/demo/screenshots/desktop-outside.png",
+    "browser_errors": []
+  },
+  {
+    "scenario": "phone",
+    "landscape": "synthetic-01",
+    "viewport": "360x780",
+    "ignition": {
+      "lat": 41.90831,
+      "lon": 24.67873,
+      "fuel_class": 1
+    },
+    "wind_speed_ms": 6,
+    "members": 500,
+    "browser_wall_ms": 8495,
+    "run_id": "run_9913f8337bf247469b313ca4864ca877",
+    "state": "succeeded",
+    "device": "cpu",
+    "engine_runtime_ms": 6964,
+    "overlay_rendered": true,
+    "overlay_pixels": [
+      512,
+      512
+    ],
+    "horizontal_overflow": false,
+    "device_requested": "cpu",
+    "screenshot": "docs/demo/screenshots/phone-360-synthetic.png",
+    "browser_errors": []
+  }
+]

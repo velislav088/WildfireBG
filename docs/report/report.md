@@ -108,7 +108,13 @@ API server serves. Text version above, from [`docs/architecture.md`](../architec
   overlay. All interface text goes through translation keys, so a Bulgarian interface can be added
   ([web README](../../web/README.md), [ADR-0005](../decisions/ADR-0005-english-repository-and-i18n-ui.md)).
 
-*Figure 2.* **[TODO]** Screenshot of the burn-probability overlay on the map (Kresna tile).
+![Figure 2: burn-probability overlay on the Kresna tile](figures/figure-2-overlay.png)
+
+*Figure 2. Burn probability on the Kresna Gorge tile in the web app: 500 members, CPU engine, wind
+6 m/s toward 225° (south-west), ignition in forest near the tile centre (white ring). Yellow is
+near 100 %, purple near 0 %, and cells that never burned are transparent. Run
+`run_735b542547d9461e977e184c955af621`, 6.9 s in the engine, recorded on 9 November 2026
+([demo evidence](../demo/README.md)). Map tiles © OpenStreetMap contributors.*
 
 ## 4. CPU and GPU: design and equivalence
 
