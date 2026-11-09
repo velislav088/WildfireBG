@@ -7,7 +7,7 @@
   "app": {
     "title": "WildfireBG",
     "subtitle": "Explore how wind shapes fire spread",
-    "instructions": "Click the map to choose an ignition point, set the wind, then run a simulation.",
+    "instructions": "Choose an ignition point on the map, set the wind, then run a simulation.",
     "mock": "Demo mode · canned results",
     "live": "Connected to the simulation API",
     "notice": "Unvalidated educational estimate. Not an operational forecast."
@@ -40,12 +40,13 @@
     "placeholder": "Simulation completed. Preview area shown on map."
   },
   "map": {
-    "label": "Map of Bulgaria. Click to set the ignition point.",
+    "label": "Map of Bulgaria. Choose an ignition point.",
     "zoomIn": "Zoom in",
     "zoomOut": "Zoom out",
     "zoomInSymbol": "+",
     "zoomOutSymbol": "−",
-    "tilesAttribution": "© OpenStreetMap contributors"
+    "tilesAttribution": "© OpenStreetMap contributors",
+    "keyboardHelp": "Use arrow keys to move the map and + or − to zoom. Press Enter or Space to choose the point at the centre crosshair. You can also click the map. Tab moves to the zoom controls."
   },
   "overlay": {
     "title": "Burn probability",

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-import { useEffect, useRef } from 'react';
+import { useEffect, useId, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
@@ -26,6 +26,7 @@ export default function MapView({
   onSelect,
 }: Props): JSX.Element {
   const { t } = useTranslation();
+  const instructionsId = useId();
   const container = useRef<HTMLDivElement>(null);
   const map = useRef<L.Map | null>(null);
   const image = useRef<L.ImageOverlay | null>(null);
@@ -109,6 +110,7 @@ export default function MapView({
       const layer = L.imageOverlay(canvas.toDataURL('image/png'), raster.bounds, {
         className: 'probability-image',
         interactive: false,
+        alt: '',
       }).addTo(map.current);
       image.current = layer;
       map.current.fitBounds(raster.bounds, { maxZoom: 17 });
@@ -124,12 +126,25 @@ export default function MapView({
     image.current?.setOpacity(opacity);
   }, [opacity, raster]);
   return (
-    <div
-      ref={container}
-      className="map"
-      role="application"
-      tabIndex={0}
-      aria-label={t('map.label')}
-    />
+    <>
+      <p id={instructionsId} className="map-help">
+        {t('map.keyboardHelp')}
+      </p>
+      <div
+        ref={container}
+        className="map"
+        role="application"
+        tabIndex={0}
+        aria-label={t('map.label')}
+        aria-describedby={instructionsId}
+        onKeyDown={(event) => {
+          // Zoom buttons have their own keyboard handlers. Keep Leaflet arrow/+/- navigation.
+          if (event.target !== event.currentTarget || !['Enter', ' '].includes(event.key)) return;
+          event.preventDefault();
+          const centre = map.current?.getCenter();
+          if (centre) onSelect({ lat: centre.lat, lon: centre.lng });
+        }}
+      />
+    </>
   );
 }
