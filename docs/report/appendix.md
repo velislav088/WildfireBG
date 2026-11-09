@@ -206,5 +206,5 @@ The tile covers 512 × 30 m = 15.36 km on each side ([tile manifest](../../data/
 | Do wind and slope push the fire the expected way? | Checked in direction only: tests `Ensemble.WindPushesFireDownwind` and `Ensemble.SlopePushesFireUphill`, and a measured shift of the burn-probability centre downwind on flat grass | [`sim/tests/test_engine.cpp`](../../sim/tests/test_engine.cpp), [parameter history](../model/spread-model.md#parameter-history) |
 | Are the parameters right for Bulgarian fuels? | **Not checked.** Chosen for a readable demonstration | Report section 2 |
 | Is the land-cover to fuel table right? | **Not checked** | Report section 5 |
-| Does a burn-probability map match a real fire's burned area? | **Not checked.** No observed perimeter yet | Report section 6 |
+| Does a burn-probability map match a real fire's burned area? | **Not checked.** The observed Kresna 2017 perimeter is prepared (2,175.6 ha); the comparison waits on M-09 | Report section 6, [sources row D5](../data/sources.md) |
 | How long in real time does a step last? | **Not defined.** Not calibrated | Part A |
