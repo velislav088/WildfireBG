@@ -54,3 +54,34 @@ python scripts/data/make_bulgaria_landscape.py --tile kresna --out data/landscap
 
 Tests (no network): `python scripts/data/test_make_bulgaria_landscape.py`, also in CTest as
 `bulgaria_landscape_pipeline`. Tests that need rasterio skip themselves when it is not installed.
+
+## Observed burned-area perimeter (T-011a)
+
+`rasterize_perimeter.py` rasterises an observed perimeter onto a landscape grid for the Kresna 2017
+comparison. The perimeter is a GeoJSON file in WGS 84 kept **outside git**; the output is a uint8
+GeoTIFF (1 burned, 0 not) on exactly the grid of the tile's `fuel.tif`. A cell is burned when its
+centre is inside the perimeter; holes are respected.
+
+```
+python scripts/data/rasterize_perimeter.py --perimeter <outside-git>/kresna_2017.geojson     --landscape data/landscapes/kresna --out data/landscapes/kresna/observed_burned_2017.tif
+```
+
+It prints a JSON summary: burned cells and hectares, the SHA-256 of the perimeter file (record it
+in `docs/data/sources.md`, row D5) and whether the perimeter extends beyond the tile. A perimeter in
+another CRS is rejected; reproject it first.
+
+The Kresna 2017 perimeter itself is rebuilt from Sentinel-2 by `make_kresna_perimeter.py` (method,
+licence and known error in `docs/data/sources.md`, row D5). The windows (about 11 MB) are read over
+HTTP range requests, cached in `data/cache/kresna_2017/` and checked against SHA-256 pins:
+
+```
+python scripts/data/make_kresna_perimeter.py --out data/raw/kresna_2017_dnbr.geojson
+python scripts/data/rasterize_perimeter.py --perimeter data/raw/kresna_2017_dnbr.geojson     --landscape data/landscapes/kresna --out data/landscapes/kresna/observed_burned_2017.tif
+```
+
+Expected: 2,175.6 ha in 2 components, then 24,164 burned cells (2,174.8 ha) on the tile.
+`--threshold` changes the dNBR threshold (default 0.1). Tests (no network):
+`python scripts/data/test_make_kresna_perimeter.py`, CTest `kresna_perimeter_dnbr`.
+
+Tests (no network): `python scripts/data/test_rasterize_perimeter.py`, also in CTest as
+`perimeter_rasterization`. They skip themselves (exit 77) without numpy and rasterio.

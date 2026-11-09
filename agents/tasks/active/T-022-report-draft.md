@@ -40,8 +40,8 @@ defend every sentence in the Q&A.
 
 ## Remaining work
 
-- Length and format once M-08 is decided. The fact review made the body longer than 5 pages on purpose;
-  cut it to the confirmed length.
+- Length and format once M-08 is decided. A provisional split (core `report.md` of about 5 pages,
+  extended `appendix.md`) is in place; adjust it to the confirmed length and format.
 - Done: Figure 1 (#38), Figure 2 (#42), fact review against code, config, benchmarks and demo evidence.
 - Section 6 with the T-011 result, or the reason it was cut.
 - Section 7 with the hosted address and runbook after T-014.

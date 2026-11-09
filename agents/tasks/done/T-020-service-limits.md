@@ -1,6 +1,6 @@
 # T-020: Public service limits: rate limit, caps, CORS
 
-- **Status:** In Review — [PR #64](https://github.com/velislav088/WildfireBG/pull/64)
+- **Status:** Done — PR #64 merged; main CI 42585020717 passed
 - **Owner:** agent:codex
 - **Sprint:** 2
 - **Depends on:** M-04; maintainer explicitly authorized starting with existing defaults
@@ -27,7 +27,7 @@ Verbatim from Linear:
 - [x] CORS allows only the configured origin.
 - [x] Request body size is limited.
 - [x] The web app shows a translated message for each of these errors.
-- [ ] Tests cover every limit. No contract change is needed; if one is, stop and ask. CI is green.
+- [x] Tests cover every limit. No contract change is needed; if one is, stop and ask. CI is green.
 
 ## How to test
 

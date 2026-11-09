@@ -1,0 +1,100 @@
+# Likely questions and short answers
+
+For the maintainer. Every answer uses only facts from the report or the files it cites; the source
+is in brackets. If a question goes beyond this list, "we have not measured that" is a correct answer.
+
+## The three standard questions
+
+1. **What does it solve?** It shows where a fire is likely to spread from a chosen ignition point,
+   under a chosen wind, on real Bulgarian terrain, as a probability map. It is for learning and
+   discussion, not an operational forecast. (Report 1.)
+2. **How does it solve it?** A stochastic cellular automaton: each burning cell tries to ignite its 8
+   neighbours, with odds set by fuel, wind and slope. 500 random runs are counted per cell. A C++
+   engine, CUDA on the GPU, behind a job API and a map app. (Report 2 and 3.)
+3. **Where is it used?** It is not in operational use. It *could be used* to teach fire planners and
+   trainees, and to show the public how wind and terrain shape spread. (Report 1.) Do not claim users
+   we do not have.
+
+## The model
+
+4. **Is this a real fire model like FARSITE or Rothermel?** No. It is an educational approximation of
+   surface fire spread on a grid. (Report 2.)
+5. **What does "probability 0.70" mean?** The cell burned in 70 % of the 500 simulated fires, under
+   this model and these assumptions. It is not the real-world chance of burning. (Report 2.)
+6. **Where do the parameters come from?** One file, `config/spread_model.yaml`, model version
+   0.2-provisional. They were chosen to give a readable demonstration and are not fitted to real fires.
+   (Report 2.)
+7. **How does wind work in the model?** The chance of igniting a neighbour is multiplied by
+   exp(0.07 × wind speed × cos angle): higher toward the neighbour the wind blows to, lower against
+   it. At 6 m/s, grass ignites with about 0.21 per step downwind, 0.135 in calm air, about 0.09 upwind.
+   (Report 2, appendix A.)
+8. **And slope?** Multiplied by exp(1.5 × tan slope): uphill raises the chance, downhill lowers it.
+   Slopes above 60° count as 60°. (Appendix A.)
+9. **How long is one step in real time?** Not defined. The config names 60 seconds, but the parameters
+   are not calibrated, so "400 steps" is not a number of hours. (Appendix A.)
+10. **What does the model leave out?** Embers jumping ahead (spotting), crown fire, wind over
+    terrain, weather that changes over time, fuel moisture per cell. (Report 2.)
+
+## Randomness
+
+11. **If it is random, why is the result the same every time?** Each random number is computed from
+    the seed, the simulated fire, the step, the cell and the neighbour. The same seed gives the same
+    map, byte for byte on the same compiler and platform, which is tested. (Report 2, ADR-0013.)
+12. **Who picks the seed?** The API, on the server. It is recorded with the run, so any run can be
+    repeated. (Appendix A, `docs/api.md`.)
+
+## CPU, GPU and equivalence
+
+13. **Why a GPU?** The work is many small, identical, independent tasks: the 500 fires never interact,
+    and every burning cell does the same short calculation. A GPU runs thousands of these at once.
+    (Report 4.)
+14. **Why build a CPU version first?** A random, parallel GPU program is hard to debug without a known
+    right answer. The CPU engine is that reference. (Report 4, ADR-0008.)
+15. **How do you know the GPU is right?** Five scenarios (flat, wind, slope, mixed fuel, the Kresna
+    tile), three seeds each, 500 fires. The rule was a difference of at most 0.01 per cell. Result: 0
+    in all 15 runs. (Report 4.)
+16. **Could that test ever fail?** Yes. A deliberate 5 % change to the GPU wind factor produced
+    differences of 0.16 to 0.23, which the test catches. (Report 4.)
+17. **Does "the GPU matches the CPU" mean the model is accurate?** No. It means both compute the same
+    model. Two engines that agree can both be wrong; that is what validation checks. (Report 4.)
+18. **How much faster is the GPU?** 9.8 to 13.4 times faster than one CPU thread, on 512 × 512 cells,
+    500 fires, 400 steps, on an RTX 5050 laptop GPU. (Report 4.)
+19. **Why does the app only feel about twice as fast?** The user also waits for the queue, polling and
+    drawing: 4.4 s against 8.5 s on the Kresna tile, while the engine itself took 1.26 s against
+    6.95 s. (Report 4.)
+20. **Would a multi-threaded CPU engine be as fast?** It would narrow the gap. We did not build or
+    measure one. (Report 4.)
+21. **Does it run on older GPUs?** The code is compiled for the older GTX 1660 (sm_75), but that card
+    has not been tested yet. All results are from one GPU, the RTX 5050. (Appendix C.) *Update this
+    answer if the GTX 1660 result is recorded.*
+
+## Data and validation
+
+22. **What data does it use?** Copernicus DEM for elevation and slope, Copernicus land cover (2019)
+    for fuel classes, on a 512 × 512 grid of 30 m cells around Kresna Gorge. (Report 5.)
+23. **Is the fuel map real?** The land cover is real data. Turning land-cover classes into fuel
+    classes is our assumption, because no verified fuel map for Bulgaria is available. The land
+    cover's effective resolution is about 100 m. (Report 5.)
+24. **Is the model validated?** Not yet. The test case, the Kresna fire of 24–30 August 2017, is
+    prepared: its burned area, rebuilt from Sentinel-2 images, is 2,175.6 ha. The overlap measurement
+    is the next step, so we quote no accuracy number. (Report 6.) *Update this answer if the result
+    exists.*
+25. **How do you know your burned area is right?** A published study (Gikov and Dimitrov, 2019) mapped
+    the same fire with the same method and got 2,111 ha; at three thresholds our areas are within
+    about 3 % of theirs. The threshold itself moves the area by about 400 ha, and it is a satellite
+    estimate, not a field survey. (Report 6.)
+26. **Why is the overlay slightly off at the edges?** The overlay is placed from the tile's north-west
+    corner, but the UTM grid is turned about 1.4° from true north there, so far edges can be off by up
+    to a few hundred metres. (Appendix B.)
+
+## Project and licence
+
+27. **What licence is it under?** The code is GPL-3.0-or-later. The data keep their own licences: the
+    land cover is CC BY 4.0, the DEM and Sentinel data are Copernicus free and open data. Credits are in
+    `docs/data/ATTRIBUTION.md` and `docs/data/sources.md`. (README, report 5.)
+28. **Why are there no user accounts?** They are out of scope for this version: a run needs only an
+    ignition point and a wind, so there are no logins. Abuse is limited by a rate limit per client
+    address. (Report 1, `docs/api.md`.)
+29. **What would you do next?** The validation number, then calibration if it shows a clear bias;
+    weather that changes over time; embers and crown fire; a real Bulgarian fuel map; more tiles and
+    exact overlay placement. (Report 9.)
