@@ -1,6 +1,6 @@
 # T-021: Accessibility and mobile pass on the map app
 
-- **Status:** In Review
+- **Status:** Done — PR #63 merged; main CI 42584073483 passed
 - **Owner:** agent:codex
 - **Sprint:** 2
 - **Depends on:** T-012 (merged)
@@ -25,12 +25,12 @@ The app is usable by keyboard, on a phone and with a screen reader, and the over
 
 ## Acceptance criteria
 
-- [ ] Every control is reachable and operable by keyboard, with visible focus.
-- [ ] Controls have labels in both languages. Status changes are announced (`aria-live`).
-- [ ] Overlay palette is colour-blind safe and the legend has numeric values.
-- [ ] No horizontal scroll at 360 px; touch targets are at least 44 px.
-- [ ] An automated accessibility check (axe) runs in the Playwright suite with no serious violations.
-- [ ] CI is green.
+- [x] Every control is reachable and operable by keyboard, with visible focus.
+- [x] Controls have labels in both languages. Status changes are announced (`aria-live`).
+- [x] Overlay palette is colour-blind safe and the legend has numeric values.
+- [x] No horizontal scroll at 360 px; touch targets are at least 44 px.
+- [x] An automated accessibility check (axe) runs in the Playwright suite with no serious violations.
+- [x] CI is green.
 
 ## How to test
 

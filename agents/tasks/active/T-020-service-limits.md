@@ -22,11 +22,11 @@ documentation and translated web error coverage. No engine, model or contract ch
 
 Verbatim from Linear:
 
-- [ ] Per-address run limit (default 30 per hour) returns the documented `rate_limited` error with `Retry-After`.
-- [ ] Caps on members, grid size and duration return `limit_exceeded` before any work starts.
-- [ ] CORS allows only the configured origin.
-- [ ] Request body size is limited.
-- [ ] The web app shows a translated message for each of these errors.
+- [x] Per-address run limit (default 30 per hour) returns the documented `rate_limited` error with `Retry-After`.
+- [x] Caps on members, grid size and duration return `limit_exceeded` before any work starts.
+- [x] CORS allows only the configured origin.
+- [x] Request body size is limited.
+- [x] The web app shows a translated message for each of these errors.
 - [ ] Tests cover every limit. No contract change is needed; if one is, stop and ask. CI is green.
 
 ## How to test
