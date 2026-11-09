@@ -1,6 +1,6 @@
 # T-021: Accessibility and mobile pass on the map app
 
-- **Status:** In progress
+- **Status:** In Review
 - **Owner:** agent:codex
 - **Sprint:** 2
 - **Depends on:** T-012 (merged)
@@ -43,3 +43,4 @@ Branch: `feat/T-021-accessibility`. Report anything you cannot fix as a short li
 ## Done when
 
 Definition of done (`agents/shared/definition-of-done.md`) holds, plus all acceptance criteria above. Merge and Done transition remain with the maintainer/coordinating session.
+
