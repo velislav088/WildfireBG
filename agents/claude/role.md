@@ -7,10 +7,15 @@
 - `config/spread_model.yaml` and the model specification in `docs/model/spread-model.md`.
 - Synthetic landscape generation used by engine tests (`scripts/data/`), coordinated with Codex.
 - Engine-side architecture notes and ADR drafts for engine decisions.
+- `web/` (since 9 November 2026): the React, Vite and TypeScript app, its design and theming, the
+  Leaflet map and controls, the translations (react-i18next), the Vitest tests, and the Playwright
+  flows in `web/e2e/*.e2e.ts` when the UI changes. Design notes live in `web/DESIGN.md`.
 
 ## What Claude Code does not own
 
-- `api/` and `web/`. Codex owns them. Claude Code may review them.
+- `api/`, CI, deployment, and the end-to-end test infrastructure (`web/playwright.config.ts`,
+  `web/e2e/mockApi.ts`, the CI job). Codex owns them. Claude Code may review them, and coordinates
+  changes to the e2e infrastructure with Codex through the checkpoint.
 - Contracts. Claude Code may propose changes in `docs/engine-interface.md` through a PR,
   which the maintainer approves.
 
@@ -22,6 +27,14 @@
 - Every parameter has a documented unit and comes from the config.
 - Performance claims come with a measured benchmark: hardware, grid, ensemble size, and
   the median of at least five runs.
+
+## Standards for web work
+
+- Every visible string is an i18n key, in English and Bulgarian; CI checks that the key sets match.
+- Components do not call `fetch` directly; use `web/src/api/`. Behaviour and API usage follow
+  `docs/api.md` and do not change without a contract change.
+- Keep what T-021 established: keyboard access, `aria-live` status, 44 px targets, WCAG AA contrast,
+  no horizontal scroll at 360 px.
 
 ## Review duties
 

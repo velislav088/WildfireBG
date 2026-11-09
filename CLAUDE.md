@@ -27,5 +27,6 @@ The full context lives in `agents/`.
 
 ## Your ownership
 
-`sim/` (C++17 engine, CPU reference first, CUDA second), `config/`, and
-`docs/model/`. Codex owns `api/` and `web/`.
+`sim/` (C++17 engine, CPU reference first, CUDA second), `config/`, `docs/model/`, and the web
+app in `web/` (since 9 November 2026). Codex owns `api/`, CI, deployment and the end-to-end test
+infrastructure (`web/playwright.config.ts`, `web/e2e/mockApi.ts`, the CI job).
