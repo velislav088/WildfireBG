@@ -53,12 +53,12 @@ WILDFIRE_DEMO_DB_PORT=5433
 ```powershell
 ./scripts/dev/demo.ps1 start
 ./scripts/dev/demo.ps1 status
-Invoke-RestMethod http://127.0.0.1:8000/v1/health
+Invoke-RestMethod http://127.0.0.1:8000/v1/health  # use the printed Health URL if the API port changed
 ```
 
 Open the printed URL (default http://127.0.0.1:5173). Health must report
 `status: ok`, `database: ok` and the built engine's version. Start generates the
-seed-7 512x512 `synthetic-01` landscape, initializes PostgreSQL, applies migrations
+seed-7 512x512 `synthetic-01` landscape unless an existing landscape root is configured, initializes PostgreSQL, applies migrations
 and starts the API, worker and Vite. It uses the API virtual environment and
 sets the web API URL and CORS origin to the printed addresses automatically.
 `WILDFIRE_DATABASE_URL` is deliberately replaced for these owned processes so
