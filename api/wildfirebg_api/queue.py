@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
+import hashlib
 import re
 from importlib.resources import files
 from uuid import uuid4
@@ -23,7 +24,8 @@ class Queue:
 
     def migrate(self) -> None:
         with self.connect() as conn:
-            conn.execute(files("wildfirebg_api.migrations").joinpath("0001_init.sql").read_text())
+            for name in ("0001_init.sql", "0002_idempotency.sql"):
+                conn.execute(files("wildfirebg_api.migrations").joinpath(name).read_text())
 
     def healthy(self) -> bool:
         with self.connect() as conn:
@@ -31,9 +33,23 @@ class Queue:
         return True
 
     def submit(
-        self, request: dict, engine_request: dict, seed: int, client: str, rate_limit: int
+        self,
+        request: dict,
+        engine_request: dict,
+        seed: int,
+        client: str,
+        rate_limit: int,
+        idempotency_key: str | None = None,
     ) -> dict:
         with self.connect() as conn:
+            digest = self._key_digest(idempotency_key) if idempotency_key is not None else None
+            if digest is not None:
+                # Serialize same-key creates across API processes before checking rate limits.
+                conn.execute("SELECT pg_advisory_xact_lock(hashtextextended(%s, 1))", (digest,))
+                prior = self._replay(conn, request, digest)
+                if prior is not None:
+                    return prior
+                conn.execute("DELETE FROM run_idempotency_keys WHERE key_digest = %s", (digest,))
             # Transaction-scoped per-client lock makes concurrent rate checks atomic.
             conn.execute("SELECT pg_advisory_xact_lock(hashtextextended(%s, 0))", (client,))
             count = conn.execute(
@@ -43,12 +59,37 @@ class Queue:
             ).fetchone()
             if count["n"] >= rate_limit:
                 raise DomainError(ErrorCode.rate_limited, 429, "Submission limit reached")
-            return conn.execute(
+            row = conn.execute(
                 """INSERT INTO runs
                 (id, state, request, engine_request, seed, client_address)
                 VALUES (%s, 'queued', %s, %s, %s, %s) RETURNING *""",
                 ("run_" + uuid4().hex, Jsonb(request), Jsonb(engine_request), seed, client),
             ).fetchone()
+            if digest is not None:
+                conn.execute(
+                    "INSERT INTO run_idempotency_keys (key_digest, run_id) VALUES (%s, %s)",
+                    (digest, row["id"]),
+                )
+            return row
+
+    @staticmethod
+    def _key_digest(key: str) -> str:
+        return hashlib.sha256(key.encode("ascii")).hexdigest()
+
+    @staticmethod
+    def _replay(conn: psycopg.Connection, request: dict, digest: str) -> dict | None:
+        row = conn.execute(
+            """SELECT r.* FROM run_idempotency_keys i JOIN runs r ON r.id = i.run_id
+            WHERE i.key_digest = %s AND i.expires_at > clock_timestamp()""",
+            (digest,),
+        ).fetchone()
+        if row is not None and row["request"] != request:
+            raise DomainError(ErrorCode.invalid_request, 409, "Idempotency key payload differs")
+        return row
+
+    def replay(self, request: dict, idempotency_key: str) -> dict | None:
+        with self.connect() as conn:
+            return self._replay(conn, request, self._key_digest(idempotency_key))
 
     def get(self, run_id: str) -> dict:
         if not RUN_ID.fullmatch(run_id):

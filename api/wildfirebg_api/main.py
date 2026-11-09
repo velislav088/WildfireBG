@@ -3,9 +3,10 @@ import json
 import logging
 import sys
 from collections.abc import Awaitable, Callable
+from typing import Annotated
 
 import psycopg
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, Header, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
@@ -54,7 +55,7 @@ def create_app(
         CORSMiddleware,
         allow_origins=settings.cors_origins,
         allow_methods=["GET", "POST"],
-        allow_headers=["content-type"],
+        allow_headers=["content-type", "idempotency-key"],
         expose_headers=["Retry-After"],
     )
 
@@ -114,8 +115,18 @@ def create_app(
         return LandscapesResponse(items=[item.info for item in service.landscapes.all()])
 
     @app.post("/v1/runs", response_model=Submission, status_code=202)
-    def submit(body: RunRequest, request: Request) -> Submission:
-        return service.submit(body, client_address(request, settings.trusted_proxies))
+    def submit(
+        body: RunRequest,
+        request: Request,
+        idempotency_keys: Annotated[list[str] | None, Header(alias="Idempotency-Key")] = None,
+    ) -> Submission:
+        if idempotency_keys is not None and len(idempotency_keys) != 1:
+            raise DomainError(ErrorCode.invalid_request, 422, "Use one idempotency key header")
+        return service.submit(
+            body,
+            client_address(request, settings.trusted_proxies),
+            idempotency_keys[0] if idempotency_keys is not None else None,
+        )
 
     @app.get("/v1/runs/{id}", response_model=RunMetadata, response_model_exclude_unset=True)
     def run(id: str) -> RunMetadata:
