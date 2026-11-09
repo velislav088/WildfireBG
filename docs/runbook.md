@@ -196,6 +196,42 @@ tests, for example while the laptop is away, set it to `false` or delete it. Whi
 is enabled, a failing GPU test fails main CI, and a runner that is offline leaves
 the job queued, so turn the variable off before taking the runner offline.
 
+## GTX 1660 (sm_75) check on Linux
+
+The CUDA engine is built for `sm_75` but has only run on the RTX 5050 (`sm_120`).
+`scripts/dev/gpu_check_sm75.sh` builds it for the GTX 1660, runs the GPU tests and the
+CPU-versus-CUDA benchmark, and writes one file to paste back. It needs no sudo.
+
+Prerequisites on the Linux machine:
+
+- NVIDIA driver with `nvidia-smi` working, and the CUDA toolkit 12.x or 13.x with `nvcc`
+  (`/usr/local/cuda/bin` is added to `PATH` automatically when `nvcc` is not found).
+- A C++ compiler that the installed `nvcc` supports (GCC), CMake 3.24 or newer
+  (`pip install --user cmake` works without sudo), and `make` or `ninja`.
+- Python 3.10 or newer with numpy. Without sudo:
+  `python3 -m venv ~/wf-venv && ~/wf-venv/bin/pip install numpy && source ~/wf-venv/bin/activate`.
+- Network for the clone and, on the first configure, for CMake to download the three pinned build
+  dependencies (nlohmann/json, yaml-cpp, GoogleTest) from GitHub.
+
+Run it from a fresh clone. Clone while the repository is public, or with credentials after it is
+private:
+
+```sh
+git clone https://github.com/velislav088/WildfireBG.git && cd WildfireBG
+bash scripts/dev/gpu_check_sm75.sh --check-only   # prerequisites only, a few seconds
+bash scripts/dev/gpu_check_sm75.sh                # build, GPU tests, benchmark: about 10-20 min
+```
+
+Missing prerequisites stop the script with a `MISSING:` line that says what to install. A failed
+step prints the last 40 lines of its log. Full logs are in `sim/build-sm75/check-logs/`.
+
+**What to paste back:** the whole of `gpu-check-sm75-result.md` from the repository root
+(git-ignored). It has the GPU, driver and CUDA version, the GPU test summary, the largest CPU–GPU
+difference with a PASS or FAIL against the 0.01 tolerance, and the speed table. The Kresna equivalence
+scenario is reported as skipped unless the tile was built; that is expected. If the summary says FAIL
+or the tests failed, paste the file and the failing log anyway, and change nothing: the engine is
+investigated first.
+
 ## Sections to complete
 
 - Start the worker on the maintainer's laptop (ADR-0010).
