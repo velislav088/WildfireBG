@@ -34,10 +34,13 @@ the next session.
 
 ## Ownership at a glance
 
+`web/` moved from Codex to Claude Code on 9 November 2026.
+
 | Area | Owner | Reviewer |
 |------|-------|----------|
 | `sim/`, `config/`, `docs/model/` | Claude Code | Codex |
-| `api/`, `web/`, `scripts/` checks | Codex | Claude Code |
+| `web/` app: UI, design, translations, unit tests, Playwright flows | Claude Code | Codex |
+| `api/`, CI (`.github/workflows/`, `scripts/` checks), `deploy/`, e2e infrastructure (`web/playwright.config.ts`, `web/e2e/mockApi.ts`) | Codex | Claude Code |
 | `docs/` (general), `agents/`, `.github/` | Either, via PR | Maintainer |
 | `docs/engine-interface.md`, `docs/api.md`, `docs/decisions/` | Proposed by owner | Maintainer approves |
 

@@ -29,6 +29,9 @@ The full context lives in `agents/`.
 
 ## Owned areas
 
-- Codex: `api/`, `web/`, and the `scripts/` checks used by CI.
-- Claude Code: `sim/`, `config/`, and the model specification in `docs/model/`.
+- Codex: `api/`, CI (`.github/workflows/` and the `scripts/` checks it runs), deployment (`deploy/`),
+  and the end-to-end test infrastructure (`web/playwright.config.ts`, `web/e2e/mockApi.ts`, the CI job).
+- Claude Code: `sim/`, `config/`, the model specification in `docs/model/`, and the web app in `web/`
+  (UI, design, translations, unit tests and the Playwright flows that follow UI changes).
+  Changed on 9 November 2026: `web/` moved from Codex to Claude Code.
 - Shared, coordinated through the checkpoint: `docs/`, `agents/`, `.github/`.
