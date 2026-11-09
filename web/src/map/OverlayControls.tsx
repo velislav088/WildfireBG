@@ -21,7 +21,11 @@ export default function OverlayControls({
         aria-label={t('overlay.legend')}
         style={{ background: legendGradient }}
       />
-      <p className="hint">{t('overlay.range', { min: percent(0), max: percent(1) })}</p>
+      <div className="legend-ticks">
+        {[0, 0.25, 0.5, 0.75, 1].map((value) => (
+          <span key={value}>{percent(value)}</span>
+        ))}
+      </div>
       <p className="hint">
         <span className="zero-swatch" aria-hidden="true" />
         {t('overlay.zero', { value: percent(0) })}
@@ -34,6 +38,7 @@ export default function OverlayControls({
         max="1"
         step="0.05"
         value={opacity}
+        aria-valuetext={t('overlay.opacityValue', { value: percent(opacity) })}
         onChange={(event) => onOpacity(event.target.valueAsNumber)}
       />
       <output htmlFor="opacity">{t('overlay.opacityValue', { value: percent(opacity) })}</output>
