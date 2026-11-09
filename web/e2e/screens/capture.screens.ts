@@ -7,7 +7,8 @@ import { expect, test, type Page } from '@playwright/test';
 import en from '../../src/i18n/locales/en/common.json' with { type: 'json' };
 import { mockApi } from '../mockApi';
 
-const out = fileURLToPath(new URL('../../../docs/demo/screenshots/redesign/', import.meta.url));
+const dir = process.env.SHOTS_DIR ?? 'redesign-v2';
+const out = fileURLToPath(new URL(`../../../docs/demo/screenshots/${dir}/`, import.meta.url));
 const prefix = process.env.SHOTS_PREFIX ?? 'after';
 mkdirSync(out, { recursive: true });
 
@@ -81,6 +82,34 @@ for (const size of sizes) {
         await page.getByRole('button', { name: en.controls.run }).click();
         await expect(page.locator('img.probability-image')).toBeVisible();
         await shoot(page, `${tag}-3-result`);
+      });
+
+      // States added in redesign v2; they do not exist in the "before" build.
+      test('command menu', async ({ page }) => {
+        test.skip(prefix === 'before', 'not in the before build');
+        await open(page);
+        await page.getByRole('button', { name: en.commands.open }).click();
+        await expect(page.getByRole('dialog', { name: en.commands.title })).toBeVisible();
+        await shoot(page, `${tag}-5-commands`);
+      });
+
+      test('undo toast', async ({ page }) => {
+        test.skip(prefix === 'before', 'not in the before build');
+        await open(page);
+        await ignite(page);
+        await page.getByRole('button', { name: en.controls.run }).click();
+        await expect(page.locator('img.probability-image')).toBeVisible();
+        await page.getByRole('button', { name: en.controls.clear }).click();
+        await expect(page.getByText(en.undo.cleared)).toBeVisible();
+        await shoot(page, `${tag}-6-undo`);
+      });
+
+      test('sheet hidden', async ({ page }) => {
+        test.skip(prefix === 'before' || size.name !== 'phone', 'phone sheet, after only');
+        await open(page);
+        await page.getByRole('button', { name: en.controls.hideSheet }).click();
+        await expect(page.getByLabel(en.controls.landscape)).not.toBeInViewport();
+        await shoot(page, `${tag}-7-sheet-hidden`);
       });
 
       test('error', async ({ page }) => {
