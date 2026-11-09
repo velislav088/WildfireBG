@@ -12,7 +12,8 @@ npm run dev
 ```
 
 Open http://127.0.0.1:5173. With `VITE_API_BASE_URL` unset, the app uses an in-memory
-mock adapter. Click the map, set wind speed and the direction it blows toward,
+mock adapter. Click the map (or focus it, pan with the arrow keys and press Enter/Space
+to choose its centre), set wind speed and the direction it blows toward,
 then select Run simulation. The mocked run moves through queued, running and
 succeeded, then decodes the bundled float32 GeoTIFF into a coloured probability
 overlay. Demo mode uses canned fixture data; the real adapter follows in T-006.
@@ -69,6 +70,14 @@ using the same queued, running, succeeded lifecycle as the in-app mock. The over
 is the T-007 fixture `src/test/fixtures/burn_probability.tif`. OpenStreetMap tiles
 are replaced by a blank image. Selectors use roles and labels, and expected text
 is read from the matching locale file. There are no fixed waits.
+`e2e/accessibility.e2e.ts` adds keyboard-only simulation flows, visible focus, 44 px
+touch targets and 360 px overflow checks in both languages. `@axe-core/playwright`
+scans the initial, result and translated error states with no rule exclusions and
+requires zero violations of any severity. It attaches full axe results to the test report.
+Automated checks cannot establish full screen-reader compatibility; manual assistive-technology
+assessment remains useful. Map instructions are visible and linked through `aria-describedby`;
+run updates use a persistent polite live region and errors use alerts.
+
 `e2e/language.e2e.ts` also checks switching with a completed result, persistence across
 reload, regional browser preferences and blocked storage.
 
@@ -121,7 +130,7 @@ TypeScript and react-i18next; package-lock.json pins resolved dependencies.
 
 geotiff.js (`geotiff` package, MIT licence, EOX IT Services GmbH) decodes the
 single-band float32 raster returned by the API. The shared viridis-like ramp and
-legend cover 0–100%; zero cells are fully transparent and shown as a separate
+legend cover 0–100% with numeric quarter ticks; zero cells are fully transparent and shown as a separate
 transparency swatch. The keyboard-accessible opacity control retains its value
 between runs. Invalid probabilities, bad files and mismatched dimensions produce
 a translated `engine_error` message and no layer.

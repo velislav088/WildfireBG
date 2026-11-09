@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 export type RGBA = [number, number, number, number];
+// Viridis: perceptually ordered lightness, including for common colour vision deficiencies.
+// Keep these stops shared by the raster and numeric legend.
 const stops = [
   [68, 1, 84],
   [59, 82, 139],

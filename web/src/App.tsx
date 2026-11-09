@@ -247,13 +247,16 @@ export default function App({ api, mock = false }: Props): JSX.Element {
               {t(submitting ? 'controls.submitting' : 'controls.run')}
             </button>
           </form>
-          {run && (
-            <section className="run-status" aria-live="polite">
-              <h3>{t('status.title')}</h3>
-              <p className="run-id">{t('status.runId', { id: run.id })}</p>
-              <p className="state">{t(`status.${run.state}`)}</p>
-            </section>
-          )}
+          <section className="run-status" aria-live="polite" aria-atomic="true">
+            {submitting && <p>{t('controls.submitting')}</p>}
+            {run && (
+              <>
+                <h3>{t('status.title')}</h3>
+                <p className="run-id">{t('status.runId', { id: run.id })}</p>
+                <p className="state">{t(`status.${run.state}`)}</p>
+              </>
+            )}
+          </section>
           {errorCode && (
             <p className="error" role="alert">
               {t(i18n.exists(`errors.${errorCode}`) ? `errors.${errorCode}` : 'errors.generic')}
