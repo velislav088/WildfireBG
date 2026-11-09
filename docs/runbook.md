@@ -180,21 +180,15 @@ The `gpu` job in `.github/workflows/ci.yml` builds the CUDA target and runs the
 `gpu` test label on the maintainer's self-hosted runner (labels `self-hosted`,
 `gpu-sm120`). GitHub-hosted runners have no GPU.
 
-The job runs only on pushes to `main`, and only when the repository variable
-`GPU_RUNNER_ENABLED` is `true`. When the variable is missing or has any other value,
-the job is skipped and main CI completes on the hosted jobs alone. This stops main
-CI from waiting forever for a runner that is not registered.
+The job runs on every push to `main`, never on pull requests. There is no enable
+variable: keep the registered laptop runner online while merging. An offline runner
+leaves the job queued; a failed GPU test fails main CI.
 
-To enable GPU tests, after the runner is registered (WIL-30):
-
-```bash
-gh variable set GPU_RUNNER_ENABLED --body true --repo velislav088/WildfireBG
-```
-
-Or set it under Settings, Secrets and variables, Actions, Variables. To pause GPU
-tests, for example while the laptop is away, set it to `false` or delete it. While it
-is enabled, a failing GPU test fails main CI, and a runner that is offline leaves
-the job queued, so turn the variable off before taking the runner offline.
+On Windows, launch the runner from a Visual Studio x64 developer environment with
+CUDA, CMake and Ninja on PATH. CI installs Python and numpy for the generated test
+landscape, builds with Ninja in Release mode for architecture 120, then runs
+`ctest -L gpu --output-on-failure --no-tests=error`. Use a dedicated checkout/build
+folder managed by the runner. Do not register a second runner for the same GPU.
 
 ## GTX 1660 (sm_75) check on Linux
 
