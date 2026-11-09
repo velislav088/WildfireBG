@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ApiError } from './api/client';
 import { isTerminal, pollRun } from './api/poll';
 import type { Api, Landscape, Point, Run } from './api/types';
 import MapView from './map/MapView';
 import OverlayControls from './map/OverlayControls';
+import { gridBounds, type Bounds } from './map/bounds';
 import { decodeProbability, type DecodedRaster } from './map/decoder';
 
 interface Props {
@@ -52,6 +53,25 @@ export default function App({ api, mock = false }: Props): JSX.Element {
       submission.current?.abort();
     };
   }, [api, showError]);
+  // The map recentres on the selected tile, computed from its north-west origin the
+  // same way as the overlay (ADR-0014).
+  const view = useMemo<Bounds | null>(() => {
+    const item = landscapes.find((value) => value.id === landscape);
+    if (!item?.origin) return null;
+    try {
+      return gridBounds(item);
+    } catch {
+      return null;
+    }
+  }, [landscapes, landscape]);
+  function chooseLandscape(id: string): void {
+    // An ignition or result from another tile does not apply to the new one.
+    setLandscape(id);
+    setPoint(null);
+    setRaster(null);
+    setRun(null);
+    setErrorCode(null);
+  }
   const runId = run?.id;
   useEffect(() => {
     if (!runId) return;
@@ -152,7 +172,7 @@ export default function App({ api, mock = false }: Props): JSX.Element {
             <select
               id="landscape"
               value={landscape}
-              onChange={(event) => setLandscape(event.target.value)}
+              onChange={(event) => chooseLandscape(event.target.value)}
               disabled={busy}
             >
               {landscapes.map((item) => (
@@ -225,6 +245,7 @@ export default function App({ api, mock = false }: Props): JSX.Element {
         </aside>
         <section className="map-panel">
           <MapView
+            view={view}
             point={point}
             onSelect={select}
             raster={raster}

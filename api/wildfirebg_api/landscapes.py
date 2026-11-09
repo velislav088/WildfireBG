@@ -1,6 +1,8 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 import json
+import logging
 import math
+from collections.abc import Iterable
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -9,6 +11,13 @@ from pyproj import Transformer
 from rasterio.crs import CRS
 
 from .models import DomainError, ErrorCode, Grid, Ignition, LandscapeInfo
+
+logger = logging.getLogger(__name__)
+
+# A tile is listed only when both rasters exist. The Kresna manifest is committed but its
+# rasters are built locally (scripts/data/make_bulgaria_landscape.py), so a checkout
+# without the built tile must skip it rather than fail.
+RASTERS = ("fuel.tif", "elevation.tif")
 
 
 @dataclass
@@ -33,41 +42,55 @@ class Landscape:
             return {"row": row, "col": col}
 
     def grid(self) -> Grid:
-        with rasterio.open(self.directory / "fuel.tif") as raster:
-            lon, lat = Transformer.from_crs(self.crs, 4326, always_xy=True).transform(
-                raster.bounds.left, raster.bounds.top
-            )
         return Grid(
             rows=self.info.rows,
             cols=self.info.cols,
             cell_size_m=self.info.cell_size_m,
-            origin=Ignition(lat=lat, lon=lon),
+            origin=self.info.origin,
         )
 
 
 class Landscapes:
-    def __init__(self, root: Path) -> None:
-        self.root = root
+    def __init__(self, root: Path, extra: Iterable[Path] = ()) -> None:
+        self.roots = [root, *extra]
 
     def all(self) -> list[Landscape]:
         result = []
-        for path in sorted(self.root.glob("*/manifest.json")):
-            try:
-                data = json.loads(path.read_text())
-                info = LandscapeInfo(
-                    id=path.parent.name,
-                    **{key: data[key] for key in ("name", "rows", "cols", "cell_size_m")},
-                )
-                crs = CRS.from_user_input(data["crs"])
-                with rasterio.open(path.parent / "fuel.tif") as fuel:
-                    if (fuel.height, fuel.width) != (info.rows, info.cols) or fuel.crs != crs:
-                        raise ValueError("Manifest and fuel grid differ")
-                result.append(Landscape(path.parent, info, crs))
-            except (OSError, ValueError, KeyError, TypeError) as exc:
-                raise DomainError(
-                    ErrorCode.service_unavailable, 503, "Landscape metadata unavailable"
-                ) from exc
+        seen: set[str] = set()
+        for root in self.roots:
+            for path in sorted(root.glob("*/manifest.json")):
+                landscape_id = path.parent.name
+                if landscape_id in seen:
+                    continue
+                if not all((path.parent / name).is_file() for name in RASTERS):
+                    logger.info("Skipping landscape %s: rasters not built", path.parent)
+                    continue
+                result.append(self._load(path))
+                seen.add(landscape_id)
         return result
+
+    @staticmethod
+    def _load(path: Path) -> Landscape:
+        try:
+            data = json.loads(path.read_text())
+            crs = CRS.from_user_input(data["crs"])
+            with rasterio.open(path.parent / "fuel.tif") as fuel:
+                if (fuel.height, fuel.width) != (data["rows"], data["cols"]) or fuel.crs != crs:
+                    raise ValueError("Manifest and fuel grid differ")
+                # North-west corner of the top-left cell (ADR-0014).
+                lon, lat = Transformer.from_crs(crs, 4326, always_xy=True).transform(
+                    fuel.bounds.left, fuel.bounds.top
+                )
+            info = LandscapeInfo(
+                id=path.parent.name,
+                origin=Ignition(lat=lat, lon=lon),
+                **{key: data[key] for key in ("name", "rows", "cols", "cell_size_m")},
+            )
+            return Landscape(path.parent, info, crs)
+        except (OSError, ValueError, KeyError, TypeError) as exc:
+            raise DomainError(
+                ErrorCode.service_unavailable, 503, "Landscape metadata unavailable"
+            ) from exc
 
     def get(self, landscape_id: str) -> Landscape:
         for item in self.all():

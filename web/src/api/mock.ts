@@ -7,7 +7,16 @@ export class MockApi implements Api {
   private runs = new Map<string, { run: Run; polls: number }>();
 
   async landscapes(): Promise<Landscape[]> {
-    return [{ id: 'synthetic-01', name: 'Synthetic hills', rows: 64, cols: 64, cell_size_m: 30 }];
+    return [
+      {
+        id: 'synthetic-01',
+        name: 'Synthetic hills',
+        rows: 64,
+        cols: 64,
+        cell_size_m: 30,
+        origin: { lat: 42.75, lon: 25.45 },
+      },
+    ];
   }
   async submit(request: RunRequest): Promise<Submission> {
     const id = `run_mock_${this.runs.size + 1}`;

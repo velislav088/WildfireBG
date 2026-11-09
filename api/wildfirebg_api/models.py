@@ -89,6 +89,9 @@ class LandscapeInfo(BaseModel):
     rows: Annotated[int, Field(gt=0)]
     cols: Annotated[int, Field(gt=0)]
     cell_size_m: Annotated[float, Field(gt=0, allow_inf_nan=False)]
+    # North-west corner of the top-left cell, the same point as the run result's
+    # grid.origin (ADR-0014).
+    origin: Ignition
 
 
 class LandscapesResponse(BaseModel):

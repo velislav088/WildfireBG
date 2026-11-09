@@ -5,9 +5,11 @@ import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import type { Point } from '../api/types';
 import type { DecodedRaster } from './decoder';
+import type { Bounds } from './bounds';
 import { ApiError } from '../api/client';
 
 interface Props {
+  view: Bounds | null;
   point: Point | null;
   raster: DecodedRaster | null;
   opacity: number;
@@ -15,7 +17,14 @@ interface Props {
   onSelect: (point: Point) => void;
 }
 
-export default function MapView({ point, raster, opacity, onError, onSelect }: Props): JSX.Element {
+export default function MapView({
+  view,
+  point,
+  raster,
+  opacity,
+  onError,
+  onSelect,
+}: Props): JSX.Element {
   const { t } = useTranslation();
   const container = useRef<HTMLDivElement>(null);
   const map = useRef<L.Map | null>(null);
@@ -53,6 +62,10 @@ export default function MapView({ point, raster, opacity, onError, onSelect }: P
       map.current = null;
     };
   }, [onSelect, t]);
+  useEffect(() => {
+    if (!view || !map.current) return;
+    map.current.fitBounds(view, { maxZoom: 15 });
+  }, [view]);
   useEffect(() => {
     if (!point || !map.current) return;
     const marker = L.circleMarker([point.lat, point.lon], {
