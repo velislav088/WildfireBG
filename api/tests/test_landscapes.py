@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Landscape discovery: several roots, unbuilt tiles and the north-west origin (T-013)."""
 
+import json
 import os
 from pathlib import Path
 from typing import Any
@@ -28,6 +29,45 @@ def kresna_fixture(root: Path) -> None:
 
 def to_lonlat(epsg: int, x: float, y: float) -> tuple[float, float]:
     return Transformer.from_crs(epsg, 4326, always_xy=True).transform(x, y)
+
+
+def expected_bounds(epsg: int, left: float, top: float, size: float) -> dict[str, float]:
+    corners = [to_lonlat(epsg, x, y) for x in (left, left + size) for y in (top - size, top)]
+    return {
+        "south": min(lat for _, lat in corners),
+        "west": min(lon for lon, _ in corners),
+        "north": max(lat for _, lat in corners),
+        "east": max(lon for lon, _ in corners),
+    }
+
+
+def test_synthetic_bounds_enclose_all_four_grid_corners(setup: Any) -> None:
+    item = setup[0].get("/v1/landscapes").json()["items"][0]
+    assert item["bounds"] == pytest.approx(expected_bounds(32635, 350000, 4740000, 120))
+
+
+def test_real_kresna_bounds_come_from_committed_manifest(two_roots: Any) -> None:
+    client, service, _ = two_roots
+    manifest = json.loads(
+        (Path(__file__).parents[2] / "data/landscapes/kresna/manifest.json").read_text()
+    )
+    root = service.settings.extra_landscapes_dirs[0]
+    # A metadata-only reproduction of the real tile; no raw landscape data required.
+    make_tile(
+        root / "full-kresna",
+        manifest["name"],
+        manifest["crs"],
+        KRESNA_LEFT,
+        KRESNA_TOP,
+        np.ones((512, 512), dtype="uint8"),
+    )
+    (root / "full-kresna/manifest.json").write_text(json.dumps(manifest))
+    item = next(i for i in client.get("/v1/landscapes").json()["items"] if i["id"] == "full-kresna")
+    west, south, east, north = manifest["bounds"]["lonlat"]
+    assert item["bounds"] == {"south": south, "west": west, "north": north, "east": east}
+    assert item["bounds"] == pytest.approx(
+        expected_bounds(32634, KRESNA_LEFT, KRESNA_TOP, 512 * 30), abs=1e-6
+    )
 
 
 @pytest.fixture
@@ -78,6 +118,7 @@ def test_extra_root_lists_kresna_next_to_synthetic(two_roots: Any) -> None:
         "cols": 4,
         "cell_size_m": 30.0,
         "origin": pytest.approx({"lat": lat, "lon": lon}),
+        "bounds": pytest.approx(expected_bounds(32634, KRESNA_LEFT, KRESNA_TOP, 120)),
     }
     # The origin of the listing and of a run result are the same point.
     assert 41.7 < lat < 41.9 and 23.0 < lon < 23.1
@@ -104,6 +145,45 @@ def test_run_on_kresna_succeeds_and_reports_its_grid(two_roots: Any) -> None:
     grid = client.get(url + "/result").json()["grid"]
     listed = client.get("/v1/landscapes").json()["items"][1]
     assert grid["origin"] == listed["origin"]
+    assert grid["bounds"] == listed["bounds"]
+
+
+def test_bounds_are_response_only(setup: Any, payload: Any) -> None:
+    client, _, _ = setup
+    response = client.post(
+        "/v1/runs",
+        json=payload
+        | {
+            "bounds": {
+                "south": 0,
+                "west": 0,
+                "north": 1,
+                "east": 1,
+            }
+        },
+    )
+    assert response.status_code == 422
+    assert response.json()["error"]["code"] == "invalid_request"
+
+
+@pytest.mark.parametrize(
+    "lonlat",
+    [
+        [24, 42, 23, 43],
+        [23, 43, 24, 42],
+        [23, 42, 24],
+        [23, 42, 24, float("nan")],
+        [23, 42, 181, 43],
+    ],
+)
+def test_malformed_manifest_bounds_use_existing_error(setup: Any, lonlat: Any) -> None:
+    client, service, _ = setup
+    path = service.settings.landscapes_dir / "synthetic-01/manifest.json"
+    data = json.loads(path.read_text())
+    path.write_text(json.dumps(data | {"bounds": {"lonlat": lonlat}}))
+    response = client.get("/v1/landscapes")
+    assert response.status_code == 503
+    assert response.json()["error"]["code"] == "service_unavailable"
 
 
 @pytest.mark.parametrize(
@@ -181,4 +261,3 @@ def test_missing_extra_root_is_ignored(setup: Any, tmp_path: Any) -> None:
     client, service, _ = setup
     service.landscapes.roots.append(tmp_path / "does-not-exist")
     assert [item["id"] for item in client.get("/v1/landscapes").json()["items"]] == ["synthetic-01"]
-
