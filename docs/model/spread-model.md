@@ -1,4 +1,4 @@
-# Spread model specification (v0.1, provisional)
+# Spread model specification (model 0.2-provisional)
 
 Status: **provisional and uncalibrated.** The parameters are in
 `config/spread_model.yaml`. This document specifies the model exactly so the CPU and CUDA
@@ -36,6 +36,16 @@ At each step `t = 1 … T`:
 3. Newly ignited cells become `burning` with countdown `burn_steps[fuel(j)]`. They are
    applied at the end of the step, so spread does not chain within one step.
 4. Stop when no cell is `burning`, or when `t = T`.
+
+Consequences of this order:
+
+- Because the countdown (1) runs before spread (2), a cell with `burn_steps` = *b* attempts spread
+  in *b* − 1 steps. A class with `burn_steps` = 1 would burn out without spreading. The ignition
+  cell follows the same rule. Tested by `StepRule.CountdownRunsBeforeSpread` in
+  `sim/tests/test_engine.cpp`.
+- A step has no calibrated duration. `time_step_s` in `config/spread_model.yaml` is read and
+  validated (it must be > 0) by `sim/src/config.cpp`, but no formula uses it, and the probabilities
+  are not fitted to observed spread rates. A number of steps must not be presented as clock time.
 
 ## Ignition probability
 
@@ -110,6 +120,7 @@ unvalidated.
 ## Known limitations
 
 - Fuel moisture is one constant, not per cell or per time.
+- A step is not a calibrated unit of time (see "Step rule"). The 60 s `time_step_s` is nominal.
 - No terrain-driven wind, no spotting, no crown fire, no weather time series.
 - Land cover is mapped to fuel classes by a simple table. The mapping is itself uncertain.
 - Parameters are not calibrated. Changing them changes the results. The config file is the
