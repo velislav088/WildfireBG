@@ -121,3 +121,66 @@ SHOTS_PREFIX=after npx playwright test -c playwright.screens.config.ts
 The capture spec (`e2e/screens/capture.screens.ts`) reuses the end-to-end mock API but loads real
 map tiles. It is not part of CI. Images were reduced to 256 colours to keep them small, so the ember
 dot can look darker than it is on screen.
+
+## Redesign v2: interaction and performance
+
+The field-sheet design stays as it is. Version 2 adds the interaction layer and a performance
+budget. The aim is that the app moves smoothly, is fast and never surprises the user.
+
+### Interaction
+
+- **Command menu** (Ctrl+K, or ⌘K on Apple devices). It has commands for landscape, wind, run,
+  clear and language. The filter field keeps focus: arrow keys move the highlight, Enter runs the
+  command, Esc or the browser's Back closes the menu. A map button opens it too, for touch screens.
+- **Shortcut hints** show in the menu rows, on the run button (Ctrl+Enter) and on the undo button
+  (Ctrl+Z). They are also in `aria-keyshortcuts`. Phones hide them.
+- **Undo toast.** Clearing a result, changing the landscape under a result, or starting a new run
+  over one keeps the old result for 8 s. Undo brings it back without running again. The toast
+  waits while it is hovered or focused.
+- **Skeletons** take the place of the landscape list while it loads and of the result panel while
+  a run is in progress. They have the shape of what is coming, so nothing moves when it arrives.
+- **Stale-while-revalidate:** the landscape list from the last visit (up to 7 days old) is shown at
+  once, and the API response replaces it.
+- **Phone sheet.** A swipe down on the handle hides the sheet and enlarges the map. A map button
+  (keyboard operable, `aria-expanded`) brings it back. When the user brings it back, the browser's
+  Back gesture (Android predictive back included) hides it again.
+- **Motion tokens:** `--dur-micro` 120 ms, `--dur-short` 220 ms, `--dur-long` 360 ms, with
+  ease-out for enters. Only transform, opacity and one grid row animate. Every animation is a CSS
+  transition, so a change reversed mid-way animates back from where it is.
+- **View transitions** cross-fade panel states: clear, undo and landscape change. Without
+  support, or under reduced motion, the change is instant. Reduced motion also stops the shimmer
+  and the progress bar, and shortens all transitions to nothing.
+- **Details:**
+  - Tabular numerals everywhere.
+  - Balanced headings (`text-wrap: balance`).
+  - Squircle corners where `corner-shape` is supported, with the plain radius as the fallback.
+  - 6 px of extra hit area on small touch controls, on top of the 44 px minimum.
+  - Safe-area insets (`viewport-fit=cover`).
+  - A colour placeholder behind the map tiles.
+- **The map's keyboard help** now appears only for keyboard focus (`:focus-visible`), not after a
+  tap on a map button. It is always in the accessibility tree, as before.
+
+**DOM and Tab order.** The new buttons come after the map, so the T-021 Tab order of the sheet
+and the map is unchanged. The menu is rendered only while it is open.
+
+### Performance budget
+
+| Measure                                  | Budget    | How it is checked                         |
+| ---------------------------------------- | --------- | ----------------------------------------- |
+| First-screen JavaScript (entry, gzip)    | ≤ 120 KiB | `npm run build && npm run check:budget`   |
+| Lighthouse mobile performance, demo page | ≥ 90      | Lighthouse 13, mobile preset, median of 5 |
+| Cumulative layout shift on load          | 0         | Lighthouse                                |
+| Frame rate of any animation (laptop)     | ≥ 50 fps  | rAF frame timing during each animation    |
+
+**How the budget is met:**
+
+- **The GeoTIFF decoder loads only when a result needs it.** It is prefetched when the ignition
+  is chosen, so the result does not wait for it.
+- **The map is created without a view.** The first tiles it loads are those of the landscape, so a
+  phone does not load the overview of Bulgaria first and then throw it away.
+- **The tile servers are preconnected.**
+- **`index.html` pre-renders a static shell:** the same grid, with skeletons and no
+  language-specific text. The first paint is the layout.
+- **The masthead's brand block has a fixed height** (the wordmark plus two tagline lines). The
+  web font's swap therefore cannot move the map below it. That swap was the only layout shift on
+  load.

@@ -11,7 +11,8 @@
     "test": "vitest",
     "build": "tsc --noEmit && vite build",
     "format": "prettier --write .",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "check:budget": "node scripts/check-budget.mjs"
   },
   "dependencies": {
     "@fontsource-variable/ibm-plex-sans": "5.3.0",
