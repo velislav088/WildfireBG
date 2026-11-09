@@ -42,6 +42,10 @@ if(Python3_Interpreter_FOUND)
     add_test(NAME bulgaria_landscape_pipeline
         COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/../scripts/data/test_make_bulgaria_landscape.py)
     set_tests_properties(bulgaria_landscape_pipeline PROPERTIES SKIP_RETURN_CODE 77)
+    # Observed perimeter rasterisation (T-011a): skips itself without numpy and rasterio.
+    add_test(NAME perimeter_rasterization
+        COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/../scripts/data/test_rasterize_perimeter.py)
+    set_tests_properties(perimeter_rasterization PROPERTIES SKIP_RETURN_CODE 77)
 endif()
 
 # CUDA engine tests (T-005), label `gpu`. Built only with WILDFIRE_ENABLE_CUDA=ON. Each test
