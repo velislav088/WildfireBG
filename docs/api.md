@@ -29,8 +29,12 @@ Lists available landscapes (MVP: one synthetic landscape, later Kresna and a Bul
 tile).
 
 ```json
-{ "items": [ { "id": "synthetic-01", "name": "Synthetic hills", "rows": 512, "cols": 512, "cell_size_m": 30 } ] }
+{ "items": [ { "id": "synthetic-01", "name": "Synthetic hills", "rows": 512, "cols": 512, "cell_size_m": 30, "origin": { "lat": 42.5, "lon": 25.1 } } ] }
 ```
+
+`origin` is the north-west corner of the top-left cell, in degrees (WGS 84). Rows run south
+and columns run east. It is the same point as `grid.origin` in the run result. (Added
+9 November 2026, ADR-0014.)
 
 ### `POST /v1/runs`
 

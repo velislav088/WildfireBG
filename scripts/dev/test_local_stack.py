@@ -217,3 +217,12 @@ def test_shell_launcher_quotes_paths_and_preserves_arguments(tmp_path: Path) -> 
         "stop",
         "--keep-data",
     ]
+
+
+def test_repository_landscapes_are_an_extra_root_by_default(tmp_path: Path) -> None:
+    assert stack.extra_landscape_roots({}, tmp_path) == str(
+        (tmp_path / "data/landscapes").resolve()
+    )
+    assert stack.extra_landscape_roots(
+        {"WILDFIRE_EXTRA_LANDSCAPES_DIRS": "C:/tiles"}, tmp_path
+    ) == "C:/tiles"

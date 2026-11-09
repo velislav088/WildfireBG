@@ -38,6 +38,8 @@ PG_BIN=C:/tools/pgsql/bin
 # WILDFIRE_ENGINE_BIN=C:/path/to/built/wildfire-sim.exe
 # Optional existing root containing synthetic-01 (512x512, both rasters + manifest).
 # WILDFIRE_LANDSCAPES_DIR=C:/path/to/landscapes
+# Optional extra roots; default is the repository data/landscapes (Kresna tile).
+# WILDFIRE_EXTRA_LANDSCAPES_DIRS=C:/path/to/more/landscapes
 # Change these if another application already owns the defaults.
 WILDFIRE_API_PORT=8000
 WILDFIRE_WEB_PORT=5173
@@ -64,6 +66,25 @@ The synthetic tile is artificial terrain near 41.91 N, 24.68 E. Zoom in around
 that location, click a burnable cell, set wind and run. The CPU result appears as
 burn probability with legend and opacity control. This is an educational,
 unvalidated estimate. Landscape bounds in the interface are a separate task.
+
+### Add the Kresna tile (optional)
+
+The real Kresna Gorge tile (512x512, 30 m, EPSG:32634) is built locally. Only its
+`manifest.json` is in git. Build the rasters once into the repository, about 45 MB
+of downloads, cached in `data/cache/`:
+
+```powershell
+api/.venv/Scripts/python -m pip install -r scripts/data/requirements.txt
+api/.venv/Scripts/python scripts/data/make_bulgaria_landscape.py --tile kresna --out data/landscapes/kresna
+```
+
+`start` passes the repository's `data/landscapes` to the API and worker as an extra
+landscape root (`WILDFIRE_EXTRA_LANDSCAPES_DIRS`), so after a restart the Landscape
+menu lists "Kresna Gorge" after the synthetic tile. Choosing it recentres the map
+on the tile. A tile without both `fuel.tif` and `elevation.tif` is skipped, so
+without the build the API starts as before and lists only `synthetic-01`. To serve
+tiles from elsewhere, set `WILDFIRE_EXTRA_LANDSCAPES_DIRS` in `.env`, with roots
+separated by `;` on Windows and `:` on Linux.
 
 ```powershell
 ./scripts/dev/demo.ps1 stop             # stop owned processes and remove their data

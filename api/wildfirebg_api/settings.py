@@ -18,6 +18,15 @@ class Settings:
     landscapes_dir: Path = field(
         default_factory=lambda: Path(os.getenv("WILDFIRE_LANDSCAPES_DIR", "./data/landscapes"))
     )
+    # Optional further roots, separated by os.pathsep (";" on Windows, ":" elsewhere).
+    # The first root that has a landscape id wins.
+    extra_landscapes_dirs: list[Path] = field(
+        default_factory=lambda: [
+            Path(item)
+            for item in os.getenv("WILDFIRE_EXTRA_LANDSCAPES_DIRS", "").split(os.pathsep)
+            if item.strip()
+        ]
+    )
     runs_dir: Path = field(default_factory=lambda: Path(os.getenv("WILDFIRE_RUNS_DIR", "./runs")))
     engine_config: Path = field(
         default_factory=lambda: Path(

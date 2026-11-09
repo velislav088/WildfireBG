@@ -23,3 +23,4 @@ Format: Status, Context, Decision, Consequences, Alternatives considered.
 | [0011](ADR-0011-deployment-compose-caddy-vm.md) | Deployment: Docker Compose and Caddy on one VM | Proposed |
 | [0012](ADR-0012-raster-io.md) | Raster I/O: minimal GeoTIFF reader and writer | Accepted |
 | [0013](ADR-0013-counter-based-rng.md) | Counter-based random draws for the spread model | Accepted |
+| [0014](ADR-0014-landscape-origin.md) | Landscape origin in the landscapes listing | Accepted |

@@ -66,7 +66,7 @@ def main() -> None:
     worker = Worker(
         Queue(settings.database_url),
         SubprocessEngine(settings.engine_bin, settings.engine_config, settings.engine_timeout_s),
-        Landscapes(settings.landscapes_dir),
+        Landscapes(settings.landscapes_dir, settings.extra_landscapes_dirs),
         settings,
     )
     while True:

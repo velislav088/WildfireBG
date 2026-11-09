@@ -40,6 +40,7 @@ fails runs with `engine_error`; production never silently produces fake output.
 | `WILDFIRE_DATABASE_URL` | PostgreSQL connection string from `.env.example` |
 | `WILDFIRE_ENV` | `production`; only `development` accepts client seeds |
 | `WILDFIRE_LANDSCAPES_DIR` | `./data/landscapes`; one child directory per landscape |
+| `WILDFIRE_EXTRA_LANDSCAPES_DIRS` | empty; more landscape roots, separated by `;` on Windows and `:` elsewhere. The first root with a given id wins. A directory without both `fuel.tif` and `elevation.tif` is skipped |
 | `WILDFIRE_RUNS_DIR` | `./runs`; output root, not a user-supplied path |
 | `WILDFIRE_ENGINE_BIN` | `./sim/build/wildfire-sim`; real CLI executable (use `.exe` on Windows) |
 | `WILDFIRE_ENGINE_CONFIG` | `./config/spread_model.yaml`; passed through to CLI |

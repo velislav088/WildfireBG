@@ -23,7 +23,7 @@ class Service:
         self.settings = settings
         self.queue = queue
         self.engine = engine
-        self.landscapes = Landscapes(settings.landscapes_dir)
+        self.landscapes = Landscapes(settings.landscapes_dir, settings.extra_landscapes_dirs)
 
     def health(self) -> Health:
         version = self.engine.version()

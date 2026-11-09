@@ -22,7 +22,9 @@ def test_lifecycle_files_and_server_seed(setup: Any, payload: Any) -> None:
         "engine_version": "0.1.0",
         "database": "ok",
     }
-    assert client.get("/v1/landscapes").json()["items"][0] == {
+    listed = client.get("/v1/landscapes").json()["items"][0]
+    assert listed.pop("origin").keys() == {"lat", "lon"}
+    assert listed == {
         "id": "synthetic-01",
         "name": "Synthetic hills",
         "rows": 4,

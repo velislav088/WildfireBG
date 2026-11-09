@@ -131,37 +131,50 @@ class FakeEngine:
         return EngineResult(exit_code=0)
 
 
-@pytest.fixture
-def setup(tmp_path: Any, queue: Any) -> Any:
-    landscapes = tmp_path / "landscapes"
-    landscape = landscapes / "synthetic-01"
-    landscape.mkdir(parents=True)
-    (landscape / "manifest.json").write_text(
+def make_tile(
+    directory: Path,
+    name: str,
+    crs: str,
+    left: float,
+    top: float,
+    fuel: Any,
+    cell_size_m: float = 30,
+) -> None:
+    """Write a small landscape (manifest, fuel and elevation) for tests."""
+    directory.mkdir(parents=True)
+    rows, cols = fuel.shape
+    (directory / "manifest.json").write_text(
         json.dumps(
             {
                 "schema_version": 1,
-                "name": "Synthetic hills",
-                "crs": "EPSG:32635",
-                "rows": 4,
-                "cols": 4,
-                "cell_size_m": 30,
+                "name": name,
+                "crs": crs,
+                "rows": rows,
+                "cols": cols,
+                "cell_size_m": cell_size_m,
             }
         )
     )
+    profile = {
+        "driver": "GTiff",
+        "width": cols,
+        "height": rows,
+        "count": 1,
+        "crs": crs,
+        "transform": from_origin(left, top, cell_size_m, cell_size_m),
+    }
+    with rasterio.open(directory / "fuel.tif", "w", dtype="uint8", **profile) as dst:
+        dst.write(fuel.astype("uint8"), 1)
+    with rasterio.open(directory / "elevation.tif", "w", dtype="float32", **profile) as dst:
+        dst.write(np.full(fuel.shape, 500, dtype="float32"), 1)
+
+
+@pytest.fixture
+def setup(tmp_path: Any, queue: Any) -> Any:
+    landscapes = tmp_path / "landscapes"
     fuel = np.ones((4, 4), dtype="uint8")
     fuel[0, 0] = 0
-    with rasterio.open(
-        landscape / "fuel.tif",
-        "w",
-        driver="GTiff",
-        width=4,
-        height=4,
-        count=1,
-        dtype="uint8",
-        crs="EPSG:32635",
-        transform=from_origin(350000, 4740000, 30, 30),
-    ) as dst:
-        dst.write(fuel, 1)
+    make_tile(landscapes / "synthetic-01", "Synthetic hills", "EPSG:32635", 350000, 4740000, fuel)
     config = tmp_path / "model.yaml"
     config.write_text("model_version: 0.1-provisional\n")
     settings = Settings(

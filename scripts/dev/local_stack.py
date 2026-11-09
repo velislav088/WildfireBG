@@ -305,6 +305,19 @@ def wait_url(url: str, timeout: float = 30) -> None:
     raise DemoError(f"Service is not reachable: {url}; inspect runs/local-demo/logs")
 
 
+
+def extra_landscape_roots(env: dict[str, str], repository: Path) -> str:
+    """Landscape roots served next to synthetic-01.
+
+    By default this is the repository's data/landscapes, where
+    scripts/data/make_bulgaria_landscape.py writes the Kresna tile. The API skips
+    tiles whose rasters are not built, so a checkout without them still starts.
+    """
+    configured = env.get("WILDFIRE_EXTRA_LANDSCAPES_DIRS")
+    if configured is not None:
+        return configured
+    return str((repository / "data/landscapes").resolve())
+
 def start(repository: Path) -> None:
     repository = repository.resolve()
     env = dict(os.environ) | read_env(repository / ".env")
@@ -510,6 +523,7 @@ def start(repository: Path) -> None:
                 "WILDFIRE_ENGINE_BIN": str(engine),
                 "WILDFIRE_ENGINE_CONFIG": str(repository / "config/spread_model.yaml"),
                 "WILDFIRE_LANDSCAPES_DIR": str(landscape_root),
+                "WILDFIRE_EXTRA_LANDSCAPES_DIRS": extra_landscape_roots(env, repository),
                 "WILDFIRE_RUNS_DIR": str(runtime.path / "outputs"),
                 "WILDFIRE_CORS_ORIGINS": web_url,
                 "VITE_API_BASE_URL": api_url,

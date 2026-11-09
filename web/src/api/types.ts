@@ -9,6 +9,8 @@ export interface Landscape {
   rows: number;
   cols: number;
   cell_size_m: number;
+  /** North-west corner of the top-left cell (ADR-0014). */
+  origin: Point;
 }
 export interface RunRequest {
   landscape_id: string;
