@@ -1,6 +1,7 @@
 # Documentation outline (about 5 pages)
 
-Status: superseded by the draft in [`report.md`](report.md) (T-022, Linear WIL-40). Kept as the
+Status: superseded by the draft in [`report.md`](report.md), with extended material in
+[`appendix.md`](appendix.md) (T-022, Linear WIL-40). Kept as the
 original outline.
 
 1. Introduction and purpose.
