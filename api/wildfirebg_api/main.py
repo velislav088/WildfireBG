@@ -13,6 +13,7 @@ from starlette.exceptions import HTTPException
 from starlette.responses import Response
 
 from .engine import Engine, SubprocessEngine
+from .limits import BodyLimitMiddleware, client_address
 from .models import (
     DomainError,
     ErrorCode,
@@ -48,11 +49,13 @@ def create_app(
     errors = {status: {"model": ErrorResponse} for status in (404, 409, 422, 429, 503)}
     app = FastAPI(title="WildfireBG", version="0.1.0", responses=errors)
     app.state.service = service
+    app.add_middleware(BodyLimitMiddleware, max_bytes=settings.max_request_body_bytes)
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.cors_origins,
         allow_methods=["GET", "POST"],
         allow_headers=["content-type"],
+        expose_headers=["Retry-After"],
     )
 
     @app.exception_handler(DomainError)
@@ -112,7 +115,7 @@ def create_app(
 
     @app.post("/v1/runs", response_model=Submission, status_code=202)
     def submit(body: RunRequest, request: Request) -> Submission:
-        return service.submit(body, request.client.host if request.client else "unknown")
+        return service.submit(body, client_address(request, settings.trusted_proxies))
 
     @app.get("/v1/runs/{id}", response_model=RunMetadata, response_model_exclude_unset=True)
     def run(id: str) -> RunMetadata:
