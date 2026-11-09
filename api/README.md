@@ -24,7 +24,7 @@ Use PostgreSQL 16. Copy `api/.env.example` values into your shell's environment
 working directory. Run the following from the repository root:
 
 ```sh
-python -m wildfirebg_api.queue  # applies the idempotent 0001_init migration
+python -m wildfirebg_api.queue  # applies repeatable schema migrations (0001, 0002)
 uvicorn wildfirebg_api.main:app --host 127.0.0.1 --port 8000 --no-proxy-headers
 # Separate terminal, same environment:
 python -m wildfirebg_api.worker
@@ -173,3 +173,11 @@ For the web prototype, start Vite with
 The small synthetic tile is around 41.96810 N, 24.59810 E; zoom in before selecting
 an ignition. It is artificial terrain at an arbitrary geographical location.
 The landscape endpoint has no bounds yet, so the UI cannot highlight this extent.
+
+## Submission retries
+
+Clients may send one `Idempotency-Key` with `POST /v1/runs` to recover a lost
+response without queueing another run for 24 hours. Same key/payload returns the
+same id/seed; a conflicting payload gets 409 `invalid_request`. See ADR-0017 and
+`docs/api.md`. Run `python -m wildfirebg_api.queue` before starting the upgraded
+API: migration 0002 adds the PostgreSQL key reservations and preserves existing runs.

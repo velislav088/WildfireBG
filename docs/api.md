@@ -51,6 +51,25 @@ ignition validation still uses the raster cell transform. See ADR-0016.
 
 Submits a simulation. Creates a run in state `queued`.
 
+Optional `Idempotency-Key` (ADR-0017): send exactly one case-sensitive key of
+1–128 visible ASCII characters without spaces. Generate a fresh random key for
+each intended run. Keys have a global namespace, independent of client address.
+For 24 hours after the first accepted submission, the same key and normalized
+payload return `202` with the same run id, seed and self link, and its current
+state. Normalization uses validated request fields: JSON property order and
+equivalent numeric representations do not matter; omitted and null seed are
+equivalent. No second run is queued, no new seed is assigned, and a replay does not
+consume submission rate allowance or depend on the landscape still being online.
+The window is fixed and retries do not extend it. Completed or failed runs replay
+as well; use a new key to request another run.
+
+A different valid payload under an unexpired key returns `409` with
+`code: invalid_request`. Malformed/duplicate headers return `422` with that code.
+Rejected submissions reserve no key. After expiry, a key may create a new run
+subject to normal validation and limits. Omitting the header preserves normal
+new-run behavior. Body/schema limits still apply to retries. The browser CORS
+allowlist permits this header. Run the additive database migration before upgrade.
+
 ```json
 {
   "landscape_id": "synthetic-01",
