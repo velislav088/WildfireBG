@@ -1,5 +1,40 @@
 # Prototype demo evidence (M-07)
 
+## Five-minute walkthrough (CPU, synthetic and Kresna)
+
+A self-guided check of the end-to-end CPU run. It needs nothing beyond
+[the runbook](../runbook.md#run-the-demo-locally) prerequisites and, for steps 6 and 7, the
+built Kresna tile. The coordinates below were checked against each tile's `fuel.tif`. You cannot
+click an exact coordinate, so aim close to it: the app shows the coordinates of your click.
+
+1. **Start (about 1 min).** In PowerShell from the repository root:
+   `./scripts/dev/demo.ps1 start`, then `./scripts/dev/demo.ps1 status`. Expect `status: ok`,
+   `database: ok` and engine `0.2.0`. Open the printed web address.
+2. **Synthetic, east wind.** Landscape "Synthetic hills". Click near 41.90787 N, 24.67873 E
+   (grass, fuel class 1, near the middle). Set **Wind speed** to 6 and **Wind toward** to 90.
+   Click **Run simulation**.
+   *Expect:* the status shows Running, then a 512 × 512 overlay in about 8 to 14 s (the first
+   run after start is slowest). The overlay has a visible gradient, highest at the ignition, and
+   is stretched to the east.
+3. **Wind 0.** Same point, speed 0. *Expect:* a rounder shape, with no clear direction; any
+   asymmetry comes from fuel and slope.
+4. **Another direction.** Speed 6, toward 0 (north). *Expect:* the shape now stretches north.
+5. **Errors on the synthetic tile.**
+   - Click well outside the tile (for example far to the west of it) and run. *Expect* "Choose an
+     ignition point inside the landscape.", shown before any run is queued.
+   - Click near 41.89841 N, 24.61157 E, the middle of a non-burnable patch (fuel class 0), and
+     run. *Expect* "This cell cannot burn. Choose another ignition point."
+6. **Kresna.** Choose "Kresna Gorge" in the Landscape menu; the map recentres. Click near
+   41.80225 N, 23.15231 E (forest, fuel class 3), wind 6 toward 225, run.
+   *Expect:* an overlay in about 8.5 s on the CPU (recorded run b below). The east edge of the
+   high-probability area follows the Struma valley.
+7. **Kresna non-burnable.** Click near 41.84413 N, 23.12577 E (fuel class 0) and run.
+   *Expect* the "cannot burn" message.
+8. **Note what felt wrong, slow or confusing.** Each item becomes a Linear issue.
+9. **Stop:** `./scripts/dev/demo.ps1 stop`.
+
+If a step does not match, compare with the recorded runs and screenshots below.
+
 Recorded on 9 November 2026 on the maintainer's laptop (Windows 11, Gigabyte A16,
 NVIDIA GeForce RTX 5050 Laptop GPU). The stack ran from a fresh clone of `main` at
 `32b1be8`, started with [the runbook](../runbook.md#run-the-demo-locally) as written:
