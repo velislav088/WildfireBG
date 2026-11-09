@@ -17,7 +17,7 @@ jobs:
       api: ${{ steps.modules.outputs.api }}
       web: ${{ steps.modules.outputs.web }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
       - name: Detect available modules
@@ -51,7 +51,7 @@ jobs:
     if: needs.repo-checks.outputs.sim == 'true'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
@@ -71,7 +71,7 @@ jobs:
       run:
         working-directory: api
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
@@ -90,7 +90,7 @@ jobs:
       run:
         working-directory: web
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-node@v4
         with:
           node-version: "20"
@@ -113,7 +113,7 @@ jobs:
     if: vars.GPU_RUNNER_ENABLED == 'true' && github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.repo-checks.outputs.sim == 'true'
     runs-on: [self-hosted, gpu-sm120]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Build CUDA target
         run: cmake -S sim -B sim/build-cuda -DWILDFIRE_ENABLE_CUDA=ON -DCMAKE_CUDA_ARCHITECTURES=120 && cmake --build sim/build-cuda --parallel
       - name: GPU equivalence tests
