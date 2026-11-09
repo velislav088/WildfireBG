@@ -43,6 +43,8 @@ runs/
 *.tiff
 # Exception: the 64x64 synthetic test landscape is small and committed (T-004).
 !sim/tests/fixtures/landscape_small/*.tif
+# Small browser overlay fixture (T-007), not landscape data.
+!web/src/test/fixtures/*.tif
 *.nc
 *.zip
 *.gz

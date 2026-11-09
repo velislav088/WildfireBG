@@ -4,8 +4,9 @@ A browser tool for exploring where a wildfire is likely to spread in Bulgaria.
 Click a point on a map, set the wind, and see a burn-probability map computed by
 thousands of randomized spread simulations, run in parallel on a GPU.
 
-> **Status:** Sprint 0 (foundation). The first working demo is a CPU reference
-> simulator. See [`docs/plan.md`](docs/plan.md) for scope and schedule.
+> **Status:** Working educational prototype with CPU/CUDA simulation, API and a
+> bilingual map interface. Tournament polish is in progress. See
+> [`docs/plan.md`](docs/plan.md) for scope and schedule.
 
 ## What it is, and what it is not
 
@@ -40,7 +41,7 @@ Quick-start instructions are written as each module lands. Until then, see
 
 The repository, code, comments, commits, documentation and decisions are in English.
 User-facing interface text is in English and Bulgarian, routed through the i18n layer
-([ADR-0005](docs/decisions/ADR-0005-english-repo-and-i18n-ui.md)).
+([ADR-0005](docs/decisions/ADR-0005-english-repository-and-i18n-ui.md)).
 
 ## Data and attribution
 
