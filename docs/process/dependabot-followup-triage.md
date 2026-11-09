@@ -47,4 +47,3 @@ existing unbounded setuptools build requirement is pinned.
 Removed custom Dependabot labels that do not exist in the repository. No labels
 or repository settings were created. Revisit the migration deferrals after the
 tournament; do not remove them automatically during the freeze.
-
