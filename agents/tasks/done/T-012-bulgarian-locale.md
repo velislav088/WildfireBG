@@ -1,6 +1,6 @@
 # T-012: Bulgarian locale and missing-key CI check
 
-- **Status:** In progress — PR #59 open, Linear In Review
+- **Status:** Done — PR #59 merged; main CI 42582259613 green
 - **Owner:** agent:codex
 - **Sprint:** 2
 - **Depends on:** T-009 (WIL-27, Done)
@@ -41,7 +41,7 @@ Playwright uses the T-009 HTTP mock and GeoTIFF fixture, without an engine or GP
 
 Evidence: `checkpoints/2026-11-09-codex-T-012-bulgarian-locale.md`;
 implementation CI [42581540991](https://github.com/velislav088/WildfireBG/actions/runs/42581540991)
-passed every enabled job. Keep this brief active until merge and green main CI.
+passed every enabled job. PR #59 merged and main CI 42582259613 passed; WIL-37 is Done.
 
 ## Notes for the agent
 
