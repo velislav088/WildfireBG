@@ -46,6 +46,9 @@ if(Python3_Interpreter_FOUND)
     add_test(NAME perimeter_rasterization
         COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/../scripts/data/test_rasterize_perimeter.py)
     set_tests_properties(perimeter_rasterization PROPERTIES SKIP_RETURN_CODE 77)
+    add_test(NAME kresna_perimeter_dnbr
+        COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/../scripts/data/test_make_kresna_perimeter.py)
+    set_tests_properties(kresna_perimeter_dnbr PROPERTIES SKIP_RETURN_CODE 77)
 endif()
 
 # CUDA engine tests (T-005), label `gpu`. Built only with WILDFIRE_ENABLE_CUDA=ON. Each test
