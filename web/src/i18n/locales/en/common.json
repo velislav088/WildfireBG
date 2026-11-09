@@ -30,7 +30,12 @@
     "submitting": "Submitting…",
     "ignition": "Ignition point",
     "wind": "Wind",
-    "stepsLabel": "Simulation steps"
+    "stepsLabel": "Simulation steps",
+    "loadingLandscapes": "Loading landscapes…",
+    "runHint": "Run simulation ({{keys}})",
+    "clear": "Clear result",
+    "showSheet": "Show the controls",
+    "hideSheet": "Hide the controls and enlarge the map"
   },
   "status": {
     "title": "Run status",
@@ -79,6 +84,27 @@
     "engine_error": "The simulation engine could not complete this run.",
     "service_unavailable": "The simulation service is unavailable. Please try again later.",
     "generic": "Something went wrong. Please try again."
+  },
+  "commands": {
+    "title": "Commands",
+    "open": "Open the command menu",
+    "openHint": "Command menu ({{keys}})",
+    "search": "Type a command or a landscape",
+    "empty": "No matching commands",
+    "help": "Arrow keys move, Enter chooses, Esc closes.",
+    "landscape": "Landscape",
+    "wind": "Wind",
+    "windSpeed": "Set the wind speed",
+    "windDirection": "Set the wind direction",
+    "run": "Simulation",
+    "language": "Language"
+  },
+  "undo": {
+    "action": "Undo",
+    "dismiss": "Dismiss",
+    "cleared": "Result cleared.",
+    "landscapeCleared": "Landscape changed, so the result was cleared.",
+    "replaced": "The new run replaces the previous result."
   },
   "attribution": {
     "elevation": "Elevation: produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved.",

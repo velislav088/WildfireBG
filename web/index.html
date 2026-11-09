@@ -3,11 +3,54 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title></title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta
+      name="description"
+      content="Explore how wind shapes wildfire spread in Bulgaria: choose an ignition point, set the wind and see the burn probability on the map."
+    />
+    <meta name="color-scheme" content="light dark" />
+    <!-- Map tiles are the largest paint; open their connections while the script loads. -->
+    <link rel="preconnect" href="https://a.tile.openstreetmap.org" />
+    <link rel="preconnect" href="https://b.tile.openstreetmap.org" />
+    <link rel="preconnect" href="https://c.tile.openstreetmap.org" />
+    <title>WildfireBG</title>
   </head>
   <body>
-    <div id="root"></div>
+    <!--
+      Pre-rendered static shell: the same grid and sizes as the app, painted before the script
+      runs, so the first paint is the layout and nothing shifts when React replaces it. It has
+      no language-specific text; the app renders that.
+    -->
+    <div id="root">
+      <div class="app-shell prerender" aria-hidden="true">
+        <header class="masthead">
+          <div class="brand">
+            <svg class="brand-mark" viewBox="0 0 40 40" focusable="false">
+              <ellipse cx="20" cy="21" rx="17" ry="13" />
+              <ellipse cx="19" cy="21" rx="11.5" ry="8.5" />
+              <ellipse cx="18" cy="21" rx="6" ry="4.5" />
+              <circle class="brand-ember" cx="17" cy="21" r="2.6" />
+            </svg>
+            <div>
+              <div class="wordmark">WildfireBG</div>
+              <div class="tagline skeleton"></div>
+            </div>
+          </div>
+        </header>
+        <aside class="sheet">
+          <div class="skeleton skeleton-line"></div>
+          <div class="skeleton skeleton-field"></div>
+          <div class="skeleton skeleton-field"></div>
+          <div class="skeleton skeleton-field"></div>
+        </aside>
+        <main class="map-panel"><div class="map"></div></main>
+        <footer class="attribution"></footer>
+      </div>
+    </div>
+    <noscript>
+      <p lang="en">WildfireBG needs JavaScript to run the map and the simulation.</p>
+      <p lang="bg">WildfireBG има нужда от JavaScript за картата и симулацията.</p>
+    </noscript>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

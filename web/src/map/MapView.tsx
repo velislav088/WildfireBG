@@ -10,6 +10,8 @@ import { ApiError } from '../api/client';
 
 interface Props {
   view: Bounds | null;
+  /** True while the landscape list is loading, so the first tiles are those of its view. */
+  viewPending?: boolean;
   point: Point | null;
   raster: DecodedRaster | null;
   opacity: number;
@@ -17,8 +19,13 @@ interface Props {
   onSelect: (point: Point) => void;
 }
 
+const BULGARIA: L.LatLngTuple = [42.7, 25.5];
+const loaded = (instance: L.Map): boolean =>
+  (instance as L.Map & { _loaded?: boolean })._loaded === true;
+
 export default function MapView({
   view,
+  viewPending = false,
   point,
   raster,
   opacity,
@@ -34,9 +41,9 @@ export default function MapView({
   const tiles = useRef<L.TileLayer | null>(null);
   useEffect(() => {
     if (!container.current) return;
+    // No initial view: tiles are requested only once the landscape's view (or the overview of
+    // Bulgaria, when there is none) is known, so a phone does not load two sets of tiles.
     const instance = L.map(container.current, {
-      center: [42.7, 25.5],
-      zoom: 7,
       zoomControl: false,
       attributionControl: false,
     });
@@ -80,9 +87,11 @@ export default function MapView({
     }
   }, [t]);
   useEffect(() => {
-    if (!view || !map.current) return;
-    map.current.fitBounds(view, { maxZoom: 15 });
-  }, [view]);
+    const instance = map.current;
+    if (!instance) return;
+    if (view) instance.fitBounds(view, { maxZoom: 15 });
+    else if (!viewPending && !loaded(instance)) instance.setView(BULGARIA, 7);
+  }, [view, viewPending]);
   useEffect(() => {
     if (!point || !map.current) return;
     // Colours come from the theme (.ignition-marker in styles.css); these are fallbacks.
@@ -143,7 +152,7 @@ export default function MapView({
           // Zoom buttons have their own keyboard handlers. Keep Leaflet arrow/+/- navigation.
           if (event.target !== event.currentTarget || !['Enter', ' '].includes(event.key)) return;
           event.preventDefault();
-          const centre = map.current?.getCenter();
+          const centre = map.current && loaded(map.current) ? map.current.getCenter() : null;
           if (centre) onSelect({ lat: centre.lat, lon: centre.lng });
         }}
       />

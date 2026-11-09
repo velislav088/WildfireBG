@@ -2,12 +2,18 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ApiError } from './api/client';
+import { readLandscapes, writeLandscapes } from './api/landscapeCache';
 import { isTerminal, pollRun } from './api/poll';
 import type { Api, Landscape, Point, Run } from './api/types';
 import MapView from './map/MapView';
 import OverlayControls from './map/OverlayControls';
 import { gridBounds, type Bounds } from './map/bounds';
-import { decodeProbability, type DecodedRaster } from './map/decoder';
+import type { DecodedRaster } from './map/decoder';
+import CommandMenu, { type Command } from './ui/CommandMenu';
+import UndoToast, { type UndoState } from './ui/UndoToast';
+import { prefersReducedMotion, withViewTransition } from './ui/motion';
+import { ariaShortcut, isMod, Keys, shortcutKeys } from './ui/shortcuts';
+import { useBackToClose } from './ui/useBackToClose';
 
 interface Props {
   api: Api;
@@ -17,6 +23,9 @@ interface Props {
 // Fixed by the app: every run simulates this many fires for 400 steps (docs/api.md limits).
 const ENSEMBLE_SIZE = 500;
 const MAX_STEPS = 400;
+const PHONE = '(max-width: 760px)';
+// A downward swipe longer than this on the sheet's handle hides the sheet.
+const SWIPE_PX = 72;
 
 interface Submitted {
   landscape: string;
@@ -24,10 +33,37 @@ interface Submitted {
   direction: number;
 }
 
+/** Everything a result consists of, kept so that clearing or replacing it can be undone. */
+interface Snapshot {
+  landscape: string;
+  point: Point | null;
+  run: Pick<Run, 'id' | 'state'> | null;
+  submitted: Submitted | null;
+  raster: DecodedRaster | null;
+}
+
+// The GeoTIFF decoder is only needed for a result, so it stays out of the first screen.
+const loadDecoder = () => import('./map/decoder');
+
+function useMedia(query: string): boolean {
+  const [matches, setMatches] = useState(() => window.matchMedia?.(query).matches ?? false);
+  useEffect(() => {
+    const list = window.matchMedia?.(query);
+    if (!list) return;
+    const update = (): void => setMatches(list.matches);
+    update();
+    list.addEventListener?.('change', update);
+    return () => list.removeEventListener?.('change', update);
+  }, [query]);
+  return matches;
+}
+
 export default function App({ api, mock = false }: Props): JSX.Element {
   const { t, i18n } = useTranslation();
-  const [landscapes, setLandscapes] = useState<Landscape[]>([]);
-  const [landscape, setLandscape] = useState('');
+  const cacheScope = mock ? 'demo' : 'live';
+  const [cached] = useState(() => readLandscapes(cacheScope));
+  const [landscapes, setLandscapes] = useState<Landscape[]>(() => cached ?? []);
+  const [landscape, setLandscape] = useState(() => cached?.[0]?.id ?? '');
   const [point, setPoint] = useState<Point | null>(null);
   const [speed, setSpeed] = useState('6');
   const [direction, setDirection] = useState('225');
@@ -37,9 +73,23 @@ export default function App({ api, mock = false }: Props): JSX.Element {
   const [opacity, setOpacity] = useState(0.75);
   const [errorCode, setErrorCode] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [collapsed, setCollapsed] = useState(false);
+  const [reopened, setReopened] = useState(false);
+  const [undo, setUndo] = useState<(UndoState & { snapshot: Snapshot }) | null>(null);
+  const phone = useMedia(PHONE);
   const submission = useRef<AbortController | null>(null);
+  const restoredRun = useRef<string | null>(null);
   const result = useRef<HTMLElement>(null);
-  const select = useCallback((value: Point) => setPoint(value), []);
+  const form = useRef<HTMLFormElement>(null);
+  const sheet = useRef<HTMLElement>(null);
+  const sheetBody = useRef<HTMLDivElement>(null);
+  const drag = useRef<{ y: number; dy: number } | null>(null);
+  const select = useCallback((value: Point) => {
+    setPoint(value);
+    // Warm the decoder while the user sets the wind, so the result appears without a wait.
+    void loadDecoder();
+  }, []);
   const showError = useCallback((error: unknown): void => {
     setErrorCode(error instanceof ApiError ? error.code : 'generic');
   }, []);
@@ -52,19 +102,23 @@ export default function App({ api, mock = false }: Props): JSX.Element {
     void api
       .landscapes(controller.signal)
       .then((items) => {
-        if (!controller.signal.aborted) {
-          setLandscapes(items);
-          setLandscape(items[0]?.id ?? '');
-        }
+        if (controller.signal.aborted) return;
+        writeLandscapes(cacheScope, items);
+        setLandscapes(items);
+        // Keep a choice made from the cached list if the fresh list still has it.
+        setLandscape((current) =>
+          items.some((item) => item.id === current) ? current : (items[0]?.id ?? ''),
+        );
       })
       .catch((error: unknown) => {
-        if (!controller.signal.aborted) showError(error);
+        // A cached list is still usable; only a first visit without one shows the error.
+        if (!controller.signal.aborted && !cached) showError(error);
       });
     return () => {
       controller.abort();
       submission.current?.abort();
     };
-  }, [api, showError]);
+  }, [api, showError, cacheScope, cached]);
   // The map recentres on the selected tile, computed from its north-west origin the
   // same way as the overlay (ADR-0014).
   const view = useMemo<Bounds | null>(() => {
@@ -76,18 +130,59 @@ export default function App({ api, mock = false }: Props): JSX.Element {
       return null;
     }
   }, [landscapes, landscape]);
-  function chooseLandscape(id: string): void {
-    // An ignition or result from another tile does not apply to the new one.
-    setLandscape(id);
-    setPoint(null);
-    setRaster(null);
-    setRun(null);
-    setSubmitted(null);
-    setErrorCode(null);
+
+  const snapshot = (): Snapshot => ({ landscape, point, run, submitted, raster });
+  function offerUndo(message: string): void {
+    setUndo({ id: Date.now(), message, snapshot: snapshot() });
   }
+  function restore(): void {
+    if (!undo) return;
+    const saved = undo.snapshot;
+    submission.current?.abort();
+    // The restored run already has its result; do not poll and decode it again.
+    restoredRun.current = saved.run?.id ?? null;
+    withViewTransition(() => {
+      setSubmitting(false);
+      setLandscape(saved.landscape);
+      setPoint(saved.point);
+      setRun(saved.run);
+      setSubmitted(saved.submitted);
+      setRaster(saved.raster);
+      setErrorCode(null);
+      setUndo(null);
+    });
+  }
+  function chooseLandscape(id: string): void {
+    if (id === landscape) return;
+    if (raster) offerUndo(t('undo.landscapeCleared'));
+    // An ignition or result from another tile does not apply to the new one.
+    withViewTransition(() => {
+      setLandscape(id);
+      setPoint(null);
+      setRaster(null);
+      setRun(null);
+      setSubmitted(null);
+      setErrorCode(null);
+    });
+  }
+  function clearResult(): void {
+    if (!raster) return;
+    offerUndo(t('undo.cleared'));
+    withViewTransition(() => {
+      setRaster(null);
+      setRun(null);
+      setSubmitted(null);
+      setErrorCode(null);
+    });
+  }
+
   const runId = run?.id;
   useEffect(() => {
     if (!runId) return;
+    if (restoredRun.current === runId) {
+      restoredRun.current = null;
+      return;
+    }
     const controller = new AbortController();
     void pollRun(
       api,
@@ -99,6 +194,7 @@ export default function App({ api, mock = false }: Props): JSX.Element {
             .result(runId, controller.signal)
             .then(async (value) => {
               const bytes = await api.probability(value, controller.signal);
+              const { decodeProbability } = await loadDecoder();
               const decoded = await decodeProbability(bytes, value.grid, controller.signal);
               if (!controller.signal.aborted) setRaster(decoded);
             })
@@ -122,13 +218,35 @@ export default function App({ api, mock = false }: Props): JSX.Element {
   // Focus stays where it is, and on a phone the page is not scrolled away from the map.
   useEffect(() => {
     if (!raster || !window.matchMedia?.('(min-width: 761px)').matches) return;
-    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const reduce = prefersReducedMotion();
     result.current?.scrollIntoView?.({ block: 'nearest', behavior: reduce ? 'auto' : 'smooth' });
   }, [raster]);
   useEffect(() => {
     if (!errorCode || !window.matchMedia?.('(min-width: 761px)').matches) return;
     document.querySelector('.sheet .error')?.scrollIntoView?.({ block: 'nearest' });
   }, [errorCode]);
+
+  // Phone sheet: hidden content is inert, so Tab skips what cannot be seen.
+  const sheetHidden = phone && collapsed;
+  useEffect(() => {
+    if (sheetBody.current) sheetBody.current.inert = sheetHidden;
+  }, [sheetHidden]);
+  useEffect(() => {
+    if (!phone) setCollapsed(false);
+  }, [phone]);
+  const closeMenu = useCallback(() => setMenuOpen(false), []);
+  const hideSheet = useCallback(() => {
+    setCollapsed(true);
+    setReopened(false);
+  }, []);
+  function showSheet(): void {
+    setCollapsed(false);
+    setReopened(true);
+  }
+  useBackToClose(menuOpen, closeMenu);
+  // A sheet the user brought back is closed again by the browser's back gesture.
+  useBackToClose(phone && !collapsed && reopened, hideSheet);
+
   const validWind =
     speed.trim() !== '' &&
     direction.trim() !== '' &&
@@ -139,6 +257,8 @@ export default function App({ api, mock = false }: Props): JSX.Element {
     Number(direction) >= 0 &&
     Number(direction) <= 360;
   const busy = submitting || (run !== null && !isTerminal(run.state));
+  const canRun = Boolean(point && landscape && validWind && !busy);
+  const pending = busy || (run?.state === 'succeeded' && !raster && !errorCode);
   const number = (value: number): string =>
     new Intl.NumberFormat(i18n.resolvedLanguage, { maximumFractionDigits: 5 }).format(value);
   const landscapeName = (id: string): string => {
@@ -148,9 +268,10 @@ export default function App({ api, mock = false }: Props): JSX.Element {
     return t('controls.otherLandscape', { name: item?.name ?? id });
   };
 
-  async function submit(event: React.FormEvent): Promise<void> {
-    event.preventDefault();
+  async function submit(event?: React.FormEvent): Promise<void> {
+    event?.preventDefault();
     if (!point || !landscape || !validWind || busy) return;
+    if (raster) offerUndo(t('undo.replaced'));
     submission.current?.abort();
     const controller = new AbortController();
     submission.current = controller;
@@ -178,12 +299,118 @@ export default function App({ api, mock = false }: Props): JSX.Element {
     }
   }
 
+  function focusField(id: string): void {
+    if (sheetHidden) setCollapsed(false);
+    window.setTimeout(() => {
+      const field = document.getElementById(id) as HTMLInputElement | null;
+      field?.focus();
+      field?.select?.();
+    }, 0);
+  }
+
+  // Global shortcuts: Mod+K opens the command menu, Mod+Enter runs, Mod+Z undoes.
+  const keys = useRef({ canRun, undo: Boolean(undo), restore });
+  keys.current = { canRun, undo: Boolean(undo), restore };
+  useEffect(() => {
+    function onKey(event: KeyboardEvent): void {
+      if (!isMod(event) || event.altKey || event.shiftKey) return;
+      const key = event.key.toLowerCase();
+      if (key === 'k') {
+        event.preventDefault();
+        setMenuOpen((open) => !open);
+      } else if (key === 'enter' && keys.current.canRun) {
+        event.preventDefault();
+        form.current?.requestSubmit();
+      } else if (key === 'z' && keys.current.undo) {
+        // Leave text undo inside fields alone.
+        const target = event.target as HTMLElement | null;
+        if (target?.matches?.('input:not([type=range]), textarea')) return;
+        event.preventDefault();
+        keys.current.restore();
+      }
+    }
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+
+  const commands: Command[] = [
+    ...landscapes.map((item) => ({
+      id: `landscape-${item.id}`,
+      group: t('commands.landscape'),
+      label: landscapeName(item.id),
+      disabled: busy || item.id === landscape,
+      run: () => chooseLandscape(item.id),
+    })),
+    {
+      id: 'wind-speed',
+      group: t('commands.wind'),
+      label: t('commands.windSpeed'),
+      disabled: busy,
+      run: () => focusField('speed'),
+    },
+    {
+      id: 'wind-direction',
+      group: t('commands.wind'),
+      label: t('commands.windDirection'),
+      disabled: busy,
+      run: () => focusField('direction'),
+    },
+    {
+      id: 'run',
+      group: t('commands.run'),
+      label: t('controls.run'),
+      keys: shortcutKeys('Enter'),
+      disabled: !canRun,
+      run: () => form.current?.requestSubmit(),
+    },
+    {
+      id: 'clear',
+      group: t('commands.run'),
+      label: t('controls.clear'),
+      disabled: !raster,
+      run: clearResult,
+    },
+    ...(['en', 'bg'] as const).map((language) => ({
+      id: `language-${language}`,
+      group: t('commands.language'),
+      label: t(`language.${language}`),
+      disabled: i18n.resolvedLanguage === language,
+      run: () => void i18n.changeLanguage(language),
+    })),
+  ];
+
   const steps = [Boolean(landscape), point !== null, validWind];
   const stepClass = (index: number): string =>
     `step${steps[index] ? ' is-done' : ''}${steps.slice(0, index).every(Boolean) && !steps[index] ? ' is-current' : ''}`;
 
+  // Swipe on the sheet's handle: the sheet follows the finger, then hides or springs back.
+  // The release is a CSS transition from wherever the sheet is, so it can be reversed mid-way.
+  const swipe = {
+    onPointerDown: (event: React.PointerEvent) => {
+      if (!phone || event.button !== 0) return;
+      drag.current = { y: event.clientY, dy: 0 };
+      (event.currentTarget as HTMLElement).setPointerCapture?.(event.pointerId);
+      sheet.current?.classList.add('is-dragging');
+    },
+    onPointerMove: (event: React.PointerEvent) => {
+      if (!drag.current) return;
+      const dy = event.clientY - drag.current.y;
+      drag.current.dy = dy;
+      const offset = collapsed ? Math.min(0, Math.max(dy, -160)) : Math.max(0, dy);
+      sheet.current?.style.setProperty('--drag', `${offset}px`);
+    },
+    onPointerUp: () => {
+      const moved = drag.current?.dy ?? 0;
+      drag.current = null;
+      sheet.current?.classList.remove('is-dragging');
+      sheet.current?.style.removeProperty('--drag');
+      if (!collapsed && moved > SWIPE_PX) hideSheet();
+      else if (collapsed && moved < -SWIPE_PX / 2) showSheet();
+    },
+  };
+
   return (
-    <div className="app-shell">
+    <div className={`app-shell${sheetHidden ? ' is-sheet-hidden' : ''}`}>
       <header className="masthead">
         <div className="brand">
           <svg className="brand-mark" viewBox="0 0 40 40" aria-hidden="true" focusable="false">
@@ -219,168 +446,200 @@ export default function App({ api, mock = false }: Props): JSX.Element {
           </div>
         </div>
       </header>
-      <aside className="sheet" aria-labelledby="sheet-title">
-        <span className="sheet-grabber" aria-hidden="true" />
-        <div className="sheet-head">
-          <h2 id="sheet-title" className="sheet-title">
-            {t('controls.title')}
-          </h2>
-          <span className={`mode${mock ? ' is-mock' : ''}`}>
-            {t(mock ? 'app.mock' : 'app.live')}
-          </span>
+      <aside id="sheet" ref={sheet} className="sheet" aria-labelledby="sheet-title">
+        <div className="sheet-handle" {...swipe} onPointerCancel={swipe.onPointerUp}>
+          <span className="sheet-grabber" aria-hidden="true" />
+          <div className="sheet-head">
+            <h2 id="sheet-title" className="sheet-title">
+              {t('controls.title')}
+            </h2>
+            <span className={`mode${mock ? ' is-mock' : ''}`}>
+              {t(mock ? 'app.mock' : 'app.live')}
+            </span>
+          </div>
         </div>
-        <p className="instructions">{t('app.instructions')}</p>
-        <form
-          className="steps"
-          onSubmit={(event) => {
-            void submit(event);
-          }}
-        >
-          <ol className="step-list" aria-label={t('controls.stepsLabel')}>
-            <li className={stepClass(0)}>
-              <span className="step-marker" aria-hidden="true">
-                {number(1)}
-              </span>
-              <div className="step-body">
-                <label htmlFor="landscape" className="step-title">
-                  {t('controls.landscape')}
-                </label>
-                <select
-                  id="landscape"
-                  value={landscape}
-                  onChange={(event) => chooseLandscape(event.target.value)}
-                  disabled={busy}
-                >
-                  {landscapes.map((item) => (
-                    <option key={item.id} value={item.id}>
-                      {landscapeName(item.id)}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            </li>
-            <li className={stepClass(1)}>
-              <span className="step-marker" aria-hidden="true">
-                {number(2)}
-              </span>
-              <div className="step-body">
-                <h3 className="step-title">{t('controls.ignition')}</h3>
-                <p className={`coordinates${point ? ' has-point' : ''}`} aria-live="polite">
-                  {point
-                    ? t('controls.coordinates', { lat: number(point.lat), lon: number(point.lon) })
-                    : t('controls.selectPoint')}
-                </p>
-              </div>
-            </li>
-            <li className={stepClass(2)}>
-              <span className="step-marker" aria-hidden="true">
-                {number(3)}
-              </span>
-              <div className="step-body">
-                <h3 className="step-title">{t('controls.wind')}</h3>
-                <div className="wind-fields">
-                  <div className="field">
-                    <label htmlFor="speed">{t('controls.speed')}</label>
-                    <input
-                      id="speed"
-                      type="number"
-                      inputMode="decimal"
-                      min="0"
-                      max="30"
-                      step="0.1"
-                      value={speed}
-                      onChange={(event) => setSpeed(event.target.value)}
-                      disabled={busy}
-                    />
-                    <output htmlFor="speed" className="field-note">
-                      {t('controls.speedValue', { value: number(Number(speed)) })}
-                    </output>
+        <div ref={sheetBody} className="sheet-body">
+          <div className="sheet-body-inner">
+            <p className="instructions">{t('app.instructions')}</p>
+            <form
+              ref={form}
+              className="steps"
+              onSubmit={(event) => {
+                void submit(event);
+              }}
+            >
+              <ol className="step-list" aria-label={t('controls.stepsLabel')}>
+                <li className={stepClass(0)}>
+                  <span className="step-marker" aria-hidden="true">
+                    {number(1)}
+                  </span>
+                  <div className="step-body" aria-busy={landscapes.length === 0 && !errorCode}>
+                    <label htmlFor="landscape" className="step-title">
+                      {t('controls.landscape')}
+                    </label>
+                    {landscapes.length > 0 ? (
+                      <select
+                        id="landscape"
+                        value={landscape}
+                        onChange={(event) => chooseLandscape(event.target.value)}
+                        disabled={busy}
+                      >
+                        {landscapes.map((item) => (
+                          <option key={item.id} value={item.id}>
+                            {landscapeName(item.id)}
+                          </option>
+                        ))}
+                      </select>
+                    ) : (
+                      <div className={`skeleton skeleton-field${errorCode ? ' is-still' : ''}`}>
+                        <span className="visually-hidden">{t('controls.loadingLandscapes')}</span>
+                      </div>
+                    )}
                   </div>
-                  <div className="field">
-                    <label htmlFor="direction">{t('controls.direction')}</label>
-                    <input
-                      id="direction"
-                      type="number"
-                      inputMode="numeric"
-                      min="0"
-                      max="360"
-                      step="1"
-                      value={direction}
-                      onChange={(event) => setDirection(event.target.value)}
-                      disabled={busy}
-                    />
-                    <p className="field-note">
-                      {t('controls.directionValue', { value: number(Number(direction)) })}
+                </li>
+                <li className={stepClass(1)}>
+                  <span className="step-marker" aria-hidden="true">
+                    {number(2)}
+                  </span>
+                  <div className="step-body">
+                    <h3 className="step-title">{t('controls.ignition')}</h3>
+                    <p className={`coordinates${point ? ' has-point' : ''}`} aria-live="polite">
+                      {point
+                        ? t('controls.coordinates', {
+                            lat: number(point.lat),
+                            lon: number(point.lon),
+                          })
+                        : t('controls.selectPoint')}
                     </p>
                   </div>
-                </div>
-                <p className="hint">{t('controls.windHelp')}</p>
-                {!validWind && <p className="validation">{t('controls.invalidWind')}</p>}
-              </div>
-            </li>
-          </ol>
-          <button
-            className="run-button"
-            type="submit"
-            disabled={!point || !landscape || !validWind || busy}
-          >
-            {t(submitting ? 'controls.submitting' : 'controls.run')}
-          </button>
-        </form>
-        <section className="run-status" aria-live="polite" aria-atomic="true">
-          {submitting && <p className="state">{t('controls.submitting')}</p>}
-          {run && (
-            <>
-              <h3>{t('status.title')}</h3>
-              <p className={`state is-${run.state}`}>{t(`status.${run.state}`)}</p>
-              {!isTerminal(run.state) && (
-                <div className="progress" role="progressbar" aria-label={t('status.progress')}>
-                  <span />
-                </div>
+                </li>
+                <li className={stepClass(2)}>
+                  <span className="step-marker" aria-hidden="true">
+                    {number(3)}
+                  </span>
+                  <div className="step-body">
+                    <h3 className="step-title">{t('controls.wind')}</h3>
+                    <div className="wind-fields">
+                      <div className="field">
+                        <label htmlFor="speed">{t('controls.speed')}</label>
+                        <input
+                          id="speed"
+                          type="number"
+                          inputMode="decimal"
+                          min="0"
+                          max="30"
+                          step="0.1"
+                          value={speed}
+                          onChange={(event) => setSpeed(event.target.value)}
+                          disabled={busy}
+                        />
+                        <output htmlFor="speed" className="field-note">
+                          {t('controls.speedValue', { value: number(Number(speed)) })}
+                        </output>
+                      </div>
+                      <div className="field">
+                        <label htmlFor="direction">{t('controls.direction')}</label>
+                        <input
+                          id="direction"
+                          type="number"
+                          inputMode="numeric"
+                          min="0"
+                          max="360"
+                          step="1"
+                          value={direction}
+                          onChange={(event) => setDirection(event.target.value)}
+                          disabled={busy}
+                        />
+                        <p className="field-note">
+                          {t('controls.directionValue', { value: number(Number(direction)) })}
+                        </p>
+                      </div>
+                    </div>
+                    <p className="hint">{t('controls.windHelp')}</p>
+                    {!validWind && <p className="validation">{t('controls.invalidWind')}</p>}
+                  </div>
+                </li>
+              </ol>
+              <button
+                className="run-button"
+                type="submit"
+                disabled={!canRun}
+                aria-keyshortcuts={ariaShortcut('Enter')}
+                title={t('controls.runHint', { keys: shortcutKeys('Enter').join('+') })}
+              >
+                <span>{t(submitting ? 'controls.submitting' : 'controls.run')}</span>
+                <Keys keys={shortcutKeys('Enter')} />
+              </button>
+            </form>
+            <section className="run-status" aria-live="polite" aria-atomic="true">
+              {submitting && <p className="state">{t('controls.submitting')}</p>}
+              {run && (
+                <>
+                  <h3>{t('status.title')}</h3>
+                  <p className={`state is-${run.state}`}>{t(`status.${run.state}`)}</p>
+                  {!isTerminal(run.state) && (
+                    <div className="progress" role="progressbar" aria-label={t('status.progress')}>
+                      <span />
+                    </div>
+                  )}
+                  <p className="run-id">{t('status.runId', { id: run.id })}</p>
+                </>
               )}
-              <p className="run-id">{t('status.runId', { id: run.id })}</p>
-            </>
-          )}
-        </section>
-        {errorCode && (
-          <p className="error" role="alert">
-            {t(i18n.exists(`errors.${errorCode}`) ? `errors.${errorCode}` : 'errors.generic')}
-          </p>
-        )}
-        {raster && (
-          <section className="result" ref={result}>
-            {submitted && (
-              <>
-                <h3>{t('summary.title')}</h3>
-                <dl className="summary">
-                  <div>
-                    <dt>{t('summary.landscape')}</dt>
-                    <dd>{landscapeName(submitted.landscape)}</dd>
-                  </div>
-                  <div>
-                    <dt>{t('summary.wind')}</dt>
-                    <dd>
-                      {t('summary.windValue', {
-                        speed: number(submitted.speed),
-                        direction: number(submitted.direction),
-                      })}
-                    </dd>
-                  </div>
-                  <div>
-                    <dt>{t('summary.members')}</dt>
-                    <dd>{number(ENSEMBLE_SIZE)}</dd>
-                  </div>
-                </dl>
-              </>
+            </section>
+            {errorCode && (
+              <p className="error" role="alert">
+                {t(i18n.exists(`errors.${errorCode}`) ? `errors.${errorCode}` : 'errors.generic')}
+              </p>
             )}
-            <OverlayControls opacity={opacity} onOpacity={setOpacity} />
-          </section>
-        )}
-        <p className="notice">{t('app.notice')}</p>
+            {pending && !raster && (
+              <div className="result result-skeleton" aria-hidden="true">
+                <span className="skeleton skeleton-line is-short" />
+                <span className="skeleton skeleton-row" />
+                <span className="skeleton skeleton-row" />
+                <span className="skeleton skeleton-row" />
+                <span className="skeleton skeleton-legend" />
+              </div>
+            )}
+            {raster && (
+              <section className="result" ref={result}>
+                {submitted && (
+                  <>
+                    <h3>{t('summary.title')}</h3>
+                    <dl className="summary">
+                      <div>
+                        <dt>{t('summary.landscape')}</dt>
+                        <dd>{landscapeName(submitted.landscape)}</dd>
+                      </div>
+                      <div>
+                        <dt>{t('summary.wind')}</dt>
+                        <dd>
+                          {t('summary.windValue', {
+                            speed: number(submitted.speed),
+                            direction: number(submitted.direction),
+                          })}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt>{t('summary.members')}</dt>
+                        <dd>{number(ENSEMBLE_SIZE)}</dd>
+                      </div>
+                    </dl>
+                  </>
+                )}
+                <OverlayControls opacity={opacity} onOpacity={setOpacity} />
+                <button type="button" className="quiet-button" onClick={clearResult}>
+                  {t('controls.clear')}
+                </button>
+              </section>
+            )}
+            <p className="notice">{t('app.notice')}</p>
+          </div>
+        </div>
       </aside>
       <main className="map-panel">
         <MapView
           view={view}
+          viewPending={landscapes.length === 0 && !errorCode}
           point={point}
           onSelect={select}
           raster={raster}
@@ -388,12 +647,46 @@ export default function App({ api, mock = false }: Props): JSX.Element {
           onError={showError}
         />
         {raster && <p className="map-notice">{t('app.notice')}</p>}
+        <div className="map-actions">
+          <button
+            type="button"
+            className="map-button command-trigger"
+            aria-haspopup="dialog"
+            aria-keyshortcuts={ariaShortcut('K')}
+            title={t('commands.openHint', { keys: shortcutKeys('K').join('+') })}
+            onClick={() => setMenuOpen(true)}
+          >
+            <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+              <path d="M2.5 4h11M2.5 8h11M2.5 12h7" />
+            </svg>
+            <span className="visually-hidden">{t('commands.open')}</span>
+            <Keys keys={shortcutKeys('K')} />
+          </button>
+        </div>
+        {phone && (
+          <button
+            type="button"
+            className="map-button sheet-toggle"
+            aria-controls="sheet"
+            aria-expanded={!collapsed}
+            onClick={() => (collapsed ? showSheet() : hideSheet())}
+          >
+            <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+              <path d={collapsed ? 'M3 10l5-5 5 5' : 'M3 6l5 5 5-5'} />
+            </svg>
+            <span className="visually-hidden">
+              {t(collapsed ? 'controls.showSheet' : 'controls.hideSheet')}
+            </span>
+          </button>
+        )}
       </main>
       <footer className="attribution">
         <p>{t('attribution.elevation')}</p>
         <p>{t('attribution.landCover')}</p>
         <p>{t('attribution.weather')}</p>
       </footer>
+      <UndoToast undo={undo} onUndo={restore} onDismiss={() => setUndo(null)} />
+      {menuOpen && <CommandMenu commands={commands} onClose={closeMenu} />}
     </div>
   );
 }
