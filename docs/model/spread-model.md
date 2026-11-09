@@ -111,7 +111,8 @@ tolerance fails the GPU test and must be investigated.
 ## Validation (planned, not in MVP)
 
 Validation compares the model with a documented historical fire. The chosen case is the
-Kresna Gorge fire of August 2017 (about 2,199 ha, per Gikov and Dimitrov, 2019). The
+Kresna Gorge fire of 24–30 August 2017 (2,111 ha at dNBR 0.1 per Gikov and Dimitrov, 2019, whose
+2,199.1 ha total also includes a smaller fire of July 2017). The
 comparison metric is planned as burned-area overlap (Jaccard index) between a
 probability threshold and the observed burned area. Data sources and their status are in
 `docs/data/sources.md`. Until validation is complete, every output is labelled as
