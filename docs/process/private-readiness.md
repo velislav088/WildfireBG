@@ -6,6 +6,37 @@ application installation or purchase was changed.
 
 **NO-GO**
 
+## Session recheck (9 November 2026, 14:24 UTC)
+
+**NO-GO remains.** No visibility, protection, billing or app settings changed.
+
+| Blocker | Fresh evidence | Owner / next action |
+| --- | --- | --- |
+| Pro or Student entitlement and remaining compute | Authenticated user is velislav088; plan omitted. Billing usage-summary returns 404 and requests user scope. No active benefit, expiry or remaining balance is proved. | Maintainer: confirm Billing/Education entitlement and remaining compute/budget. |
+| Main protection on the private plan | Branch API returns protected:false. Private protection requires Pro or higher under the linked GitHub documentation. | Maintainer: confirm eligibility and enforce the intended protection. |
+| Homelab access | Local Tailscale service runs, but status reports NoState, no local tailnet IP/current tailnet/peers. Ping fails with NoState; noninteractive SSH cannot resolve homelab. | Maintainer: restore tailnet access and existing SSH target, run the sm75 script, retain its result; verify authenticated future pulls. |
+| Linear and agent private access | Linear issue reads/comments and current GitHub CLI access work. User installations API returns 403 requiring a GitHub App user token. Public access does not prove private repository selection. | Integration administrator: verify each installed app's repository selection and code access. |
+
+Ten recent completed CI runs/all returned attempts total **56 rounded hosted-job
+minutes**, mean **5.6 minutes/run**. This excludes skipped and self-hosted jobs.
+At 20 runs/day this implies 1,568 minutes/14 days or 3,360 minutes/30 days, before
+other repositories, storage, retries and shared compute use. This is a workload
+estimate, not remaining included allowance. Runs sampled:
+42634038923, 42633530397, 42632976912, 42607998174, 42607590290,
+42607153648, 42606676594, 42606661247, 42606467376, 42606311146.
+
+The laptop runner is now registered with gpu-sm120. The obsolete enable-variable
+gate was removed by PR #106; main pushes must run GPU tests. Its installed pre-job
+event guard rejects PR/fork execution before workflow steps. This does not clear
+the separate homelab or entitlement blockers. No gpu-sm75 runner/result exists.
+
+Decision and recovery commands were posted on WIL-78, WIL-80 and WIL-75.
+The original secret-scan result below is retained; this targeted blocker recheck
+does not claim a new full-history scan. Private-plan protection and billing/app
+rules were rechecked against the primary GitHub documentation linked below.
+
+## Original audit evidence (earlier snapshot)
+
 The history scan passed. Account entitlement and private access are not yet proven,
 and the required homelab check is still open. This is a readiness decision, not a
 claim that a secret was found.
