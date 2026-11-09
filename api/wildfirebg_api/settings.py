@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 import os
 from dataclasses import dataclass, field
+from ipaddress import ip_network
 from pathlib import Path
 
 
@@ -46,6 +47,16 @@ class Settings:
     rate_limit_per_hour: int = field(
         default_factory=lambda: int(os.getenv("WILDFIRE_RATE_LIMIT_PER_HOUR", "30"))
     )
+    max_request_body_bytes: int = field(
+        default_factory=lambda: int(os.getenv("WILDFIRE_MAX_REQUEST_BODY_BYTES", "65536"))
+    )
+    trusted_proxies: list[str] = field(
+        default_factory=lambda: [
+            item.strip()
+            for item in os.getenv("WILDFIRE_TRUSTED_PROXIES", "").split(",")
+            if item.strip()
+        ]
+    )
     cors_origins: list[str] = field(
         default_factory=lambda: os.getenv("WILDFIRE_CORS_ORIGINS", "http://localhost:5173").split(
             ","
@@ -53,5 +64,9 @@ class Settings:
     )
 
     def __post_init__(self) -> None:
+        if self.max_request_body_bytes < 1:
+            raise ValueError("WILDFIRE_MAX_REQUEST_BODY_BYTES must be positive")
+        for proxy in self.trusted_proxies:
+            ip_network(proxy)
         if self.engine_device not in ("cpu", "cuda", "auto"):
             raise ValueError("WILDFIRE_ENGINE_DEVICE must be cpu, cuda, or auto")

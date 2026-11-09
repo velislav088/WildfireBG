@@ -25,7 +25,7 @@ working directory. Run the following from the repository root:
 
 ```sh
 python -m wildfirebg_api.queue  # applies the idempotent 0001_init migration
-uvicorn wildfirebg_api.main:app --host 127.0.0.1 --port 8000
+uvicorn wildfirebg_api.main:app --host 127.0.0.1 --port 8000 --no-proxy-headers
 # Separate terminal, same environment:
 python -m wildfirebg_api.worker
 ```
@@ -48,6 +48,8 @@ fails runs with `engine_error`; production never silently produces fake output.
 | `WILDFIRE_MAX_GRID_CELLS` | `512`; maximum rows and columns, as in the root example |
 | `WILDFIRE_MAX_ENSEMBLE` | `2000`; operator may reduce the HTTP contract cap |
 | `WILDFIRE_RATE_LIMIT_PER_HOUR` | `30` successful submissions per client address |
+| `WILDFIRE_MAX_REQUEST_BODY_BYTES` | `65536`; positive maximum received HTTP body bytes |
+| `WILDFIRE_TRUSTED_PROXIES` | empty; comma-separated IP addresses/CIDRs for trusted proxies only |
 | `WILDFIRE_CORS_ORIGINS` | `http://localhost:5173`; comma-separated origins |
 
 Each landscape directory has `manifest.json`, `fuel.tif` and `elevation.tif` as
@@ -60,6 +62,33 @@ Result `grid.origin` uses the north-west outer corner, matching T-007's explicit
 assumption while the contract's corner wording remains unspecified.
 
 Submissions use a transaction-scoped per-client lock for atomic rate checks.
+The rolling one-hour window is shared by API processes through PostgreSQL.
+Exhaustion returns `429 rate_limited` with a conservative `Retry-After: 3600`
+(seconds), also exposed to browsers through CORS. Invalid or over-cap requests
+never create a queue row or invoke the engine. Member count is at most 2000
+(operators may reduce it), each grid dimension at most 512 by default, and
+duration at most 1000 steps. The duration cap remains the existing v1 schema cap.
+The 30/hour, 2000-member and 512-cell defaults are provisional until M-04 is
+decided; that decision may change the configured numbers.
+
+Received bodies above the byte cap return `422 limit_exceeded` in the existing
+error envelope before JSON parsing or queueing, including chunked bodies and
+missing or misleading Content-Length headers. A body exactly at the cap is
+accepted if valid. CORS returns allow-origin only for configured exact origins;
+configure the public web origin without a wildcard. Body-limit errors include
+the same CORS headers so the web app can translate the stable error code.
+
+Behind Caddy, bind the API to a private/loopback listener, start uvicorn with
+`--no-proxy-headers`, and set `WILDFIRE_TRUSTED_PROXIES` to Caddy's actual
+socket IP/CIDR (for local Caddy, for example `127.0.0.1,::1`). Do not trust
+all addresses or a network containing public clients. The API ignores
+X-Forwarded-For from every untrusted socket peer; from trusted peers it walks
+right-to-left and uses the first untrusted address. Caddy must overwrite or
+append its observed client address and must not pass an unverified client header
+as its authoritative address. X-Real-IP and Forwarded do not establish identity.
+Disabling uvicorn's own rewriting preserves the original socket peer for this
+check. Empty proxy configuration is appropriate for direct access.
+
 Workers claim with `FOR UPDATE SKIP LOCKED`, with a lease of at least 300 seconds
 and at least 30 seconds beyond the configured engine timeout. Expired
 leases requeue on the next worker iteration. Each claim gets its own output
@@ -110,7 +139,7 @@ export WILDFIRE_LANDSCAPES_DIR="$PWD/sim/tests/fixtures"
 export WILDFIRE_RUNS_DIR="$PWD/runs"
 # Also configure WILDFIRE_DATABASE_URL and both development CORS origins.
 python -m wildfirebg_api.queue
-uvicorn wildfirebg_api.main:app --host 127.0.0.1 --port 8000
+uvicorn wildfirebg_api.main:app --host 127.0.0.1 --port 8000 --no-proxy-headers
 # Another terminal with the same environment:
 python -m wildfirebg_api.worker
 ```

@@ -1,6 +1,6 @@
 # T-033: Triage the ten Dependabot dependency PRs (#46 to #55)
 
-- **Status:** In progress
+- **Status:** Done — PR #62 merged; main CI 42583867702 passed
 - **Owner:** agent:codex
 - **Sprint:** 1
 - **Depends on:** none
@@ -22,10 +22,10 @@ release-note and CI evidence. Do not edit dependency versions by hand.
 
 Verbatim from Linear:
 
-- [ ] Major-version bumps (vite 6 to 8, react and @types/react, react-i18next 15 to 17, @testing-library/jest-dom 6 to 7, @vitejs/plugin-react 4 to 6) are not merged before the freeze unless something needs them. Close each with a comment and add an ignore rule for that major in `.github/dependabot.yml`.
-- [ ] Minor and patch bumps (pytest, uvicorn, pyyaml, httpx, psutil) are merged only if the PR's CI is fully green and the release notes show no change for our use.
-- [ ] After the last merge, one full CI run on `main` is green, including the Playwright job.
-- [ ] No PR is left open without a comment.
+- [x] Major-version bumps (vite 6 to 8, react and @types/react, react-i18next 15 to 17, @testing-library/jest-dom 6 to 7, @vitejs/plugin-react 4 to 6) are not merged before the freeze unless something needs them. Close each with a comment and add an ignore rule for that major in `.github/dependabot.yml`.
+- [x] Minor and patch bumps (pytest, uvicorn, pyyaml, httpx, psutil) are merged only if the PR's CI is fully green and the release notes show no change for our use.
+- [x] After the last merge, one full CI run on `main` is green, including the Playwright job.
+- [x] No PR is left open without a comment.
 
 ## How to test
 

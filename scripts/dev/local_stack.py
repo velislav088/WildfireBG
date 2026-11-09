@@ -536,6 +536,7 @@ def start(repository: Path) -> None:
                 "-m",
                 "uvicorn",
                 "wildfirebg_api.main:app",
+                "--no-proxy-headers",
                 "--host",
                 "127.0.0.1",
                 "--port",
