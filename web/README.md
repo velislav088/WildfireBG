@@ -23,7 +23,11 @@ real engine execution requires T-006. All requests stay in src/api/.
 
 The map starts at 42.7 N, 25.5 E, zoom 7. Numbers use Intl for the active locale.
 All interface text, errors, Leaflet controls and attribution use react-i18next keys
-under src/i18n/locales/en/. English is the only populated locale until T-012.
+under src/i18n/locales/en/ and src/i18n/locales/bg/. The language selector uses native
+language names and remembers the choice in localStorage when available. Without a saved
+choice, the first supported browser language is used (including bg-BG and en-US);
+unsupported preferences fall back to English. Blocked storage never prevents use.
+Switching languages preserves wind inputs, the ignition point, map position and results.
 OpenStreetMap tile labels retain their source language. Internet access is needed
 for base tiles; markers and probability layers are rendered locally.
 
@@ -35,6 +39,7 @@ or when a new run replaces the current one. Runs/results remain in memory only.
 
 ```sh
 npm run lint
+npm run check:locales
 npm run typecheck
 npm test -- --run
 npm run build
@@ -48,7 +53,7 @@ Playwright end-to-end tests below.
 
 ## End-to-end tests (T-009)
 
-`e2e/flows.e2e.ts` drives Chromium through three flows:
+`e2e/flows.e2e.ts` drives Chromium through three flows in both English and Bulgarian:
 
 1. Success: click the map, set the wind, run. The status reaches Succeeded, the
    overlay image loads and the legend appears.
@@ -63,7 +68,15 @@ No API server, database or engine is needed. Playwright builds the app with
 using the same queued, running, succeeded lifecycle as the in-app mock. The overlay
 is the T-007 fixture `src/test/fixtures/burn_probability.tif`. OpenStreetMap tiles
 are replaced by a blank image. Selectors use roles and labels, and expected text
-is read from the English locale file. There are no fixed waits.
+is read from the matching locale file. There are no fixed waits.
+`e2e/language.e2e.ts` also checks switching with a completed result, persistence across
+reload, regional browser preferences and blocked storage.
+
+The locale check runs in CI and recursively compares leaf keys in both catalogues. It
+rejects missing or extra keys, malformed JSON, empty/whitespace strings and non-string
+values. Run it after editing either catalogue. Known landscape names are translated;
+names of future unknown API landscapes and third-party proper names retain their source
+spelling. Copernicus product names, authors, licence identifiers and URLs are preserved.
 
 ```sh
 cd web
@@ -77,6 +90,8 @@ npx playwright show-trace test-results/<test>/trace.zip   # after a failure
 A failing test keeps a screenshot and a trace under `test-results/`. In CI the
 "Web end-to-end (Playwright)" job uploads them as the `playwright-failures`
 artifact.
+Successful 360 px flows also save full-page screenshots for both languages in
+`test-results/`; CI uploads them as `playwright-mobile-locales`.
 
 ## Manual smoke test against the local stack
 

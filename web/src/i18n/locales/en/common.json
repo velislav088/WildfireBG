@@ -1,4 +1,9 @@
 {
+  "language": {
+    "label": "Language",
+    "en": "English",
+    "bg": "Български"
+  },
   "app": {
     "title": "WildfireBG",
     "subtitle": "Explore how wind shapes fire spread",
@@ -11,6 +16,7 @@
     "title": "Simulation",
     "landscape": "Landscape",
     "synthetic": "Synthetic hills",
+    "kresna": "Kresna Gorge",
     "otherLandscape": "{{name}}",
     "selectPoint": "Choose an ignition point on the map",
     "coordinates": "Ignition: {{lat}}°, {{lon}}°",

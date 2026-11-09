@@ -98,6 +98,7 @@ jobs:
           cache-dependency-path: web/package-lock.json
       - run: npm ci
       - run: npm run lint
+      - run: npm run check:locales
       - run: npm run typecheck
       - run: npm test -- --run
       - run: npm run build
@@ -123,6 +124,12 @@ jobs:
         run: npx playwright install --with-deps chromium
       - name: End-to-end flows against a mocked API
         run: npm run test:e2e
+      - name: Upload mobile locale screenshots
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-mobile-locales
+          path: web/test-results/**/mobile.png
+          retention-days: 14
       - name: Upload screenshots and traces of failed tests
         if: failure()
         uses: actions/upload-artifact@v7
