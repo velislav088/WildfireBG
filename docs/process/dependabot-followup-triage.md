@@ -7,7 +7,7 @@ This review covers PRs 65 through 72, separately from the first ten-PR scan.
 | #65 | i18next 24.2.3 to 26.7.2 | Closed: translation major migration deferred. |
 | #66 | rasterio floor 1.4 to 1.5.2, still below 2 | Merged after all applicable checks passed. |
 | #67 | Playwright 1.64.1 to 1.65.0 | Merged after all applicable checks passed, including browser flows. |
-| #68 | pydantic floor 2.10 to 2.14.3, still below 3 | Compatible candidate; integration/recheck pending. |
+| #68 | pydantic floor 2.10 to 2.14.3, still below 3 | Merged after rebase and fresh green applicable checks. |
 | #69 | @eslint/js 9.39.5 to 10.0.1 | Closed: coordinated lint-toolchain major migration deferred. |
 | #70 | globals 15.15.0 to 17.14.0 | Closed: lint-globals major migration deferred. |
 | #71 | setuptools floor 75 to 84.2.1 | Closed: build-system major migration deferred. |
@@ -47,3 +47,4 @@ existing unbounded setuptools build requirement is pinned.
 Removed custom Dependabot labels that do not exist in the repository. No labels
 or repository settings were created. Revisit the migration deferrals after the
 tournament; do not remove them automatically during the freeze.
+

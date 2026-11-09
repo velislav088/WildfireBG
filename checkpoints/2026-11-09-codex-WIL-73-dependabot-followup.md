@@ -4,7 +4,7 @@
 - **Session length:** one limited-usage session
 - **Sprint:** 1 / 2
 - **Branch(es):** chore/WIL-73-dependabot-triage; existing dependency branches
-- **PR(s):** #65 through #72; policy PR linked from WIL-73
+- **PR(s):** #65 through #72; policy PR #81
 
 ## Done this session
 
@@ -12,8 +12,8 @@
   before selecting work. No fully answered prerequisite.
 - WIL-73 In Progress: closed major upgrades #65, #69, #70, #71 and #72 with
   individual reasons. Added major-only ignores and removed nonexistent labels.
-- Merged #66 rasterio and #67 Playwright after green applicable checks.
-  New merge commits dc2f907 and f3ca5dc are authored under velislav088.
+- Merged #66 rasterio, #67 Playwright and #68 Pydantic after green applicable checks.
+  New merge commits dc2f907, f3ca5dc and c1b954b are authored under velislav088.
 - Full individual decisions and upstream compatibility notes:
   docs/process/dependabot-followup-triage.md.
 - WIL-70 optional queue benchmark deferred to conserve usage; no partial
@@ -39,9 +39,9 @@
 - SPDX check: 92 tracked source files pass.
 - #66 engine failure was an upstream nlohmann/json HTTP 504, before tests.
   Failed-job rerun passed; API, web and E2E were green.
-- #67 all applicable checks green, including E2E. GPU job intentionally skipped
+- #67 and rebased #68 all applicable checks green, including E2E. GPU job intentionally skipped
   by the existing gate; no GPU test claimed.
-- Policy PR and post-merge main verification pending at checkpoint creation;
+- Policy PR #81 and latest post-merge main verification pending at checkpoint update;
   final status is recorded in the WIL-73 comment.
 
 ## Blockers and open questions
@@ -55,7 +55,7 @@
   Actions allowance, private-access integration proof and authenticated homelab
   access are missing. Maintainer/engine owner must finish WIL-80 first.
   No visibility change or unrequested readiness rerun.
-- WIL-73: #68 needs integration against updated main and fresh green CI.
+- WIL-73: #68 rebased and passed all applicable checks before merge; policy #81 and latest main verification remain.
 
 ## Proposals outside scope
 
@@ -75,3 +75,4 @@
 - Usage left: account quota is not exposed by the available tools. Conservative
   planning estimate: enough for this triage closeout, not another implementation;
   stop after closeout and leave the optional benchmark for a fresh session.
+
