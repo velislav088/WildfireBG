@@ -97,4 +97,4 @@ is in brackets. If a question goes beyond this list, "we have not measured that"
     address. (Report 1, `docs/api.md`.)
 29. **What would you do next?** The validation number, then calibration if it shows a clear bias;
     weather that changes over time; embers and crown fire; a real Bulgarian fuel map; more tiles and
-    exact overlay placement. (Report 8.)
+    exact overlay placement. (Report 9.)

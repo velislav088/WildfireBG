@@ -80,6 +80,6 @@ weather data. A step is not a calibrated amount of time. No embers jumping ahead
 The fuel map comes from a land-cover map through an assumed table. Small parameter changes can switch a
 fire from dying out to filling the map. These are scenarios, not forecasts.
 
-**12. Close (report 8).** What we have: a repeatable, fast, honest tool with real Bulgarian terrain.
+**12. Close (report 9).** What we have: a repeatable, fast, honest tool with real Bulgarian terrain.
 Next: the validation number, weather that changes over time, embers and crown fire, a real fuel map,
 and more Bulgarian areas. Then: "Thank you; questions."
