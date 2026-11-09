@@ -10,7 +10,7 @@ import rasterio
 from pyproj import Transformer
 from rasterio.crs import CRS
 
-from .models import DomainError, ErrorCode, Grid, Ignition, LandscapeInfo
+from .models import Bounds, DomainError, ErrorCode, Grid, Ignition, LandscapeInfo
 
 logger = logging.getLogger(__name__)
 
@@ -47,6 +47,7 @@ class Landscape:
             cols=self.info.cols,
             cell_size_m=self.info.cell_size_m,
             origin=self.info.origin,
+            bounds=self.info.bounds,
         )
 
 
@@ -81,9 +82,27 @@ class Landscapes:
                 lon, lat = Transformer.from_crs(crs, 4326, always_xy=True).transform(
                     fuel.bounds.left, fuel.bounds.top
                 )
+                # Kresna records its WGS84 envelope in the manifest. Older synthetic
+                # manifests omit it: compute the same four-corner envelope from the grid.
+                if "bounds" in data:
+                    west, south, east, north = data["bounds"]["lonlat"]
+                else:
+                    corners = [
+                        Transformer.from_crs(crs, 4326, always_xy=True).transform(x, y)
+                        for x in (fuel.bounds.left, fuel.bounds.right)
+                        for y in (fuel.bounds.bottom, fuel.bounds.top)
+                    ]
+                    west = min(x for x, _ in corners)
+                    east = max(x for x, _ in corners)
+                    south = min(y for _, y in corners)
+                    north = max(y for _, y in corners)
+                bounds = Bounds(south=south, west=west, north=north, east=east)
+                if not (bounds.south < bounds.north and bounds.west < bounds.east):
+                    raise ValueError("Invalid landscape bounds")
             info = LandscapeInfo(
                 id=path.parent.name,
                 origin=Ignition(lat=lat, lon=lon),
+                bounds=bounds,
                 **{key: data[key] for key in ("name", "rows", "cols", "cell_size_m")},
             )
             return Landscape(path.parent, info, crs)

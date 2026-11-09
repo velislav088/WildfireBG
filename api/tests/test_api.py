@@ -25,6 +25,8 @@ def test_lifecycle_files_and_server_seed(setup: Any, payload: Any) -> None:
     }
     listed = client.get("/v1/landscapes").json()["items"][0]
     assert listed.pop("origin").keys() == {"lat", "lon"}
+    bounds = listed.pop("bounds")
+    assert bounds.keys() == {"south", "west", "north", "east"}
     assert listed == {
         "id": "synthetic-01",
         "name": "Synthetic hills",
@@ -54,6 +56,7 @@ def test_lifecycle_files_and_server_seed(setup: Any, payload: Any) -> None:
     assert engine.requests[0]["ensemble"]["seed"] == submitted["seed"]
     result = client.get(url + "/result").json()
     assert result["grid"]["rows"] == 4
+    assert result["grid"]["bounds"] == bounds
     assert set(result["grid"]["origin"]) == {"lat", "lon"}
     from pyproj import Transformer
 

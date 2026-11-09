@@ -33,12 +33,19 @@ Lists available landscapes (MVP: one synthetic landscape, later Kresna and a Bul
 tile).
 
 ```json
-{ "items": [ { "id": "synthetic-01", "name": "Synthetic hills", "rows": 512, "cols": 512, "cell_size_m": 30, "origin": { "lat": 42.5, "lon": 25.1 } } ] }
+{ "items": [ { "id": "synthetic-01", "name": "Synthetic hills", "rows": 512, "cols": 512, "cell_size_m": 30, "origin": { "lat": 42.5, "lon": 25.1 }, "bounds": { "south": 42.36, "west": 25.1, "north": 42.5, "east": 25.29 } } ] }
 ```
 
 `origin` is the north-west corner of the top-left cell, in degrees (WGS 84). Rows run south
 and columns run east. It is the same point as `grid.origin` in the run result. (Added
 9 November 2026, ADR-0014.)
+
+`bounds` is a read-only WGS 84 envelope `{south, west, north, east}` in degrees,
+covering the outer grid edges. Kresna uses `bounds.lonlat` from its tile manifest
+(in manifest order west, south, east, north); older synthetic manifests without
+that field use the envelope of all four raster corners. The projected grid may
+be rotated relative to latitude/longitude: the envelope is for display, while
+ignition validation still uses the raster cell transform. See ADR-0016.
 
 ### `POST /v1/runs`
 
@@ -84,11 +91,14 @@ Available when `state` is `succeeded`. Returns:
 ```json
 {
   "id": "run_01J9…",
-  "grid": { "rows": 512, "cols": 512, "cell_size_m": 30, "origin": { "lat": 42.5, "lon": 25.1 } },
+  "grid": { "rows": 512, "cols": 512, "cell_size_m": 30, "origin": { "lat": 42.5, "lon": 25.1 }, "bounds": { "south": 42.36, "west": 25.1, "north": 42.5, "east": 25.29 } },
   "burn_probability_url": "/v1/runs/run_01J9…/burn_probability.tif",
   "manifest_url": "/v1/runs/run_01J9…/manifest"
 }
 ```
+
+`grid.bounds` has the same read-only extent and semantics as the landscape listing.
+Clients cannot set origin or bounds when creating a run.
 
 Returns `409 {code: run_not_ready}` otherwise.
 

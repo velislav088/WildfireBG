@@ -16,3 +16,11 @@ def test_contract(setup: Any) -> None:
         for op in ops.values():
             assert "503" in op["responses"]
     assert schema["paths"]["/v1/runs"]["post"]["responses"]["202"]
+    for model in ("LandscapeInfo", "Grid"):
+        assert schema["components"]["schemas"][model]["properties"]["bounds"]["readOnly"]
+    assert set(schema["components"]["schemas"]["Bounds"]["required"]) == {
+        "south",
+        "west",
+        "north",
+        "east",
+    }
