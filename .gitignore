@@ -53,3 +53,6 @@ runs/
 *.swp
 .DS_Store
 Thumbs.db
+
+# GPU check result (T-042), pasted back by hand
+gpu-check-sm75-result.md

@@ -114,7 +114,7 @@ def scenarios(build: Path) -> list[tuple[str, str, str, str, str]]:
     exe = build / "tests" / f"wildfire_gpu_tests{EXE}"
     out = run([str(exe), "--gtest_filter=Cuda.Scenario*"])
     rows = SCENARIO.findall(out)
-    skipped = re.findall(r"\[  SKIPPED \] (Cuda\.Scenario\w+)", out)
+    skipped = dict.fromkeys(re.findall(r"\[  SKIPPED \] (Cuda\.Scenario\w+)", out))  # gtest prints each skip twice
     return rows + [(name, "skipped", "", "", "") for name in skipped]
 
 
