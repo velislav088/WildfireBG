@@ -2,7 +2,8 @@
 
 The demo runs on the maintainer's laptop from the local stack (T-017), so a bad network or a
 sleeping laptop does not stop it. Everything here uses the Kresna tile unless said otherwise.
-Measured numbers come from [`docs/demo/README.md`](demo/README.md). Anything not measured yet is
+Measured numbers come from [`docs/demo/README.md`](demo/README.md) and from the engine runs
+described under scenario 3. Anything not measured yet is
 marked **to record at rehearsal**, and must be filled in before the demo.
 
 ## Start the stack (one command)
@@ -65,11 +66,16 @@ before queueing with "Choose an ignition point inside the landscape."
 | Wind A (baseline) | 6 m/s toward 225° |
 | Wind B | 12 m/s toward 90° (east) |
 
-**Expected look:** with the same ignition, the high-probability area is stretched downwind and
-is larger under the stronger wind, and the direction of elongation follows the new bearing.
-This is the model's documented behaviour, not a recorded result. **To record at rehearsal:**
-run ids, screenshots of A and B side by side, and the engine times. Keep speed at or below
-30 m/s, the API limit.
+**Expected look (measured, see below):** with the same ignition, the burned area stretches
+toward the wind and grows under the stronger wind.
+
+| Wind | Expected burned area | Area with p ≥ 0.5 | Probability centroid moves |
+|---|---|---|---|
+| A: 6 m/s toward 225° | 2,942 ha | 3,058 ha | 2.0 km toward 244° |
+| B: 12 m/s toward 90° | 3,379 ha | 3,629 ha | 2.3 km toward 81° |
+
+The centroid follows the wind within about 20°; the rest is terrain and fuel. Keep speed at or
+below 30 m/s, the API limit.
 
 ## Scenario 3: duration
 
@@ -91,11 +97,26 @@ $body = @{
 Invoke-RestMethod -Method Post -Uri http://127.0.0.1:8000/v1/runs -ContentType 'application/json' -Body $body
 ```
 
-**Expected look:** `max_steps` 100 gives a visibly smaller burned area than 400, and 1000 is
-larger or equal to 400. Burn probability at a cell should not decrease as `max_steps` grows.
-This is an expectation from how the model works, not a recorded result. **To record at
-rehearsal:** run ids for 100, 400 and 1000, the engine time of each, and screenshots. The API
-limit is 1000.
+**Expected look (measured, see below):** wind 6 m/s toward 225°, same ignition.
+
+| `max_steps` | Expected burned area | Area with p ≥ 0.5 | Engine time (CPU) |
+|---|---|---|---|
+| 100 | 169 ha | 169 ha | 0.6 s |
+| 400 (app default) | 2,942 ha | 3,058 ha | 10.6 s |
+| 1000 (API limit) | 12,279 ha | 13,296 ha | 50.6 s |
+
+The 1000-step run covers about half of the 23,593 ha tile and takes about 50 s on the CPU, so
+run it on the GPU during the demo or show it from a screenshot.
+
+### How these numbers were measured
+
+Engine 0.2.0 (`wildfire-sim run --device cpu`, the GPU was not visible from the recording
+shell), Kresna tile, ignition cell row 247, column 262 (41.80225 N, 23.15231 E, fuel class 3),
+500 members, seed 42, on 9 November 2026. Expected burned area is the sum of burn probability
+times the cell area (0.09 ha). The centroid is the probability-weighted centre, measured from
+the ignition cell. The API picks its own seed, so a run in the app gives slightly different
+numbers. Engine times are from `run_manifest.json` on a loaded laptop. The recorded app runs
+in `docs/demo/README.md` were faster (about 7 s for 400 steps).
 
 ## Offline and failure fallbacks
 
@@ -112,4 +133,5 @@ limit is 1000.
 - **Duration control:** the app has no way to change `max_steps`. Scenario 3 therefore runs
   through the API. A control in the app is a code change, and the freeze is 1 December (M-15).
   Without approval, scenario 3 stays API-driven.
-- **Rehearsal numbers:** the **to record at rehearsal** items above need one laptop session.
+- **Rehearsal screenshots:** the second ignition point of scenario 1 and the screenshots of
+  scenarios 2 and 3 still need one session with the app.
