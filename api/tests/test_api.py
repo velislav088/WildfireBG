@@ -21,6 +21,7 @@ def test_lifecycle_files_and_server_seed(setup: Any, payload: Any) -> None:
         "status": "ok",
         "engine_version": "0.1.0",
         "database": "ok",
+        "engine_device": "cpu",
     }
     listed = client.get("/v1/landscapes").json()["items"][0]
     assert listed.pop("origin").keys() == {"lat", "lon"}

@@ -23,6 +23,10 @@ Changing this contract needs an ADR and maintainer approval.
 Returns `200 {"status":"ok","engine_version":"0.1.0","database":"ok"}`.
 Returns `503` when the database or the engine binary is unreachable.
 
+Optional `engine_device` reports the configured policy: `cpu` (default), `cuda`,
+or `auto`. It does not probe GPU availability or promise a future run will succeed.
+Approved in WIL-29; see ADR-0015.
+
 ### `GET /v1/landscapes`
 
 Lists available landscapes (MVP: one synthetic landscape, later Kresna and a Bulgarian
@@ -68,6 +72,10 @@ Response `202`:
 Returns run metadata: `id`, `state` (`queued`, `running`, `succeeded`, `failed`, `expired`),
 `created_at`, `started_at`, `finished_at`, `request`, `error` (nullable, with the same
 error code shape), `seed`.
+
+Optional `device` reports the actual device from a succeeded run's manifest:
+`cpu` or `cuda:<device name>`. It is omitted for queued/failed runs and when a
+legacy or unavailable manifest does not provide it. Approved in WIL-29; see ADR-0015.
 
 ### `GET /v1/runs/{id}/result`
 

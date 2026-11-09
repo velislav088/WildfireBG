@@ -101,7 +101,8 @@ def test_cli_uses_only_configured_paths_and_generated_ids(
     attempt = service.settings.runs_dir / row["id"] / row["lease_token"]
     captured = json.loads((attempt.parent / "capture.json").read_text())
     args = captured["argv"]
-    assert args[::2] == ["--config", "--request", "--landscape", "--out"]
+    assert args[::2] == ["--config", "--request", "--landscape", "--out", "--device"]
+    assert args[9] == "cpu"
     assert args[1] == str(service.settings.engine_config.resolve())
     assert args[5] == str((service.settings.landscapes_dir / "synthetic-01").resolve())
     assert args[7] == str(attempt.resolve())

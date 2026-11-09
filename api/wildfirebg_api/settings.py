@@ -6,6 +6,7 @@ from pathlib import Path
 
 @dataclass
 class Settings:
+    engine_device: str = field(default_factory=lambda: os.getenv("WILDFIRE_ENGINE_DEVICE", "cpu"))
     engine_timeout_s: float = field(
         default_factory=lambda: float(os.getenv("WILDFIRE_ENGINE_TIMEOUT_S", "120"))
     )
@@ -50,3 +51,7 @@ class Settings:
             ","
         )
     )
+
+    def __post_init__(self) -> None:
+        if self.engine_device not in ("cpu", "cuda", "auto"):
+            raise ValueError("WILDFIRE_ENGINE_DEVICE must be cpu, cuda, or auto")

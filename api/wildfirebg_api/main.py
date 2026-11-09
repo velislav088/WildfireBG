@@ -38,7 +38,12 @@ def create_app(
         settings,
         queue or Queue(settings.database_url),
         engine
-        or SubprocessEngine(settings.engine_bin, settings.engine_config, settings.engine_timeout_s),
+        or SubprocessEngine(
+            settings.engine_bin,
+            settings.engine_config,
+            settings.engine_timeout_s,
+            device=settings.engine_device,
+        ),
     )
     errors = {status: {"model": ErrorResponse} for status in (404, 409, 422, 429, 503)}
     app = FastAPI(title="WildfireBG", version="0.1.0", responses=errors)

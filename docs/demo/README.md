@@ -35,10 +35,26 @@ Run a's wall time includes the worker's first idle poll after start. The others
 show the steady state of about 1.5 s of queueing, polling and decoding on top of
 the engine.
 
-**CUDA:** not supported by the adapter on `main`. The API passes no `--device` to the
-engine and does not read `WILDFIRE_ENGINE_DEVICE`, so the run used the CPU. The
-runbook also builds the engine with `-DWILDFIRE_ENABLE_CUDA=OFF`. Device selection is
-WIL-29 (T-019).
+**CUDA (at the time of these runs):** not supported by the adapter on `main` at `32b1be8`. The run
+used the CPU. Device selection was added afterwards by WIL-29 (T-019); see below.
+
+## Device selection (WIL-29)
+
+Recorded on 9 November 2026 on the same laptop, from the WIL-29 branch, with the same Kresna
+scenario as b (forest ignition, 500 members, 6 m/s toward 225°). `WILDFIRE_ENGINE_DEVICE` and
+`WILDFIRE_ENGINE_BIN` were set in `.env`, and the stack was restarted for each row. Raw
+records: [`runs-device.json`](runs-device.json).
+
+| Policy | Engine build | Run id | Device reported | Wall time | Engine time | Result |
+|---|---|---|---|---|---|---|
+| `cuda` | CUDA | `run_708665c55e814f6588a2738172db04e5` | `cuda:NVIDIA GeForce RTX 5050 Laptop GPU` | 4.4 s | 1.26 s | overlay rendered |
+| `auto` | CUDA | `run_82d5f49921b04c93bbdf6dea449903fb` | `cuda:NVIDIA GeForce RTX 5050 Laptop GPU` | 4.4 s | 1.21 s | overlay rendered |
+| `auto` | CPU only | `run_decd9bb641af4a6283a8a9d32454f038` | `cpu` | 8.5 s | 7.37 s | overlay rendered; worker logged `engine_cpu_fallback` |
+| `cpu` | CUDA | `run_5e54c32cf10c4e439671d9b7ac74a5d7` | `cpu` | 8.5 s | 6.95 s | overlay rendered |
+| `cuda` | CPU only | `run_7fbe43d8ad494d93861ebb409c59d3fa` | omitted | n/a | n/a | failed, `engine_error`, no fallback |
+
+Health reported the configured policy (`engine_device`) in every case. On this tile the GPU
+engine is about 5.5 times faster than the CPU engine (1.26 s against 6.95 s, same build).
 
 ## Screenshots
 

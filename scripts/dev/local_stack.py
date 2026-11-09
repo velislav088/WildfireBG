@@ -570,7 +570,7 @@ def start(repository: Path) -> None:
             )
         runtime.save()
         print(
-            f"Demo ready: {web_url}\nHealth: {api_url}/v1/health\nCPU engine: {version}"
+            f"Demo ready: {web_url}\nHealth: {api_url}/v1/health\nEngine: {version}"
         )
         print(
             "PostgreSQL 16 is private to runs/local-demo and listens only on 127.0.0.1."

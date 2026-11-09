@@ -4,6 +4,7 @@ import logging
 import math
 import os
 import subprocess
+import time
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Protocol
@@ -23,15 +24,37 @@ class Engine(Protocol):
 
 
 class SubprocessEngine:
-    """Black-box CPU CLI adapter; no engine imports or shell interpolation."""
+    """Black-box CLI adapter; no engine imports or shell interpolation."""
 
-    def __init__(self, binary: Path, config: Path, timeout_s: float = 120) -> None:
+    def __init__(
+        self, binary: Path, config: Path, timeout_s: float = 120, *, device: str = "cpu"
+    ) -> None:
         if not math.isfinite(timeout_s) or timeout_s <= 0:
             raise ValueError("Engine timeout must be positive and finite")
+        if device not in ("cpu", "cuda", "auto"):
+            raise ValueError("Engine device must be cpu, cuda, or auto")
         self.binary = binary.resolve()
         self.config = config.resolve()
         self.timeout_s = timeout_s
         self.cwd = self.config.parent
+        self.device = device
+
+    @staticmethod
+    def cuda_unavailable(summary: bytes) -> bool:
+        try:
+            value = json.loads(summary)
+            message = value.get("message", "")
+            return (
+                value.get("error") == "engine_error"
+                and value.get("exit_code") == 5
+                and isinstance(message, str)
+                and (
+                    message == "cuda: no CUDA device found"
+                    or message.startswith("cuda: this engine was built without CUDA support")
+                )
+            )
+        except (ValueError, AttributeError):
+            return False
 
     @staticmethod
     def environment() -> dict[str, str]:
@@ -78,24 +101,44 @@ class SubprocessEngine:
             str(out),
         ]
         logger = logging.getLogger(__name__)
+        devices = ("cuda", "cpu") if self.device == "auto" else (self.device,)
+        deadline = time.monotonic() + self.timeout_s
         try:
             with (out.parent / f"{out.name}.engine.log").open("wb") as stderr:
-                result = subprocess.run(
-                    command,
-                    shell=False,
-                    cwd=self.cwd,
-                    env=self.environment(),
-                    stderr=stderr,
-                    stdout=subprocess.PIPE,
-                    timeout=self.timeout_s,
-                    check=False,
-                )
-                # Keep the engine's original summary/error name in the private log.
-                stderr.write(result.stdout)
-            if result.returncode == 2:
-                logger.error(json.dumps({"event": "engine_validation_bug", "exit_code": 2}))
-            return EngineResult(exit_code=result.returncode)
+                for device in devices:
+                    remaining = deadline - time.monotonic()
+                    if remaining <= 0:
+                        raise subprocess.TimeoutExpired(command, self.timeout_s)
+                    result = subprocess.run(
+                        [*command, "--device", device],
+                        shell=False,
+                        cwd=self.cwd,
+                        env=self.environment(),
+                        stderr=stderr,
+                        stdout=subprocess.PIPE,
+                        timeout=remaining,
+                        check=False,
+                    )
+                    # Preserve both attempts, flushing before the next child writes.
+                    stderr.write(result.stdout)
+                    stderr.flush()
+                    if (
+                        self.device == "auto"
+                        and device == "cuda"
+                        and result.returncode == 5
+                        and self.cuda_unavailable(result.stdout)
+                    ):
+                        logger.warning(
+                            json.dumps(
+                                {"event": "engine_cpu_fallback", "reason": "cuda_unavailable"}
+                            )
+                        )
+                        continue
+                    if result.returncode == 2:
+                        logger.error(json.dumps({"event": "engine_validation_bug", "exit_code": 2}))
+                    return EngineResult(exit_code=result.returncode)
         except subprocess.TimeoutExpired:
             # subprocess.run kills and waits for the child before raising.
             logger.error(json.dumps({"event": "engine_timeout"}))
             return EngineResult(exit_code=5)
+        raise AssertionError("Device attempts exhausted without a result")
