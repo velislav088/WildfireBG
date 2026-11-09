@@ -5,6 +5,7 @@ import App from './App';
 import { HttpApi } from './api/client';
 import { MockApi } from './api/mock';
 import './i18n';
+import '@fontsource-variable/ibm-plex-sans/wdth.css';
 import './styles.css';
 
 const base = import.meta.env.VITE_API_BASE_URL as string | undefined;

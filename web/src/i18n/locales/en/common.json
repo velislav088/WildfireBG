@@ -8,7 +8,7 @@
     "title": "WildfireBG",
     "subtitle": "Explore how wind shapes fire spread",
     "instructions": "Choose an ignition point on the map, set the wind, then run a simulation.",
-    "mock": "Demo mode · canned results",
+    "mock": "Demo mode with sample results",
     "live": "Connected to the simulation API",
     "notice": "Unvalidated educational estimate. Not an operational forecast."
   },
@@ -27,7 +27,10 @@
     "windHelp": "The direction the wind blows toward.",
     "invalidWind": "Use a speed from 0 to 30 m/s and a direction from 0 to 360°.",
     "run": "Run simulation",
-    "submitting": "Submitting…"
+    "submitting": "Submitting…",
+    "ignition": "Ignition point",
+    "wind": "Wind",
+    "stepsLabel": "Simulation steps"
   },
   "status": {
     "title": "Run status",
@@ -37,7 +40,15 @@
     "succeeded": "Succeeded",
     "failed": "Failed",
     "expired": "Expired",
-    "placeholder": "Simulation completed. Preview area shown on map."
+    "placeholder": "Simulation completed. Preview area shown on map.",
+    "progress": "Simulation in progress"
+  },
+  "summary": {
+    "title": "This run",
+    "wind": "Wind",
+    "windValue": "{{speed}} m/s toward {{direction}}°",
+    "members": "Simulated fires",
+    "landscape": "Landscape"
   },
   "map": {
     "label": "Map of Bulgaria. Choose an ignition point.",

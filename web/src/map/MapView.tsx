@@ -85,12 +85,14 @@ export default function MapView({
   }, [view]);
   useEffect(() => {
     if (!point || !map.current) return;
+    // Colours come from the theme (.ignition-marker in styles.css); these are fallbacks.
     const marker = L.circleMarker([point.lat, point.lon], {
-      radius: 7,
-      color: '#172e26',
-      fillColor: '#ffffff',
+      radius: 8,
+      color: '#ffffff',
+      fillColor: '#c53a12',
       fillOpacity: 1,
       weight: 3,
+      className: 'ignition-marker',
     }).addTo(map.current);
     return () => {
       marker.remove();
