@@ -66,12 +66,12 @@ Submits a simulation. Creates a run in state `queued`.
   or `ignition_not_burnable`).
 - The API picks the seed server-side and returns it. Users may pass `seed` only when
   `WILDFIRE_ENV=development`.
-- Limits: `ensemble_size` в‰¤ 2000, `max_steps` в‰¤ 1000, `wind.speed_ms` в‰¤ 30.
+- Limits: `ensemble_size` ≤ 2000, `max_steps` ≤ 1000, `wind.speed_ms` ≤ 30.
 
 Response `202`:
 
 ```json
-{ "id": "run_01J9вЂ¦", "state": "queued", "seed": 918273, "links": { "self": "/v1/runs/run_01J9вЂ¦" } }
+{ "id": "run_01J9…", "state": "queued", "seed": 918273, "links": { "self": "/v1/runs/run_01J9…" } }
 ```
 
 ### `GET /v1/runs/{id}`
@@ -90,10 +90,10 @@ Available when `state` is `succeeded`. Returns:
 
 ```json
 {
-  "id": "run_01J9вЂ¦",
+  "id": "run_01J9…",
   "grid": { "rows": 512, "cols": 512, "cell_size_m": 30, "origin": { "lat": 42.5, "lon": 25.1 }, "bounds": { "south": 42.36, "west": 25.1, "north": 42.5, "east": 25.29 } },
-  "burn_probability_url": "/v1/runs/run_01J9вЂ¦/burn_probability.tif",
-  "manifest_url": "/v1/runs/run_01J9вЂ¦/manifest"
+  "burn_probability_url": "/v1/runs/run_01J9…/burn_probability.tif",
+  "manifest_url": "/v1/runs/run_01J9…/manifest"
 }
 ```
 
