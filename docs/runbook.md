@@ -62,8 +62,8 @@ sets the web API URL and CORS origin to the printed addresses automatically.
 `WILDFIRE_DATABASE_URL` is deliberately replaced for these owned processes so
 the launcher cannot migrate or reset an existing external database.
 
-The synthetic tile is artificial terrain near 41.91 N, 24.68 E. Zoom in around
-that location, click a burnable cell, set wind and run. The CPU result appears as
+The synthetic tile is artificial terrain near 41.91 N, 24.68 E. The map centres
+on the selected landscape; click a burnable cell, set wind and run. The CPU result appears as
 burn probability with legend and opacity control. This is an educational,
 unvalidated estimate. Landscape bounds in the interface are a separate task.
 
@@ -85,6 +85,14 @@ on the tile. A tile without both `fuel.tif` and `elevation.tif` is skipped, so
 without the build the API starts as before and lists only `synthetic-01`. To serve
 tiles from elsewhere, set `WILDFIRE_EXTRA_LANDSCAPES_DIRS` in `.env`, with roots
 separated by `;` on Windows and `:` on Linux.
+
+### Record demo evidence (optional)
+
+`scripts/dev/demo_evidence.py` drives a running stack with Playwright and records
+run ids, timings and screenshots. Install its tools in a separate environment, not
+the API one: `pip install playwright rasterio pyproj` and
+`python -m playwright install chromium`. Usage is in the script's docstring.
+The recorded M-07 results are in `docs/demo/README.md`.
 
 ```powershell
 ./scripts/dev/demo.ps1 stop             # stop owned processes and remove their data

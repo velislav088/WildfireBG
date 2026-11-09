@@ -1,0 +1,28 @@
+[
+  {
+    "scenario": "kresna",
+    "landscape": "kresna",
+    "viewport": "1280x800",
+    "ignition": {
+      "lat": 41.80225,
+      "lon": 23.15231,
+      "fuel_class": 3
+    },
+    "wind_speed_ms": 6,
+    "members": 500,
+    "browser_wall_ms": 13551,
+    "run_id": "run_bfdccabc590c4129a7628ce147e855b5",
+    "state": "succeeded",
+    "device": "cpu",
+    "engine_runtime_ms": 7133,
+    "overlay_rendered": true,
+    "overlay_pixels": [
+      512,
+      512
+    ],
+    "horizontal_overflow": false,
+    "device_requested": "cuda (WILDFIRE_ENGINE_DEVICE=cuda)",
+    "screenshot": "not kept (CPU result identical in kind to desktop-kresna)",
+    "browser_errors": []
+  }
+]
