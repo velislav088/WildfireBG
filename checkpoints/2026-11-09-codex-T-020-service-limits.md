@@ -4,7 +4,7 @@
 - **Session length:** one session
 - **Sprint:** 2
 - **Branch(es):** `feat/T-020-service-limits`
-- **PR(s):** opening against main; linked from WIL-46
+- **PR(s):** [#64](https://github.com/velislav088/WildfireBG/pull/64), WIL-46
 
 ## Done this session
 
@@ -54,6 +54,9 @@
 - Independent review: no remaining security/correctness findings; 17 limit tests
   independently passed. The second README startup example was corrected to
   include the proxy flag. Remote CI follows the push.
+- Implementation commit: `31d7b01`. PR #64 is authored by velislav088; WIL-46
+  moved In Review. GitHub connector returned 403 for PR creation, so the
+  authenticated GitHub CLI created the PR successfully.
 
 ## Blockers and open questions
 

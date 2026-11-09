@@ -1,6 +1,6 @@
 # T-020: Public service limits: rate limit, caps, CORS
 
-- **Status:** In progress
+- **Status:** In Review — [PR #64](https://github.com/velislav088/WildfireBG/pull/64)
 - **Owner:** agent:codex
 - **Sprint:** 2
 - **Depends on:** M-04; maintainer explicitly authorized starting with existing defaults
