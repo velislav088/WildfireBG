@@ -158,6 +158,23 @@ export default function App({ api, mock = false }: Props): JSX.Element {
           </div>
         </div>
         <span className="mode">{t(mock ? 'app.mock' : 'app.live')}</span>
+        <div className="language-switcher">
+          <label htmlFor="language">{t('language.label')}</label>
+          <select
+            id="language"
+            value={i18n.resolvedLanguage}
+            onChange={(event) => {
+              void i18n.changeLanguage(event.target.value);
+            }}
+          >
+            <option value="en" lang="en">
+              {t('language.en')}
+            </option>
+            <option value="bg" lang="bg">
+              {t('language.bg')}
+            </option>
+          </select>
+        </div>
       </header>
       <main>
         <aside>
@@ -179,7 +196,9 @@ export default function App({ api, mock = false }: Props): JSX.Element {
                 <option key={item.id} value={item.id}>
                   {item.id === 'synthetic-01'
                     ? t('controls.synthetic')
-                    : t('controls.otherLandscape', { name: item.name })}
+                    : item.id === 'kresna'
+                      ? t('controls.kresna')
+                      : t('controls.otherLandscape', { name: item.name })}
                 </option>
               ))}
             </select>

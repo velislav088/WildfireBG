@@ -29,6 +29,8 @@ export default function MapView({
   const container = useRef<HTMLDivElement>(null);
   const map = useRef<L.Map | null>(null);
   const image = useRef<L.ImageOverlay | null>(null);
+  const zoom = useRef<L.Control.Zoom | null>(null);
+  const tiles = useRef<L.TileLayer | null>(null);
   useEffect(() => {
     if (!container.current) return;
     const instance = L.map(container.current, {
@@ -38,17 +40,14 @@ export default function MapView({
       attributionControl: false,
     });
     map.current = instance;
-    L.control
+    zoom.current = L.control
       .zoom({
-        zoomInTitle: t('map.zoomIn'),
-        zoomOutTitle: t('map.zoomOut'),
-        zoomInText: t('map.zoomInSymbol'),
-        zoomOutText: t('map.zoomOutSymbol'),
+        zoomInTitle: '',
+        zoomOutTitle: '',
       })
       .addTo(instance);
     L.control.attribution({ prefix: false }).addTo(instance);
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      attribution: t('map.tilesAttribution'),
+    tiles.current = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
       maxZoom: 19,
     }).addTo(instance);
     instance.on('click', (event: L.LeafletMouseEvent) => {
@@ -61,7 +60,24 @@ export default function MapView({
       instance.remove();
       map.current = null;
     };
-  }, [onSelect, t]);
+  }, [onSelect]);
+  useEffect(() => {
+    const control = zoom.current?.getContainer();
+    for (const [selector, key] of [
+      ['.leaflet-control-zoom-in', 'map.zoomIn'],
+      ['.leaflet-control-zoom-out', 'map.zoomOut'],
+    ]) {
+      const button = control?.querySelector(selector);
+      button?.setAttribute('title', t(key));
+      button?.setAttribute('aria-label', t(key));
+    }
+    if (tiles.current && map.current) {
+      const previous = tiles.current.options.attribution;
+      if (previous) map.current.attributionControl.removeAttribution(previous);
+      tiles.current.options.attribution = t('map.tilesAttribution');
+      map.current.attributionControl.addAttribution(t('map.tilesAttribution'));
+    }
+  }, [t]);
   useEffect(() => {
     if (!view || !map.current) return;
     map.current.fitBounds(view, { maxZoom: 15 });
