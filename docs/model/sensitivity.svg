@@ -1,0 +1,96 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 460" width="760" height="460" font-family="system-ui, -apple-system, Segoe UI, sans-serif" role="img" aria-labelledby="t d">
+<title id="t">Sensitivity of the mean burned area to each model parameter</title>
+<desc id="d">Mean burned area per ensemble member on synthetic-01, averaged over five ignition points, as each parameter is multiplied by 0.5 to 1.5 with the others fixed. Data in sensitivity.csv.</desc>
+<style>
+.bg{fill:#fcfcfb}.ink{fill:#0b0b0b}.ink2{fill:#52514e}.grid{stroke:#e4e3df;stroke-width:1}.axis{stroke:#8a8984;stroke-width:1}.line{fill:none;stroke-width:2}.mk{stroke:#fcfcfb;stroke-width:2}.l0{stroke:#2a78d6}.m0{fill:#2a78d6}.l1{stroke:#eb6834}.m1{fill:#eb6834}.l2{stroke:#1baf7a}.m2{fill:#1baf7a}.l3{stroke:#eda100}.m3{fill:#eda100}
+@media (prefers-color-scheme: dark){.bg{fill:#1a1a19}.ink{fill:#f0efec}.ink2{fill:#c3c2b7}.grid{stroke:#33332f}.axis{stroke:#6b6a65}.mk{stroke:#1a1a19}.l0{stroke:#3987e5}.m0{fill:#3987e5}.l1{stroke:#d95926}.m1{fill:#d95926}.l2{stroke:#199e70}.m2{fill:#199e70}.l3{stroke:#c98500}.m3{fill:#c98500}}
+</style>
+<rect class="bg" width="760" height="460"/>
+<text class="ink" x="70" y="24" font-size="15" font-weight="600">Mean burned area as one parameter is scaled</text>
+<text class="ink2" x="70" y="42" font-size="12">synthetic-01, wind 6 m/s toward 225°, 200 members, 400 steps, mean of 5 ignition points, CPU engine</text>
+<line class="grid" x1="70" x2="530" y1="400.0" y2="400.0"/>
+<text class="ink2" x="62" y="404.0" font-size="11" text-anchor="end">0</text>
+<line class="grid" x1="70" x2="530" y1="331.2" y2="331.2"/>
+<text class="ink2" x="62" y="335.2" font-size="11" text-anchor="end">20</text>
+<line class="grid" x1="70" x2="530" y1="262.4" y2="262.4"/>
+<text class="ink2" x="62" y="266.4" font-size="11" text-anchor="end">40</text>
+<line class="grid" x1="70" x2="530" y1="193.6" y2="193.6"/>
+<text class="ink2" x="62" y="197.6" font-size="11" text-anchor="end">60</text>
+<line class="grid" x1="70" x2="530" y1="124.8" y2="124.8"/>
+<text class="ink2" x="62" y="128.8" font-size="11" text-anchor="end">80</text>
+<line class="grid" x1="70" x2="530" y1="56.0" y2="56.0"/>
+<text class="ink2" x="62" y="60.0" font-size="11" text-anchor="end">100</text>
+<line class="axis" x1="70.0" x2="70.0" y1="400" y2="405"/>
+<text class="ink2" x="70.0" y="419" font-size="11" text-anchor="middle">0.5×</text>
+<line class="axis" x1="185.0" x2="185.0" y1="400" y2="405"/>
+<text class="ink2" x="185.0" y="419" font-size="11" text-anchor="middle">0.75×</text>
+<line class="axis" x1="300.0" x2="300.0" y1="400" y2="405"/>
+<text class="ink2" x="300.0" y="419" font-size="11" text-anchor="middle">1×</text>
+<line class="axis" x1="415.0" x2="415.0" y1="400" y2="405"/>
+<text class="ink2" x="415.0" y="419" font-size="11" text-anchor="middle">1.25×</text>
+<line class="axis" x1="530.0" x2="530.0" y1="400" y2="405"/>
+<text class="ink2" x="530.0" y="419" font-size="11" text-anchor="middle">1.5×</text>
+<line class="axis" x1="70" x2="530" y1="400" y2="400"/>
+<line class="axis" x1="300.0" x2="300.0" y1="56" y2="400" stroke-dasharray="3 3"/>
+<text class="ink2" x="304.0" y="66" font-size="11">current value</text>
+<text class="ink2" x="300.0" y="444" font-size="12" text-anchor="middle">Parameter value as a multiple of its value in config/spread_model.yaml</text>
+<text class="ink2" font-size="12" text-anchor="middle" transform="translate(18 228.0) rotate(-90)">Mean burned area per member (km²)</text>
+<path class="line l0" d="M70.0 399.9L116.0 399.3L162.0 393.3L208.0 372.0L254.0 332.8L300.0 280.2L346.0 227.4L392.0 177.2L438.0 139.4L484.0 107.2L530.0 79.2"/>
+<circle class="mk m0" cx="70.0" cy="399.9" r="4.5"/>
+<circle class="mk m0" cx="116.0" cy="399.3" r="4.5"/>
+<circle class="mk m0" cx="162.0" cy="393.3" r="4.5"/>
+<circle class="mk m0" cx="208.0" cy="372.0" r="4.5"/>
+<circle class="mk m0" cx="254.0" cy="332.8" r="4.5"/>
+<circle class="mk m0" cx="300.0" cy="280.2" r="4.5"/>
+<circle class="mk m0" cx="346.0" cy="227.4" r="4.5"/>
+<circle class="mk m0" cx="392.0" cy="177.2" r="4.5"/>
+<circle class="mk m0" cx="438.0" cy="139.4" r="4.5"/>
+<circle class="mk m0" cx="484.0" cy="107.2" r="4.5"/>
+<circle class="mk m0" cx="530.0" cy="79.2" r="4.5"/>
+<path class="line l1" d="M70.0 295.8L116.0 294.0L162.0 290.8L208.0 288.0L254.0 283.9L300.0 280.2L346.0 276.2L392.0 272.2L438.0 268.8L484.0 265.3L530.0 261.3"/>
+<rect class="mk m1" x="66.0" y="291.8" width="8" height="8" rx="1"/>
+<rect class="mk m1" x="112.0" y="290.0" width="8" height="8" rx="1"/>
+<rect class="mk m1" x="158.0" y="286.8" width="8" height="8" rx="1"/>
+<rect class="mk m1" x="204.0" y="284.0" width="8" height="8" rx="1"/>
+<rect class="mk m1" x="250.0" y="279.9" width="8" height="8" rx="1"/>
+<rect class="mk m1" x="296.0" y="276.2" width="8" height="8" rx="1"/>
+<rect class="mk m1" x="342.0" y="272.2" width="8" height="8" rx="1"/>
+<rect class="mk m1" x="388.0" y="268.2" width="8" height="8" rx="1"/>
+<rect class="mk m1" x="434.0" y="264.8" width="8" height="8" rx="1"/>
+<rect class="mk m1" x="480.0" y="261.3" width="8" height="8" rx="1"/>
+<rect class="mk m1" x="526.0" y="257.3" width="8" height="8" rx="1"/>
+<path class="line l2" d="M70.0 281.2L116.0 280.7L162.0 280.3L208.0 281.1L254.0 280.2L300.0 280.2L346.0 280.0L392.0 279.8L438.0 279.7L484.0 280.5L530.0 280.6"/>
+<path class="mk m2" d="M70.0 275.7L75.0 284.7L65.0 284.7Z"/>
+<path class="mk m2" d="M116.0 275.2L121.0 284.2L111.0 284.2Z"/>
+<path class="mk m2" d="M162.0 274.8L167.0 283.8L157.0 283.8Z"/>
+<path class="mk m2" d="M208.0 275.6L213.0 284.6L203.0 284.6Z"/>
+<path class="mk m2" d="M254.0 274.7L259.0 283.7L249.0 283.7Z"/>
+<path class="mk m2" d="M300.0 274.7L305.0 283.7L295.0 283.7Z"/>
+<path class="mk m2" d="M346.0 274.5L351.0 283.5L341.0 283.5Z"/>
+<path class="mk m2" d="M392.0 274.3L397.0 283.3L387.0 283.3Z"/>
+<path class="mk m2" d="M438.0 274.2L443.0 283.2L433.0 283.2Z"/>
+<path class="mk m2" d="M484.0 275.0L489.0 284.0L479.0 284.0Z"/>
+<path class="mk m2" d="M530.0 275.1L535.0 284.1L525.0 284.1Z"/>
+<path class="line l3" d="M70.0 400.0L116.0 399.7L162.0 382.1L208.0 382.0L254.0 344.9L300.0 280.2L346.0 258.3L392.0 203.8L438.0 203.6L484.0 196.5L530.0 193.8"/>
+<path class="mk m3" d="M70.0 394.5L75.5 400.0L70.0 405.5L64.5 400.0Z"/>
+<path class="mk m3" d="M116.0 394.2L121.5 399.7L116.0 405.2L110.5 399.7Z"/>
+<path class="mk m3" d="M162.0 376.6L167.5 382.1L162.0 387.6L156.5 382.1Z"/>
+<path class="mk m3" d="M208.0 376.5L213.5 382.0L208.0 387.5L202.5 382.0Z"/>
+<path class="mk m3" d="M254.0 339.4L259.5 344.9L254.0 350.4L248.5 344.9Z"/>
+<path class="mk m3" d="M300.0 274.7L305.5 280.2L300.0 285.7L294.5 280.2Z"/>
+<path class="mk m3" d="M346.0 252.8L351.5 258.3L346.0 263.8L340.5 258.3Z"/>
+<path class="mk m3" d="M392.0 198.3L397.5 203.8L392.0 209.3L386.5 203.8Z"/>
+<path class="mk m3" d="M438.0 198.1L443.5 203.6L438.0 209.1L432.5 203.6Z"/>
+<path class="mk m3" d="M484.0 191.0L489.5 196.5L484.0 202.0L478.5 196.5Z"/>
+<path class="mk m3" d="M530.0 188.3L535.5 193.8L530.0 199.3L524.5 193.8Z"/>
+<circle class="mk m0" cx="554.0" cy="79.2" r="4.5"/>
+<text class="ink" x="564" y="83.2" font-size="12">fuel_moisture_fraction</text>
+<text class="ink2" x="564" y="97.2" font-size="11">(all base probabilities)</text>
+<path class="mk m3" d="M554.0 188.3L559.5 193.8L554.0 199.3L548.5 193.8Z"/>
+<text class="ink" x="564" y="197.8" font-size="12">burn_steps</text>
+<text class="ink2" x="564" y="211.8" font-size="11">(all classes)</text>
+<rect class="mk m1" x="550.0" y="257.3" width="8" height="8" rx="1"/>
+<text class="ink" x="564" y="265.3" font-size="12">wind_coefficient</text>
+<path class="mk m2" d="M554.0 285.8L559.0 294.8L549.0 294.8Z"/>
+<text class="ink" x="564" y="295.3" font-size="12">slope_coefficient</text>
+</svg>
