@@ -1,1 +1,5 @@
 !src/test/fixtures/*.tif
+# Playwright output (T-009)
+test-results/
+playwright-report/
+blob-report/

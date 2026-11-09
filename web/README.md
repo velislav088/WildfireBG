@@ -43,8 +43,60 @@ npm run build
 Vitest and Testing Library cover payloads, mock lifecycle, backoff/abort, input
 validation, status and translated errors. A TypeScript AST test rejects raw JSX
 text, direct expression literals, and literal accessible labels in main components.
-Manual browser QA covers the real Leaflet map and 360px layout; no Playwright
-tests are committed here (T-009 owns the end-to-end test).
+The real Leaflet map, the full run flow and the 360px layout are covered by the
+Playwright end-to-end tests below.
+
+## End-to-end tests (T-009)
+
+`e2e/flows.e2e.ts` drives Chromium through three flows:
+
+1. Success: click the map, set the wind, run. The status reaches Succeeded, the
+   overlay image loads and the legend appears.
+2. Error: the API answers `ignition_outside_landscape`. The translated message is
+   shown, and no overlay or legend is drawn.
+3. Layout at 360 px: no horizontal page scroll, every control can be scrolled into
+   view, and a run still works.
+
+No API server, database or engine is needed. Playwright builds the app with
+`VITE_API_BASE_URL` set to its own origin and serves it with `vite preview` on port
+4173. `e2e/mockApi.ts` then answers every `/v1` request as `docs/api.md` describes,
+using the same queued, running, succeeded lifecycle as the in-app mock. The overlay
+is the T-007 fixture `src/test/fixtures/burn_probability.tif`. OpenStreetMap tiles
+are replaced by a blank image. Selectors use roles and labels, and expected text
+is read from the English locale file. There are no fixed waits.
+
+```sh
+cd web
+npm ci
+npx playwright install chromium     # once per machine (CI adds --with-deps)
+npm run test:e2e
+npx playwright test --repeat-each=10   # flakiness check
+npx playwright show-trace test-results/<test>/trace.zip   # after a failure
+```
+
+A failing test keeps a screenshot and a trace under `test-results/`. In CI the
+"Web end-to-end (Playwright)" job uploads them as the `playwright-failures`
+artifact.
+
+## Manual smoke test against the local stack
+
+Not part of CI. It checks the same flows against the real API, worker and CPU
+engine. Start the stack as in `docs/runbook.md`, "Run the demo locally"
+(`./scripts/dev/demo.ps1 start` on Windows, `bash scripts/dev/demo.sh start` on
+Linux), then open the printed URL.
+
+1. `GET /v1/health` (printed by `start`) reports `status: ok`.
+2. Keep "Synthetic hills", click inside the tile the map shows, set 6 m/s, and
+   select Run simulation. The status goes to Succeeded within about 15 seconds,
+   and the overlay and legend appear.
+3. Zoom out and click well outside the tile, then run. "Choose an ignition point
+   inside the landscape." appears and no overlay is drawn.
+4. In the browser's device toolbar, set the width to 360 px. The page does not
+   scroll sideways, and every control can be reached.
+5. Stop the stack with `./scripts/dev/demo.ps1 stop`.
+
+`scripts/dev/demo_evidence.py` scripts these steps and records run ids and
+screenshots (see `docs/demo/README.md`).
 
 Attribution footer text is copied through translation keys from
 docs/data/ATTRIBUTION.md. Libraries: React (MIT), Leaflet (BSD-2-Clause), Vite,

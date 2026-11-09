@@ -1,0 +1,109 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// HTTP-level mock of the API (docs/api.md) for the end-to-end tests. It follows the in-app
+// MockApi lifecycle (queued, running, succeeded) and serves the T-007 overlay fixture. Unlike
+// MockApi it can also return the documented error responses.
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import type { Page, Route } from '@playwright/test';
+import type { Landscape, Point, RunRequest } from '../src/api/types';
+
+export const landscape: Landscape = {
+  id: 'synthetic-01',
+  name: 'synthetic-01',
+  rows: 64,
+  cols: 64,
+  cell_size_m: 30,
+  origin: { lat: 41.9766, lon: 24.586 },
+};
+
+// A 1x1 transparent PNG for OpenStreetMap tiles, so the tests never depend on the tile server.
+const tile = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=',
+  'base64',
+);
+const overlay = readFileSync(
+  fileURLToPath(new URL('../src/test/fixtures/burn_probability.tif', import.meta.url)),
+);
+
+export interface MockOptions {
+  /** Reject run submissions with this documented error code (HTTP 422). */
+  submitError?: string;
+}
+
+export interface MockApi {
+  submitted: RunRequest[];
+  /** States returned by GET /v1/runs/{id}, in order. */
+  states: string[];
+}
+
+function json(route: Route, status: number, body: unknown): Promise<void> {
+  return route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) });
+}
+
+function error(route: Route, status: number, code: string): Promise<void> {
+  return json(route, status, { error: { code, message: 'Request failed', details: {} } });
+}
+
+export async function mockApi(page: Page, options: MockOptions = {}): Promise<MockApi> {
+  const mock: MockApi = { submitted: [], states: [] };
+  const runs = new Map<string, { request: RunRequest; polls: number }>();
+
+  await page.route(/^https:\/\/[a-c]\.tile\.openstreetmap\.org\//, (route) =>
+    route.fulfill({ status: 200, contentType: 'image/png', body: tile }),
+  );
+  await page.route(
+    (url) => url.pathname.startsWith('/v1/'),
+    async (route) => {
+      const request = route.request();
+      const path = new URL(request.url()).pathname;
+      if (request.method() === 'GET' && path === '/v1/landscapes') {
+        return json(route, 200, { items: [landscape] });
+      }
+      if (request.method() === 'POST' && path === '/v1/runs') {
+        const body = request.postDataJSON() as RunRequest;
+        mock.submitted.push(body);
+        if (options.submitError) return error(route, 422, options.submitError);
+        const id = `run_e2e_${runs.size + 1}`;
+        runs.set(id, { request: body, polls: 0 });
+        return json(route, 202, {
+          id,
+          state: 'queued',
+          seed: 42,
+          links: { self: `/v1/runs/${id}` },
+        });
+      }
+      const match = /^\/v1\/runs\/([^/]+)(\/result|\/burn_probability\.tif)?$/.exec(path);
+      const run = match ? runs.get(match[1]) : undefined;
+      if (!match || !run) return error(route, 404, 'run_not_found');
+      const [, id, suffix] = match;
+      if (!suffix) {
+        run.polls += 1;
+        const state = run.polls > 1 ? 'succeeded' : 'running';
+        mock.states.push(state);
+        const now = new Date().toISOString();
+        return json(route, 200, {
+          id,
+          state,
+          seed: 42,
+          request: run.request,
+          created_at: now,
+          started_at: now,
+          finished_at: state === 'succeeded' ? now : null,
+          error: null,
+        });
+      }
+      if (run.polls < 2) return error(route, 409, 'run_not_ready');
+      if (suffix === '/result') {
+        const origin: Point = landscape.origin;
+        return json(route, 200, {
+          id,
+          grid: { rows: landscape.rows, cols: landscape.cols, cell_size_m: 30, origin },
+          burn_probability_url: `/v1/runs/${id}/burn_probability.tif`,
+          manifest_url: `/v1/runs/${id}/manifest`,
+        });
+      }
+      return route.fulfill({ status: 200, contentType: 'image/tiff', body: overlay });
+    },
+  );
+  return mock;
+}
