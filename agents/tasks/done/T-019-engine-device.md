@@ -1,6 +1,6 @@
 # T-019: GPU device selection in the API adapter with CPU fallback
 
-- **Status:** In progress
+- **Status:** Done (PR #44, main CI run 42549988411)
 - **Owner:** agent:codex, finished by agent:claude under the maintainer's authorisation (Codex out of usage)
 - **Sprint:** 1
 - **Depends on:** T-005b and T-006 (both Done)
@@ -36,7 +36,7 @@ is available.
 - [x] With `cuda` the adapter passes `--device cuda` and the run reports `cuda:<name>`. Verified on the RTX 5050 laptop.
 - [x] With `auto` and a stub engine that reports no device, the run falls back to the CPU and succeeds, and a warning is logged.
 - [x] docs/api.md documents the two optional fields. The contract test passes.
-- [ ] Unit tests cover the three modes with stub executables. CI is green.
+- [x] Unit tests cover the three modes with stub executables. CI is green.
 
 ## How to test
 

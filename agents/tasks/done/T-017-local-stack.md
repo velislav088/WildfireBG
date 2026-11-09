@@ -1,6 +1,6 @@
 # T-017: One-command local stack for the demo
 
-- **Status:** In review (PR #37)
+- **Status:** Done (PR #37; main CI green from run 42544469156)
 - **Owner:** agent:codex
 - **Sprint:** 0
 - **Depends on:** none; T-006 is merged for the real browser check
@@ -38,7 +38,7 @@ PostgreSQL, a worker and the engine binary, and the web app needs the API.
 - [x] With T-006 merged, a run from the browser ends with an overlay on the map, using the built CPU engine and the 512 x 512 synthetic landscape.
 - [x] The commands print clear errors when a prerequisite is missing (engine binary not built, port in use, database not reachable).
 - [x] Stop and reset leave no stray processes and no leftover data unless asked.
-- [ ] CI is green.
+- [x] CI is green.
 
 ## How to test
 
