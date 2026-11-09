@@ -1,6 +1,6 @@
 # T-009: Playwright end-to-end test (click to overlay)
 
-- **Status:** In progress
+- **Status:** Done (PR #56, main CI run 42553128827)
 - **Owner:** agent:claude, on Codex's behalf under the maintainer's authorisation (Codex out of usage)
 - **Sprint:** 1
 - **Depends on:** T-003, T-007 (both Done)
@@ -36,12 +36,12 @@ map, set wind, run, see the overlay.
 
 ## Acceptance criteria
 
-- [ ] The three flows pass in CI. Failures upload a screenshot and a trace as artifacts.
-- [ ] No fixed sleeps: tests wait on visible state.
-- [ ] The tests run in under 3 minutes in CI, and are not flaky over 10 consecutive local runs.
-- [ ] `npm run lint`, `npm run typecheck`, `npm test -- --run` and `npm run build` still pass. CI is
+- [x] The three flows pass in CI. Failures upload a screenshot and a trace as artifacts.
+- [x] No fixed sleeps: tests wait on visible state.
+- [x] The tests run in under 3 minutes in CI, and are not flaky over 10 consecutive local runs.
+- [x] `npm run lint`, `npm run typecheck`, `npm test -- --run` and `npm run build` still pass. CI is
   green.
-- [ ] `web/README.md` explains how to run the tests locally and how to run the manual smoke test.
+- [x] `web/README.md` explains how to run the tests locally and how to run the manual smoke test.
 
 ## How to test
 
