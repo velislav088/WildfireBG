@@ -233,6 +233,28 @@ scenario is reported as skipped unless the tile was built; that is expected. If 
 or the tests failed, paste the file and the failing log anyway, and change nothing: the engine is
 investigated first.
 
+### Homelab runner (after access and the sm75 check pass)
+
+From the laptop, check `tailscale status`, `tailscale ping <existing-host>` and
+`ssh -o BatchMode=yes <existing-ssh-host> true`. `NoState` or an absent peer means
+the tailnet is not ready; restore the existing login/host configuration first.
+Use the clone and check-only/full commands above; retain `gpu-check-sm75-result.md`.
+
+On the homelab, follow GitHub's Linux x64 self-hosted runner registration commands
+for this repository, in a dedicated directory outside the clone. Verify the release
+checksum. Name it `wildfirebg-gtx1660`, add label `gpu-sm75`, and use a short-lived
+registration token only in the local process. Never paste credentials into git or
+comments. Launch with CUDA, compiler, CMake and the numpy Python environment on PATH.
+
+Keep its CI job optional and separate from required sm120 checks. While the repo
+is public, allow only pushes to main and manual runs from main. Once private,
+repository-branch pushes may be allowed explicitly. Never accept pull requests or
+fork refs. Install a reviewed job-start event allowlist outside both the checkout
+and runner application directory before starting the listener; check repository,
+event and ref in both default variables and event payload, like the laptop guard.
+Require actual GPU tests (`ctest -L gpu --no-tests=error`), and upload the sm75 result.
+No homelab runner is registered until access and the real hardware check succeed.
+
 ## Sections to complete
 
 - Start the worker on the maintainer's laptop (ADR-0010).
