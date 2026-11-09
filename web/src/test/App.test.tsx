@@ -47,7 +47,9 @@ describe('map run controls', () => {
       screen.getByRole('img', { name: 'Burn probability from 0 to 100 percent' }),
     ).toBeInTheDocument();
     expect(screen.getByText('Succeeded')).toBeInTheDocument();
-    expect(screen.getByText(/Elevation: Copernicus DEM/)).toBeInTheDocument();
+    expect(
+      screen.getByText(/Elevation: produced using Copernicus WorldDEM-30/),
+    ).toBeInTheDocument();
   });
 
   it('keeps opacity across replacement runs', async () => {
