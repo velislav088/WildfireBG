@@ -1,0 +1,30 @@
+# What is real and what is a simplification
+
+One page for the presentation. Source for every row: the report ([`docs/report/report.md`](../report/report.md))
+and its appendix.
+
+## Real
+
+| What | Detail |
+|------|--------|
+| Terrain | Copernicus DEM, real elevation of Kresna Gorge, 30 m grid. Slope comes from it. |
+| Land cover | Copernicus land cover 2019, about 100 m effective resolution. Water, bare ground and towns never burn. |
+| The 2017 fire | Burned area of the 24–30 August 2017 Kresna fire, rebuilt from Sentinel-2 images: 2,175.6 ha. A published study of the same fire found 2,111 ha. |
+| Repeatability | The same seed gives the same map, tested byte for byte on the same compiler and platform. |
+| GPU equals CPU | 15 recorded runs, maximum difference 0 per cell, on one GPU (RTX 5050). |
+| Speed | 9.8 to 13.4 times faster than one CPU thread, measured. |
+
+## Simplified or assumed
+
+| What | Simplification |
+|------|----------------|
+| Fire physics | A cellular automaton with three factors (fuel, wind, slope), not a physical fire model. |
+| Parameters | Provisional, chosen for a readable demo, not fitted to real fires. |
+| Fuel | Land-cover classes mapped to five fuel classes by an assumed table. |
+| Wind | One constant speed and direction, set by the user. No weather data, no wind shaped by terrain. |
+| Moisture | One constant multiplier for the whole map. |
+| Time | A step is not a calibrated amount of time. |
+| Missing behaviour | No embers jumping ahead, no crown fire. |
+| Probability | A share of simulated fires under this model, not a real-world chance. |
+| Accuracy | Not measured yet. The comparison with the 2017 fire is the next step. |
+| Map placement | The overlay can be off by up to a few hundred metres at the tile's far edges. |
