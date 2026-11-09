@@ -108,6 +108,28 @@ Both entry points use the same runner and ownership checks. Full-stack acceptanc
 is verified on Windows; Linux shell syntax and shared runner tests are checked
 separately. Production deployment is T-014 and is not part of these commands.
 
+## GPU tests in CI
+
+The `gpu` job in `.github/workflows/ci.yml` builds the CUDA target and runs the
+`gpu` test label on the maintainer's self-hosted runner (labels `self-hosted`,
+`gpu-sm120`). GitHub-hosted runners have no GPU.
+
+The job runs only on pushes to `main`, and only when the repository variable
+`GPU_RUNNER_ENABLED` is `true`. When the variable is missing or has any other value,
+the job is skipped and main CI completes on the hosted jobs alone. This stops main
+CI from waiting forever for a runner that is not registered.
+
+To enable GPU tests, after the runner is registered (WIL-30):
+
+```bash
+gh variable set GPU_RUNNER_ENABLED --body true --repo velislav088/WildfireBG
+```
+
+Or set it under Settings, Secrets and variables, Actions, Variables. To pause GPU
+tests, for example while the laptop is away, set it to `false` or delete it. While it
+is enabled, a failing GPU test fails main CI, and a runner that is offline leaves
+the job queued, so turn the variable off before taking the runner offline.
+
 ## Sections to complete
 
 - Start the worker on the maintainer's laptop (ADR-0010).

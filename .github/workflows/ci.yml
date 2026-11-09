@@ -106,8 +106,11 @@ jobs:
     name: GPU tests (self-hosted runner, maintainer machine)
     needs: repo-checks
     # GitHub-hosted runners have no GPU. This job only runs when the
-    # maintainer's self-hosted runner is registered with the label below.
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.repo-checks.outputs.sim == 'true'
+    # repository variable GPU_RUNNER_ENABLED is 'true', which the maintainer
+    # sets once the self-hosted runner with the label below is registered
+    # (WIL-30). Otherwise the job is skipped instead of queueing forever.
+    # When enabled, a GPU failure fails main CI as before.
+    if: vars.GPU_RUNNER_ENABLED == 'true' && github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.repo-checks.outputs.sim == 'true'
     runs-on: [self-hosted, gpu-sm120]
     steps:
       - uses: actions/checkout@v4
