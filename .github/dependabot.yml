@@ -4,34 +4,43 @@ updates:
     directory: /
     schedule:
       interval: monthly
-    labels: ["type:chore", "module:ci"]
 
   - package-ecosystem: pip
     directory: /api
     schedule:
       interval: monthly
-    labels: ["type:chore", "module:api"]
+    # Defer build-system major migrations until after the tournament.
+    ignore:
+      - dependency-name: setuptools
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: npm
     directory: /web
     schedule:
       interval: monthly
-    labels: ["type:chore", "module:web"]
-    # WIL-65: defer these migrations until after the 1 December feature freeze.
+    # Defer major migrations until after the tournament; minor/patch review stays open.
     ignore:
       - dependency-name: vite
-        versions: ["8.x"]
+        update-types: ["version-update:semver-major"]
       - dependency-name: react
-        versions: ["19.x"]
+        update-types: ["version-update:semver-major"]
       - dependency-name: react-dom
-        versions: ["19.x"]
+        update-types: ["version-update:semver-major"]
       - dependency-name: "@types/react"
-        versions: ["19.x"]
+        update-types: ["version-update:semver-major"]
       - dependency-name: "@types/react-dom"
-        versions: ["19.x"]
+        update-types: ["version-update:semver-major"]
       - dependency-name: react-i18next
-        versions: ["17.x"]
+        update-types: ["version-update:semver-major"]
       - dependency-name: "@testing-library/jest-dom"
-        versions: ["7.x"]
+        update-types: ["version-update:semver-major"]
       - dependency-name: "@vitejs/plugin-react"
-        versions: ["6.x"]
+        update-types: ["version-update:semver-major"]
+      - dependency-name: i18next
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "@eslint/js"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: eslint
+        update-types: ["version-update:semver-major"]
+      - dependency-name: globals
+        update-types: ["version-update:semver-major"]
