@@ -38,6 +38,8 @@ jobs:
           done
       - name: SPDX license headers
         run: bash scripts/check_spdx.sh
+      - name: GPU runner event guard
+        run: python3 -m unittest discover -s scripts/ci -p test_gpu_runner_guard.py -v
       - name: Conventional Commit subjects
         if: github.event_name == 'pull_request'
         env:
@@ -143,16 +145,19 @@ jobs:
   gpu:
     name: GPU tests (self-hosted runner, maintainer machine)
     needs: repo-checks
-    # GitHub-hosted runners have no GPU. This job only runs when the
-    # repository variable GPU_RUNNER_ENABLED is 'true', which the maintainer
-    # sets once the self-hosted runner with the label below is registered
-    # (WIL-30). Otherwise the job is skipped instead of queueing forever.
-    # When enabled, a GPU failure fails main CI as before.
-    if: vars.GPU_RUNNER_ENABLED == 'true' && github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.repo-checks.outputs.sim == 'true'
+    # The laptop runner is registered. GPU failures must fail main CI.
+    # Never execute pull-request code on the maintainer's machine.
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.repo-checks.outputs.sim == 'true'
     runs-on: [self-hosted, gpu-sm120]
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Install GPU fixture dependencies
+        run: python -m pip install numpy
       - name: Build CUDA target
-        run: cmake -S sim -B sim/build-cuda -DWILDFIRE_ENABLE_CUDA=ON -DCMAKE_CUDA_ARCHITECTURES=120 && cmake --build sim/build-cuda --parallel
+        run: cmake -S sim -B sim/build-cuda -G Ninja -DCMAKE_BUILD_TYPE=Release -DWILDFIRE_ENABLE_CUDA=ON -DCMAKE_CUDA_ARCHITECTURES=120 && cmake --build sim/build-cuda --parallel 6
       - name: GPU equivalence tests
-        run: ctest --test-dir sim/build-cuda -L gpu --output-on-failure
+        run: ctest --test-dir sim/build-cuda -L gpu --output-on-failure --no-tests=error
