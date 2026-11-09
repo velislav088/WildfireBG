@@ -6,7 +6,7 @@ build-backend = "setuptools.build_meta"
 name = "wildfirebg-api"
 version = "0.1.0"
 requires-python = ">=3.12"
-dependencies = ["fastapi>=0.115,<1", "pydantic>=2.10,<3", "psycopg[binary]>=3.2,<4", "uvicorn>=0.32,<1", "rasterio>=1.4,<2", "pyproj>=3.7,<4", "PyYAML>=6,<7"]
+dependencies = ["fastapi>=0.115,<1", "pydantic>=2.10,<3", "psycopg[binary]>=3.2,<4", "uvicorn>=0.32,<1", "rasterio>=1.4,<2", "pyproj>=3.7,<4", "PyYAML>=6.0.3,<7"]
 
 [project.optional-dependencies]
 dev = ["pytest>=8,<10", "httpx>=0.28,<1", "ruff>=0.9,<1", "psutil>=7.2.2,<8"]
