@@ -17,3 +17,21 @@ updates:
     schedule:
       interval: monthly
     labels: ["type:chore", "module:web"]
+    # WIL-65: defer these migrations until after the 1 December feature freeze.
+    ignore:
+      - dependency-name: vite
+        versions: ["8.x"]
+      - dependency-name: react
+        versions: ["19.x"]
+      - dependency-name: react-dom
+        versions: ["19.x"]
+      - dependency-name: "@types/react"
+        versions: ["19.x"]
+      - dependency-name: "@types/react-dom"
+        versions: ["19.x"]
+      - dependency-name: react-i18next
+        versions: ["17.x"]
+      - dependency-name: "@testing-library/jest-dom"
+        versions: ["7.x"]
+      - dependency-name: "@vitejs/plugin-react"
+        versions: ["6.x"]
