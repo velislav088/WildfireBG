@@ -24,6 +24,11 @@ Local CUDA 13.5/MSVC build succeeded on RTX 5050, driver 621.14. CTest: 15 passe
 1 skipped (Kresna rasters not built). Initial run failed on missing numpy;
 explicit fixture dependency setup fixes that cause. No engine changes.
 
+Independent review identified the need for a runner-side event restriction, since
+a fork can change a workflow condition. Added a job-start hook installed outside
+the checkout/application directory. Its eight event cases accept only this repo's
+main pushes; CI runs that regression check. Runner restart loads the local hook.
+
 ## Next three actions
 
 1. [codex] WIL-30: verify PR checks, merge, verify GPU executes on main.

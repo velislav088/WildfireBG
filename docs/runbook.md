@@ -190,6 +190,13 @@ landscape, builds with Ninja in Release mode for architecture 120, then runs
 `ctest -L gpu --output-on-failure --no-tests=error`. Use a dedicated checkout/build
 folder managed by the runner. Do not register a second runner for the same GPU.
 
+Install a reviewed copy of `scripts/ci/gpu_runner_guard.ps1` outside both the checkout
+and runner application directory. Set `ACTIONS_RUNNER_HOOK_JOB_STARTED` in the runner's
+local `.env` to that copy's absolute path, then restart the listener. The hook rejects
+all events except this repository's main pushes before workflow steps; the workflow
+condition alone cannot defend against a fork changing its workflow. Keep the installed
+hook outside checkout updates. Never store runner credentials in the repository.
+
 ## GTX 1660 (sm_75) check on Linux
 
 The CUDA engine is built for `sm_75` but has only run on the RTX 5050 (`sm_120`).

@@ -38,6 +38,8 @@ jobs:
           done
       - name: SPDX license headers
         run: bash scripts/check_spdx.sh
+      - name: GPU runner event guard
+        run: python3 -m unittest discover -s scripts/ci -p test_gpu_runner_guard.py -v
       - name: Conventional Commit subjects
         if: github.event_name == 'pull_request'
         env:
