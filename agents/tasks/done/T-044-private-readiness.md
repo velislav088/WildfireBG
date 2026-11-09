@@ -1,6 +1,6 @@
 # T-044: Private-repository readiness audit with a GO or NO-GO
 
-- **Status:** In progress
+- **Status:** Done — PR #77 merged; main CI 42586985984 passed
 - **Owner:** agent:codex
 - **Sprint:** 1
 - **Depends on:** none
@@ -26,7 +26,7 @@ From Linear (the issue explicitly corrects its M-17 reference to WIL-78):
 
 - [x] A report in `docs/process/private-readiness.md` (or the checkpoint) with each check, its result and evidence.
 - [x] A clear line: GO or NO-GO. For NO-GO, a list of blockers with owners.
-- [ ] A comment on WIL-78 (M-17) stating the result so the maintainer can act.
+- [x] A comment on WIL-78 (M-17) stating the result so the maintainer can act.
 - [x] No secret value is written into the report. Findings are described, not pasted.
 
 ## How to test
