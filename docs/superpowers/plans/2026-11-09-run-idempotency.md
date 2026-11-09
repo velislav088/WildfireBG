@@ -17,8 +17,9 @@ fixed expiry, validation/rate rollback, seed identity and terminal-state replay.
 - [x] Add repeated/conflicting/concurrent/expiry/header/CORS tests and run red:
   12 failed / 2 passed, proving duplicate creates and absent header contract.
 - [x] Add migration 0002, queue replay/reservation and service/header integration.
-- [ ] Verify targeted tests, add rollback/race/boundary cases and full suite/lint.
-- [ ] Update API docs/README; independently review, open one PR and merge green.
+- [x] Verify targeted tests, rollback/race/boundary cases and full suite/lint: 148 passed / 3 skipped.
+- [x] Update API docs/README; independent review approved; PR #110 opened.
+- [ ] Merge only with final checks green and verify main (results recorded on WIL-81).
 
 ## Implementation rulings
 
