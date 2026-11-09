@@ -6,8 +6,8 @@
 > adjusted then. Open items are marked **[TODO]**.
 >
 > **Still needed from the maintainer:** (1) M-08 (WIL-41): maximum length, required sections, format,
-> language and where to submit, quoted from the reglament. (2) M-09 (WIL-42), by 26 November: "go" with
-> a source and licence for the observed Kresna 2017 perimeter, or "cut" with the reason. (3) T-014
+> language and where to submit, quoted from the reglament. (2) M-09 (WIL-42), by 26 November: "go" to run
+> the Kresna 2017 comparison on the prepared perimeter (section 6), or "cut" with the reason. (3) T-014
 > (WIL-39): the public address once it is live and checked. (4) One read-through, marking every sentence
 > you cannot explain (Q&A preparation, T-026).
 >
@@ -274,7 +274,44 @@ The demo runs locally with one command ([runbook](../runbook.md#run-the-demo-loc
 There is no public deployment yet (T-014). **[TODO]** Add the hosted demo address once T-014 has
 deployed it and it has been checked.
 
-## 8. Future work
+## 8. How it was built
+
+**Decisions are written down.** Each lasting technical choice has a short decision record (ADR) with
+its context, the options and the consequences: 15 so far, from the licence (GPL-3.0-or-later,
+[ADR-0002](../decisions/ADR-0002-license-gpl-3.md)) to the CPU reference before CUDA
+([ADR-0008](../decisions/ADR-0008-cpu-reference-before-cuda.md)) and the repeatable random draws
+([ADR-0013](../decisions/ADR-0013-counter-based-rng.md)) ([`docs/decisions/`](../decisions/)).
+
+**Contracts between the parts.** The engine's command line and files
+([`docs/engine-interface.md`](../engine-interface.md)), the HTTP API ([`docs/api.md`](../api.md)) and
+the schema of the parameter file ([`config/spread_model.yaml`](../../config/spread_model.yaml)) change
+only through a decision record and the maintainer's approval
+([ADR-0004](../decisions/ADR-0004-modular-services-and-contracts.md)). Each part can be rebuilt or
+replaced on its own as long as it keeps its contract.
+
+**Every change is tested before it is merged.** Each change goes through a pull request, and continuous
+integration runs five jobs on it: repository checks (licence headers and commit messages), the engine
+(C++, CMake, GoogleTest), the API (Python, pytest), the web app (TypeScript, Vitest) and the browser
+end-to-end tests (Playwright) ([`.github/workflows/ci.yml`](../../.github/workflows/ci.yml)). A sixth
+job runs the GPU tests on a self-hosted runner with the maintainer's GPU, and is skipped when that
+machine is offline. Test cases defined in the source on `main` (counted from the test files on
+9 November 2026, not from a test run):
+
+| Part | Framework | Test cases |
+|------|-----------|------------|
+| Engine (`sim/tests/`) | GoogleTest | 69 |
+| API (`api/tests/`) | pytest | 53 |
+| Web app (`web/src/`) | Vitest | 24 |
+| Browser flows (`web/e2e/`) | Playwright | 7 |
+| Data and demo scripts (`scripts/`) | Python unittest | 46 |
+
+**Work is tracked and handed over in writing.** Tasks, owners and due dates are tracked in Linear, and
+the maintainer decides scope and approves contract changes. Each work session ends with a written
+checkpoint in [`checkpoints/`](../../checkpoints/), so the next session starts from the repository
+alone. Commits follow Conventional Commits
+([ADR-0006](../decisions/ADR-0006-conventional-commits-and-release-notes.md)).
+
+## 9. Future work
 
 - **Validation** against the Kresna 2017 fire (T-011), and calibration of the parameters if it shows
   a clear bias.
