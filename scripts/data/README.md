@@ -54,3 +54,21 @@ python scripts/data/make_bulgaria_landscape.py --tile kresna --out data/landscap
 
 Tests (no network): `python scripts/data/test_make_bulgaria_landscape.py`, also in CTest as
 `bulgaria_landscape_pipeline`. Tests that need rasterio skip themselves when it is not installed.
+
+## Observed burned-area perimeter (T-011a)
+
+`rasterize_perimeter.py` rasterises an observed perimeter onto a landscape grid for the Kresna 2017
+comparison. The perimeter is a GeoJSON file in WGS 84 kept **outside git**; the output is a uint8
+GeoTIFF (1 burned, 0 not) on exactly the grid of the tile's `fuel.tif`. A cell is burned when its
+centre is inside the perimeter; holes are respected.
+
+```
+python scripts/data/rasterize_perimeter.py --perimeter <outside-git>/kresna_2017.geojson     --landscape data/landscapes/kresna --out data/landscapes/kresna/observed_burned_2017.tif
+```
+
+It prints a JSON summary: burned cells and hectares, the SHA-256 of the perimeter file (record it
+in `docs/data/sources.md`, row D5) and whether the perimeter extends beyond the tile. A perimeter in
+another CRS is rejected; reproject it first. The source is not chosen yet (see D5).
+
+Tests (no network): `python scripts/data/test_rasterize_perimeter.py`, also in CTest as
+`perimeter_rasterization`. They skip themselves (exit 77) without numpy and rasterio.
