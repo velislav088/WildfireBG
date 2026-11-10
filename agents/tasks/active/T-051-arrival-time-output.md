@@ -5,7 +5,8 @@
 - **Sprint:** 1
 - **Depends on:** none
 - **Linear issue:** WIL-89
-- **Related ADRs:** ADR-0021 (to be written in step 1), ADR-0008, ADR-0012, ADR-0013
+- **Related ADRs:** ADR-0021 (accepted in PR #115), ADR-0008, ADR-0012, ADR-0013
+- **Implementation PR:** #120 (draft, awaiting the deferred GPU gates)
 - **Branches:** `docs/T-051-arrival-time-adr` (step 1), `feat/T-051-arrival-time-output` (step 2)
 
 ## Goal

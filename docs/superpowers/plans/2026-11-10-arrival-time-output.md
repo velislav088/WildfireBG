@@ -23,7 +23,7 @@
 - [x] Run full CPU tests and compile CUDA.
 - [ ] Run GPU tests, capture an old-CUDA probability baseline, and measure CUDA before/after benchmark when hardware is available. The maintainer deferred these gates; do not merge engine changes.
 - [x] Provide a small arrival fixture and document its generation and handoff in `sim/tests/fixtures/`, `sim/README.md`, `docs/model/spread-model.md`, `docs/model/benchmarks.md`, and a session checkpoint. Record CPU before/after benchmark values and hardware/parameters.
-- [ ] Request independent review; fix actionable findings, rerun relevant checks, commit and open the separate implementation PR. Record approval and partial completion on Linear; keep WIL-89 In Progress pending remaining evidence.
+- [x] Request independent review; fix actionable findings, rerun relevant checks, commit and open the separate implementation PR (#120, draft). Record approval and partial completion on Linear; keep WIL-89 In Progress pending remaining evidence.
 
 ## Review focus
 

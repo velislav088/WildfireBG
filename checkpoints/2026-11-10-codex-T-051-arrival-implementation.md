@@ -3,7 +3,7 @@
 - **Agent:** codex
 - **Sprint:** 1
 - **Branch:** `feat/T-051-arrival-time-output`
-- **PR:** implementation PR to be opened after independent review; contract PR #115 merged
+- **PR:** #120 (draft; awaiting GPU validation); contract PR #115 merged
 
 ## Done this session
 
@@ -73,6 +73,10 @@ in `cmd /c`. The local Python with data dependencies is
   improvement. Reproduction and measured values are in `docs/model/benchmarks.md`.
 
 ## Blockers and remaining hardware gates
+
+Independent source and final handoff review found no blocking issues. The fixture was
+explicitly force-added despite the TIFF ignore rule and is tracked. The parent independently
+reran all 69 CPU tests (no skips) and the old/new CPU byte comparison before publishing #120.
 
 The maintainer explicitly allowed GPU validation to wait. No GPU device or runner changes were
 attempted. CUDA compilation is not GPU execution evidence. WIL-89 remains In Progress and this
