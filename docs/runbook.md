@@ -180,9 +180,21 @@ The `gpu` job in `.github/workflows/ci.yml` builds the CUDA target and runs the
 `gpu` test label on the maintainer's self-hosted runner (labels `self-hosted`,
 `gpu-sm120`). GitHub-hosted runners have no GPU.
 
-The job runs on every push to `main`, never on pull requests. There is no enable
-variable: keep the registered laptop runner online while merging. An offline runner
-leaves the job queued; a failed GPU test fails main CI.
+The job runs on a push to `main` that changes an engine input, and never on pull
+requests. Engine inputs are `sim/`, `config/`, `scripts/data/`, the runner guard in
+`scripts/ci/` and the landscape `manifest.json` files under `data/`. The
+`repo-checks` job decides this in its step "Detect engine input changes" and prints
+the decision, on pull requests as well. If the changed files cannot be determined,
+the job runs. A failed GPU test fails main CI.
+
+Pushes that change only documentation, `api/`, `web/` or `agents/` skip the job, so
+they do not need the laptop. Before merging a pull request whose `repo-checks` log
+says `Engine inputs changed ...: true`, check that the runner is online
+(`gh api repos/velislav088/WildfireBG/actions/runners`). If it is offline, hold the
+merge and ask the maintainer to plug in the laptop and start the runner: an offline
+runner leaves the job queued and `main` not green. A change to the `gpu` job itself
+in `.github/workflows/ci.yml` does not trigger the job; it is checked by the next
+push that changes an engine input, so say so in that pull request.
 
 On Windows, launch the runner from a Visual Studio x64 developer environment with
 CUDA, CMake and Ninja on PATH. CI installs Python and numpy for the generated test
