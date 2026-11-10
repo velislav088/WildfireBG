@@ -85,7 +85,8 @@ jobs:
         with:
           python-version: "3.12"
       - name: Install generator dependencies
-        run: pip install numpy
+        # rasterio too, so the data-script tests (T-011a, T-011b) run instead of skipping.
+        run: pip install -r scripts/data/requirements.txt
       - name: Configure and build
         run: cmake -S sim -B sim/build -DCMAKE_BUILD_TYPE=Release && cmake --build sim/build --parallel
       - name: Test

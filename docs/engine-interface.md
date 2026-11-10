@@ -79,6 +79,7 @@ Unknown fields are rejected (exit 2). This keeps the contract strict.
 | File | Content |
 |------|---------|
 | `burn_probability.tif` | float32 raster, same grid as the landscape. Value in [0, 1]: fraction of ensemble members in which the cell burned. |
+| `arrival_time_mean.tif` | float32 raster, same grid as the landscape. Mean step at which the cell ignited, over the members in which it burned. Unit: simulation steps (a step has no calibrated duration). The ignition cell is `0`. A cell that burned in no member holds `-1.0`. Optional for consumers: they may ignore it. Added by ADR-0021. |
 | `run_manifest.json` | Everything needed to reproduce the run: engine version, git commit, config checksum, landscape checksum, request echo, timing, device used (`cpu` or `cuda:<name>`) |
 
 `run_manifest.json` example:
@@ -93,6 +94,7 @@ Unknown fields are rejected (exit 2). This keeps the contract strict.
   "landscape_sha256": "…",
   "request": { "...": "echo of request.json" },
   "ensemble_completed": 500,
+  "outputs": ["burn_probability.tif", "arrival_time_mean.tif"],
   "runtime_ms": 1820,
   "started_at": "2026-11-08T18:00:00Z"
 }
@@ -104,6 +106,11 @@ For the CPU engine, the same engine version, config, landscape, request and seed
 produce a byte-identical `burn_probability.tif`. This is a tested property
 (`sim/tests/determinism`). The CUDA engine must match the CPU output within the tolerance
 in `docs/model/spread-model.md`.
+
+The arrival-time raster and the `outputs` manifest list are additive (ADR-0021). `burn_probability.tif`
+is byte-identical to what earlier engines wrote for the same request. The arrival raster is
+deterministic on one device, and CPU and CUDA agree on it within `1e-3` steps in cells where their
+burn counts agree.
 
 ## Compatibility rules
 

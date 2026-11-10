@@ -30,10 +30,11 @@ Format: Status, Context, Decision, Consequences, Alternatives considered.
 | [0018](ADR-0018-deployment-topology.md) | Deployment topology: EU VM, tailnet GPU workers, manual tagged deploys | Accepted |
 | [0019](ADR-0019-run-outputs-in-postgresql.md) | Run outputs in PostgreSQL, and queue rules for remote workers | Accepted |
 | [0020](ADR-0020-bulgarian-competition-deliverables.md) | Competition deliverables are written in Bulgarian | Accepted |
+| [0021](ADR-0021-arrival-time-output.md) | Arrival-time output of the engine | Accepted |
 
 ## Numbers and status lines
 
 - Take the next free number when you open the PR. If `main` gains that number before your PR is
-  merged, renumber before merging. Reserved: **0021** for the arrival-time output (T-051).
+  merged, renumber before merging.
 - The body of an accepted ADR is never rewritten. Its **Status** line may be changed to point at
   the ADR that supersedes or amends it, in the same PR as that newer ADR.

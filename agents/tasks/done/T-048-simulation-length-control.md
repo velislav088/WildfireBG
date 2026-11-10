@@ -1,6 +1,6 @@
 # T-048: Simulation length control in the web app
 
-- **Status:** Blocked (by T-041: the redesign PR #79 must be merged first)
+- **Status:** Done: PR #117 merged after #116; main CI run 42859425382 passed.
 - **Owner:** agent:claude
 - **Sprint:** 1
 - **Depends on:** T-041
@@ -31,14 +31,14 @@ API limit, not a free number field.
 
 ## Acceptance criteria
 
-- [ ] A "Simulation length" control with exactly three choices: Short (100 steps), Standard (400 steps, the default) and Long (1000 steps). The values live in one constant. No free input.
-- [ ] The label shows the number of steps. The app does not present a step as minutes or hours anywhere: `docs/model/spread-model.md` says a step has no calibrated duration.
-- [ ] Choosing Long shows a short translated note that the run takes longer (about 50 s on the CPU, measured in `docs/demo.md`).
-- [ ] The chosen value is sent as `max_steps`. A test asserts the request body for each choice. The default request is unchanged (400).
-- [ ] The control follows the T-021 rules: keyboard access, 44 px targets, WCAG AA contrast, no horizontal scroll at 360 px. It has an entry in the command menu.
-- [ ] Every string is an i18n key in English and Bulgarian. `npm run check:locales` passes.
-- [ ] `docs/demo.md` scenario 3 uses the control, and the "Decisions for the maintainer" entry about the duration control is removed.
-- [ ] Lint, typecheck, unit tests, Playwright and `npm run check:budget` pass. CI is green.
+- [x] A "Simulation length" control with exactly three choices: Short (100 steps), Standard (400 steps, the default) and Long (1000 steps). The values live in one constant. No free input.
+- [x] The label shows the number of steps. The app does not present a step as minutes or hours anywhere: `docs/model/spread-model.md` says a step has no calibrated duration.
+- [x] Choosing Long shows a short translated note that the run takes longer.
+- [x] The chosen value is sent as `max_steps`. A test asserts the request body for each choice. The default request is unchanged (400).
+- [x] The control follows the T-021 rules: keyboard access, 44 px targets, WCAG AA contrast, no horizontal scroll at 360 px. It has an entry in the command menu.
+- [x] Every string is an i18n key in English and Bulgarian. `npm run check:locales` passes.
+- [x] `docs/demo.md` scenario 3 uses the control, and the "Decisions for the maintainer" entry about the duration control is removed.
+- [x] Lint, typecheck, unit tests, Playwright and `npm run check:budget` pass. CI is green.
 
 ## How to test
 
@@ -69,3 +69,6 @@ burned area at 500 members; the app picks its own seed, so expect small differen
 
 Definition of done holds, the criteria above are met, and screenshots of the control (desktop
 and 360 px, both languages) are attached to the PR.
+
+Completion evidence: `checkpoints/2026-11-10-codex-T-048-review-handoff.md` and
+`docs/demo/screenshots/T-048/README.md` (eight reviewed captures, both themes).

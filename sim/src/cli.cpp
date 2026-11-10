@@ -10,7 +10,6 @@
 #include <filesystem>
 #include <fstream>
 #include <iterator>
-
 #include <nlohmann/json.hpp>
 
 #include "wildfire/errors.hpp"
@@ -68,7 +67,8 @@ std::int64_t parse_limit(const std::string& flag, const std::string& value) {
 }
 
 Options parse_args(const std::vector<std::string>& args) {
-    if (args.empty() || args[0] != "run") usage("wildfire-sim run --config <yaml> --request <json> --landscape <dir> --out <dir>");
+    if (args.empty() || args[0] != "run")
+        usage("wildfire-sim run --config <yaml> --request <json> --landscape <dir> --out <dir>");
     Options o;
     for (std::size_t i = 1; i < args.size(); ++i) {
         const std::string& a = args[i];
@@ -78,18 +78,25 @@ Options parse_args(const std::vector<std::string>& args) {
         }
         if (i + 1 >= args.size()) usage("missing value for " + a);
         const std::string& v = args[++i];
-        if (a == "--config") o.config = v;
-        else if (a == "--request") o.request = v;
-        else if (a == "--landscape") o.landscape = v;
-        else if (a == "--out") o.out = v;
-        else if (a == "--max-ensemble") o.limits.max_ensemble = parse_limit(a, v);
-        else if (a == "--max-steps") o.limits.max_steps = parse_limit(a, v);
-        else if (a == "--max-cells") o.limits.max_cells = parse_limit(a, v);
+        if (a == "--config")
+            o.config = v;
+        else if (a == "--request")
+            o.request = v;
+        else if (a == "--landscape")
+            o.landscape = v;
+        else if (a == "--out")
+            o.out = v;
+        else if (a == "--max-ensemble")
+            o.limits.max_ensemble = parse_limit(a, v);
+        else if (a == "--max-steps")
+            o.limits.max_steps = parse_limit(a, v);
+        else if (a == "--max-cells")
+            o.limits.max_cells = parse_limit(a, v);
         else if (a == "--device") {
             if (v != "cpu" && v != "cuda") usage("--device must be 'cpu' or 'cuda'");
             o.device = v;
-        }
-        else usage("unknown argument " + a);
+        } else
+            usage("unknown argument " + a);
     }
     if (o.config.empty() || o.request.empty() || o.landscape.empty() || o.out.empty()) {
         usage("--config, --request, --landscape and --out are required");
@@ -123,7 +130,8 @@ std::string utc_now_iso8601() {
     return buf;
 }
 
-void log(std::ostream& err, const char* level, const std::string& event, const json& fields = json::object()) {
+void log(std::ostream& err, const char* level, const std::string& event,
+         const json& fields = json::object()) {
     json line = {{"level", level}, {"event", event}};
     line.update(fields);
     err << line.dump() << '\n';
@@ -146,17 +154,19 @@ int run(const std::vector<std::string>& args, std::ostream& out, std::ostream& e
     const std::int64_t cells = static_cast<std::int64_t>(landscape.rows) * landscape.cols;
     if (cells > o.limits.max_cells) {
         fail(ExitCode::kLimitExceeded, "landscape has " + std::to_string(cells) +
-                                           " cells, above the limit of " + std::to_string(o.limits.max_cells));
+                                           " cells, above the limit of " +
+                                           std::to_string(o.limits.max_cells));
     }
     if (request.ignition_row >= landscape.rows || request.ignition_col >= landscape.cols) {
         fail(ExitCode::kInvalidRequest, "request: ignition cell is outside the landscape grid");
     }
     const std::uint8_t ignition_fuel =
-        landscape.fuel[static_cast<std::size_t>(request.ignition_row) * static_cast<std::size_t>(landscape.cols) +
-                       static_cast<std::size_t>(request.ignition_col)];
+        landscape
+            .fuel[static_cast<std::size_t>(request.ignition_row) * static_cast<std::size_t>(landscape.cols) +
+                  static_cast<std::size_t>(request.ignition_col)];
     if (!config.burnable(ignition_fuel)) {
-        fail(ExitCode::kInvalidRequest, "request: ignition cell is not burnable (fuel class " +
-                                            std::to_string(ignition_fuel) + ")");
+        fail(ExitCode::kInvalidRequest,
+             "request: ignition cell is not burnable (fuel class " + std::to_string(ignition_fuel) + ")");
     }
     log(err, "info", "landscape_loaded", {{"rows", landscape.rows}, {"cols", landscape.cols}});
 
@@ -167,7 +177,8 @@ int run(const std::vector<std::string>& args, std::ostream& out, std::ostream& e
     const auto runtime_ms =
         std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - t0).count();
     if (result.members_completed != request.ensemble_size ||
-        result.burn_counts.size() != static_cast<std::size_t>(cells)) {
+        result.burn_counts.size() != static_cast<std::size_t>(cells) ||
+        result.arrival_step_sums.size() != static_cast<std::size_t>(cells)) {
         fail(ExitCode::kInternalError, "engine returned an incomplete result");
     }
 
@@ -180,8 +191,15 @@ int run(const std::vector<std::string>& args, std::ostream& out, std::ostream& e
     const std::vector<std::uint8_t> tif = encode_geotiff(raster);
     write_file(fs::path(o.out) / "burn_probability.tif", std::string(tif.begin(), tif.end()));
 
+    raster.f32 = arrival_time_mean(result);
+    raster.nodata_ascii = "-1";
+    const auto arrival_tif = encode_geotiff(raster);
+    write_file(fs::path(o.out) / "arrival_time_mean.tif",
+               std::string(arrival_tif.begin(), arrival_tif.end()));
+
     ordered_json manifest;
     manifest["schema_version"] = 1;
+    manifest["outputs"] = {"burn_probability.tif", "arrival_time_mean.tif"};
     manifest["engine_version"] = WILDFIRE_ENGINE_VERSION;
     manifest["engine_commit"] = WILDFIRE_ENGINE_COMMIT;
     manifest["device"] = result.device;
@@ -194,7 +212,9 @@ int run(const std::vector<std::string>& args, std::ostream& out, std::ostream& e
     write_file(fs::path(o.out) / "run_manifest.json", manifest.dump(2) + "\n");
 
     log(err, "info", "run_finished",
-        {{"device", result.device}, {"ensemble_completed", result.members_completed}, {"runtime_ms", runtime_ms}});
+        {{"device", result.device},
+         {"ensemble_completed", result.members_completed},
+         {"runtime_ms", runtime_ms}});
     ordered_json summary;
     summary["status"] = "succeeded";
     summary["exit_code"] = 0;
@@ -221,7 +241,9 @@ int run_cli(const std::vector<std::string>& args, std::ostream& out, std::ostrea
             const EnsembleRunner& cpu_runner, const EnsembleRunner& cuda_runner) {
     try {
         if (args.size() == 1 && args[0] == "--version") {
-            out << json{{"engine_version", WILDFIRE_ENGINE_VERSION}, {"engine_commit", WILDFIRE_ENGINE_COMMIT}}.dump()
+            out << json{{"engine_version", WILDFIRE_ENGINE_VERSION},
+                        {"engine_commit", WILDFIRE_ENGINE_COMMIT}}
+                       .dump()
                 << '\n';
             return 0;
         }
