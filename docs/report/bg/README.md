@@ -26,4 +26,4 @@ cd .. && node scripts/docs/build_pdf.mjs report          # writes dist-docs/repo
 
 The script prints the page count and the number of open `[TODO]` markers, and **fails above 5 pages**.
 The PDF is not committed (`dist-docs/` is ignored). CI builds it on every pull request and uploads it as
-the artifact `report-bg-pdf`; the final PDF is attached to the release.
+the artifact `competition-pdfs` (with the brochure); the final PDF is attached to the release.

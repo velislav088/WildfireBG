@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Builds the Bulgarian competition PDFs from Markdown with headless Chromium (ADR-0020).
 //
+//   node scripts/docs/build_pdf.mjs brochure    -> dist-docs/brochure-bg.pdf (fails unless exactly 2 pages)
 //   node scripts/docs/build_pdf.mjs report      -> dist-docs/report-bg.pdf (fails above 5 pages)
 //
 // Needs the web/ dependencies and Playwright's Chromium (see docs/report/bg/README.md).
@@ -17,6 +18,8 @@ const { chromium } = require('playwright');
 
 const TARGETS = {
   report: { input: 'docs/report/bg/report.md', output: 'dist-docs/report-bg.pdf', maxPages: 5 },
+  // The brochure is hand-written HTML with its own styles; the script adds the font and a base URL.
+  brochure: { input: 'docs/brochure/brochure.html', output: 'dist-docs/brochure-bg.pdf', exactPages: 2, html: true },
 };
 
 const fontFile = (name) =>
@@ -84,9 +87,12 @@ export function toHtml(markdown, baseDir) {
   return out.join('\n');
 }
 
-const css = `
+const fontFaces = `
 @font-face { font-family: 'Plex'; font-weight: 100 700; src: url('${fontFile('ibm-plex-sans-latin-wght-normal.woff2')}'); unicode-range: U+0000-00FF, U+2000-206F, U+2190-21FF, U+2200-22FF; }
 @font-face { font-family: 'Plex'; font-weight: 100 700; src: url('${fontFile('ibm-plex-sans-cyrillic-wght-normal.woff2')}'); unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116; }
+`;
+
+const css = `${fontFaces}
 @page { size: A4; margin: 14mm 15mm; }
 body { font-family: 'Plex', sans-serif; font-size: 11pt; line-height: 1.4; color: #14211b; }
 h1 { font-size: 16pt; margin: 0 0 3mm; line-height: 1.2; }
@@ -108,7 +114,9 @@ export async function build(name) {
   const source = resolve(root, target.input);
   const markdown = readFileSync(source, 'utf8');
   const todos = (markdown.match(/\[TODO[^\]]*\]/g) ?? []).length;
-  const html = `<!doctype html><html lang="bg"><head><meta charset="utf-8"><title>WildfireBG</title><style>${css}</style></head><body>${toHtml(markdown, dirname(source))}</body></html>`;
+  const html = target.html
+    ? markdown.replace('<head>', `<head><base href="${pathToFileURL(dirname(source)).href}/"><style>${fontFaces}</style>`)
+    : `<!doctype html><html lang="bg"><head><meta charset="utf-8"><title>WildfireBG</title><style>${css}</style></head><body>${toHtml(markdown, dirname(source))}</body></html>`;
   const outPath = resolve(root, target.output);
   mkdirSync(dirname(outPath), { recursive: true });
   const htmlPath = outPath.replace(/\.pdf$/, '.html');
@@ -124,7 +132,11 @@ export async function build(name) {
   }
   const pages = (readFileSync(outPath, 'latin1').match(/\/Type\s*\/Page[^s]/g) ?? []).length;
   console.log(`${target.output}: ${pages} page(s), ${todos} open [TODO] marker(s)`);
-  if (pages > target.maxPages) {
+  if (target.exactPages && pages !== target.exactPages) {
+    console.error(`FAIL: ${pages} pages, it must be exactly ${target.exactPages}`);
+    process.exitCode = 1;
+  }
+  if (target.maxPages && pages > target.maxPages) {
     console.error(`FAIL: ${pages} pages, the limit is ${target.maxPages}`);
     process.exitCode = 1;
   }
