@@ -7,7 +7,7 @@ import { isTerminal, pollRun } from './api/poll';
 import type { Api, Landscape, Point, Run } from './api/types';
 import MapView from './map/MapView';
 import OverlayControls from './map/OverlayControls';
-import { gridBounds, type Bounds } from './map/bounds';
+import { gridBounds, insideBounds, type Bounds } from './map/bounds';
 import type { DecodedRaster } from './map/decoder';
 import CommandMenu, { type Command } from './ui/CommandMenu';
 import UndoToast, { type UndoState } from './ui/UndoToast';
@@ -85,7 +85,15 @@ export default function App({ api, mock = false }: Props): JSX.Element {
   const sheet = useRef<HTMLElement>(null);
   const sheetBody = useRef<HTMLDivElement>(null);
   const drag = useRef<{ y: number; dy: number } | null>(null);
+  // Read through a ref so that `select` keeps one identity: MapView rebuilds the map when it changes.
+  const viewRef = useRef<Bounds | null>(null);
   const select = useCallback((value: Point) => {
+    if (viewRef.current && !insideBounds(viewRef.current, value)) {
+      // Outside the tile: say so now and send nothing (the API would answer the same).
+      setErrorCode('ignition_outside_landscape');
+      return;
+    }
+    setErrorCode((code) => (code === 'ignition_outside_landscape' ? null : code));
     setPoint(value);
     // Warm the decoder while the user sets the wind, so the result appears without a wait.
     void loadDecoder();
@@ -119,8 +127,8 @@ export default function App({ api, mock = false }: Props): JSX.Element {
       submission.current?.abort();
     };
   }, [api, showError, cacheScope, cached]);
-  // The map recentres on the selected tile, computed from its north-west origin the
-  // same way as the overlay (ADR-0014).
+  // The map recentres on the selected tile and draws its rectangle. The extent is the API's
+  // `bounds` (ADR-0016), or the same computation as the overlay when it is missing (ADR-0014).
   const view = useMemo<Bounds | null>(() => {
     const item = landscapes.find((value) => value.id === landscape);
     if (!item?.origin) return null;
@@ -130,6 +138,8 @@ export default function App({ api, mock = false }: Props): JSX.Element {
       return null;
     }
   }, [landscapes, landscape]);
+
+  viewRef.current = view;
 
   const snapshot = (): Snapshot => ({ landscape, point, run, submitted, raster });
   function offerUndo(message: string): void {

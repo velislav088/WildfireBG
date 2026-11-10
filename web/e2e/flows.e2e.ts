@@ -41,6 +41,8 @@ for (const [language, locale] of [
     test('success: click, set wind, run, then the overlay and legend appear', async ({ page }) => {
       const api = await mockApi(page);
       await open(page);
+      // The tile's extent is drawn from the API bounds (T-018).
+      await expect(page.locator('.landscape-extent')).toHaveCount(1);
       await chooseIgnition(page);
       await page.getByLabel(locale.controls.speed).fill('6');
       await page.getByLabel(locale.controls.direction).fill('90');

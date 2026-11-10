@@ -16,7 +16,13 @@ export async function twoLandscapes(page: Page): Promise<void> {
       body: JSON.stringify({
         items: [
           landscape,
-          { ...landscape, id: 'kresna', name: 'Kresna Gorge', origin: { lat: 41.87, lon: 23.05 } },
+          {
+            ...landscape,
+            id: 'kresna',
+            name: 'Kresna Gorge',
+            origin: { lat: 41.87, lon: 23.05 },
+            bounds: { south: 41.852752, west: 23.05, north: 41.87, east: 23.073162 },
+          },
         ],
       }),
     }),

@@ -3,6 +3,13 @@ export interface Point {
   lat: number;
   lon: number;
 }
+/** Read-only WGS 84 envelope of a grid, in degrees (ADR-0016). */
+export interface GeoBounds {
+  south: number;
+  west: number;
+  north: number;
+  east: number;
+}
 export interface Landscape {
   id: string;
   name: string;
@@ -11,6 +18,8 @@ export interface Landscape {
   cell_size_m: number;
   /** North-west corner of the top-left cell (ADR-0014). */
   origin: Point;
+  /** Display envelope from the API. Absent in older responses: the app then computes it. */
+  bounds?: GeoBounds;
 }
 export interface RunRequest {
   landscape_id: string;
@@ -38,7 +47,7 @@ export interface Run {
 }
 export interface Result {
   id: string;
-  grid: { rows: number; cols: number; cell_size_m: number; origin: Point };
+  grid: { rows: number; cols: number; cell_size_m: number; origin: Point; bounds?: GeoBounds };
   burn_probability_url: string;
   manifest_url: string;
 }
