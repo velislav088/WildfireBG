@@ -1,6 +1,6 @@
 # T-050: Marketing brochure in Bulgarian
 
-- **Status:** Blocked (by T-049 for the PDF build, and T-041 for `web/DESIGN.md`)
+- **Status:** In review (stacked on the T-049 pull request)
 - **Owner:** agent:claude
 - **Sprint:** 2
 - **Depends on:** T-049, T-041

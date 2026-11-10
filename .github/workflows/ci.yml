@@ -156,11 +156,16 @@ jobs:
       - name: Build the Bulgarian report PDF (at most 5 pages)
         working-directory: .
         run: node scripts/docs/build_pdf.mjs report
-      - name: Upload the Bulgarian report PDF
+      - name: Build the Bulgarian brochure PDF (exactly 2 pages)
+        working-directory: .
+        run: node scripts/docs/build_pdf.mjs brochure
+      - name: Upload the Bulgarian report and brochure PDFs
         uses: actions/upload-artifact@v7
         with:
-          name: report-bg-pdf
-          path: dist-docs/report-bg.pdf
+          name: competition-pdfs
+          path: |
+            dist-docs/report-bg.pdf
+            dist-docs/brochure-bg.pdf
           retention-days: 14
       - name: Upload mobile locale screenshots
         uses: actions/upload-artifact@v7
