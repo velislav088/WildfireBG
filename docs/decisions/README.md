@@ -35,6 +35,6 @@ Format: Status, Context, Decision, Consequences, Alternatives considered.
 ## Numbers and status lines
 
 - Take the next free number when you open the PR. If `main` gains that number before your PR is
-  merged, renumber before merging. 
+  merged, renumber before merging.
 - The body of an accepted ADR is never rewritten. Its **Status** line may be changed to point at
   the ADR that supersedes or amends it, in the same PR as that newer ADR.

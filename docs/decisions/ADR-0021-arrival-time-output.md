@@ -35,10 +35,16 @@ Contract v1 gains one **additive output** in `--out`:
   byte-identical to the one the engine wrote before this change, on CPU and on CUDA.
 - **Determinism:** the same engine version, config, landscape, request and seed give a
   byte-identical arrival raster on the same device.
-- **CPU and CUDA tolerance:** the sums are integers, so where the CPU and CUDA burn counts of a cell
-  agree, the arrival means differ by at most `1e-3` steps (float32 conversion only). Cells whose
+- **CPU and CUDA tolerance:** in the existing equivalence scenarios, where the CPU and CUDA burn counts of a cell
+  agree, the arrival means must differ by at most `1e-3` steps. This is a test requirement,
+  not a consequence of equal counts: equal counts can still have different ignition-step sums.
+  Integer accumulation removes reduction-order rounding, but does not guarantee identical trajectories.
+  Cells whose
   counts differ (allowed by the existing `burn_probability` tolerance of 0.01) are excluded from the
   arrival comparison and reported as a count in the test output.
+  Tests report compared-cell counts too, require coverage beyond the ignition cell in spreading
+  scenarios, and check never-burned cells separately. An arrival mismatch fails the test; it is
+  not silently excluded or used to loosen the tolerance.
 
 ## Consequences
 
