@@ -11,7 +11,8 @@ Two agents build this project: **Claude Code** and **OpenAI Codex**. The maintai
 2. An agent starts a session by reading, in this order: the latest checkpoint, this
    file, `agents/shared/`, its role and workflow, and its task brief.
 3. The agent works on a branch, opens a PR, and ends the session with a checkpoint.
-4. The other agent (or the maintainer) reviews. The maintainer merges.
+4. The other agent (or the maintainer) reviews. The maintainer merges, or tells an agent in the
+   session to merge once CI is green. An agent never merges on its own initiative.
 
 Nothing is handed over through chat. If it is not in the repository, it does not exist for
 the next session.
@@ -38,11 +39,31 @@ the next session.
 
 | Area | Owner | Reviewer |
 |------|-------|----------|
-| `sim/`, `config/`, `docs/model/` | Claude Code | Codex |
+| `sim/`, `config/`, `docs/model/`, `scripts/data/` | Claude Code | Codex |
 | `web/` app: UI, design, translations, unit tests, Playwright flows | Claude Code | Codex |
-| `api/`, CI (`.github/workflows/`, `scripts/` checks), `deploy/`, e2e infrastructure (`web/playwright.config.ts`, `web/e2e/mockApi.ts`) | Codex | Claude Code |
-| `docs/` (general), `agents/`, `.github/` | Either, via PR | Maintainer |
+| `docs/report/` (English and Bulgarian), `docs/brochure/`, `docs/presentation/`, `scripts/docs/` | Claude Code | Maintainer |
+| `api/`, CI (`.github/workflows/`, `scripts/` checks, `scripts/ci/`), `deploy/`, `scripts/dev/`, `scripts/smoke.py`, e2e infrastructure (`web/playwright.config.ts`, `web/e2e/mockApi.ts`) | Codex | Claude Code |
+| `docs/runbook.md`, `docs/deploy-handoff.md` | Codex | Claude Code |
+| `docs/` (general), `agents/`, `.github/` (other than workflows) | Either, via PR | Maintainer |
 | `docs/engine-interface.md`, `docs/api.md`, `docs/decisions/` | Proposed by owner | Maintainer approves |
+
+## Shared files: how two agents avoid colliding
+
+Some files are edited by tasks from both lanes. The rule for each:
+
+| File | Rule |
+|------|------|
+| `web/e2e/mockApi.ts` | Codex owns it. Claude Code may add a mocked route or field that a web task needs, and names the change in the PR for Codex's review. |
+| `.github/workflows/ci.yml` | Codex owns it. A task from the other lane that needs a CI step (for example the report PDF build) adds that one step in its own PR and names it for Codex's review. |
+| `docs/runbook.md` | Codex owns it. Claude Code edits only the engine and data sections its task names. |
+| `.env.example`, `deploy/.env.example` | The task that adds a variable documents it. One variable, one line, a safe placeholder. |
+| `docs/api.md`, `docs/engine-interface.md` | Changed only by the task whose ADR approves the change, with exactly the approved text. |
+| `docs/plan.md`, `agents/` | Changed in planning sessions and by the maintainer. A task does not edit them; it proposes in its checkpoint. |
+| `checkpoints/`, `agents/tasks/` | Every agent adds its own files. Nobody edits another agent's checkpoint. |
+
+Two tasks that touch the same source files are never open at the same time: Linear orders them
+with "Blocked by". If you find two unblocked issues that would edit the same file, take one,
+and comment on the other.
 
 ## Rules that apply to every agent
 

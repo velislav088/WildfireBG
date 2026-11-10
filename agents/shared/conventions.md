@@ -5,11 +5,30 @@
 - English for everything in the repository: code, identifiers, comments, commit messages,
   issues, PRs, docs, ADRs, briefs and checkpoints.
 - User-facing UI text is never hard-coded. It goes through react-i18next keys (ADR-0005).
+- Two competition deliverables are written in Bulgarian (ADR-0020): the report in
+  `docs/report/bg/` and the brochure in `docs/brochure/`. Bulgarian prose goes nowhere else.
+  A fact changes in the English report first, then in the Bulgarian text, in the same PR.
 
 ## Branches
 
 `<type>/<task-id>-<short-slug>`, lowercase, hyphens. Example: `feat/T-001-cpu-reference-engine`.
 Never commit to or push to `main`.
+
+Work in a fresh git worktree created from the latest `origin/main`
+(`git fetch origin && git worktree add -b <branch> ../WildfireBG-<slug> origin/main`), and remove
+it after the PR is merged. Do not read the project's state from an old checkout: on 10 November
+2026 the oldest one was 62 commits behind `main`. `origin/main`, the open pull requests and
+Linear are the state.
+
+## Numbered files
+
+Two agents can pick the same "next number" at the same time. Check `origin/main` again just
+before merging, and renumber if the number is taken.
+
+- **ADRs:** see `docs/decisions/README.md` ("Numbers and status lines").
+- **Database migrations (`api/migrations/`):** `0003` is T-045, `0004` is T-046, `0005` is T-052.
+- **Task ids:** new tasks take the next free `T-` or `M-` number in Linear. On 10 November 2026
+  the last ones were T-055 and M-20.
 
 ## Commits
 

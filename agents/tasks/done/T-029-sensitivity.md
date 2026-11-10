@@ -1,6 +1,6 @@
 # T-029: Sensitivity analysis of the spread model (optional)
 
-- **Status:** In progress
+- **Status:** Done (merged in #73, 9 November 2026)
 - **Owner:** agent:claude
 - **Sprint:** 2
 - **Depends on:** none

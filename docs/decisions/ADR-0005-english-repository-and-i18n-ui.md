@@ -1,6 +1,6 @@
 # ADR-0005: English repository, internationalised UI
 
-- **Status:** Accepted
+- **Status:** Accepted. The sentence on the language of the judges' documentation is replaced by ADR-0020.
 - **Date:** 2026-11-08
 
 ## Context

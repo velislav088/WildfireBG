@@ -1,106 +1,117 @@
-# Deployment handoff (T-014, T-023, T-024)
+# Deployment: design summary and task order
 
-Status, 9 November 2026: **not started**. All three tasks wait on the maintainer's deployment decision
-(M-04). This page lets whoever picks them up start at once. It changes nothing in `api/` or CI. Facts
-come from the files linked; anything that is a recommendation says so.
+Status, 10 November 2026: **decided, not built.** The maintainer's deployment decision (M-04) was
+taken in the planning session of 10 November and is recorded in
+[ADR-0018](decisions/ADR-0018-deployment-topology.md) (topology) and
+[ADR-0019](decisions/ADR-0019-run-outputs-in-postgresql.md) (run outputs and queue rules). This
+page is the map for whoever builds it. The ADRs are the authority; each task's brief in
+`agents/tasks/active/` has the acceptance criteria.
+
+The earlier version of this page (9 November) listed open questions and four gaps in `api/`. All
+of them are now decided; the table at the end says where.
+
+## Topology
+
+```
+                    Internet (HTTPS, port 443)
+                              │
+                 ┌────────────▼─────────────┐
+                 │ VM, EU region            │      Tailscale tailnet (private)
+                 │  caddy ── web build      │   ┌───────────────────────────────┐
+                 │    └──▶ api (/v1/*)      │   │ Laptop, RTX 5050, Windows     │
+                 │  worker-cpu (delay 3 s)  │   │  worker, device auto          │
+                 │  postgres 16 ◀───────────┼───┤   name laptop-rtx5050         │
+                 │   runs, run_outputs      │   ├───────────────────────────────┤
+                 └──────────────────────────┘   │ Homelab, GTX 1660, Linux      │
+                                                │  worker (systemd), device auto│
+                                                │   name homelab-gtx1660        │
+                                                └───────────────────────────────┘
+```
+
+- The VM alone serves the whole site. GPU workers are optional and may come and go.
+- A remote worker needs exactly one thing: a PostgreSQL connection over the tailnet, as the
+  role `wildfire_worker`. Outputs travel through that connection (ADR-0019).
+- PostgreSQL is never published on the VM's public interface.
 
 ## Order
 
 ```
-M-04 decided ─▶ T-014 deploy on the VM ─▶ T-023 smoke test and uptime watch
-                         └──────────────▶ T-024 laptop GPU worker joins the VM's queue
+M-20 (maintainer: VM, domain, tailnet) ───────────────┐
+T-045 outputs in PostgreSQL ─▶ T-046 queue rules ─────┴─▶ T-014 deploy ─▶ T-023 smoke test, uptime
+                                                              ├─▶ T-024 laptop GPU worker ─▶ T-047 homelab worker
+                                                              └─▶ T-016 final docs pass (after the freeze)
+M-19 (maintainer: homelab on, SSH, GTX 1660 check) ─────────────────────────────▶ T-047
 ```
 
-T-024 also depends on T-019 (device selection), which is done ([ADR-0015](decisions/ADR-0015-api-engine-device.md)).
+| Task | Linear | Owner | Due | What it delivers |
+|------|--------|-------|-----|------------------|
+| T-045 | WIL-83 | Codex | 12 Nov | Outputs stored in PostgreSQL; retention through the `expired` state |
+| T-046 | WIL-84 | Codex | 14 Nov | Lease heartbeat, attempt limit, worker name, claim delay, landscape-aware claims |
+| M-20 | WIL-93 | Maintainer | 13 Nov | The VM, the domain, the tailnet, Docker on the VM |
+| T-014 | WIL-39 | Codex | 17 Nov | `deploy/`: Compose, images, Caddy, update, backup, landscapes; the site live |
+| T-023 | WIL-48 | Codex | 18 Nov | `scripts/smoke.py` and the 30-minute uptime workflow |
+| T-024 | WIL-49 | Codex | 20 Nov | The laptop GPU worker on the deployed queue; the `wildfire_worker` role |
+| T-047 | WIL-85 | Codex | 24 Nov | The homelab GTX 1660 worker as a systemd service |
 
-## What M-04 must answer first
+T-045 and T-046 need no machine and start now. T-014's files are written and built in CI
+whether or not M-20 is done; only its on-VM checks wait. For that reason M-20 is not a formal
+blocker of T-014 in Linear.
 
-From the M-04 issue and [ADR-0011](decisions/ADR-0011-deployment-compose-caddy-vm.md) (status
-**Proposed**):
+## Configuration, by host
 
-| # | Question | Needed by | Current state |
-|---|----------|-----------|---------------|
-| 1 | VM provider, region, size, budget | T-014 | DigitalOcean credit of about 200 euro reported (Student Pack); to be confirmed with its expiry |
-| 2 | Domain, or the provider's hostname | T-014, T-023 | Not chosen. Caddy needs a domain for automatic HTTPS |
-| 3 | How the laptop worker reaches the VM | T-024 | Not chosen: private tunnel to PostgreSQL (WireGuard or Tailscale), or an HTTPS claim endpoint |
-| 4 | A CPU worker on the VM as fallback | T-014, T-024 | Recommended in M-04: yes, with the GPU worker preferred when online |
-| 5 | Rate limits and caps | T-014 | Defaults: 30 runs per hour per address, 2000 members, 512 grid ([`api/README.md`](../api/README.md)) |
-| 6 | **New: how run outputs get to the VM** | T-024 | Not asked yet; see "Gaps" below |
+Values that identify the maintainer's infrastructure (the domain, addresses, passwords) live only
+in environment files on each host. `deploy/.env.example` documents every variable (T-014).
 
-After M-04: set ADR-0011 to Accepted with the answers (maintainer approval), then T-014 starts.
+| Variable | VM `api` | VM `worker-cpu` | Laptop worker | Homelab worker |
+|----------|----------|-----------------|---------------|----------------|
+| `WILDFIRE_ENV` | `production` | `production` | `production` | `production` |
+| `WILDFIRE_DATABASE_URL` | role `wildfire`, host `postgres` | role `wildfire`, host `postgres` | role `wildfire_worker`, host: the VM's tailnet name | same as the laptop |
+| `WILDFIRE_ENGINE_DEVICE` | `cpu` | `cpu` | `auto` | `auto` |
+| `WILDFIRE_WORKER_NAME` | – | `vm-cpu` | `laptop-rtx5050` | `homelab-gtx1660` |
+| `WILDFIRE_WORKER_CLAIM_DELAY_S` | – | `3` | `0` | `0` |
+| `WILDFIRE_LEASE_SECONDS`, `WILDFIRE_MAX_ATTEMPTS` | – | defaults (45, 3) | defaults | defaults |
+| `WILDFIRE_OUTPUT_RETENTION_HOURS` | – | default (168) | default | default |
+| `WILDFIRE_LANDSCAPES_DIR` | the mounted landscape directory | same | local directory with both landscapes | same |
+| `WILDFIRE_CORS_ORIGINS`, `WILDFIRE_TRUSTED_PROXIES` | the public origin; Caddy's address | – | – | – |
+| Limits (`WILDFIRE_MAX_*`, `WILDFIRE_RATE_LIMIT_PER_HOUR`) | the defaults | – | – | – |
 
-## Gaps found in the current code (for M-04 and for Codex)
+The `api` container needs the engine binary (its health route calls `wildfire-sim --version`) and
+the landscape directory (it validates the ignition cell). It does not need the runs directory
+after T-045.
 
-These come from reading `api/wildfirebg_api/` on `main` (c01a990). None is fixed here.
+## Landscapes
 
-1. **Outputs are written where the worker runs.** The worker writes `burn_probability.tif` and
-   `run_manifest.json` to its own `WILDFIRE_RUNS_DIR` (`worker.py`), and the API server serves files
-   from its own `WILDFIRE_RUNS_DIR` (`service.py`, `main.py`). A worker on the laptop would leave the
-   files on the laptop, where the API on the VM cannot serve them. Options: a shared or synced
-   directory over the tunnel, an upload step to the VM, or storing outputs in PostgreSQL. This is an
-   `api/` change and may touch `docs/api.md`, so it needs the maintainer's approval (and an ADR if the
-   contract changes).
-2. **No GPU-first preference.** Workers claim the oldest queued run (`ORDER BY created_at, id ...
-   FOR UPDATE SKIP LOCKED`, `queue.py`). With a CPU worker on the VM and the GPU worker on the laptop,
-   whichever polls first takes the run. "GPU first" (M-04 question 4) needs either a delay on the CPU
-   worker's claim or a priority rule.
-3. **No retry limit.** An expired lease returns the run to `queued` (`queue.py`, lease at least 300 s).
-   There is no attempt counter, so a run that always loses its worker would be requeued without end.
-   T-024 requires "retried or fails with `engine_error`, never hangs forever"; an attempt limit would
-   make that true.
-4. **Same landscapes on every worker.** Each worker resolves `landscape_id` from its own landscape
-   roots (`WILDFIRE_LANDSCAPES_DIR`, `WILDFIRE_EXTRA_LANDSCAPES_DIRS`). The Kresna rasters are built
-   locally ([`scripts/data/README.md`](../scripts/data/README.md)), so the VM and the laptop must both
-   build them. The engine checks the raster checksums against the tile's `manifest.json`.
+Every host that runs the API or a worker needs `synthetic-01` and `kresna`. Rasters are built by
+`scripts/data/` and never committed; each landscape's committed `manifest.json` pins their
+SHA-256. A rebuild on another platform may not be byte-identical (`scripts/data/README.md`). So:
 
-## T-014: deploy with Docker Compose and Caddy (Codex)
+1. Build on the host, then verify against the manifest (`deploy/build-landscapes.sh`, T-014).
+2. On a mismatch, copy the rasters from a host where they verify. Never edit a manifest to fit.
+3. A worker checks the checksums itself and does not claim runs for a landscape that fails
+   (T-046), so a bad copy degrades one worker instead of failing users' runs.
 
-Needs M-04 answers 1, 2, 4 and 5.
+## Releases and deploys
 
-1. Accept ADR-0011 with the M-04 answers.
-2. Add `deploy/docker-compose.yml` with: API, worker (CPU, `WILDFIRE_ENGINE_DEVICE=cpu`), PostgreSQL 16
-   with a named volume, and Caddy serving the static web build and proxying `/v1/` to the API.
-3. Images: the API and worker need the engine binary (built from `sim/` with CMake) and the landscape
-   files. Build the Kresna tile in the image build or on the VM, never in git.
-4. `deploy/Caddyfile` for the domain. Set `WILDFIRE_TRUSTED_PROXIES` to Caddy's address so rate
-   limits see the real client ([`api/README.md`](../api/README.md)). Set `WILDFIRE_CORS_ORIGINS` to
-   the public origin and `WILDFIRE_ENV=production`.
-5. Add any new variable to `.env.example`. No secret in git.
-6. `restart: unless-stopped` on every service, so a host reboot brings everything back.
-7. Runbook ([`docs/runbook.md`](runbook.md)): deploy, update, rollback, database backup and restore.
-8. CI builds the images (Docker is not available on Codex's laptop; verify on the VM).
-9. The maintainer follows the runbook once from scratch; fix what fails.
+Tag on `main` (`v*`, the existing release workflow), then on the VM: `deploy/update.sh <tag>`.
+Rollback is the same command with the previous tag. No registry, no deploy job, no deploy secret
+in GitHub (ADR-0018, section 7).
 
-## T-023: smoke test and uptime watch (Codex)
+## Judging day
 
-Needs T-014 deployed and the domain.
+ADR-0018, section 9. In short: the VM and its CPU worker always answer; the homelab GTX 1660
+worker gives the public site a GPU that does not depend on the presentation laptop; the laptop
+runs the local stack (`docs/demo.md`) as the offline fallback; the video (M-11) covers the rest.
 
-1. `scripts/smoke.sh <url>` (or Python): `GET /v1/health`, `GET /v1/landscapes`, submit one small run
-   (a burnable point, for example on `synthetic-01`), poll until `succeeded`, then fetch
-   `burn_probability.tif`. Exit non-zero on any failure. Burnable and non-burnable test points are
-   listed in [`docs/demo/README.md`](demo/README.md#five-minute-walkthrough-cpu-synthetic-and-kresna).
-2. A scheduled workflow every 30 minutes until 4 December, reading the URL from a repository
-   variable, never from git; notify the maintainer on failure. Remove the schedule after the
-   competition. (CI change: Codex.)
-3. Note that each smoke run counts against the rate limit (30 per hour per address).
-4. Add a "site is down" section to the runbook. Check once from a phone network.
+## Where the earlier open points were decided
 
-## T-024: laptop GPU worker on the deployed queue (Codex)
-
-Needs T-014, M-04 answer 3, and a decision on gaps 1 to 3.
-
-1. Set up the connection chosen in M-04 (outbound only from the laptop, per
-   [ADR-0010](decisions/ADR-0010-worker-hosting.md)).
-2. Solve how outputs reach the VM (gap 1).
-3. Start the worker with `WILDFIRE_ENGINE_DEVICE=auto` and the CUDA engine, so it falls back to the
-   CPU with a logged `engine_cpu_fallback` if CUDA fails ([runbook](runbook.md#choose-the-engine-device)).
-4. Test: laptop online gives `cuda:NVIDIA GeForce RTX 5050 Laptop GPU`; laptop off, the VM's CPU
-   worker succeeds; laptop unplugged mid-run, the run is retried or fails, and never waits forever
-   (gap 3).
-5. Runbook: Windows sleep and power plan, how to start and stop the worker, no database credential in
-   git.
-
-## Fallbacks for judging day
-
-- The local stack on the demo laptop ([`docs/demo.md`](demo.md)) works without the VM.
-- The backup demo video (M-11) and the recorded screenshots in `docs/demo/`.
+| Point (9 November) | Decision |
+|--------------------|----------|
+| VM provider, region, size | ADR-0018 section 2; the maintainer creates it in M-20 |
+| Domain | ADR-0018 section 3; configuration only, registered in M-20 |
+| How the laptop worker reaches the VM | Tailscale tailnet, PostgreSQL only (ADR-0018 section 4) |
+| CPU worker on the VM | Yes (ADR-0018 section 5) |
+| Rate limits and caps | Defaults kept (ADR-0018 section 6) |
+| Gap 1: outputs stay where the worker runs | Outputs in PostgreSQL (ADR-0019 section 1, T-045) |
+| Gap 2: no GPU-first preference | Claim delay on the CPU worker (ADR-0019 section 4, T-046) |
+| Gap 3: no retry limit, long lease | Heartbeat lease and attempt limit (ADR-0019 section 3, T-046) |
+| Gap 4: landscapes on every worker | Verify by checksum, claim only what you can serve (ADR-0019 section 5, T-046) |

@@ -11,6 +11,10 @@
   Leaflet map and controls, the translations (react-i18next), the Vitest tests, and the Playwright
   flows in `web/e2e/*.e2e.ts` when the UI changes. Design notes live in `web/DESIGN.md`.
 
+- The competition deliverables: `docs/report/` (the English source report and, under `bg/`, the
+  Bulgarian report), `docs/brochure/`, `docs/presentation/` and the PDF build in `scripts/docs/`
+  (ADR-0020). The maintainer approves the Bulgarian texts.
+
 ## What Claude Code does not own
 
 - `api/`, CI, deployment, and the end-to-end test infrastructure (`web/playwright.config.ts`,

@@ -5,7 +5,9 @@
 - `api/`: the job API (FastAPI), its validation, the PostgreSQL schema and queue, the
   worker loop that calls the engine CLI, and file serving for run outputs.
 - CI: `.github/workflows/` and the repository checks in `scripts/` that CI runs.
-- Deployment: `deploy/` and the hosted-service runbook sections.
+- Deployment: `deploy/`, `scripts/dev/`, `scripts/smoke.py`, `docs/runbook.md` and
+  `docs/deploy-handoff.md`. The design is decided in ADR-0018 and ADR-0019; Codex builds it and
+  does not create accounts, buy services or change repository settings.
 - The end-to-end test infrastructure: `web/playwright.config.ts`, `web/e2e/mockApi.ts`, and the CI job
   that runs the browser tests.
 

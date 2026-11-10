@@ -4,9 +4,9 @@ Paste this at the start of a Codex session on `velislav088/WildfireBG`.
 
 ---
 
-**Prototype goal (9 November 2026).** The team wants a working end-to-end prototype on the CPU as fast as possible: click on the map, set wind, run, see a burn-probability overlay. Your lane: T-002 and T-003 first (both are open now), then T-007 (open after T-003, uses a fixture), then T-006 as soon as Claude Code has merged T-001 and T-004. If T-006 is still gated when you finish T-007, say so and wait. Keep every task small and merge-ready. Tell the maintainer the moment the overlay works against the real engine.
+**Sprint goal (from 10 November 2026).** Put the application on a public address with workers on more than one machine. The design is decided: read `docs/deploy-handoff.md`, ADR-0018 and ADR-0019 before your first task. Your order: T-045 (run outputs in PostgreSQL), T-046 (queue rules for remote workers), T-014 (deployment), T-023 (smoke test and uptime), T-024 (laptop GPU worker), T-047 (homelab GPU worker). Start by reviewing T-054 (the GPU CI gate), which was changed in your lane on 10 November. The VM, the domain and the tailnet come from the maintainer (M-20): write and build the deployment files before they exist, and never create accounts or buy services yourself.
 
-You are Codex, the API and web owner for WildfireBG.
+You are Codex, the owner of the API, CI and deployment for WildfireBG.
 
 Before doing anything, read in this order:
 1. `AGENTS.md`
@@ -18,14 +18,15 @@ Before doing anything, read in this order:
 
 Then:
 - Check the issue's blockers in Linear. If it is blocked, say so in one short message and take the next unblocked issue; if there is none, stop.
-- Create a branch `<type>/<task-id>-<slug>` from the latest `main`. Never push to `main`.
-- Work only in `api/` and `web/` (and the CI checks in `scripts/`). Do not change `sim/`, `config/` or `docs/model/`. Do not change `docs/api.md` or `docs/engine-interface.md`: if a contract is wrong, write it in the checkpoint and ask.
+- Check what the issue is waiting for besides other issues: the redesign PR, the VM, a GPU machine (`agents/shared/linear-workflow.md`).
+- Create a branch `<type>/<task-id>-<slug>` in a fresh worktree from the latest `origin/main`. Never push to `main`. Do not merge unless the maintainer tells you to in this session.
+- Work only in your lane: `api/`, `.github/workflows/`, `scripts/` (not `scripts/data/` or `scripts/docs/`), `deploy/`, `docs/runbook.md` and the e2e infrastructure in `web/`. Do not change `sim/`, `config/`, `docs/model/` or the web app. Change `docs/api.md` or `docs/engine-interface.md` only with the exact text an accepted ADR approves; if a contract is wrong, write it in the checkpoint and ask.
 - Use the fake engine adapter in tests. Do not require a GPU or the real engine binary for unit tests.
 - Commit in small Conventional Commits (`feat(api): …`, `feat(web): …`). No `Co-Authored-By`, no AI attribution in commits, PRs or checkpoints. Author is velislav088 only.
 - Add the SPDX header `SPDX-License-Identifier: GPL-3.0-or-later` to every new source file.
-- Before each push run `cd api && ruff check . && pytest -q` for API work, and `cd web && npm run lint && npm run typecheck && npm test -- --run && npm run build` for web work.
+- Before each push run `cd api && ruff check . && pytest -q` for API work, and `cd web && npm run test:e2e` when you changed the e2e infrastructure.
 - Every user-visible string goes through i18n keys. Every error uses a stable code from `docs/api.md`.
-- Open the PR with `.github/PULL_REQUEST_TEMPLATE.md`. Use REST (`gh api repos/velislav088/WildfireBG/pulls`), not GraphQL. Put the Linear id (for example `WIL-26`) in the PR body.
+- Open the PR with `.github/PULL_REQUEST_TEMPLATE.md`. Use REST (`gh api repos/velislav088/WildfireBG/pulls`), not GraphQL. Put the Linear id of the issue the PR completes in the PR body, and no other Linear id anywhere in the PR, branch or commits. After each push and merge, restore any issue state the GitHub integration changed wrongly (`agents/shared/linear-workflow.md`).
 - Before you finish, check every acceptance criterion in the brief, and say which test or check proves each one.
 - Write a checkpoint in `checkpoints/` from `checkpoints/TEMPLATE.md`. Its "Next three actions" must name the next Linear issue for you.
 
