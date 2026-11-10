@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { colorRamp, legendGradient } from '../map/colorRamp';
-import { gridBounds } from '../map/bounds';
+import { gridBounds, insideBounds } from '../map/bounds';
 import { decodeProbability } from '../map/decoder';
 
 const grid = { rows: 64, cols: 64, cell_size_m: 30, origin: { lat: 42.7, lon: 25.5 } };
@@ -28,6 +28,26 @@ describe('grid placement', () => {
     expect(west).toBe(25.5);
     expect(south).toBeCloseTo(42.7 - (64 * 30) / 111320, 8);
     expect(east).toBeCloseTo(25.5 + (64 * 30) / (111320 * Math.cos((42.7 * Math.PI) / 180)), 8);
+  });
+  it('uses the API bounds when they are valid, and falls back to the origin otherwise', () => {
+    const bounds = { south: 42.6, west: 25.4, north: 42.7, east: 25.6 };
+    expect(gridBounds({ ...grid, bounds })).toEqual([
+      [42.6, 25.4],
+      [42.7, 25.6],
+    ]);
+    const computed = gridBounds(grid);
+    expect(gridBounds({ ...grid, bounds: { ...bounds, south: 42.8 } })).toEqual(computed);
+    expect(gridBounds({ ...grid, bounds: { ...bounds, west: NaN } })).toEqual(computed);
+  });
+  it('tells whether a point is inside the rectangle, edges included', () => {
+    const view = gridBounds({
+      ...grid,
+      bounds: { south: 42.6, west: 25.4, north: 42.7, east: 25.6 },
+    });
+    expect(insideBounds(view, { lat: 42.65, lon: 25.5 })).toBe(true);
+    expect(insideBounds(view, { lat: 42.7, lon: 25.4 })).toBe(true);
+    expect(insideBounds(view, { lat: 42.71, lon: 25.5 })).toBe(false);
+    expect(insideBounds(view, { lat: 42.65, lon: 25.7 })).toBe(false);
   });
   it('rejects invalid grids', () => {
     expect(() => gridBounds({ ...grid, rows: 0 })).toThrow();

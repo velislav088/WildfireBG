@@ -1,6 +1,6 @@
 # T-018: Landscape bounds on the map (web half)
 
-- **Status:** Blocked (by T-041: the redesign PR #79 must be merged first)
+- **Status:** In review (PR open; the web half)
 - **Owner:** agent:claude
 - **Sprint:** 1
 - **Depends on:** T-041

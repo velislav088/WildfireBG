@@ -41,6 +41,8 @@ for (const [language, locale] of [
     test('success: click, set wind, run, then the overlay and legend appear', async ({ page }) => {
       const api = await mockApi(page);
       await open(page);
+      // The tile's extent is drawn from the API bounds (T-018).
+      await expect(page.locator('.landscape-extent')).toHaveCount(1);
       await chooseIgnition(page);
       await page.getByLabel(locale.controls.speed).fill('6');
       await page.getByLabel(locale.controls.direction).fill('90');
@@ -77,6 +79,49 @@ for (const [language, locale] of [
       await expect(legend(page)).toHaveCount(0);
       expect(api.submitted).toHaveLength(1);
       expect(api.states).toEqual([]);
+    });
+
+    test('outside map click blocks submission, then an inside ignition clears the message', async ({
+      page,
+    }) => {
+      const api = await mockApi(page);
+      await open(page);
+      const map = page.getByRole('application', { name: locale.map.label });
+      const extent = page.locator('.landscape-extent');
+      await expect(extent).toBeVisible();
+      const mapBox = await map.boundingBox();
+      const extentBox = await extent.boundingBox();
+      if (!mapBox || !extentBox) throw new Error('Map and landscape extent must be laid out');
+      // Pick a real map pixel near its edge, outside the rectangle's rendered bounds.
+      const candidates = [
+        { x: mapBox.x + mapBox.width - 12, y: mapBox.y + mapBox.height / 2 },
+        { x: mapBox.x + 12, y: mapBox.y + mapBox.height / 2 },
+        { x: mapBox.x + mapBox.width / 2, y: mapBox.y + 12 },
+        { x: mapBox.x + mapBox.width / 2, y: mapBox.y + mapBox.height - 12 },
+      ];
+      const outside = candidates.find(
+        ({ x, y }) =>
+          x < extentBox.x ||
+          x > extentBox.x + extentBox.width ||
+          y < extentBox.y ||
+          y > extentBox.y + extentBox.height,
+      );
+      if (!outside) throw new Error('Expected a visible map pixel outside the landscape');
+      await map.click({ position: { x: outside.x - mapBox.x, y: outside.y - mapBox.y } });
+
+      await expect(page.getByRole('alert')).toHaveText(locale.errors.ignition_outside_landscape);
+      await expect(runButton(page)).toBeDisabled();
+      await expect(page.locator('.ignition-marker')).toHaveCount(0);
+      expect(api.submitted).toHaveLength(0);
+      expect(api.states).toEqual([]);
+
+      await chooseIgnition(page);
+      await expect(page.getByRole('alert')).toHaveCount(0);
+      await expect(page.locator('.ignition-marker')).toHaveCount(1);
+      await expect(runButton(page)).toBeEnabled();
+      await runButton(page).click();
+      await expect(overlay(page)).toBeVisible();
+      expect(api.submitted).toHaveLength(1);
     });
 
     test.describe('layout at 360 px', () => {
