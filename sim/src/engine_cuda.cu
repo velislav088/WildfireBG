@@ -66,7 +66,7 @@ void check(cudaError_t status, const char* what) {
 // Owns one device allocation. Freed when it goes out of scope, also on error paths.
 template <typename T>
 class DeviceBuffer {
-public:
+   public:
     DeviceBuffer() = default;
     explicit DeviceBuffer(std::size_t count) : count_(count) {
         void* p = nullptr;
@@ -90,28 +90,31 @@ public:
     T* get() const { return ptr_; }
     std::size_t bytes() const { return count_ * sizeof(T); }
 
-private:
+   private:
     T* ptr_ = nullptr;
     std::size_t count_ = 0;
 };
 
 // Sets up every member of the batch: all cells unburned except the ignition cell.
 __global__ void init_batch_kernel(int batch_size, std::uint64_t cell_count, std::int32_t ignition,
-                                  std::uint32_t ignition_burn_steps, std::uint32_t* state, std::int32_t* current,
-                                  std::int32_t* current_count) {
+                                  std::uint32_t ignition_burn_steps, std::uint32_t* state,
+                                  std::int32_t* current, std::int32_t* current_count,
+                                  std::uint32_t* arrival_steps) {
     const int m = blockIdx.x * blockDim.x + threadIdx.x;
     if (m >= batch_size) return;
     const std::uint64_t base = static_cast<std::uint64_t>(m) * cell_count;
     state[base + static_cast<std::uint64_t>(ignition)] = ignition_burn_steps;
+    arrival_steps[base + static_cast<std::uint64_t>(ignition)] = 0u;
     current[base] = ignition;
     current_count[m] = 1;
 }
 
-__global__ void step_kernel(int step, int rows, int cols, std::uint64_t cell_count, std::uint64_t first_member,
-                            std::uint64_t request_seed, const double* __restrict__ elevation,
-                            const std::uint8_t* __restrict__ fuel, std::uint32_t* state,
-                            const std::int32_t* __restrict__ current, const std::int32_t* __restrict__ current_count,
-                            std::int32_t* next, std::int32_t* next_count) {
+__global__ void step_kernel(int step, int rows, int cols, std::uint64_t cell_count,
+                            std::uint64_t first_member, std::uint64_t request_seed,
+                            const double* __restrict__ elevation, const std::uint8_t* __restrict__ fuel,
+                            std::uint32_t* state, const std::int32_t* __restrict__ current,
+                            const std::int32_t* __restrict__ current_count, std::int32_t* next,
+                            std::int32_t* next_count, std::uint32_t* arrival_steps) {
     const int m = blockIdx.y;
     const int i = blockIdx.x * blockDim.x + threadIdx.x;
     if (i >= current_count[m]) return;
@@ -144,13 +147,16 @@ __global__ void step_kernel(int step, int rows, int cols, std::uint64_t cell_cou
         if (member_state[j] != 0u) continue;  // not unburned
         const std::uint8_t fuel_j = fuel[j];
         const double tan_s = slope_tan(elevation_i, elevation[j], c_distance[n]);
-        const double p = ignition_probability(c_base_times_moisture[fuel_j], 1.0, c_wind[n],
-                                              slope_factor(c_slope_coefficient, tan_s), c_max_ignition_probability);
+        const double p =
+            ignition_probability(c_base_times_moisture[fuel_j], 1.0, c_wind[n],
+                                 slope_factor(c_slope_coefficient, tan_s), c_max_ignition_probability);
         if (p <= 0.0) continue;  // cannot ignite: no draw needed
         const std::uint64_t counter =
             draw_counter(static_cast<std::uint64_t>(step), cell_count, static_cast<std::uint64_t>(c), n);
         if (counter_uniform(member_seed, counter) < p) {
             if (atomicCAS(&member_state[j], 0u, c_burn_steps[fuel_j]) == 0u) {
+                // Only the first successful claim records arrival; later parents add nothing.
+                arrival_steps[base + static_cast<std::uint64_t>(j)] = static_cast<std::uint32_t>(step);
                 next[base + static_cast<std::uint64_t>(atomicAdd(&next_count[m], 1))] = j;
             }
         }
@@ -158,15 +164,23 @@ __global__ void step_kernel(int step, int rows, int cols, std::uint64_t cell_cou
 }
 
 // counts[cell] += number of members in the batch in which the cell burned.
-__global__ void accumulate_kernel(int batch_size, std::uint64_t cell_count, const std::uint32_t* __restrict__ state,
-                                  std::uint32_t* counts) {
+__global__ void accumulate_kernel(int batch_size, std::uint64_t cell_count,
+                                  const std::uint32_t* __restrict__ state, std::uint32_t* counts,
+                                  const std::uint32_t* __restrict__ arrival_steps,
+                                  std::uint64_t* arrival_sums) {
     const std::uint64_t cell = static_cast<std::uint64_t>(blockIdx.x) * blockDim.x + threadIdx.x;
     if (cell >= cell_count) return;
     std::uint32_t burned = 0;
+    std::uint64_t sum = 0;
     for (int m = 0; m < batch_size; ++m) {
-        burned += state[static_cast<std::uint64_t>(m) * cell_count + cell] != 0u ? 1u : 0u;
+        const auto index = static_cast<std::uint64_t>(m) * cell_count + cell;
+        if (state[index] != 0u) {
+            ++burned;
+            sum += arrival_steps[index];
+        }
     }
     counts[cell] += burned;
+    arrival_sums[cell] += sum;
 }
 
 unsigned int blocks_for(std::uint64_t items) {
@@ -190,31 +204,35 @@ bool cuda_device_available(std::string* name) {
     return true;
 }
 
-EnsembleResult run_ensemble_cuda(const ModelConfig& config, const Landscape& landscape, const Request& request) {
+EnsembleResult run_ensemble_cuda(const ModelConfig& config, const Landscape& landscape,
+                                 const Request& request) {
     return run_ensemble_cuda_with(config, landscape, request, CudaOptions{});
 }
 
-EnsembleResult run_ensemble_cuda_with(const ModelConfig& config, const Landscape& landscape, const Request& request,
-                                      const CudaOptions& options) {
+EnsembleResult run_ensemble_cuda_with(const ModelConfig& config, const Landscape& landscape,
+                                      const Request& request, const CudaOptions& options) {
     std::string device_name;
     if (!cuda_device_available(&device_name)) fail(ExitCode::kInternalError, "cuda: no CUDA device found");
     check(cudaSetDevice(0), "select device 0");
 
-    const std::uint64_t cells = static_cast<std::uint64_t>(landscape.rows) * static_cast<std::uint64_t>(landscape.cols);
+    const std::uint64_t cells =
+        static_cast<std::uint64_t>(landscape.rows) * static_cast<std::uint64_t>(landscape.cols);
     if (cells > static_cast<std::uint64_t>(INT32_MAX)) fail(ExitCode::kInternalError, "cuda: grid too large");
 
     // Tables shared with the CPU engine.
     const Precomputed pre = precompute(config, landscape, request);
     std::uint32_t burn_steps[256];
     for (int code = 0; code < 256; ++code) {
-        burn_steps[code] = static_cast<std::uint32_t>(config.fuel_classes[static_cast<std::size_t>(code)].burn_steps);
+        burn_steps[code] =
+            static_cast<std::uint32_t>(config.fuel_classes[static_cast<std::size_t>(code)].burn_steps);
     }
     check(cudaMemcpyToSymbol(c_base_times_moisture, pre.base_times_moisture, sizeof(pre.base_times_moisture)),
           "copy base ignition table");
     check(cudaMemcpyToSymbol(c_wind, pre.wind, sizeof(pre.wind)), "copy wind table");
     check(cudaMemcpyToSymbol(c_distance, pre.distance, sizeof(pre.distance)), "copy distance table");
     check(cudaMemcpyToSymbol(c_burn_steps, burn_steps, sizeof(burn_steps)), "copy burn steps table");
-    check(cudaMemcpyToSymbol(c_slope_coefficient, &config.slope_coefficient, sizeof(double)), "copy slope coefficient");
+    check(cudaMemcpyToSymbol(c_slope_coefficient, &config.slope_coefficient, sizeof(double)),
+          "copy slope coefficient");
     check(cudaMemcpyToSymbol(c_max_ignition_probability, &config.max_ignition_probability, sizeof(double)),
           "copy max ignition probability");
 
@@ -222,24 +240,31 @@ EnsembleResult run_ensemble_cuda_with(const ModelConfig& config, const Landscape
     DeviceBuffer<double> elevation(cells);
     DeviceBuffer<std::uint8_t> fuel(cells);
     DeviceBuffer<std::uint32_t> counts(cells);
+    DeviceBuffer<std::uint64_t> arrival_sums(cells);
     check(cudaMemcpy(elevation.get(), landscape.elevation.data(), elevation.bytes(), cudaMemcpyHostToDevice),
           "copy elevation");
     check(cudaMemcpy(fuel.get(), landscape.fuel.data(), fuel.bytes(), cudaMemcpyHostToDevice), "copy fuel");
     check(cudaMemset(counts.get(), 0, counts.bytes()), "clear counts");
 
-    // Batch size from free device memory: per member, a state word and two list entries per cell.
+    check(cudaMemset(arrival_sums.get(), 0, arrival_sums.bytes()), "clear arrival sums");
+
+    // Free memory is queried after aggregate allocations. Each member also stores arrival steps.
     std::size_t free_bytes = 0, total_bytes = 0;
     check(cudaMemGetInfo(&free_bytes, &total_bytes), "query device memory");
-    const std::uint64_t bytes_per_member = cells * (sizeof(std::uint32_t) + 2 * sizeof(std::int32_t)) + 2 * sizeof(std::int32_t);
-    std::uint64_t fit = static_cast<std::uint64_t>(static_cast<double>(free_bytes) * kUsableMemoryFraction) / bytes_per_member;
+    const std::uint64_t bytes_per_member =
+        cells * (2 * sizeof(std::uint32_t) + 2 * sizeof(std::int32_t)) + 2 * sizeof(std::int32_t);
+    std::uint64_t fit = static_cast<std::uint64_t>(static_cast<double>(free_bytes) * kUsableMemoryFraction) /
+                        bytes_per_member;
     if (fit == 0) fail(ExitCode::kInternalError, "cuda: not enough device memory for one ensemble member");
-    std::uint64_t batch_cap = std::min<std::uint64_t>({fit, static_cast<std::uint64_t>(request.ensemble_size),
-                                                      static_cast<std::uint64_t>(kMaxGridY)});
+    std::uint64_t batch_cap = std::min<std::uint64_t>(
+        {fit, static_cast<std::uint64_t>(request.ensemble_size), static_cast<std::uint64_t>(kMaxGridY)});
     if (options.max_batch_members > 0) {
         batch_cap = std::min<std::uint64_t>(batch_cap, static_cast<std::uint64_t>(options.max_batch_members));
     }
 
     DeviceBuffer<std::uint32_t> state(batch_cap * cells);
+    // Unburned entries are never read; each burned entry is initialized on its winning claim.
+    DeviceBuffer<std::uint32_t> arrival_steps(batch_cap * cells);
     DeviceBuffer<std::int32_t> list_a(batch_cap * cells);
     DeviceBuffer<std::int32_t> list_b(batch_cap * cells);
     DeviceBuffer<std::int32_t> count_a(batch_cap);
@@ -253,12 +278,14 @@ EnsembleResult run_ensemble_cuda_with(const ModelConfig& config, const Landscape
     result.batches = 0;
     std::vector<std::int32_t> host_counts;
 
-    for (std::uint64_t first = 0; first < static_cast<std::uint64_t>(request.ensemble_size); first += batch_cap) {
+    for (std::uint64_t first = 0; first < static_cast<std::uint64_t>(request.ensemble_size);
+         first += batch_cap) {
         const int batch = static_cast<int>(std::min<std::uint64_t>(batch_cap, request.ensemble_size - first));
         const std::uint64_t batch_cells = static_cast<std::uint64_t>(batch) * cells;
         check(cudaMemset(state.get(), 0, batch_cells * sizeof(std::uint32_t)), "clear state");
         init_batch_kernel<<<blocks_for(static_cast<std::uint64_t>(batch)), kThreadsPerBlock>>>(
-            batch, cells, ignition, ignition_burn_steps, state.get(), list_a.get(), count_a.get());
+            batch, cells, ignition, ignition_burn_steps, state.get(), list_a.get(), count_a.get(),
+            arrival_steps.get());
         check(cudaGetLastError(), "launch init kernel");
 
         std::int32_t* current = list_a.get();
@@ -270,20 +297,22 @@ EnsembleResult run_ensemble_cuda_with(const ModelConfig& config, const Landscape
         for (int t = 1; t <= request.max_steps; ++t) {
             const std::int32_t widest = *std::max_element(host_counts.begin(), host_counts.end());
             if (widest == 0) break;  // every member of the batch has burnt out
-            check(cudaMemset(next_count, 0, static_cast<std::size_t>(batch) * sizeof(std::int32_t)), "clear list counts");
+            check(cudaMemset(next_count, 0, static_cast<std::size_t>(batch) * sizeof(std::int32_t)),
+                  "clear list counts");
             const dim3 grid(blocks_for(static_cast<std::uint64_t>(widest)), static_cast<unsigned int>(batch));
-            step_kernel<<<grid, kThreadsPerBlock>>>(t, landscape.rows, landscape.cols, cells, first, request.seed,
-                                                    elevation.get(), fuel.get(), state.get(), current, current_count,
-                                                    next, next_count);
+            step_kernel<<<grid, kThreadsPerBlock>>>(
+                t, landscape.rows, landscape.cols, cells, first, request.seed, elevation.get(), fuel.get(),
+                state.get(), current, current_count, next, next_count, arrival_steps.get());
             check(cudaGetLastError(), "launch step kernel");
-            check(cudaMemcpy(host_counts.data(), next_count, static_cast<std::size_t>(batch) * sizeof(std::int32_t),
-                             cudaMemcpyDeviceToHost),
+            check(cudaMemcpy(host_counts.data(), next_count,
+                             static_cast<std::size_t>(batch) * sizeof(std::int32_t), cudaMemcpyDeviceToHost),
                   "read list counts");
             std::swap(current, next);
             std::swap(current_count, next_count);
         }
 
-        accumulate_kernel<<<blocks_for(cells), kThreadsPerBlock>>>(batch, cells, state.get(), counts.get());
+        accumulate_kernel<<<blocks_for(cells), kThreadsPerBlock>>>(batch, cells, state.get(), counts.get(),
+                                                                   arrival_steps.get(), arrival_sums.get());
         check(cudaGetLastError(), "launch accumulate kernel");
         check(cudaDeviceSynchronize(), "run batch");
         result.members_completed += batch;
@@ -291,7 +320,12 @@ EnsembleResult run_ensemble_cuda_with(const ModelConfig& config, const Landscape
     }
 
     result.burn_counts.resize(cells);
-    check(cudaMemcpy(result.burn_counts.data(), counts.get(), counts.bytes(), cudaMemcpyDeviceToHost), "read counts");
+    check(cudaMemcpy(result.burn_counts.data(), counts.get(), counts.bytes(), cudaMemcpyDeviceToHost),
+          "read counts");
+    result.arrival_step_sums.resize(cells);
+    check(cudaMemcpy(result.arrival_step_sums.data(), arrival_sums.get(), arrival_sums.bytes(),
+                     cudaMemcpyDeviceToHost),
+          "read arrival sums");
     return result;
 }
 

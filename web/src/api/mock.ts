@@ -3,6 +3,22 @@ import { ApiError } from './client';
 import type { Api, Landscape, Result, Run, RunRequest, Submission } from './types';
 import fixtureUrl from '../test/fixtures/burn_probability.tif?url';
 
+// The fixture's fixed north-west grid corner (ADR-0014), independent of the ignition.
+const origin = { lat: 42.75, lon: 25.45 };
+const sizeMetres = 64 * 30;
+const grid: Result['grid'] = {
+  rows: 64,
+  cols: 64,
+  cell_size_m: 30,
+  origin,
+  bounds: {
+    south: origin.lat - sizeMetres / 111320,
+    west: origin.lon,
+    north: origin.lat,
+    east: origin.lon + sizeMetres / (111320 * Math.cos((origin.lat * Math.PI) / 180)),
+  },
+};
+
 export class MockApi implements Api {
   private runs = new Map<string, { run: Run; polls: number }>();
 
@@ -11,10 +27,7 @@ export class MockApi implements Api {
       {
         id: 'synthetic-01',
         name: 'Synthetic hills',
-        rows: 64,
-        cols: 64,
-        cell_size_m: 30,
-        origin: { lat: 42.75, lon: 25.45 },
+        ...grid,
       },
     ];
   }
@@ -53,12 +66,7 @@ export class MockApi implements Api {
     if (entry.run.state !== 'succeeded') throw new ApiError('run_not_ready');
     return {
       id,
-      grid: {
-        rows: 64,
-        cols: 64,
-        cell_size_m: 30,
-        origin: { lat: entry.run.request.ignition.lat, lon: entry.run.request.ignition.lon },
-      },
+      grid: { ...grid },
       burn_probability_url: '/mock/burn_probability.tif',
       manifest_url: '/mock/manifest',
     };

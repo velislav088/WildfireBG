@@ -93,6 +93,21 @@ export default function MapView({
     else if (!viewPending && !loaded(instance)) instance.setView(BULGARIA, 7);
   }, [view, viewPending]);
   useEffect(() => {
+    const instance = map.current;
+    if (!instance || !view) return;
+    // The tile's extent: a quiet outline that never takes clicks, so the whole map stays clickable.
+    const outline = L.rectangle(view, {
+      interactive: false,
+      fill: false,
+      weight: 2,
+      dashArray: '6 6',
+      className: 'landscape-extent',
+    }).addTo(instance);
+    return () => {
+      outline.remove();
+    };
+  }, [view]);
+  useEffect(() => {
     if (!point || !map.current) return;
     // Colours come from the theme (.ignition-marker in styles.css); these are fallbacks.
     const marker = L.circleMarker([point.lat, point.lon], {

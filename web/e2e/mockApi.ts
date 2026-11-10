@@ -14,6 +14,7 @@ export const landscape: Landscape = {
   cols: 64,
   cell_size_m: 30,
   origin: { lat: 41.9766, lon: 24.586 },
+  bounds: { south: 41.959352, west: 24.586, north: 41.9766, east: 24.6092 },
 };
 
 // A 1x1 transparent PNG for OpenStreetMap tiles, so the tests never depend on the tile server.
@@ -95,9 +96,10 @@ export async function mockApi(page: Page, options: MockOptions = {}): Promise<Mo
       if (run.polls < 2) return error(route, 409, 'run_not_ready');
       if (suffix === '/result') {
         const origin: Point = landscape.origin;
+        const { bounds } = landscape;
         return json(route, 200, {
           id,
-          grid: { rows: landscape.rows, cols: landscape.cols, cell_size_m: 30, origin },
+          grid: { rows: landscape.rows, cols: landscape.cols, cell_size_m: 30, origin, bounds },
           burn_probability_url: `/v1/runs/${id}/burn_probability.tif`,
           manifest_url: `/v1/runs/${id}/manifest`,
         });

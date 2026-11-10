@@ -34,6 +34,8 @@ for (const [language, locale] of [
         page.getByLabel(locale.controls.landscape),
         page.getByLabel(locale.controls.speed),
         page.getByLabel(locale.controls.direction),
+        // The simulation length group is one tab stop: the checked radio (T-048).
+        page.getByRole('radio', { name: new RegExp(locale.controls.lengthStandard) }),
         page.getByRole('application', { name: locale.map.label }),
       ]) {
         await page.keyboard.press('Tab');

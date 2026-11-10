@@ -14,7 +14,7 @@ vi.mock('../map/MapView', () => ({
     raster: unknown;
   }) => (
     <div>
-      <button onClick={() => props.onSelect({ lat: 42.7, lon: 25.5 })}>test map click</button>
+      <button onClick={() => props.onSelect({ lat: 42.74, lon: 25.46 })}>test map click</button>
       {props.raster ? <div data-testid="probability-layer" /> : null}
     </div>
   ),
@@ -32,7 +32,7 @@ describe('map run controls', () => {
     const button = await screen.findByRole('button', { name: 'Run simulation' });
     expect(button).toBeDisabled();
     fireEvent.click(screen.getByText('test map click'));
-    expect(screen.getByText(/42.7.*25.5/)).toBeInTheDocument();
+    expect(screen.getByText(/42.74.*25.46/)).toBeInTheDocument();
     const speed = screen.getByLabelText('Wind speed');
     fireEvent.change(speed, { target: { value: '31' } });
     expect(button).toBeDisabled();

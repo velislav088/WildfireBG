@@ -1,11 +1,12 @@
 # T-051: Arrival-time output in the engine (ADR-0021, CPU and CUDA)
 
-- **Status:** Ready (step 1). Step 2 waits for the maintainer's approval of the ADR pull request
-- **Owner:** agent:claude
+- **Status:** Done: PR #120 merged; main CI run 42857131621 passed, including the self-hosted GPU job. Full local CUDA suite covered Kresna without skips.
+- **Owner:** agent:codex (targeted engine-lane takeover requested by the maintainer; Claude reviews the handoff next session)
 - **Sprint:** 1
 - **Depends on:** none
 - **Linear issue:** WIL-89
-- **Related ADRs:** ADR-0021 (to be written in step 1), ADR-0008, ADR-0012, ADR-0013
+- **Related ADRs:** ADR-0021 (accepted in PR #115), ADR-0008, ADR-0012, ADR-0013
+- **Implementation PR:** #120 (merged as c2c14e0)
 - **Branches:** `docs/T-051-arrival-time-adr` (step 1), `feat/T-051-arrival-time-output` (step 2)
 
 ## Goal
@@ -40,14 +41,14 @@ A missed gate is not a failure of the project. Say so in the checkpoint and stop
 
 ## Acceptance criteria
 
-- [ ] ADR-0021 is accepted and `docs/engine-interface.md` describes the new output as an additive, optional part of contract v1: a consumer that ignores it keeps working, and `schema_version` stays 1.
-- [ ] The output is a float32 raster on the landscape grid, named in the ADR (proposed: `arrival_time_mean.tif`). A cell's value is the mean step at which it ignited, over the ensemble members in which it burned. Cells that burned in no member hold a no-data value stated in the contract. The ignition cell is 0.
-- [ ] `burn_probability.tif` is byte-identical to the output of the current engine for the same request, on CPU and on CUDA. A test compares against a recorded checksum.
-- [ ] Determinism: the same request and seed give a byte-identical arrival raster on the same device. Tested.
-- [ ] CPU and CUDA agree on the arrival raster within the tolerance stated in the ADR, in the existing equivalence scenarios. Tested with the `gpu` label.
-- [ ] `run_manifest.json` lists the new file. The manifest change is additive.
-- [ ] The cost is measured: the benchmark of `docs/model/benchmarks.md` is re-run and the new CPU and CUDA times are recorded next to the old ones.
-- [ ] `ctest` passes on CPU. The GPU tests pass on the maintainer's runner on `main`. CI is green.
+- [x] ADR-0021 is accepted and `docs/engine-interface.md` describes the new output as an additive, optional part of contract v1: a consumer that ignores it keeps working, and `schema_version` stays 1.
+- [x] The output is a float32 raster on the landscape grid, named `arrival_time_mean.tif`. A cell's value is the mean step at which it ignited, over the ensemble members in which it burned. Cells that burned in no member hold -1. The ignition cell is 0.
+- [x] `burn_probability.tif` is byte-identical to the output of the old engine for the same request, on CPU and on CUDA. Independent old/new same-device checksums match.
+- [x] Determinism: the same request and seed give a byte-identical arrival raster on the same device. Tested.
+- [x] CPU and CUDA agree on the arrival raster within the ADR tolerance. All existing scenarios, including Kresna, pass; 27 non-vacuous comparisons exclude no cells.
+- [x] `run_manifest.json` lists the new file. The manifest change is additive.
+- [x] The documented benchmark is re-run and CPU/CUDA before/after times are recorded.
+- [x] `ctest` passes on CPU. The GPU tests pass on the maintainer's runner on `main`. CI is green.
 
 ## How to test
 
@@ -85,6 +86,13 @@ python sim/bench/run_benchmarks.py --build sim/build-cuda
   checkpoint.
 
 ## Done when
+
+Implementation and validation evidence: `checkpoints/2026-11-10-codex-T-051-arrival-implementation.md`.
+CPU tests pass (69/69), full CUDA-build CTest passes (85/85, no skips), and both CPU/CUDA
+probability baselines match. GPU timings and 23-batch largest-grid evidence are in
+`checkpoints/2026-11-10-codex-T-051-gpu-validation.md`. The committed T-052 fixture and
+reproduction are in `sim/tests/fixtures/`. PR and main CI passed. The dedicated runner skipped
+optional Kresna because its ignored rasters were absent; the separate full local run covered it.
 
 Definition of done holds, the criteria above are met, and the checkpoint tells Codex the file
 name, the no-data value and the fixture path for T-052.
