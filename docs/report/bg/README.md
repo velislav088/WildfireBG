@@ -7,8 +7,9 @@ English report (`../report.md` and `../appendix.md`), which stays the fact-check
 
 - Every number here appears in the English report or its appendix with the same value. When a fact
   changes, change the English text first, then this one, in the same pull request.
-- It is shorter than the English report on purpose: about 1,700 words with two figures fill four
-  pages, leaving room for the placeholders. Do not shrink the font to fit more.
+- It is shorter than the English report on purpose: the current text and two figures fill five
+  pages at 11 pt. Filling the placeholders may require trimming other text. Do not shrink the font
+  to fit more.
 - Terms follow the Bulgarian UI (`web/src/i18n/locales/bg/common.json`): терен, начална точка, вятър,
   вероятност за изгаряне, симулирани пожари.
 - No AI tool is named as an author. Open `[TODO ...]` markers are filled in later (public address after
