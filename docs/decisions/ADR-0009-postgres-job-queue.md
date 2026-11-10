@@ -1,6 +1,6 @@
 # ADR-0009: PostgreSQL as the job queue
 
-- **Status:** Accepted
+- **Status:** Accepted. The clause on where results are stored is replaced by ADR-0019.
 - **Date:** 2026-11-08
 
 ## Context

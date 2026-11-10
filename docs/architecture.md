@@ -52,11 +52,16 @@ rate limiting; no secrets in the repository.
 
 ## Deployment
 
-See ADR-0011 (proposed) and `docs/runbook.md`.
+Decided on 10 November 2026 in ADR-0018 and ADR-0019; the map is `docs/deploy-handoff.md`.
+
+- One VM in an EU region runs Caddy, the API, PostgreSQL and a CPU worker (Docker Compose).
+- The worker is a separate process from the API. GPU workers run on the maintainer's laptop
+  (RTX 5050) and homelab (GTX 1660) and reach PostgreSQL over a private tailnet.
+- Run outputs are stored in PostgreSQL, so any worker can finish a run and the API can serve it.
+  Step 4 of the data flow above changes accordingly when T-045 is merged: the worker stores the
+  two files and marks the run `succeeded` in one transaction.
 
 ## Open architecture questions
 
-- Landscape selection beyond the synthetic tile (Kresna, Bulgarian tiles): data pipeline
-  design in Sprint 1.
-- Whether the worker runs as a separate process from the API (leaning yes, for the
-  laptop-hosted worker). Decided in ADR-0010's follow-up.
+None. The two earlier questions are closed: the Kresna tile is served (T-008, T-013), and the
+worker is a separate process (ADR-0018).
