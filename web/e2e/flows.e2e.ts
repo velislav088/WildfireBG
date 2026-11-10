@@ -68,6 +68,11 @@ for (const [language, locale] of [
     test('simulation length: the chosen length is sent as max_steps', async ({ page }) => {
       const api = await mockApi(page);
       await open(page);
+      expect(
+        await page
+          .locator('.length-name')
+          .evaluateAll((names) => names.map((name) => name.scrollWidth > name.clientWidth)),
+      ).toEqual([false, false, false]);
       // Standard (400 steps) is the default; choose Long (1000 steps).
       await expect(
         page.getByRole('radio', { name: new RegExp(locale.controls.lengthStandard) }),

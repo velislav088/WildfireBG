@@ -442,6 +442,7 @@ select:disabled {
 .length-name {
   font-size: var(--text-sm);
   font-weight: 600;
+  overflow-wrap: anywhere;
 }
 .length-steps {
   color: var(--ink-3);

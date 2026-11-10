@@ -7,7 +7,7 @@ import i18n from '../i18n';
 
 vi.mock('../map/MapView', () => ({
   default: (props: { onSelect: (point: { lat: number; lon: number }) => void }) => (
-    <button onClick={() => props.onSelect({ lat: 42.7, lon: 25.5 })}>test map click</button>
+    <button onClick={() => props.onSelect({ lat: 42.74, lon: 25.46 })}>test map click</button>
   ),
 }));
 
