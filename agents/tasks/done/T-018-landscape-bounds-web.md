@@ -1,6 +1,6 @@
 # T-018: Landscape bounds on the map (web half)
 
-- **Status:** In review (PR open; the web half)
+- **Status:** Done: API #107 and web #116 merged; main CI run 42859022010 passed.
 - **Owner:** agent:claude
 - **Sprint:** 1
 - **Depends on:** T-041
@@ -33,9 +33,9 @@ The Linear issue's criteria, with the two API ones already met:
 
 - [x] `docs/api.md` states the origin corner and the `bounds` field. The OpenAPI contract test passes against it. (#107)
 - [x] `GET /v1/landscapes` and the run result return correct bounds for the synthetic landscape. A test computes the corners from the manifest. (#107)
-- [ ] The map shows the rectangle. Clicking outside it shows a translated message and does not send a request.
-- [ ] The overlay uses `bounds` instead of the assumed corner from T-007.
-- [ ] Tests and lint pass. CI is green.
+- [x] The map shows the rectangle. Clicking outside it shows a translated message and does not send a request.
+- [x] The overlay uses `bounds` instead of the assumed corner from T-007.
+- [x] Tests and lint pass. CI is green.
 
 ## How to test
 

@@ -1,12 +1,12 @@
 # T-051: Arrival-time output in the engine (ADR-0021, CPU and CUDA)
 
-- **Status:** In review: contract accepted in PR #115; CPU and real RTX 5050 CUDA validation complete. PR #120 awaits fresh CI and merged-main GPU CI before final completion.
+- **Status:** Done: PR #120 merged; main CI run 42857131621 passed, including the self-hosted GPU job. Full local CUDA suite covered Kresna without skips.
 - **Owner:** agent:codex (targeted engine-lane takeover requested by the maintainer; Claude reviews the handoff next session)
 - **Sprint:** 1
 - **Depends on:** none
 - **Linear issue:** WIL-89
 - **Related ADRs:** ADR-0021 (accepted in PR #115), ADR-0008, ADR-0012, ADR-0013
-- **Implementation PR:** #120 (hardware gates satisfied; final CI pending)
+- **Implementation PR:** #120 (merged as c2c14e0)
 - **Branches:** `docs/T-051-arrival-time-adr` (step 1), `feat/T-051-arrival-time-output` (step 2)
 
 ## Goal
@@ -48,7 +48,7 @@ A missed gate is not a failure of the project. Say so in the checkpoint and stop
 - [x] CPU and CUDA agree on the arrival raster within the ADR tolerance. All existing scenarios, including Kresna, pass; 27 non-vacuous comparisons exclude no cells.
 - [x] `run_manifest.json` lists the new file. The manifest change is additive.
 - [x] The documented benchmark is re-run and CPU/CUDA before/after times are recorded.
-- [ ] `ctest` passes on CPU. The GPU tests pass on the maintainer's runner on `main`. CI is green.
+- [x] `ctest` passes on CPU. The GPU tests pass on the maintainer's runner on `main`. CI is green.
 
 ## How to test
 
@@ -91,7 +91,8 @@ Implementation and validation evidence: `checkpoints/2026-11-10-codex-T-051-arri
 CPU tests pass (69/69), full CUDA-build CTest passes (85/85, no skips), and both CPU/CUDA
 probability baselines match. GPU timings and 23-batch largest-grid evidence are in
 `checkpoints/2026-11-10-codex-T-051-gpu-validation.md`. The committed T-052 fixture and
-reproduction are in `sim/tests/fixtures/`. Fresh PR CI and merged-main GPU CI remain the final gates.
+reproduction are in `sim/tests/fixtures/`. PR and main CI passed. The dedicated runner skipped
+optional Kresna because its ignored rasters were absent; the separate full local run covered it.
 
 Definition of done holds, the criteria above are met, and the checkpoint tells Codex the file
 name, the no-data value and the fixture path for T-052.
