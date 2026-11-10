@@ -50,7 +50,8 @@ jobs:
           if [[ "$GITHUB_EVENT_NAME" == "pull_request" ]]; then base="$BASE_SHA"; else base="$BEFORE_SHA"; fi
           changed=true
           if [[ -n "$base" && ! "$base" =~ ^0+$ ]] && git cat-file -e "${base}^{commit}" 2>/dev/null; then
-            if files=$(git diff --name-only "$base" "$GITHUB_SHA"); then
+            # Treat renames as delete/add pairs so the old engine path is checked too.
+            if files=$(git diff --no-renames --name-only "$base" "$GITHUB_SHA"); then
               pattern='^(sim/|config/|scripts/data/|scripts/ci/gpu_runner_guard|data/.*manifest\.json$)'
               if ! grep -Eq "$pattern" <<<"$files"; then
                 changed=false
@@ -64,6 +65,8 @@ jobs:
         run: bash scripts/check_spdx.sh
       - name: GPU runner event guard
         run: python3 -m unittest discover -s scripts/ci -p test_gpu_runner_guard.py -v
+      - name: GPU input gate regression tests
+        run: python3 -m unittest discover -s scripts/ci -p test_gpu_input_gate.py -v
       - name: Conventional Commit subjects
         if: github.event_name == 'pull_request'
         env:
