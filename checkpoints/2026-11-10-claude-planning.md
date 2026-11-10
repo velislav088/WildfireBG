@@ -52,7 +52,8 @@ is recorded in Linear on its decision issue.
 ## Linear changes made
 
 - **Created:** T-045 (WIL-83), T-046 (WIL-84), T-047 (WIL-85), T-048 (WIL-86), T-049 (WIL-87),
-  T-050 (WIL-88), T-051 (WIL-89), T-052 (WIL-90), T-054 (WIL-91), T-053 (WIL-92), M-20 (WIL-93).
+  T-050 (WIL-88), T-051 (WIL-89), T-052 (WIL-90), T-054 (WIL-91), T-053 (WIL-92), M-20 (WIL-93),
+  T-055 (WIL-94, triage of the nine open Dependabot pull requests, Codex, low priority).
 - **Rewritten to match the ADRs, due dates moved earlier:** T-014 (WIL-39, 17 Nov), T-023
   (WIL-48, 18 Nov), T-024 (WIL-49, 20 Nov).
 - **T-018 (WIL-34):** now `web` and `Claude`, state Todo, blocked by T-041. The API half is done.
@@ -61,9 +62,11 @@ is recorded in Linear on its decision issue.
 - **Comments, state unchanged:** M-01 (WIL-23, remaining questions), M-02 (WIL-24), M-17
   (WIL-78, recommendation), M-19 (WIL-80), T-041 (WIL-74), T-022 (WIL-40).
 - **Blockers added:** every `web/` issue waits for T-041; T-016 waits for T-014 and T-024;
-  T-038 waits for T-046; M-11 waits for T-014.
+  T-038 waits for T-046; M-11 waits for T-014. T-014 is blocked by T-045 and T-046 only: M-20 is
+  deliberately not a formal blocker, so that the deployment files are written before the VM exists.
 - **Priority:** T-011b (WIL-45) is High, due 19 November.
-- Project documents "Working agreement" and "Schedule" updated to match.
+- Project documents "Working agreement" and "Schedule" updated to match. The descriptions of the
+  `Claude` and `Codex` labels now state the current lanes. A project status update was posted.
 
 ## Decisions made or changed
 
@@ -106,7 +109,7 @@ For the maintainer, in order:
    date from which the site must be reachable; any rule on licences or on tools used.
 7. **M-17 and M-18:** private or not. Recommendation above.
 8. **Nine open Dependabot pull requests (#83, #85 to #92).** Two have failing checks (#83
-   TypeScript 7, #86 jsdom 31). No issue covers them; Codex should triage them as before.
+   TypeScript 7, #86 jsdom 31). T-055 covers their triage; five of them are major versions.
 
 Not checked in this session: current prices and availability at Hetzner (web sources disagreed;
 the range in ADR-0018 is an estimate), and whether the Kresna rasters rebuild byte-identically
@@ -117,8 +120,6 @@ on Linux (the plan assumes they may not).
 - Remove the old local worktrees under `Projects\` (17 on 10 November, most for merged branches).
   The oldest checkout still has two unmerged commits of an earlier T-019 attempt and untracked
   files; the maintainer decides what to keep.
-- Linear label descriptions for `Claude` and `Codex` are out of date (they predate the move of
-  `web/`). The working agreement is correct.
 
 ## Next three actions
 
