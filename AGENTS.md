@@ -17,6 +17,9 @@ The full context lives in `agents/`.
 ## Hard rules
 
 - Never push to `main`. Work on a branch named `<type>/<task-id>-<slug>` and open a PR.
+  Do not merge unless the maintainer tells you to in the session.
+- Write only the Linear id of the issue your PR completes in the PR. Never the id of another
+  open issue or of a maintainer issue (`agents/shared/linear-workflow.md`).
 - Commit messages follow Conventional Commits, in English.
 - Do not add `Co-Authored-By` trailers or AI attribution to commits or PR text.
   Commits and PRs are authored under the maintainer's account only.
@@ -29,9 +32,18 @@ The full context lives in `agents/`.
 
 ## Owned areas
 
-- Codex: `api/`, CI (`.github/workflows/` and the `scripts/` checks it runs), deployment (`deploy/`),
-  and the end-to-end test infrastructure (`web/playwright.config.ts`, `web/e2e/mockApi.ts`, the CI job).
-- Claude Code: `sim/`, `config/`, the model specification in `docs/model/`, and the web app in `web/`
-  (UI, design, translations, unit tests and the Playwright flows that follow UI changes).
+- Codex: `api/`, CI (`.github/workflows/` and the `scripts/` checks it runs), deployment (`deploy/`,
+  `scripts/dev/`, `scripts/smoke.py`, `docs/runbook.md`), and the end-to-end test infrastructure
+  (`web/playwright.config.ts`, `web/e2e/mockApi.ts`, the CI job).
+- Claude Code: `sim/`, `config/`, `scripts/data/`, the model specification in `docs/model/`, the web
+  app in `web/` (UI, design, translations, unit tests and the Playwright flows that follow UI
+  changes), and the competition deliverables (`docs/report/`, `docs/brochure/`, `docs/presentation/`).
   Changed on 9 November 2026: `web/` moved from Codex to Claude Code.
-- Shared, coordinated through the checkpoint: `docs/`, `agents/`, `.github/`.
+- Shared files and the rule for each: `agents/README.md`, "Shared files".
+
+## Before you start an issue
+
+- Work in a fresh worktree from the latest `origin/main` (`agents/shared/conventions.md`).
+- Check what the issue is waiting for: another issue, the redesign PR, the VM, a GPU machine
+  (`agents/shared/linear-workflow.md`, "Things an issue may be waiting for").
+- Deployment and worker design is decided: `docs/deploy-handoff.md`, ADR-0018, ADR-0019.

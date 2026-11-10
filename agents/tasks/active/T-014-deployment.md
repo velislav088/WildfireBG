@@ -1,0 +1,100 @@
+# T-014: Deployment with Docker Compose and Caddy
+
+- **Status:** Blocked (by T-045 and T-046). Start when they are merged, whether or not M-20 is done
+- **Owner:** agent:codex
+- **Sprint:** 1
+- **Depends on:** T-045, T-046. The last four acceptance criteria also need M-20 (the VM)
+- **Linear issue:** WIL-39
+- **Related ADRs:** ADR-0018, ADR-0019
+- **Branch:** `feat/T-014-deployment`
+
+## Goal
+
+The app runs on a public HTTPS address, brought up with one command on the VM, as decided in
+ADR-0018. The VM alone serves the whole site: web, API, PostgreSQL and one CPU worker.
+`docs/deploy-handoff.md` has the topology and the configuration table.
+
+## Scope
+
+**In scope**
+
+- `deploy/`: `docker-compose.yml`, `Dockerfile.api` (API and worker in one image, with the CPU
+  engine built from `sim/`), `Dockerfile.web` (Caddy with the static web build), `Caddyfile`,
+  `.env.example`, `update.sh`, `build-landscapes.sh`, `backup.sh`.
+- `docs/runbook.md`: first deploy, update, rollback, backup and restore, logs, disk check,
+  rotating secrets. Replace the matching lines of "Sections to complete".
+- `docs/architecture.md`: the deployment diagram.
+- `.github/workflows/ci.yml`: a job that builds the images.
+
+**Out of scope**
+
+- Creating the VM, the domain or the tailnet (M-20). Creating accounts or buying anything.
+- Remote GPU workers (T-024, T-047). The smoke test and the uptime watch (T-023).
+- Any `api/` behaviour change. If the Compose setup needs one, stop and open an issue.
+- Secrets, addresses or the domain name in git.
+
+## Acceptance criteria
+
+- [ ] `deploy/docker-compose.yml` defines `postgres` (PostgreSQL 16, named volume), `migrate` (one-shot, `python -m wildfirebg_api.queue`), `api`, `worker-cpu` (`WILDFIRE_ENGINE_DEVICE=cpu`, `WILDFIRE_WORKER_CLAIM_DELAY_S=3`, `WILDFIRE_WORKER_NAME=vm-cpu`) and `caddy`. Every long-running service has `restart: unless-stopped` and a health check. `api` and `worker-cpu` start only after `migrate` succeeded.
+- [ ] Caddy serves the web build at `/` and proxies `/v1/*` to the API on the same origin, with automatic HTTPS for `WILDFIRE_DOMAIN`. The web build uses that same origin as its API base. `WILDFIRE_CORS_ORIGINS` is the public origin, `WILDFIRE_ENV=production`, and `WILDFIRE_TRUSTED_PROXIES` is Caddy's address on a fixed Compose subnet, so the rate limit sees the real client address (a check shows two clients are limited separately).
+- [ ] PostgreSQL is published only on the address in `WILDFIRE_TAILNET_IP`, never on the public interface. With that variable empty it is not published at all.
+- [ ] `deploy/build-landscapes.sh` builds `synthetic-01` and `kresna` with the scripts in `scripts/data/` into a directory mounted read-only into `api` and `worker-cpu`, then compares each raster's SHA-256 with the committed `manifest.json` and exits non-zero on a mismatch. The runbook says what to do on a mismatch (copy the rasters from a host where they verify).
+- [ ] `deploy/update.sh <tag>` checks out the tag, builds the images, runs the migration and restarts the services. Running it with the previous tag is the rollback. It refuses a ref that is not a tag on `main`.
+- [ ] `deploy/backup.sh` writes a compressed `pg_dump` without the `run_outputs` data, keeps the last 7, and the runbook shows the cron line and a tested restore.
+- [ ] No secret is in git. `deploy/.env.example` lists every variable with a safe placeholder and a one-line meaning. The limits keep the defaults (ADR-0018, section 6).
+- [ ] `docker compose up -d` on the clean VM from M-20 gives a working site on the domain with a valid certificate: a run on `synthetic-01` and a run on `kresna` succeed in the browser. The run ids go in the checkpoint.
+- [ ] After `sudo reboot` the site is back without a manual step.
+- [ ] CI has a job that builds both images on pull requests that touch `deploy/`, `api/`, `sim/` or `web/`. CI is green.
+- [ ] The maintainer followed the runbook's "first deploy" once from scratch; what failed was fixed.
+
+## How to test
+
+- In CI: `docker build -f deploy/Dockerfile.api .` and `docker build -f deploy/Dockerfile.web .`,
+  then `docker compose -f deploy/docker-compose.yml config` with the example environment.
+- On the VM (over the tailnet, `ssh wildfirebg-vm`): the runbook's "first deploy", then
+  `curl -fsS https://<domain>/v1/health`, then one run per landscape in the browser.
+- Rate limit behind the proxy: two requests with different client addresses must count
+  separately; one way is to compare `client_address` of two runs submitted from two networks.
+- Reboot test: `sudo reboot`, wait, `curl` the health route.
+- Restore test: `backup.sh`, then restore into a scratch database and count the rows of `runs`.
+
+## Notes for the agent
+
+- **If M-20 is not done.** It is deliberately not a formal blocker in Linear. Write the files, get
+  the image build green in CI and open the PR. Then comment on the Linear issue with what is
+  waiting, leave it In Progress, and write the T-023 script against the local stack meanwhile.
+
+- **Images.** `Dockerfile.api` is multi-stage: a build stage compiles `wildfire-sim` from `sim/`
+  with CMake in Release mode (CPU only, no CUDA); the final stage is `python:3.12-slim` with the
+  API package (`pip install ./api`), the binary, and `config/spread_model.yaml`. One image, two
+  commands: `uvicorn wildfirebg_api.main:app --host 0.0.0.0 --port 8000 --no-proxy-headers` and
+  `python -m wildfirebg_api.worker`. The API needs the binary too: its health route calls
+  `wildfire-sim --version`.
+- **Web build.** `Dockerfile.web` builds with Node 20 (`npm ci && npm run build`) and copies
+  `dist/` into a `caddy:2` image. With `VITE_API_BASE_URL` unset the app runs on an in-memory
+  mock (`web/README.md`); the production build must set it to the public origin. Pass it as a
+  build argument taken from `WILDFIRE_DOMAIN`.
+- **Landscapes.** Both the API and the worker read `WILDFIRE_LANDSCAPES_DIR`. Put `synthetic-01`
+  and `kresna` side by side in one directory. The generators need the packages in
+  `scripts/data/requirements.txt` and network access for Kresna (about 45 MB, cached in
+  `data/cache/`). Run them in a one-off container so the VM needs no Python of its own. Manifest
+  format: `"checksums": {"elevation.tif": ..., "fuel.tif": ...}`. A rebuild on Linux may differ
+  from the committed checksums, which were produced on Windows (`scripts/data/README.md`). The
+  script must detect that, not hide it. Never edit a manifest to fit.
+- **Database roles.** The Compose services use the owner role `wildfire`. The limited role for
+  remote workers is T-024.
+- **Tailnet address.** Use Compose's port syntax with an address:
+  `"${WILDFIRE_TAILNET_IP}:5432:5432"`, guarded so that an empty variable publishes nothing
+  (for example a Compose profile or an override file for the tailnet port).
+- **Tags.** `update.sh` accepts only a tag reachable from `origin/main`
+  (`git merge-base --is-ancestor`). Releases are cut by the existing `release.yml` when a `v*`
+  tag is pushed; the maintainer pushes tags.
+- **Docker on your machine.** It was not available on Codex's laptop on 9 November. Build in CI
+  and verify on the VM.
+- **What you must not write down.** The domain, the VM's addresses and every password are in the
+  comment on M-20 or on the VM. The repository gets placeholders only.
+
+## Done when
+
+Definition of done holds, the criteria above are met, the public address is posted as a comment
+on the Linear issue, and the checkpoint names the next task (T-023).

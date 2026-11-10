@@ -2,7 +2,7 @@
 
 - Linear: WIL-82
 - Owner: codex
-- Status: In Progress
+- Status: Done (merged in #112, 9 November 2026)
 - Branch: `fix/WIL-82-fail-closed-gpu-guard`
 
 ## Scope

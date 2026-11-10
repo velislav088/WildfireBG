@@ -1,6 +1,6 @@
 # ADR-0011: Deployment: Docker Compose and Caddy on one VM
 
-- **Status:** Proposed
+- **Status:** Superseded by ADR-0018 (10 November 2026). It was never accepted.
 - **Date:** 2026-11-08
 
 ## Context

@@ -5,7 +5,9 @@
 1. Read `CLAUDE.md`, then the latest file in `checkpoints/`.
 2. Read `agents/shared/*`, `agents/claude/role.md`, and your open brief in `agents/tasks/active/`.
 3. Confirm the brief's acceptance criteria and scope. If anything is unclear, ask before coding.
-4. Create or check out your branch: `<type>/<task-id>-<slug>`, from the latest `main`.
+4. Create your branch `<type>/<task-id>-<slug>` in a fresh worktree from the latest `origin/main`
+   (`agents/shared/conventions.md`). Check what the issue is waiting for
+   (`agents/shared/linear-workflow.md`).
 
 ## During the session
 

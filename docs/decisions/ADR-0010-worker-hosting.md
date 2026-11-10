@@ -1,6 +1,6 @@
 # ADR-0010: Worker hosting: maintainer laptop first
 
-- **Status:** Accepted
+- **Status:** Accepted. The "Judging window" clause is replaced by ADR-0018, section 9.
 - **Date:** 2026-11-08
 
 ## Context

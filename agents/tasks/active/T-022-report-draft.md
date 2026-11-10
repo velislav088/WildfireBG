@@ -1,6 +1,6 @@
 # T-022: Draft the project report
 
-- **Status:** In progress (draft, both figures and the 9 November fact review done; length waits on M-08)
+- **Status:** In progress (English draft done; length and language decided on 10 November: at most 5 A4 pages in Bulgarian, ADR-0020. The Bulgarian report is T-049)
 - **Owner:** agent:claude
 - **Sprint:** 2
 - **Depends on:** M-08 (WIL-41) for length and format only; T-011 (WIL-36) for the validation result
