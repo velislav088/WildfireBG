@@ -1,6 +1,6 @@
 # T-048: Simulation length control in the web app
 
-- **Status:** Blocked (by T-041: the redesign PR #79 must be merged first)
+- **Status:** In review (PR open)
 - **Owner:** agent:claude
 - **Sprint:** 1
 - **Depends on:** T-041
