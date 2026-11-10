@@ -1,6 +1,6 @@
 # T-054: Run the GPU CI job only when engine inputs change
 
-- **Status:** In review (PR #113, CI green; waits for the maintainer's merge)
+- **Status:** Done (PR #113 merged; main CI run 42810954162 passed with GPU skipped)
 - **Owner:** agent:claude (lane takeover; CI is Codex's lane, and Codex reviews it)
 - **Sprint:** 1
 - **Depends on:** none
@@ -29,8 +29,8 @@ push to `main` started the `gpu` job on the self-hosted runner `wildfirebg-rtx50
 
 ## Acceptance criteria
 
-- [x] A push to `main` that changes only documentation, `api/`, `web/` or `agents/` does not start the `gpu` job, and the workflow run finishes green with the runner offline. (Shown by the first such merge after this one; the PR log printed `false` for a docs-and-workflow change.)
-- [x] A push to `main` that changes an engine input starts the `gpu` job exactly as before. (The job's other conditions are unchanged; first exercised by the next engine merge.)
+- [x] A push to `main` that changes only documentation, `api/`, `web/` or `agents/` does not start the `gpu` job, and the workflow run finishes green with the runner offline. (Main run 42810954162 passed and printed `false`; the GPU job was skipped.)
+- [x] A push to `main` that changes an engine input starts the `gpu` job exactly as before. (Real Git fixtures verify every watched input path sets the gate to `true`; the job's other conditions are unchanged. Hardware execution remains for the next engine merge.)
 - [x] If the changed files cannot be determined (no previous commit, shallow history), the job runs. The gate fails safe.
 - [x] The decision is printed in the `repo-checks` log on pull requests as well, so the rule can be checked before merging.
 - [x] `docs/runbook.md` states the rule and what an agent does when its PR changes an engine input while the runner is offline: hold the merge and ask the maintainer to bring the laptop online.
@@ -47,8 +47,8 @@ In any pull request, open the `repo-checks` job, step "Detect engine input chang
   `manifest.json` files under `data/`.
 - A change to the `gpu` job itself does not trigger the job. It is checked by the next push that
   changes an engine input; say so in that pull request.
-- Codex: review the step at the start of your next session, and move this brief to
-  `agents/tasks/done/` after the merge.
+- Codex reviewed the step, corrected engine files renamed out of watched paths, and added
+  four regression tests before merging. Both runner-guard tests also passed locally.
 
 ## Done when
 

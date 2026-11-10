@@ -1,7 +1,8 @@
 # web: map application
 
 React 18, Vite, TypeScript, Leaflet, react-i18next (ADR-0005).
-Owner: Codex. Contract: `docs/api.md`.
+Owner: Claude Code (since 9 November 2026; Codex owns the e2e infrastructure). Contract:
+`docs/api.md`. Design tokens, layout and the reasons for them: [`DESIGN.md`](DESIGN.md).
 
 ## Run
 

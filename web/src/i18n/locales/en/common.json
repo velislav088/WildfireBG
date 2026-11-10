@@ -8,7 +8,7 @@
     "title": "WildfireBG",
     "subtitle": "Explore how wind shapes fire spread",
     "instructions": "Choose an ignition point on the map, set the wind, then run a simulation.",
-    "mock": "Demo mode · canned results",
+    "mock": "Demo mode with sample results",
     "live": "Connected to the simulation API",
     "notice": "Unvalidated educational estimate. Not an operational forecast."
   },
@@ -27,7 +27,15 @@
     "windHelp": "The direction the wind blows toward.",
     "invalidWind": "Use a speed from 0 to 30 m/s and a direction from 0 to 360°.",
     "run": "Run simulation",
-    "submitting": "Submitting…"
+    "submitting": "Submitting…",
+    "ignition": "Ignition point",
+    "wind": "Wind",
+    "stepsLabel": "Simulation steps",
+    "loadingLandscapes": "Loading landscapes…",
+    "runHint": "Run simulation ({{keys}})",
+    "clear": "Clear result",
+    "showSheet": "Show the controls",
+    "hideSheet": "Hide the controls and enlarge the map"
   },
   "status": {
     "title": "Run status",
@@ -37,7 +45,15 @@
     "succeeded": "Succeeded",
     "failed": "Failed",
     "expired": "Expired",
-    "placeholder": "Simulation completed. Preview area shown on map."
+    "placeholder": "Simulation completed. Preview area shown on map.",
+    "progress": "Simulation in progress"
+  },
+  "summary": {
+    "title": "This run",
+    "wind": "Wind",
+    "windValue": "{{speed}} m/s toward {{direction}}°",
+    "members": "Simulated fires",
+    "landscape": "Landscape"
   },
   "map": {
     "label": "Map of Bulgaria. Choose an ignition point.",
@@ -68,6 +84,27 @@
     "engine_error": "The simulation engine could not complete this run.",
     "service_unavailable": "The simulation service is unavailable. Please try again later.",
     "generic": "Something went wrong. Please try again."
+  },
+  "commands": {
+    "title": "Commands",
+    "open": "Open the command menu",
+    "openHint": "Command menu ({{keys}})",
+    "search": "Type a command or a landscape",
+    "empty": "No matching commands",
+    "help": "Arrow keys move, Enter chooses, Esc closes.",
+    "landscape": "Landscape",
+    "wind": "Wind",
+    "windSpeed": "Set the wind speed",
+    "windDirection": "Set the wind direction",
+    "run": "Simulation",
+    "language": "Language"
+  },
+  "undo": {
+    "action": "Undo",
+    "dismiss": "Dismiss",
+    "cleared": "Result cleared.",
+    "landscapeCleared": "Landscape changed, so the result was cleared.",
+    "replaced": "The new run replaces the previous result."
   },
   "attribution": {
     "elevation": "Elevation: produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved.",
