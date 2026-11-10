@@ -22,8 +22,9 @@ h1 { font-stretch: 82%; font-size: 30pt; line-height: 1.08; margin: 9mm 0 4mm; f
 h2 { font-stretch: 82%; font-size: 15pt; margin: 0 0 2mm; color: var(--action); }
 p { margin: 0 0 3mm; }
 .lead { font-size: 13pt; color: var(--ink-2); max-width: 150mm; }
-.hero { margin: 6mm 0 6mm; border: 0.4mm solid var(--rule); background: var(--paper); display: flex; justify-content: center; }
-.hero img { height: 112mm; width: 100%; object-fit: cover; object-position: center 55%; display: block; }
+.hero { margin: 6mm auto; border: 0.4mm solid var(--rule); background: var(--paper); display: flex; justify-content: center; }
+/* The 600 px source prints at 152.4 dpi at 100 mm; preserve its full native aspect ratio. */
+.hero img { width: 100mm; height: auto; display: block; }
 .legend { display: flex; align-items: center; gap: 3mm; font-size: 9pt; color: var(--ink-2); margin: 0 0 6mm; }
 .legend .bar { flex: 0 0 60mm; height: 3.5mm; background: linear-gradient(90deg, #440154, #3b528b, #21918c, #5ec962, #fde725); border: 0.2mm solid var(--rule); }
 .benefits { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5mm; margin-top: auto; }
@@ -55,8 +56,8 @@ ul { margin: 0; padding-left: 5mm; } li { margin-bottom: 1.5mm; }
   <div class="hero"><img src="../report/bg/figures/overlay-map.png" alt="Карта на вероятността за изгаряне в Кресненското дефиле"></div>
   <div class="legend"><span>близо до 0 %</span><span class="bar"></span><span>близо до 100 %</span><span>· Кресненско дефиле, 500 симулации, вятър 6 м/с към югозапад</span></div>
   <div class="benefits">
-    <div><h2>Картата казва повече от числото</h2><p>Виждате не само дали, а <em>къде</em> и с каква вероятност пожарът ще стигне – с вятър и релеф, които можете да променяте.</p></div>
-    <div><h2>Стотици сценарии за секунди</h2><p>500 независими симулации от една точка. Видеокартата ги смята до 13,4 пъти по-бързо от едно ядро на процесор.</p></div>
+    <div><h2>Картата казва повече от числото</h2><p>Виждате не само дали, а <em>къде</em> и с каква вероятност пожарът ще стигне – и как вятърът и релефът влияят на разпространението.</p></div>
+    <div><h2>Стотици сценарии за секунди</h2><p>500 независими симулации от една точка. Видеокартата ги смята до 13,4 пъти по-бързо от една нишка на процесор.</p></div>
     <div><h2>Честно за границите</h2><p>Образователна оценка, не официална прогноза. Всеки резултат е отбелязан така, а ограниченията са описани открито.</p></div>
   </div>
 </section>
@@ -83,11 +84,12 @@ ul { margin: 0; padding-left: 5mm; } li { margin-bottom: 1.5mm; }
       <ul>
         <li>Реален терен: Кресненско дефиле, мрежа 512 × 512 клетки по 30 м.</li>
         <li>Български и английски интерфейс.</li>
-        <li>Отворен код под лиценз GPL-3.0.</li>
+        <li>Отворен код под лиценз GPL-3.0 или по-нов.</li>
       </ul>
     </div>
   </div>
   <div class="fact"><b>Двигател за процесор и за видеокарта дават еднакви карти.</b> Те бяха сравнени в 15 изпълнения: разликата е 0. Така бързият двигател смята същия модел като простия, проверим еталон.</div>
+  <p>Измерено ускорение до <strong>13,4 пъти</strong>: RTX 5050 Laptop GPU спрямо една нишка на AMD Ryzen 7 260. Източник: английският отчет, раздел 4, и <strong>docs/model/benchmarks.md</strong> в хранилището.</p>
   <p class="limit">Образователна оценка, не официална прогноза. Моделът е непроверен срещу реален пожар: първото сравнение с пожара от 2017 г. в Кресненското дефиле се припокрива слабо и се съобщава така, както е излязло.</p>
   <div class="try">
     <div>
@@ -97,7 +99,7 @@ ul { margin: 0; padding-left: 5mm; } li { margin-bottom: 1.5mm; }
     </div>
     <div class="qr">[TODO: QR код към публичния адрес, T-014]</div>
   </div>
-  <p class="small">Височини: създадено с Copernicus WorldDEM-30 © DLR e.V. 2010-2014 и © Airbus Defence and Space GmbH 2014-2018, предоставени по COPERNICUS от Европейския съюз и ESA; всички права запазени. Земно покритие: Copernicus Global Land Service, Land Cover 100 m, колекция 3, 2019 (v3.0.1), Buchhorn и др., doi:10.5281/zenodo.3939050, CC BY 4.0. Наблюдавана изгоряла площ: съдържа модифицирани данни на Copernicus Sentinel 2017. Карта: © участници в OpenStreetMap.</p>
+  <p class="small">Височини: produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved. Земно покритие: Copernicus Global Land Service, Land Cover 100 m, колекция 3, 2019 (v3.0.1), Buchhorn и др., doi:10.5281/zenodo.3939050, CC BY 4.0. Наблюдавана изгоряла площ: съдържа модифицирани данни на Copernicus Sentinel 2017. Карта: © участници в OpenStreetMap.</p>
 </section>
 
 </body>

@@ -19,18 +19,20 @@ cd .. && node scripts/docs/build_pdf.mjs brochure        # writes dist-docs/broc
 ```
 
 The script fails unless the PDF has exactly 2 pages. The PDF is not committed; CI builds it and uploads it
-with the report as the artifact `competition-pdfs`. Images come from `../report/bg/figures/`.
+with the report as the artifact `competition-pdfs`. The native map image comes from
+`../report/bg/figures/`; `preview-side-1.png` and `preview-side-2.png` show the rendered PDF pages.
 
 ## Open placeholders
 
 Two `[TODO]` markers on side 2: the public address and its QR code (after T-014). The QR code must be
 generated from the real address and checked with a phone; a wrong code on a printed brochure cannot be
-fixed. Images should stay at 150 dpi or more at printed size: the map crop is 600 px wide and prints at
-about 170 mm, which is **90 dpi**, so replace it with a larger screenshot of the deployed site before the
-brochure is printed.
+fixed. The full 600 × 520 px map prints at 100 × 86.7 mm, **152.4 dpi** in both directions,
+without enlarging or cropping the source. Keep at least 150 dpi if it is replaced after deployment.
 
 ## Numbers and their sources
 
-All from `docs/report/report.md`: 500 simulations (§2); up to 13.4× faster than one CPU thread, 15 of 15
-runs identical (§4); a 512 × 512 grid of 30 m cells (§5); the Jaccard comparison is described, not
-quoted (§6). Data attribution is `docs/data/ATTRIBUTION.md`, shortened and Bulgarian.
+All from `docs/report/report.md`: 500 simulations (§2); 6 m/s wind and the 0–100% probability legend
+(§3, Figure 2); up to 13.4× faster than one CPU thread on RTX 5050 Laptop GPU versus AMD Ryzen 7 260,
+15 of 15 runs identical with zero difference (§4); a 512 × 512 grid of 30 m cells (§5); the Jaccard
+comparison is described, not quoted (§6). The benchmark source and hardware are printed on side 2.
+Data attribution follows `docs/data/ATTRIBUTION.md`, including its exact English adapted-DEM notice.
