@@ -1,0 +1,133 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Builds the Bulgarian competition PDFs from Markdown with headless Chromium (ADR-0020).
+//
+//   node scripts/docs/build_pdf.mjs report      -> dist-docs/report-bg.pdf (fails above 5 pages)
+//
+// Needs the web/ dependencies and Playwright's Chromium (see docs/report/bg/README.md).
+// The converter handles only the Markdown subset the report uses: headings, paragraphs, **bold**,
+// *italic*, `code`, fenced code, bullet lists, tables and images.
+import { createRequire } from 'node:module';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+
+const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
+const require = createRequire(resolve(root, 'web/package.json'));
+const { chromium } = require('playwright');
+
+const TARGETS = {
+  report: { input: 'docs/report/bg/report.md', output: 'dist-docs/report-bg.pdf', maxPages: 5 },
+};
+
+const fontFile = (name) =>
+  pathToFileURL(resolve(root, `web/node_modules/@fontsource-variable/ibm-plex-sans/files/${name}`)).href;
+
+const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+export function inline(text) {
+  return esc(text)
+    .replace(/`([^`]+)`/g, '<code>$1</code>')
+    .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+    .replace(/\*([^*\n]+)\*/g, '<em>$1</em>')
+    .replace(/\[([^\]]+)\]\(([^)]+)\)/g, '$1');
+}
+
+export function toHtml(markdown, baseDir) {
+  const lines = markdown.split(/\r?\n/);
+  const out = [];
+  let i = 0;
+  while (i < lines.length) {
+    const line = lines[i];
+    if (!line.trim()) { i++; continue; }
+    if (line.startsWith('```')) {
+      const code = [];
+      for (i++; i < lines.length && !lines[i].startsWith('```'); i++) code.push(lines[i]);
+      i++;
+      out.push(`<pre>${esc(code.join('\n'))}</pre>`);
+      continue;
+    }
+    const heading = /^(#{1,3}) (.*)$/.exec(line);
+    if (heading) { out.push(`<h${heading[1].length}>${inline(heading[2])}</h${heading[1].length}>`); i++; continue; }
+    const image = /^!\[([^\]]*)\]\(([^)]+)\)\s*$/.exec(line);
+    if (image) {
+      const src = pathToFileURL(resolve(baseDir, image[2])).href;
+      const caption = [];
+      for (i++; i < lines.length && !lines[i].trim(); i++);
+      while (i < lines.length && lines[i].trim() && /^\*[^*]/.test(lines[i]) || (caption.length && i < lines.length && lines[i].trim())) caption.push(lines[i++]);
+      out.push(`<figure><img src="${src}" alt="${esc(image[1])}"><figcaption>${inline(caption.join(' '))}</figcaption></figure>`);
+      continue;
+    }
+    if (line.startsWith('|')) {
+      const rows = [];
+      for (; i < lines.length && lines[i].startsWith('|'); i++) rows.push(lines[i]);
+      const cells = (r) => r.replace(/^\||\|$/g, '').split('|').map((c) => c.trim());
+      const [head, , ...body] = rows;
+      out.push('<table><thead><tr>' + cells(head).map((c) => `<th>${inline(c)}</th>`).join('') + '</tr></thead><tbody>' +
+        body.map((r) => '<tr>' + cells(r).map((c) => `<td>${inline(c)}</td>`).join('') + '</tr>').join('') + '</tbody></table>');
+      continue;
+    }
+    if (/^- /.test(line)) {
+      const items = [];
+      for (; i < lines.length && lines[i].trim(); i++) {
+        if (/^- /.test(lines[i])) items.push(lines[i].slice(2));
+        else items[items.length - 1] += ' ' + lines[i].trim();
+      }
+      out.push('<ul>' + items.map((t) => `<li>${inline(t)}</li>`).join('') + '</ul>');
+      continue;
+    }
+    const para = [];
+    for (; i < lines.length && lines[i].trim() && !/^(#|```|\||- |!\[)/.test(lines[i]); i++) para.push(lines[i]);
+    out.push(`<p>${inline(para.join(' '))}</p>`);
+  }
+  return out.join('\n');
+}
+
+const css = `
+@font-face { font-family: 'Plex'; font-weight: 100 700; src: url('${fontFile('ibm-plex-sans-latin-wght-normal.woff2')}'); unicode-range: U+0000-00FF, U+2000-206F, U+2190-21FF, U+2200-22FF; }
+@font-face { font-family: 'Plex'; font-weight: 100 700; src: url('${fontFile('ibm-plex-sans-cyrillic-wght-normal.woff2')}'); unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116; }
+@page { size: A4; margin: 14mm 15mm; }
+body { font-family: 'Plex', sans-serif; font-size: 9.6pt; line-height: 1.38; color: #14211b; }
+h1 { font-size: 15pt; margin: 0 0 3mm; line-height: 1.2; }
+h2 { font-size: 11.5pt; margin: 4.5mm 0 1.5mm; break-after: avoid; }
+p { margin: 0 0 2mm; } ul { margin: 0 0 2mm; padding-left: 5mm; } li { margin-bottom: 0.8mm; }
+code { font-size: 8.6pt; background: #eef2ef; padding: 0 1mm; border-radius: 1mm; }
+pre { font-size: 8.4pt; background: #eef2ef; padding: 1.5mm 2.5mm; margin: 1mm 0 2mm; white-space: pre-wrap; border-radius: 1mm; break-inside: avoid; }
+table { border-collapse: collapse; width: 100%; font-size: 8.6pt; margin: 1mm 0 2.5mm; break-inside: avoid; }
+th, td { border: 0.3mm solid #7f9187; padding: 0.8mm 1.6mm; text-align: left; } th { background: #e3e9e4; }
+figure { margin: 2mm 0 3mm; text-align: center; break-inside: avoid; }
+figure img { max-width: 100%; max-height: 52mm; }
+figcaption { font-size: 8.2pt; color: #3d4b44; text-align: left; margin-top: 1mm; }
+`;
+
+export async function build(name) {
+  const target = TARGETS[name];
+  if (!target) throw new Error(`unknown target "${name}"; use: ${Object.keys(TARGETS).join(', ')}`);
+  const source = resolve(root, target.input);
+  const markdown = readFileSync(source, 'utf8');
+  const todos = (markdown.match(/\[TODO[^\]]*\]/g) ?? []).length;
+  const html = `<!doctype html><html lang="bg"><head><meta charset="utf-8"><title>WildfireBG</title><style>${css}</style></head><body>${toHtml(markdown, dirname(source))}</body></html>`;
+  const outPath = resolve(root, target.output);
+  mkdirSync(dirname(outPath), { recursive: true });
+  const htmlPath = outPath.replace(/\.pdf$/, '.html');
+  writeFileSync(htmlPath, html);
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage();
+    await page.goto(pathToFileURL(htmlPath).href);
+    await page.evaluate(() => document.fonts.ready);
+    await page.pdf({ path: outPath, format: 'A4', printBackground: true, preferCSSPageSize: true });
+  } finally {
+    await browser.close();
+  }
+  const pages = (readFileSync(outPath, 'latin1').match(/\/Type\s*\/Page[^s]/g) ?? []).length;
+  console.log(`${target.output}: ${pages} page(s), ${todos} open [TODO] marker(s)`);
+  if (pages > target.maxPages) {
+    console.error(`FAIL: ${pages} pages, the limit is ${target.maxPages}`);
+    process.exitCode = 1;
+  }
+  return pages;
+}
+
+if (process.argv[1] && pathToFileURL(resolve(process.argv[1])).href === import.meta.url) {
+  await build(process.argv[2] ?? 'report');
+}

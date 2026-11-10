@@ -58,3 +58,6 @@ Thumbs.db
 
 # GPU check result (T-042), pasted back by hand
 gpu-check-sm75-result.md
+
+# Built competition PDFs (T-049)
+dist-docs/
