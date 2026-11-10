@@ -18,7 +18,8 @@ not those of the published model.
 
 Published model used: Cheney, Gould and Catchpole (1998), head fire in natural (undisturbed)
 Australian grassland, as coded on the CSIRO model page (see docs/model/plausibility.md for the source
-and conditions). Needs numpy and PyYAML.
+and conditions), including the Cruz et al. (2015) curing factor used by that implementation.
+Needs numpy and PyYAML.
 """
 
 import argparse
@@ -48,7 +49,7 @@ TEMPERATURE_C, RELATIVE_HUMIDITY, CURING = 30.0, 30.0, 100.0
 
 
 def cheney_head_fire_m_per_min(wind_ms: float) -> float:
-    """Cheney et al. (1998), natural pasture, head fire, wind in km/h at 10 m in the open."""
+    """CSIRO's Cheney (1998) spread + Cruz (2015) curing, natural pasture, 10 m open wind."""
     u = wind_ms * 3.6
     moisture = 9.58 - 0.205 * TEMPERATURE_C + 0.138 * RELATIVE_HUMIDITY  # dead fuel moisture, %
     phi_m = math.exp(-0.108 * moisture) if moisture <= 12 else (0.684 - 0.0342 * moisture)

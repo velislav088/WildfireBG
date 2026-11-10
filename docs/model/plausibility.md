@@ -24,14 +24,15 @@ calibrated.
 Wildland Fire 8(1): 1–13, doi 10.1071/WF9980001**, head fire in natural (undisturbed) Australian grassland.
 Its coefficients were read from the CSIRO model page
 (<https://research.csiro.au/spark/resources/model-library/csiro-grassland-models>, retrieved
-10 November 2026), which codes the model from this paper:
+10 November 2026), which combines its spread relation with the moisture and curing factors below:
 
 - Wind speed U at 10 m in the open, **km/h**; the form is linear below 5 km/h and a power law above it
   (stated on the paper's abstract page, <https://www.publish.csiro.au/WF/WF9980001>). Head-fire rate
   `R = (0.054 + 0.269 U) φM φC` for U < 5 and `R = (1.4 + 0.838 (U − 5)^0.844) φM φC` for U ≥ 5, in km/h
   (coefficients for natural pasture as on the CSIRO page).
 - `φM = exp(−0.108 M)` for dead fuel moisture M ≤ 12 %, with `M = 9.58 − 0.205 T + 0.138 RH` (McArthur,
-  as on the CSIRO page), and a curing factor `φC` that is about 1 for fully cured grass.
+  as on the CSIRO page). The CSIRO implementation attributes its curing factor `φC` to Cruz et al.
+  (2015), rather than Cheney et al. (1998); it is about 1 for the fully cured grass assumed here.
 - **Conditions I chose, because the paper's range is wide and the model has no weather:** air temperature
   30 °C, relative humidity 30 %, grass 100 % cured (M = 7.6 %, φM = 0.44, φC ≈ 1.0). A different choice moves
   every published number by a factor, not the shape.
@@ -55,19 +56,21 @@ What agrees and what does not:
 - **The response to wind is too weak at the calm end.** The model spreads 0.075 cells/step in calm air; the
   published model is near zero (0.4 m/min), which would imply a 340 s step. Over the whole range 0 → 12 m/s
   the simulated rate grows about 11 times; the published one grows about 360 times. In other words the model
-  over-spreads calm fires and under-responds to wind (`wind_coefficient` 0.07 per m/s, and the cap of 0.95).
-- **At 12 m/s the model approaches its cap** (about 1 cell per step is the maximum for a Moore neighbourhood
-  with one try per step), so it cannot follow the published growth at high wind even with a shorter step.
+  over-spreads calm fires and under-responds to wind under this comparison. This measurement does not
+  isolate which model rule causes the disagreement. The 0.95 per-neighbour ignition-probability cap is
+  inactive here: the largest flat-grass probability at 12 m/s is about 0.313.
+- **There is a separate geometric limit:** a Moore neighbourhood cannot advance farther than one eastward
+  column per step. At a fixed step duration this eventually limits the physical speed, while the published
+  relation continues growing. Shortening the step raises that physical limit; these runs do not establish
+  that the measured 0.825 cells/step at 12 m/s is caused by geometric saturation.
 
 ## Shrub and forest: not compared
 
 I could **not** obtain verified published rates for shrub or forest fuels. The pages that would give them
-could not be read (publisher and repository pages returned errors or unreadable files). Search summaries
-mention maritime pine experimental fires in Portugal with head-fire rates of 0.3–13.9 m/min in mild weather
-(Fernandes and co-authors, Canadian Journal of Forest Research, 2000; attribution unverified) and a thinned
-black pine stand in Turkey with 0.47–6.92 m/min (Forest Systems, article 12507). **These were not checked
-against the papers and are not used in any comparison**; they are listed only as leads for whoever verifies
-them. Simulated values for reference (cells per step, then m/step): shrub 0.38 → 0.68 cells/step (11 → 20 m)
+could not be read (publisher and repository pages returned errors or unreadable files). Unverified
+search-summary rates are not quoted or used in a comparison. The missing sources and their experimental
+conditions remain future work. Simulated values for reference (cells per step, then m/step):
+shrub 0.38 → 0.68 cells/step (11 → 20 m)
 and forest 0.30 → 0.50 cells/step (9 → 15 m) from calm to 12 m/s. Both respond to wind far less than
 grass, and shrub is faster than grass in calm air. Cropland (`cropland_low`) did not sustain a front at
 any wind speed, as its low base probability and two-step burn suggest.
@@ -94,4 +97,5 @@ python scripts/data/plausibility.py --engine sim/build/Release/wildfire-sim.exe 
     --config config/spread_model.yaml --out docs/model/plausibility-results.json
 ```
 
-About three minutes on the maintainer's laptop (CPU, 48 engine runs). It writes only the output file.
+32 engine runs (4 fuels × 4 wind speeds × 2 step counts). The original run took about three minutes
+on the maintainer's laptop. It writes only the output file.
