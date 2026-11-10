@@ -1,0 +1,181 @@
+{
+ "time_step_s": 60,
+ "members": 200,
+ "seed": 42,
+ "size": 301,
+ "threshold": 0.5,
+ "rows": [
+  {
+   "fuel": "grass",
+   "wind_ms": 0.0,
+   "front_cells": [
+    3,
+    6
+   ],
+   "cells_per_step": 0.075,
+   "m_per_step": 2.25,
+   "m_per_min_at_nominal_step": 2.25,
+   "published_m_per_min": 0.4,
+   "implied_step_s": 339.8
+  },
+  {
+   "fuel": "grass",
+   "wind_ms": 3.0,
+   "front_cells": [
+    8,
+    18
+   ],
+   "cells_per_step": 0.25,
+   "m_per_step": 7.5,
+   "m_per_min_at_nominal_step": 7.5,
+   "published_m_per_min": 37.5,
+   "implied_step_s": 12.0
+  },
+  {
+   "fuel": "grass",
+   "wind_ms": 6.0,
+   "front_cells": [
+    21,
+    45
+   ],
+   "cells_per_step": 0.6,
+   "m_per_step": 18.0,
+   "m_per_min_at_nominal_step": 18.0,
+   "published_m_per_min": 76.3,
+   "implied_step_s": 14.1
+  },
+  {
+   "fuel": "grass",
+   "wind_ms": 12.0,
+   "front_cells": [
+    31,
+    64
+   ],
+   "cells_per_step": 0.825,
+   "m_per_step": 24.75,
+   "m_per_min_at_nominal_step": 24.75,
+   "published_m_per_min": 143.7,
+   "implied_step_s": 10.3
+  },
+  {
+   "fuel": "shrub",
+   "wind_ms": 0.0,
+   "front_cells": [
+    11,
+    26
+   ],
+   "cells_per_step": 0.375,
+   "m_per_step": 11.25,
+   "m_per_min_at_nominal_step": 11.25
+  },
+  {
+   "fuel": "shrub",
+   "wind_ms": 3.0,
+   "front_cells": [
+    14,
+    33
+   ],
+   "cells_per_step": 0.475,
+   "m_per_step": 14.25,
+   "m_per_min_at_nominal_step": 14.25
+  },
+  {
+   "fuel": "shrub",
+   "wind_ms": 6.0,
+   "front_cells": [
+    17,
+    38
+   ],
+   "cells_per_step": 0.525,
+   "m_per_step": 15.75,
+   "m_per_min_at_nominal_step": 15.75
+  },
+  {
+   "fuel": "shrub",
+   "wind_ms": 12.0,
+   "front_cells": [
+    24,
+    51
+   ],
+   "cells_per_step": 0.675,
+   "m_per_step": 20.25,
+   "m_per_min_at_nominal_step": 20.25
+  },
+  {
+   "fuel": "forest",
+   "wind_ms": 0.0,
+   "front_cells": [
+    8,
+    20
+   ],
+   "cells_per_step": 0.3,
+   "m_per_step": 9.0,
+   "m_per_min_at_nominal_step": 9.0
+  },
+  {
+   "fuel": "forest",
+   "wind_ms": 3.0,
+   "front_cells": [
+    10,
+    23
+   ],
+   "cells_per_step": 0.325,
+   "m_per_step": 9.75,
+   "m_per_min_at_nominal_step": 9.75
+  },
+  {
+   "fuel": "forest",
+   "wind_ms": 6.0,
+   "front_cells": [
+    12,
+    28
+   ],
+   "cells_per_step": 0.4,
+   "m_per_step": 12.0,
+   "m_per_min_at_nominal_step": 12.0
+  },
+  {
+   "fuel": "forest",
+   "wind_ms": 12.0,
+   "front_cells": [
+    17,
+    37
+   ],
+   "cells_per_step": 0.5,
+   "m_per_step": 15.0,
+   "m_per_min_at_nominal_step": 15.0
+  },
+  {
+   "fuel": "cropland_low",
+   "wind_ms": 0.0,
+   "front_cells": [
+    null,
+    null
+   ]
+  },
+  {
+   "fuel": "cropland_low",
+   "wind_ms": 3.0,
+   "front_cells": [
+    null,
+    null
+   ]
+  },
+  {
+   "fuel": "cropland_low",
+   "wind_ms": 6.0,
+   "front_cells": [
+    null,
+    null
+   ]
+  },
+  {
+   "fuel": "cropland_low",
+   "wind_ms": 12.0,
+   "front_cells": [
+    null,
+    null
+   ]
+  }
+ ]
+}

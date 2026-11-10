@@ -259,6 +259,12 @@ no wind record was available, and the observed area itself is uncertain by about
 parameter was changed to improve the score. A fair test needs a surveyed ignition point and a wind
 record for 24 to 29 August 2017 ([validation.md](../model/validation.md), "Future work").
 
+**A rough speed check.** A separate check of the simulated speed of spread against the published
+Cheney et al. (1998) grassland model ([plausibility.md](../model/plausibility.md)) finds, for grass, a
+plausible speed at moderate and strong wind if one step lasted about 12 s (the nominal 60 s would be 4 to
+7 times too slow), but fast spread in calm air and a weak growth with wind. Shrub and forest could not be
+checked because no published rates could be verified. No parameter was changed.
+
 What *has* been checked: the engine follows its rules (unit tests), runs repeat exactly, the GPU matches
 the CPU, and wind and slope push the fire the expected way. The overlap with one real burned area was
 checked and was poor. The parameters, the fuel table and the real duration of a step remain unvalidated

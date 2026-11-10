@@ -50,6 +50,10 @@ if(Python3_Interpreter_FOUND)
     add_test(NAME burned_area_comparison
         COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/../scripts/data/test_compare_burned_area.py)
     set_tests_properties(burned_area_comparison PROPERTIES SKIP_RETURN_CODE 77)
+    # Plausibility check (T-040): pure functions only, skips itself without numpy and PyYAML.
+    add_test(NAME plausibility_check
+        COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/../scripts/data/test_plausibility.py)
+    set_tests_properties(plausibility_check PROPERTIES SKIP_RETURN_CODE 77)
     add_test(NAME kresna_perimeter_dnbr
         COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/../scripts/data/test_make_kresna_perimeter.py)
     set_tests_properties(kresna_perimeter_dnbr PROPERTIES SKIP_RETURN_CODE 77)

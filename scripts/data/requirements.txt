@@ -4,3 +4,5 @@ numpy==2.5.4
 rasterio==1.5.2
 # Only for scripts/data/plot_comparison.py (T-011b); the engine tests do not need it.
 matplotlib==3.11.2
+# Only for scripts/data/plausibility.py (T-040).
+PyYAML==6.0.3
