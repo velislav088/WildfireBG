@@ -52,7 +52,8 @@ What agrees and what does not:
 
 - **The shape is plausible at moderate and strong wind.** From 3 to 12 m/s the implied step duration stays
   between about 10 and 14 s: one consistent duration reproduces the published speeds within roughly 40 %.
-  The model's nominal 60 s step would make it **4 to 7 times too slow** against this grass model.
+  The model's nominal 60 s step would make it **about 4 to 6 times too slow** against this grass model
+  (published rate divided by the nominal-step rate: about 4.2 to 5.8 across these three winds).
 - **The response to wind is too weak at the calm end.** The model spreads 0.075 cells/step in calm air; the
   published model is near zero (0.4 m/min), which would imply a 340 s step. Over the whole range 0 → 12 m/s
   the simulated rate grows about 11 times; the published one grows about 360 times. In other words the model

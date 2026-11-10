@@ -262,7 +262,7 @@ record for 24 to 29 August 2017 ([validation.md](../model/validation.md), "Futur
 **A rough speed check.** A separate check of the simulated speed of spread against the published
 Cheney et al. (1998) grassland model ([plausibility.md](../model/plausibility.md)) finds, for grass, a
 plausible speed at moderate and strong wind if one step lasted about 12 s (the nominal 60 s would be 4 to
-7 times too slow), but fast spread in calm air and a weak growth with wind. Shrub and forest could not be
+6 times too slow), but fast spread in calm air and a weak growth with wind. Shrub and forest could not be
 checked because no published rates could be verified. No parameter was changed.
 
 What *has* been checked: the engine follows its rules (unit tests), runs repeat exactly, the GPU matches

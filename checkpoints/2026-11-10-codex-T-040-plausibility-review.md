@@ -21,6 +21,9 @@
   The measurements do not isolate the cause of the weak wind response or prove saturation.
 - Corrected reproduction count to 32 engine processes (4 fuels × 4 winds × 2 step counts).
   Python changes are documentation only. No formula, measured result or model parameter changed.
+- Final arithmetic review tightened the nominal-step slowdown claim from 4–7 to about 4–6 times:
+  the published/nominal speed ratios at 3, 6 and 12 m/s are 5.0, 4.239 and 5.806. Updated the model
+  write-up, English report, Bulgarian report and numeric source inventory consistently.
 - Independent follow-up review cleared both findings. Integrated actual merged #122 main so
   final CI builds both competition PDFs with the new Bulgarian report summary.
 

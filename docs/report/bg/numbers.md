@@ -22,7 +22,7 @@ Bulgarian text and a full stop in the English one.
 | 6 | 2,111 ha (Gikov and Dimitrov, 2019); thresholds move the area by about 400 ha | report §6 table and text |
 | 6 | eleven runs; Jaccard 0.00 (primary, threshold 0.5) and 0.11 (best, wind toward 90°); 6 m/s toward 225°, 400 steps | report §6 "The comparison"; `../../model/validation.md` |
 | 6 | predicted about 2,700 to 3,200 ha against 2,175 ha; about 1 km; about 20 % | report §6; `../../model/validation.md` |
-| 6 | Cheney et al. (1998); about 12 s per step; nominal 60 s; 4 to 7 times too slow | report §6 "A rough speed check"; `../../model/plausibility.md` |
+| 6 | Cheney et al. (1998); about 12 s per step; nominal 60 s; about 4 to 6 times too slow | report §6 "A rough speed check"; `../../model/plausibility.md` |
 | 8 | five automated checks, one sixth for the GPU | report §8 "Every change is tested" |
 
 The Bulgarian text rounds nothing differently from the English one. If a number changes in the English
