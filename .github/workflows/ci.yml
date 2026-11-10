@@ -154,6 +154,15 @@ jobs:
         run: npx playwright install --with-deps chromium
       - name: End-to-end flows against a mocked API
         run: npm run test:e2e
+      - name: Build the Bulgarian report PDF (at most 5 pages)
+        working-directory: .
+        run: node scripts/docs/build_pdf.mjs report
+      - name: Upload the Bulgarian report PDF
+        uses: actions/upload-artifact@v7
+        with:
+          name: report-bg-pdf
+          path: dist-docs/report-bg.pdf
+          retention-days: 14
       - name: Upload mobile locale screenshots
         uses: actions/upload-artifact@v7
         with:
