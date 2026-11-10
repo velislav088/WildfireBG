@@ -5,7 +5,7 @@
 **Goal:** Implement the approved ADR-0021 arrival raster on CPU and CUDA without changing probability bytes or random draws.
 **Architecture:** Record each cell's first ignition step once per member, aggregate uint64 sums beside existing counts, and convert to float32 only for output. CPU records after ignition deduplication; CUDA records only on the winning atomic claim. Shared mean conversion and existing GeoTIFF writer serve both devices.
 **Tech stack:** Existing C++17/CUDA, CMake/Ninja, GoogleTest and Python benchmark scripts.
-**Spec:** `docs/decisions/ADR-0021-arrival-time-output.md` and `agents/tasks/active/T-051-arrival-time-output.md`.
+**Spec:** `docs/decisions/ADR-0021-arrival-time-output.md` and `agents/tasks/done/T-051-arrival-time-output.md` (completed brief).
 
 ## Constraints
 
