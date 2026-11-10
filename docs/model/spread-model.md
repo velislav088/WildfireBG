@@ -100,6 +100,18 @@ u           = uniform53( mix64( member_seed XOR mix64(counter + 1) ) )
 For each cell, `burn_probability = (number of members in which the cell ever burned) / N`.
 A cell that was an ignition point counts as burned in every member.
 
+The engine also writes `arrival_time_mean.tif` (ADR-0021), with float32 mean ignition steps
+over only the members in which the cell burned. Initial ignition has step 0; a target marked
+in step t ignites at the end of that step and contributes t even if the run stops at that
+cutoff. Multiple successful parents contribute once per cell and member. Never-burned cells
+have value -1 (also GDAL_NODATA metadata), never a physical arrival time. The grid and
+georeferencing match the landscape. Steps have no calibrated duration.
+
+Both engines accumulate uint64 ignition-step sums next to burn counts. Conversion uses
+`float32(double(sum) / double(count))`, or -1 when count is zero. Probability bytes and the
+counter-based random draws are preserved. CUDA records a step only on its successful
+first-ignition atomic claim and includes its per-member step array in batch sizing.
+
 ## Equivalence tolerance (CPU versus CUDA)
 
 Both engines must produce the same `burn_probability` raster within
@@ -107,6 +119,12 @@ Both engines must produce the same `burn_probability` raster within
 differences in `exp` and `atan` can change a probability that is extremely close to a
 random draw, which makes exact equality unrealistic across devices. Any cell outside the
 tolerance fails the GPU test and must be investigated.
+
+Arrival means must differ by at most 1e-3 steps where burn counts agree. Equal counts do
+not guarantee equal trajectories or sums. Cells with different counts are excluded from
+arrival comparison and reported; tests also report compared-cell counts, require coverage
+beyond ignition in spreading scenarios, and check never-burned cells separately. An arrival
+mismatch fails the test. Hardware arrival equivalence has not yet been measured.
 
 ## Validation (planned, not in MVP)
 

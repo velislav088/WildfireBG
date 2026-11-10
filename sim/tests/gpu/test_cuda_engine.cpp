@@ -14,16 +14,16 @@
 #include <cmath>
 #include <cstdio>
 #include <filesystem>
+#include <nlohmann/json.hpp>
 #include <sstream>
 #include <string>
-
-#include <nlohmann/json.hpp>
 
 #include "test_landscape.hpp"
 #include "wildfire/cli.hpp"
 #include "wildfire/config.hpp"
 #include "wildfire/engine.hpp"
 #include "wildfire/engine_cuda.hpp"
+#include "wildfire/geotiff.hpp"
 #include "wildfire/landscape.hpp"
 
 using namespace wildfire;
@@ -34,7 +34,7 @@ namespace {
 constexpr double kTolerance = 0.01;
 
 class Cuda : public ::testing::Test {
-protected:
+   protected:
     void SetUp() override {
         if (!cuda_device_available(&device_)) GTEST_SKIP() << "no CUDA device";
         config_ = parse_config(support::read_file(WILDFIRE_REPO_CONFIG));
@@ -62,17 +62,39 @@ struct Comparison {
 };
 
 Comparison compare(const ModelConfig& c, const Landscape& l, const Request& r) {
-    const auto cpu = burn_probability(run_ensemble_cpu(c, l, r), r.ensemble_size);
+    const auto cpu_result = run_ensemble_cpu(c, l, r);
+    const auto cpu = burn_probability(cpu_result, r.ensemble_size);
     const EnsembleResult gpu_result = run_ensemble_cuda(c, l, r);
     EXPECT_EQ(gpu_result.members_completed, r.ensemble_size);
     const auto gpu = burn_probability(gpu_result, r.ensemble_size);
+    const auto cpu_arrival = arrival_time_mean(cpu_result);
+    const auto gpu_arrival = arrival_time_mean(gpu_result);
+    int compared = 0, excluded = 0, never_burned = 0;
     Comparison out;
     for (std::size_t i = 0; i < cpu.size(); ++i) {
+        if (cpu_result.burn_counts[i] != gpu_result.burn_counts[i]) {
+            ++excluded;
+        } else if (cpu_result.burn_counts[i] == 0) {
+            ++never_burned;
+            EXPECT_EQ(cpu_arrival[i], -1.0f);
+            EXPECT_EQ(gpu_arrival[i], -1.0f);
+            EXPECT_EQ(cpu_result.arrival_step_sums[i], 0u);
+            EXPECT_EQ(gpu_result.arrival_step_sums[i], 0u);
+        } else {
+            ++compared;
+            EXPECT_NEAR(cpu_arrival[i], gpu_arrival[i], 1e-3)
+                << "cell " << i << " counts " << cpu_result.burn_counts[i]
+                << " sums cpu=" << cpu_result.arrival_step_sums[i]
+                << " gpu=" << gpu_result.arrival_step_sums[i];
+        }
         const double d = std::fabs(static_cast<double>(cpu[i]) - static_cast<double>(gpu[i]));
         out.max_diff = std::max(out.max_diff, d);
         if (cpu[i] != gpu[i]) ++out.differing_cells;
         if (cpu[i] > 0.0f) ++out.burned_cells;
     }
+    std::printf("[arrival] seed=%llu wind=%.0f: compared=%d excluded_count_mismatch=%d never_burned=%d\n",
+                static_cast<unsigned long long>(r.seed), r.wind_speed_ms, compared, excluded, never_burned);
+    EXPECT_GT(compared, 1) << "arrival comparison must cover spread beyond ignition";
     return out;
 }
 
@@ -80,10 +102,11 @@ void check_equivalence(const char* name, const ModelConfig& c, const Landscape& 
     for (const double wind : {0.0, 6.0}) {
         for (const std::uint64_t seed : {42ULL, 7ULL, 2026ULL}) {
             const Comparison cmp = compare(c, l, make_request(row, col, wind, seed, 500));
-            std::printf("[equivalence] %s wind=%.0f seed=%llu: max |p_cpu - p_gpu| = %.6f, cells differing = %d "
-                        "of %d burned\n",
-                        name, wind, static_cast<unsigned long long>(seed), cmp.max_diff, cmp.differing_cells,
-                        cmp.burned_cells);
+            std::printf(
+                "[equivalence] %s wind=%.0f seed=%llu: max |p_cpu - p_gpu| = %.6f, cells differing = %d "
+                "of %d burned\n",
+                name, wind, static_cast<unsigned long long>(seed), cmp.max_diff, cmp.differing_cells,
+                cmp.burned_cells);
             EXPECT_LE(cmp.max_diff, kTolerance) << name << " wind " << wind << " seed " << seed;
             EXPECT_GT(cmp.burned_cells, 1) << "fire did not spread; the comparison would be trivial";
         }
@@ -95,13 +118,15 @@ void check_equivalence(const char* name, const ModelConfig& c, const Landscape& 
 TEST_F(Cuda, ReportsTheDevice) {
     std::printf("[device] %s\n", device_.c_str());
     EXPECT_FALSE(device_.empty());
-    const Landscape l = load_landscape(std::string(WILDFIRE_FIXTURES_DIR) + "/landscape_small", config_, true);
+    const Landscape l =
+        load_landscape(std::string(WILDFIRE_FIXTURES_DIR) + "/landscape_small", config_, true);
     const EnsembleResult r = run_ensemble_cuda(config_, l, make_request(32, 32, 6.0, 42, 10));
     EXPECT_EQ(r.device, "cuda:" + device_);
 }
 
 TEST_F(Cuda, MatchesCpuOnTheFixtureLandscape) {
-    const Landscape l = load_landscape(std::string(WILDFIRE_FIXTURES_DIR) + "/landscape_small", config_, true);
+    const Landscape l =
+        load_landscape(std::string(WILDFIRE_FIXTURES_DIR) + "/landscape_small", config_, true);
     check_equivalence("landscape_small 64x64", config_, l, 32, 32);
 }
 
@@ -114,19 +139,35 @@ TEST_F(Cuda, MatchesCpuOnTheSyntheticLandscape) {
 }
 
 TEST_F(Cuda, IsDeterministic) {
-    const Landscape l = load_landscape(std::string(WILDFIRE_FIXTURES_DIR) + "/landscape_small", config_, true);
+    const Landscape l =
+        load_landscape(std::string(WILDFIRE_FIXTURES_DIR) + "/landscape_small", config_, true);
     const Request r = make_request(32, 32, 6.0, 99, 300);
-    EXPECT_EQ(run_ensemble_cuda(config_, l, r).burn_counts, run_ensemble_cuda(config_, l, r).burn_counts);
+    const auto a = run_ensemble_cuda(config_, l, r);
+    const auto b = run_ensemble_cuda(config_, l, r);
+    EXPECT_EQ(a.burn_counts, b.burn_counts);
+    EXPECT_EQ(a.arrival_step_sums, b.arrival_step_sums);
+    Raster raster;
+    raster.rows = l.rows;
+    raster.cols = l.cols;
+    raster.geo = l.geo;
+    raster.nodata_ascii = "-1";
+    raster.f32 = arrival_time_mean(a);
+    const auto bytes = encode_geotiff(raster);
+    raster.f32 = arrival_time_mean(b);
+    EXPECT_EQ(bytes, encode_geotiff(raster));
 }
 
 TEST_F(Cuda, BatchSizeDoesNotChangeTheResult) {
-    const Landscape l = load_landscape(std::string(WILDFIRE_FIXTURES_DIR) + "/landscape_small", config_, true);
+    const Landscape l =
+        load_landscape(std::string(WILDFIRE_FIXTURES_DIR) + "/landscape_small", config_, true);
     const Request r = make_request(32, 32, 6.0, 5, 100);
     CudaOptions small;
     small.max_batch_members = 7;  // 15 batches, the last one partial
     const EnsembleResult batched = run_ensemble_cuda_with(config_, l, r, small);
     EXPECT_EQ(batched.batches, 15);
-    EXPECT_EQ(batched.burn_counts, run_ensemble_cuda(config_, l, r).burn_counts);
+    const auto unbatched = run_ensemble_cuda(config_, l, r);
+    EXPECT_EQ(batched.burn_counts, unbatched.burn_counts);
+    EXPECT_EQ(batched.arrival_step_sums, unbatched.arrival_step_sums);
 }
 
 TEST_F(Cuda, LargestAllowedRunFitsInDeviceMemory) {
@@ -152,12 +193,14 @@ TEST_F(Cuda, CliRunWritesCudaDeviceToTheManifest) {
     const fs::path out = support::make_temp_dir("cuda-cli");
     std::ostringstream o, e;
     const std::string fixtures = WILDFIRE_FIXTURES_DIR;
-    const int code = run_cli({"run", "--config", WILDFIRE_REPO_CONFIG, "--request", fixtures + "/request_small.json",
-                              "--landscape", fixtures + "/landscape_small", "--out", out.string(), "--device", "cuda"},
-                             o, e);
+    const int code =
+        run_cli({"run", "--config", WILDFIRE_REPO_CONFIG, "--request", fixtures + "/request_small.json",
+                 "--landscape", fixtures + "/landscape_small", "--out", out.string(), "--device", "cuda"},
+                o, e);
     ASSERT_EQ(code, 0) << o.str() << e.str();
     const auto m = nlohmann::json::parse(support::read_file(out / "run_manifest.json"));
     EXPECT_EQ(m["device"], "cuda:" + device_);
+    EXPECT_EQ(m["outputs"], nlohmann::json::array({"burn_probability.tif", "arrival_time_mean.tif"}));
     std::error_code ec;
     fs::remove_all(out, ec);
 }
@@ -193,8 +236,9 @@ void run_scenario(const char* name, const ModelConfig& c, const Landscape& l, in
         worst.burned_cells = std::max(worst.burned_cells, cmp.burned_cells);
         EXPECT_GT(cmp.burned_cells, 100) << name << " seed " << seed << ": fire did not spread";
     }
-    std::printf("[scenario] %s: max |p_cpu - p_gpu| = %.6f over seeds 11 22 33, cells differing = %d, burned = %d\n",
-                name, worst.max_diff, worst.differing_cells, worst.burned_cells);
+    std::printf(
+        "[scenario] %s: max |p_cpu - p_gpu| = %.6f over seeds 11 22 33, cells differing = %d, burned = %d\n",
+        name, worst.max_diff, worst.differing_cells, worst.burned_cells);
     EXPECT_LE(worst.max_diff, kTolerance) << name;
 }
 
@@ -236,9 +280,33 @@ TEST_F(Cuda, ScenarioKresnaTile) {
     // scripts/data/make_bulgaria_landscape.py --tile kresna --out data/landscapes/kresna.
     const std::string dir = WILDFIRE_KRESNA_DIR;
     if (!fs::exists(fs::path(dir) / "elevation.tif")) {
-        GTEST_SKIP() << "Kresna tile not built: run scripts/data/make_bulgaria_landscape.py --tile kresna --out "
-                        "data/landscapes/kresna";
+        GTEST_SKIP()
+            << "Kresna tile not built: run scripts/data/make_bulgaria_landscape.py --tile kresna --out "
+               "data/landscapes/kresna";
     }
     const Landscape l = load_landscape(dir, config_, true);
     run_scenario("kresna tile", config_, l, 256, 256, 6.0, 45.0);
+}
+
+TEST_F(Cuda, ArrivalRecordsFirstClaimAndCutoffExactly) {
+    auto config = config_;
+    config.max_ignition_probability = 1.0;
+    config.wind_coefficient = 0.0;
+    config.slope_coefficient = 0.0;
+    config.fuel_moisture_fraction = 1.0;
+    config.fuel_classes[1].base_ignition = 1.0;
+    config.fuel_classes[1].burn_steps = 100;
+    const auto l = grid_landscape(7, 100.0, 1);
+    const auto request = make_request(3, 3, 0.0, 1, 3, 2);
+    const auto res = run_ensemble_cuda(config, l, request);
+    const auto mean = arrival_time_mean(res);
+    for (int row = 0; row < 7; ++row) {
+        for (int col = 0; col < 7; ++col) {
+            const int distance = std::max(std::abs(row - 3), std::abs(col - 3));
+            const auto i = static_cast<std::size_t>(row * 7 + col);
+            EXPECT_EQ(res.burn_counts[i], distance <= 2 ? 3u : 0u);
+            EXPECT_EQ(res.arrival_step_sums[i], distance <= 2 ? 3u * distance : 0u);
+            EXPECT_EQ(mean[i], distance <= 2 ? static_cast<float>(distance) : -1.0f);
+        }
+    }
 }

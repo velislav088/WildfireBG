@@ -30,6 +30,7 @@ constexpr std::uint16_t kModelTiepoint = 33922;
 constexpr std::uint16_t kGeoKeyDirectory = 34735;
 constexpr std::uint16_t kGeoDoubleParams = 34736;
 constexpr std::uint16_t kGeoAsciiParams = 34737;
+constexpr std::uint16_t kGdalNoData = 42113;
 
 // TIFF field types.
 constexpr std::uint16_t kTypeByte = 1;
@@ -57,7 +58,7 @@ std::size_t type_size(std::uint16_t type) {
 [[noreturn]] void bad(const std::string& why) { throw std::runtime_error("GeoTIFF: " + why); }
 
 class Reader {
-public:
+   public:
     explicit Reader(const std::vector<std::uint8_t>& b) : b_(b) {}
 
     std::uint64_t u(std::size_t offset, std::size_t width) const {
@@ -83,7 +84,7 @@ public:
     std::size_t size() const { return b_.size(); }
     std::uint8_t at(std::size_t o) const { return b_[o]; }
 
-private:
+   private:
     const std::vector<std::uint8_t>& b_;
 };
 
@@ -179,7 +180,8 @@ Raster decode_geotiff(const std::vector<std::uint8_t>& bytes) {
         if (w == 0) continue;  // a type outside the subset; only fatal if the tag is needed
         const std::uint64_t total = static_cast<std::uint64_t>(w) * entry.count;
         entry.value_offset = total <= 4 ? e + 8 : r.u32(e + 8);
-        if (entry.value_offset + total > bytes.size()) bad("tag " + std::to_string(tag) + " points past end of file");
+        if (entry.value_offset + total > bytes.size())
+            bad("tag " + std::to_string(tag) + " points past end of file");
         tags[tag] = entry;
     }
 
@@ -213,7 +215,8 @@ Raster decode_geotiff(const std::vector<std::uint8_t>& bytes) {
     if (offsets_it == tags.end() || counts_it == tags.end()) bad("missing strip tags");
     const auto offsets = integers(r, offsets_it->second);
     const auto counts = integers(r, counts_it->second);
-    const std::uint64_t rows_per_strip = std::min<std::uint64_t>(single(r, tags, kRowsPerStrip, height, false), height);
+    const std::uint64_t rows_per_strip =
+        std::min<std::uint64_t>(single(r, tags, kRowsPerStrip, height, false), height);
     if (rows_per_strip == 0) bad("RowsPerStrip is 0");
     const std::uint64_t strips = (height + rows_per_strip - 1) / rows_per_strip;
     if (offsets.size() != strips || counts.size() != strips) bad("strip count does not match image size");
@@ -253,6 +256,14 @@ Raster decode_geotiff(const std::vector<std::uint8_t>& bytes) {
         if (it->second.type != kTypeAscii) bad("GeoAsciiParams must be ASCII");
         for (std::uint32_t i = 0; i < it->second.count; ++i) {
             out.geo.geo_ascii.push_back(static_cast<char>(r.at(it->second.value_offset + i)));
+        }
+    }
+    if (auto it = tags.find(kGdalNoData); it != tags.end()) {
+        if (it->second.type != kTypeAscii) bad("GDAL_NODATA must be ASCII");
+        for (std::uint32_t i = 0; i < it->second.count; ++i) {
+            const char c = static_cast<char>(r.at(it->second.value_offset + i));
+            if (c == '\0') break;
+            out.nodata_ascii.push_back(c);
         }
     }
     return out;
@@ -311,6 +322,12 @@ std::vector<std::uint8_t> encode_geotiff(const Raster& raster) {
     if (!g.geo_ascii.empty()) {
         OutTag t{kGeoAsciiParams, kTypeAscii, static_cast<std::uint32_t>(g.geo_ascii.size()), {}};
         t.payload.assign(g.geo_ascii.begin(), g.geo_ascii.end());
+        tags.push_back(std::move(t));
+    }
+    if (!raster.nodata_ascii.empty()) {
+        OutTag t{kGdalNoData, kTypeAscii, static_cast<std::uint32_t>(raster.nodata_ascii.size() + 1), {}};
+        t.payload.assign(raster.nodata_ascii.begin(), raster.nodata_ascii.end());
+        t.payload.push_back(0);
         tags.push_back(std::move(t));
     }
     std::sort(tags.begin(), tags.end(), [](const OutTag& a, const OutTag& c) { return a.tag < c.tag; });

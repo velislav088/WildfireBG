@@ -6,15 +6,15 @@
 #include <gtest/gtest.h>
 
 #include <filesystem>
+#include <nlohmann/json.hpp>
 #include <sstream>
 #include <string>
-
-#include <nlohmann/json.hpp>
 
 #include "test_landscape.hpp"
 #include "wildfire/cli.hpp"
 #include "wildfire/config.hpp"
 #include "wildfire/landscape.hpp"
+#include "wildfire/sha256.hpp"
 
 using namespace wildfire;
 namespace fs = std::filesystem;
@@ -35,11 +35,15 @@ TEST(FixtureLandscape, LoadsWithVerifiedChecksums) {
 TEST(FixtureLandscape, RunsEndToEndWithFixtureRequest) {
     const fs::path out = support::make_temp_dir("fixture-run");
     std::ostringstream o, e;
-    const int code = run_cli({"run", "--config", WILDFIRE_REPO_CONFIG, "--request", kFixtures + "/request_small.json",
-                              "--landscape", kFixtures + "/landscape_small", "--out", out.string()},
-                             o, e);
+    const int code =
+        run_cli({"run", "--config", WILDFIRE_REPO_CONFIG, "--request", kFixtures + "/request_small.json",
+                 "--landscape", kFixtures + "/landscape_small", "--out", out.string()},
+                o, e);
     EXPECT_EQ(code, 0) << o.str() << e.str();
-    EXPECT_TRUE(fs::exists(out / "burn_probability.tif"));
+    EXPECT_EQ(sha256_hex(support::read_file(out / "burn_probability.tif")),
+              "265682ee80e17653fa44da5f93b5e034fb1b847970c2a87adb04da96fb33ebf9");
+    EXPECT_EQ(support::read_file(out / "arrival_time_mean.tif"),
+              support::read_file(kFixtures + "/arrival_time_mean_small.tif"));
     const auto m = nlohmann::json::parse(support::read_file(out / "run_manifest.json"));
     EXPECT_EQ(m["ensemble_completed"], 200);
     std::error_code ec;
