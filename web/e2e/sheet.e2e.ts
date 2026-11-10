@@ -8,6 +8,26 @@ import { open } from './helpers';
 test.describe('phone sheet', () => {
   test.use({ locale: 'en', viewport: { width: 360, height: 780 }, hasTouch: true });
 
+  test('Back closes the command menu before the reopened sheet', async ({ page }) => {
+    await mockApi(page);
+    await open(page, en);
+    await page.getByRole('button', { name: en.controls.hideSheet }).click();
+    await page.getByRole('button', { name: en.controls.showSheet }).click();
+    await page.getByRole('button', { name: en.commands.open }).click();
+    const menu = page.getByRole('dialog', { name: en.commands.title });
+    await expect(menu).toBeVisible();
+
+    await page.goBack();
+    await expect(menu).toBeHidden();
+    await expect(page.locator('.sheet-body')).toHaveJSProperty('inert', false);
+    await expect(page.getByRole('button', { name: en.controls.hideSheet })).toBeVisible();
+
+    await page.goBack();
+    await expect(page.locator('.sheet-body')).toHaveJSProperty('inert', true);
+    await expect(page.getByRole('button', { name: en.controls.showSheet })).toBeVisible();
+    expect(page.url()).toMatch(/127\.0\.0\.1:4173\/$/);
+  });
+
   test('swipe hides the sheet, the button and Back work from the keyboard', async ({ page }) => {
     await mockApi(page);
     await open(page, en);

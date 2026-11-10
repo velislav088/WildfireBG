@@ -16,6 +16,8 @@ export function useBackToClose(open: boolean, close: () => void): void {
     history.pushState({ ...(typeof previous === 'object' ? previous : {}), overlay: id }, '');
     let popped = false;
     const onPop = (): void => {
+      // A nested surface was popped if this surface's entry is still current.
+      if ((history.state as { overlay?: string } | null)?.overlay === id) return;
       popped = true;
       latest.current();
     };
