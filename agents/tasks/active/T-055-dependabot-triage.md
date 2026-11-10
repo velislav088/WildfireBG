@@ -33,7 +33,7 @@ Linear holds the complete acceptance criteria. Decisions so far are recorded in
 
 Closed: #83, #86, #88, #90 and #92. Still open: #85, #87, #89 and #91. T-045 and T-046
 are Todo and explicitly block this task in Linear. Do not mark this issue Done when the
-documentation PR merges: it records partial triage and closes none of the remaining updates.
+session checkpoint merges: it records partial triage and closes none of the remaining updates.
 
 The four API updates had green checks on inspection, but require a compatibility review and
 fresh checks after their prerequisites land. GeoTIFF 3 was deferred; any future upgrade must

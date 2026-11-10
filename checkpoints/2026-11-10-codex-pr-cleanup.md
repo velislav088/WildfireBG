@@ -3,8 +3,8 @@
 - **Agent:** codex
 - **Session length:** repository review and cleanup session
 - **Sprint:** 1
-- **Branch(es):** `docs/T-055-pr-cleanup`
-- **PR(s):** #113, #114, #79, and the documentation PR carrying this checkpoint
+- **Branch(es):** `fix/T-041-pr-review`, `docs/T-055-pr-cleanup`
+- **PR(s):** #113, #114 and #79 (which carries the review correction and this checkpoint)
 
 ## Done this session
 
@@ -16,11 +16,15 @@
 - Reviewed and merged #114 after #113. The updated branch passed all applicable CI checks.
   No contract, source, provider account, service purchase or repository setting changed.
 - Reviewed #79 source and desktop/mobile screenshots. Fresh local validation passed:
-  42 unit tests, 31 Chromium browser tests, lint, typecheck, 90 translation keys in both
+  42 unit tests, 32 Chromium browser tests, lint, typecheck, 90 translation keys in both
   languages, production build and the 115.7 KiB first-screen JavaScript budget (limit 120).
 - GitHub refused a formal approval of #79 because the authenticated maintainer account is
   also its author. Recorded the review and the maintainer's approval request in its PR
   conversation instead. Updated its branch with current engine-gate changes for fresh CI.
+- Independent review reproduced a nested Back bug: the command menu and reopened phone sheet
+  both closed on one Back. The new browser regression failed before the fix and passed after
+  a two-line history guard. The reviewer approved the correction; all 32 browser tests passed.
+  This targeted web-lane takeover follows the maintainer's review request. No design changed.
 - Closed dependency PRs #83, #86, #88, #90 and #92 with reasons, following T-055's major-version
   deferral policy. `docs/process/dependabot-triage-2026-11-10.md` records all nine decisions.
 - Left API floor-update PRs #85, #87, #89 and #91 open. Their task explicitly holds them until
@@ -42,10 +46,14 @@ Major upgrades remain deferred under T-055; existing prerequisite work was not b
 
 - Gate rename regression failed before the correction and passed afterwards.
 - Six gate and Windows runner-guard tests passed locally. Fresh #113 CI and main CI passed.
-- Fresh #114 CI passed after updating against main.
-- #79: local checks listed above passed; refreshed remote CI passed all applicable checks.
+- Fresh #114 CI passed after updating against main; main run 42811411880 also passed.
+- #79: local checks listed above passed. Refreshed CI passed before the review correction;
+  the final correction and this checkpoint require fresh PR CI before merge. GitHub and
+  Linear hold the final merge/main-CI results.
 - No GPU hardware result is claimed: the input gate correctly skipped the job for this work.
-- Documentation checks and final main-CI evidence are recorded in the cleanup PR.
+- `npm audit` reported 8 moderate and 2 critical development-tool entries, including Vitest
+  3.2.7 and transitive tinypool 1.1.1, already present on main. Recorded this on T-055; did not
+  apply the proposed major upgrade or assess production exploitability in this cleanup.
 
 ## Linear updates
 
@@ -54,7 +62,7 @@ Major upgrades remain deferred under T-055; existing prerequisite work was not b
 - WIL-74 T-041: restored In Review after the integration moved it to In Progress on the branch
   update. Set Done only once the redesign is merged and main CI passes.
 - WIL-94 T-055: remains Todo. Added WIL-83 T-045 and WIL-84 T-046 as actual blockers and left a
-  comment explaining the five closures and four held PRs. The cleanup PR must not close it.
+  comment explaining the five closures and four held PRs. This checkpoint must not close it.
 - No maintainer issue, deadline, milestone or unrelated issue was changed.
 
 ## Blockers and open questions
@@ -75,7 +83,9 @@ None. Dependabot configuration and major migrations were left alone.
 
 ## Notes for the next session
 
-The web owner should review the five major-upgrade deferrals at its next session. No web
-application code was changed in this review. The existing dirty primary checkout and other
+The web owner should review the five major-upgrade deferrals and the nested Back correction
+at its next session. A minor existing toast issue remains: a visible Undo sentence retains
+its original language when the user changes languages; buttons translate immediately. The
+reviewer classified it Minor, and it was left for the web owner. The existing dirty primary checkout and other
 worktrees were left untouched. The GitHub connector was read-only for writes in this session;
 the already-authenticated GitHub CLI performed the authorized mutations.
