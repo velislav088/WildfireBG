@@ -1,9 +1,9 @@
 # T-014: Deployment with Docker Compose and Caddy
 
-- **Status:** Blocked (by T-045, T-046 and M-20; the files can be written before M-20)
+- **Status:** Blocked (by T-045 and T-046). Start when they are merged, whether or not M-20 is done
 - **Owner:** agent:codex
 - **Sprint:** 1
-- **Depends on:** T-045, T-046, M-20
+- **Depends on:** T-045, T-046. The last four acceptance criteria also need M-20 (the VM)
 - **Linear issue:** WIL-39
 - **Related ADRs:** ADR-0018, ADR-0019
 - **Branch:** `feat/T-014-deployment`
@@ -59,6 +59,10 @@ ADR-0018. The VM alone serves the whole site: web, API, PostgreSQL and one CPU w
 - Restore test: `backup.sh`, then restore into a scratch database and count the rows of `runs`.
 
 ## Notes for the agent
+
+- **If M-20 is not done.** It is deliberately not a formal blocker in Linear. Write the files, get
+  the image build green in CI and open the PR. Then comment on the Linear issue with what is
+  waiting, leave it In Progress, and write the T-023 script against the local stack meanwhile.
 
 - **Images.** `Dockerfile.api` is multi-stage: a build stage compiles `wildfire-sim` from `sim/`
   with CMake in Release mode (CPU only, no CUDA); the final stage is `python:3.12-slim` with the

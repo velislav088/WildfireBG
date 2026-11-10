@@ -24,7 +24,9 @@ plan") shows how the tasks depend on each other.
 ## Things an issue may be waiting for
 
 Check these before you start, not after you are stuck. If one is missing, comment on the issue
-with what is missing, leave it in Todo, and take the next issue.
+with what is missing, leave it in Todo, and take the next issue. The exception is a brief that
+says which part can be done without it (T-014 without the VM, T-051 step 1 without the GPU):
+do that part first.
 
 | Waiting for | How to check |
 |-------------|--------------|

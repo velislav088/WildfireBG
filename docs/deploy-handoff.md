@@ -53,8 +53,9 @@ M-19 (maintainer: homelab on, SSH, GTX 1660 check) ─────────�
 | T-024 | WIL-49 | Codex | 20 Nov | The laptop GPU worker on the deployed queue; the `wildfire_worker` role |
 | T-047 | WIL-85 | Codex | 24 Nov | The homelab GTX 1660 worker as a systemd service |
 
-T-045 and T-046 need no machine and start now. T-014's files can be written and built in CI
-before M-20 is done; only its on-VM checks wait.
+T-045 and T-046 need no machine and start now. T-014's files are written and built in CI
+whether or not M-20 is done; only its on-VM checks wait. For that reason M-20 is not a formal
+blocker of T-014 in Linear.
 
 ## Configuration, by host
 
