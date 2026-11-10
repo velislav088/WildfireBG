@@ -251,8 +251,10 @@ The best of the eleven runs reaches **0.11** (wind toward 90°). The predicted a
 order (about 2,700 to 3,200 ha against 2,175 ha observed) but lies in the wrong place: the assumed
 ignition cell is about 1 km outside the real scar, which lies mostly east of it.
 
-**What this means.** It shows that with an unknown ignition point and an unknown wind the model can
-miss a real fire. It does not show that the spread model is wrong or right: one fire is one sample,
+**What this means.** It shows that, with an assumed ignition point and an unknown wind, the model's
+high-probability area can miss a real fire. This is a poor comparison, not a successful validation. The
+unknown ignition and wind are a plausible reason, but the experiment cannot separate them from model
+error, so it does not show that the spread model is wrong or right: one fire is one sample,
 no wind record was available, and the observed area itself is uncertain by about 20 percent. No
 parameter was changed to improve the score. A fair test needs a surveyed ignition point and a wind
 record for 24 to 29 August 2017 ([validation.md](../model/validation.md), "Future work").
