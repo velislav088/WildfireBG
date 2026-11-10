@@ -180,21 +180,42 @@ The `gpu` job in `.github/workflows/ci.yml` builds the CUDA target and runs the
 `gpu` test label on the maintainer's self-hosted runner (labels `self-hosted`,
 `gpu-sm120`). GitHub-hosted runners have no GPU.
 
-The job runs only on pushes to `main`, and only when the repository variable
-`GPU_RUNNER_ENABLED` is `true`. When the variable is missing or has any other value,
-the job is skipped and main CI completes on the hosted jobs alone. This stops main
-CI from waiting forever for a runner that is not registered.
+The job runs on a push to `main` that changes an engine input, and never on pull
+requests. Engine inputs are `sim/`, `config/`, `scripts/data/`, the runner guard in
+`scripts/ci/` and the landscape `manifest.json` files under `data/`. The
+`repo-checks` job decides this in its step "Detect engine input changes" and prints
+the decision, on pull requests as well. If the changed files cannot be determined,
+the job runs. A failed GPU test fails main CI.
 
-To enable GPU tests, after the runner is registered (WIL-30):
+Pushes that change only documentation, `api/`, `web/` or `agents/` skip the job, so
+they do not need the laptop. Before merging a pull request whose `repo-checks` log
+says `Engine inputs changed ...: true`, check that the runner is online
+(`gh api repos/velislav088/WildfireBG/actions/runners`). If it is offline, hold the
+merge and ask the maintainer to plug in the laptop and start the runner: an offline
+runner leaves the job queued and `main` not green. A change to the `gpu` job itself
+in `.github/workflows/ci.yml` does not trigger the job; it is checked by the next
+push that changes an engine input, so say so in that pull request.
 
-```bash
-gh variable set GPU_RUNNER_ENABLED --body true --repo velislav088/WildfireBG
-```
+On Windows, launch the runner from a Visual Studio x64 developer environment with
+CUDA, CMake and Ninja on PATH. CI installs Python and numpy for the generated test
+landscape, builds with Ninja in Release mode for architecture 120, then runs
+`ctest -L gpu --output-on-failure --no-tests=error`. Use a dedicated checkout/build
+folder managed by the runner. Do not register a second runner for the same GPU.
 
-Or set it under Settings, Secrets and variables, Actions, Variables. To pause GPU
-tests, for example while the laptop is away, set it to `false` or delete it. While it
-is enabled, a failing GPU test fails main CI, and a runner that is offline leaves
-the job queued, so turn the variable off before taking the runner offline.
+Install a reviewed copy of `scripts/ci/gpu_runner_guard.ps1` outside both the checkout
+and runner application directory. Set `ACTIONS_RUNNER_HOOK_JOB_STARTED` in the runner's
+local `.env` to that copy's absolute path, then restart the listener. The hook rejects
+all events except this repository's main pushes before workflow steps; the workflow
+condition alone cannot defend against a fork changing its workflow. Keep the installed
+hook outside checkout updates. Never store runner credentials in the repository.
+
+The Windows guard assumes the default `<runner>/_work/<repository>` workspace
+layout. On rejection or unreadable/malformed event data it terminates the worker
+from that exact installation and waits for exit. A nonzero hook exit alone is
+insufficient: later `if: always()` steps can otherwise execute. Keep this hard
+abort when adapting a guard for the homelab. A local Worker harness checks that
+accepted main pushes continue and rejected events cannot write a follow-up marker;
+the Windows GPU job runs this regression without executing any fork workflow.
 
 ## GTX 1660 (sm_75) check on Linux
 
@@ -231,6 +252,28 @@ difference with a PASS or FAIL against the 0.01 tolerance, and the speed table. 
 scenario is reported as skipped unless the tile was built; that is expected. If the summary says FAIL
 or the tests failed, paste the file and the failing log anyway, and change nothing: the engine is
 investigated first.
+
+### Homelab runner (after access and the sm75 check pass)
+
+From the laptop, check `tailscale status`, `tailscale ping <existing-host>` and
+`ssh -o BatchMode=yes <existing-ssh-host> true`. `NoState` or an absent peer means
+the tailnet is not ready; restore the existing login/host configuration first.
+Use the clone and check-only/full commands above; retain `gpu-check-sm75-result.md`.
+
+On the homelab, follow GitHub's Linux x64 self-hosted runner registration commands
+for this repository, in a dedicated directory outside the clone. Verify the release
+checksum. Name it `wildfirebg-gtx1660`, add label `gpu-sm75`, and use a short-lived
+registration token only in the local process. Never paste credentials into git or
+comments. Launch with CUDA, compiler, CMake and the numpy Python environment on PATH.
+
+Keep its CI job optional and separate from required sm120 checks. While the repo
+is public, allow only pushes to main and manual runs from main. Once private,
+repository-branch pushes may be allowed explicitly. Never accept pull requests or
+fork refs. Install a reviewed job-start event allowlist outside both the checkout
+and runner application directory before starting the listener; check repository,
+event and ref in both default variables and event payload, like the laptop guard.
+Require actual GPU tests (`ctest -L gpu --no-tests=error`), and upload the sm75 result.
+No homelab runner is registered until access and the real hardware check succeed.
 
 ## Sections to complete
 

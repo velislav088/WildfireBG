@@ -84,6 +84,13 @@ class RunMetadata(BaseModel):
     device: str | None = None
 
 
+class Bounds(StrictModel):
+    south: Annotated[float, Field(ge=-90, le=90)]
+    west: Annotated[float, Field(ge=-180, le=180)]
+    north: Annotated[float, Field(ge=-90, le=90)]
+    east: Annotated[float, Field(ge=-180, le=180)]
+
+
 class LandscapeInfo(BaseModel):
     id: str
     name: str
@@ -93,6 +100,7 @@ class LandscapeInfo(BaseModel):
     # North-west corner of the top-left cell, the same point as the run result's
     # grid.origin (ADR-0014).
     origin: Ignition
+    bounds: Bounds = Field(json_schema_extra={"readOnly": True})
 
 
 class LandscapesResponse(BaseModel):
@@ -104,6 +112,7 @@ class Grid(BaseModel):
     cols: int
     cell_size_m: float
     origin: Ignition
+    bounds: Bounds = Field(json_schema_extra={"readOnly": True})
 
 
 class RunResult(BaseModel):

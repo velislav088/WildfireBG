@@ -32,7 +32,18 @@ class Service:
             raise DomainError(ErrorCode.service_unavailable, 503, "Dependency unavailable")
         return Health(engine_version=version, engine_device=self.settings.engine_device)
 
-    def submit(self, request: RunRequest, client: str) -> Submission:
+    def submit(
+        self, request: RunRequest, client: str, idempotency_key: str | None = None
+    ) -> Submission:
+        payload = request.model_dump(exclude_none=True)
+        if idempotency_key is not None:
+            if not (1 <= len(idempotency_key) <= 128) or any(
+                not 33 <= ord(char) <= 126 for char in idempotency_key
+            ):
+                raise DomainError(ErrorCode.invalid_request, 422, "Invalid idempotency key")
+            prior = self.queue.replay(payload, idempotency_key)
+            if prior is not None:
+                return self._submission(prior)
         if request.seed is not None and self.settings.environment != "development":
             raise DomainError(ErrorCode.invalid_request, 422, "Client seed requires development")
         if request.ensemble_size > self.settings.max_ensemble:
@@ -50,14 +61,22 @@ class Service:
             "max_steps": request.max_steps,
         }
         row = self.queue.submit(
-            request.model_dump(exclude_none=True),
+            payload,
             engine_request,
             seed,
             client,
             self.settings.rate_limit_per_hour,
+            idempotency_key,
         )
+        return self._submission(row)
+
+    @staticmethod
+    def _submission(row: dict) -> Submission:
         return Submission(
-            id=row["id"], state=row["state"], seed=seed, links=Links(self=f"/v1/runs/{row['id']}")
+            id=row["id"],
+            state=row["state"],
+            seed=row["seed"],
+            links=Links(self=f"/v1/runs/{row['id']}"),
         )
 
     def metadata(self, run_id: str) -> RunMetadata:

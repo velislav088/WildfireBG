@@ -33,16 +33,42 @@ Lists available landscapes (MVP: one synthetic landscape, later Kresna and a Bul
 tile).
 
 ```json
-{ "items": [ { "id": "synthetic-01", "name": "Synthetic hills", "rows": 512, "cols": 512, "cell_size_m": 30, "origin": { "lat": 42.5, "lon": 25.1 } } ] }
+{ "items": [ { "id": "synthetic-01", "name": "Synthetic hills", "rows": 512, "cols": 512, "cell_size_m": 30, "origin": { "lat": 42.5, "lon": 25.1 }, "bounds": { "south": 42.36, "west": 25.1, "north": 42.5, "east": 25.29 } } ] }
 ```
 
 `origin` is the north-west corner of the top-left cell, in degrees (WGS 84). Rows run south
 and columns run east. It is the same point as `grid.origin` in the run result. (Added
 9 November 2026, ADR-0014.)
 
+`bounds` is a read-only WGS 84 envelope `{south, west, north, east}` in degrees,
+covering the outer grid edges. Kresna uses `bounds.lonlat` from its tile manifest
+(in manifest order west, south, east, north); older synthetic manifests without
+that field use the envelope of all four raster corners. The projected grid may
+be rotated relative to latitude/longitude: the envelope is for display, while
+ignition validation still uses the raster cell transform. See ADR-0016.
+
 ### `POST /v1/runs`
 
 Submits a simulation. Creates a run in state `queued`.
+
+Optional `Idempotency-Key` (ADR-0017): send exactly one case-sensitive key of
+1–128 visible ASCII characters without spaces. Generate a fresh random key for
+each intended run. Keys have a global namespace, independent of client address.
+For 24 hours after the first accepted submission, the same key and normalized
+payload return `202` with the same run id, seed and self link, and its current
+state. Normalization uses validated request fields: JSON property order and
+equivalent numeric representations do not matter; omitted and null seed are
+equivalent. No second run is queued, no new seed is assigned, and a replay does not
+consume submission rate allowance or depend on the landscape still being online.
+The window is fixed and retries do not extend it. Completed or failed runs replay
+as well; use a new key to request another run.
+
+A different valid payload under an unexpired key returns `409` with
+`code: invalid_request`. Malformed/duplicate headers return `422` with that code.
+Rejected submissions reserve no key. After expiry, a key may create a new run
+subject to normal validation and limits. Omitting the header preserves normal
+new-run behavior. Body/schema limits still apply to retries. The browser CORS
+allowlist permits this header. Run the additive database migration before upgrade.
 
 ```json
 {
@@ -84,11 +110,14 @@ Available when `state` is `succeeded`. Returns:
 ```json
 {
   "id": "run_01J9…",
-  "grid": { "rows": 512, "cols": 512, "cell_size_m": 30, "origin": { "lat": 42.5, "lon": 25.1 } },
+  "grid": { "rows": 512, "cols": 512, "cell_size_m": 30, "origin": { "lat": 42.5, "lon": 25.1 }, "bounds": { "south": 42.36, "west": 25.1, "north": 42.5, "east": 25.29 } },
   "burn_probability_url": "/v1/runs/run_01J9…/burn_probability.tif",
   "manifest_url": "/v1/runs/run_01J9…/manifest"
 }
 ```
+
+`grid.bounds` has the same read-only extent and semantics as the landscape listing.
+Clients cannot set origin or bounds when creating a run.
 
 Returns `409 {code: run_not_ready}` otherwise.
 
