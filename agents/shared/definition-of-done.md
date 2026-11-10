@@ -9,7 +9,8 @@ reviewer confirms it.
 - [ ] Code stays inside the task's scope. Out-of-scope changes are listed in the checkpoint as proposals.
 - [ ] Tests added for new behaviour. Engine changes include a determinism check.
 - [ ] Linters and formatters pass (`ruff`, `clang-format`, ESLint, Prettier as configured).
-- [ ] CI is green on the PR.
+- [ ] CI is green on the PR. If the `repo-checks` log says an engine input changed, the GPU runner
+      is online before the merge (`docs/runbook.md`, "GPU tests in CI").
 - [ ] SPDX headers present on new source files.
 
 ## Contracts and data

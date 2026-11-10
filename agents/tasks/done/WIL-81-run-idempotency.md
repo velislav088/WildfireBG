@@ -2,7 +2,7 @@
 
 - Linear: WIL-81
 - Owner: codex
-- Status: In Review (PR #110; complete on green merge and main verification)
+- Status: Done (merged in #110, 9 November 2026)
 - Branch: `feat/WIL-81-run-idempotency`
 - Authorization: session item D, after landscape bounds PR #107 merged.
 

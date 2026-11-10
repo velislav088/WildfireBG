@@ -5,14 +5,17 @@
 1. Read `AGENTS.md`, then the latest file in `checkpoints/`.
 2. Read `agents/shared/*`, `agents/codex/role.md`, and your open brief in `agents/tasks/active/`.
 3. Confirm acceptance criteria and scope. Ask the maintainer if the brief is ambiguous.
-4. Branch from the latest `main`: `<type>/<task-id>-<slug>`.
+4. Create your branch `<type>/<task-id>-<slug>` in a fresh worktree from the latest `origin/main`
+   (`agents/shared/conventions.md`). Check what the issue is waiting for
+   (`agents/shared/linear-workflow.md`).
 
 ## During the session
 
 - Small commits, each a valid Conventional Commit (`feat(api): …`, `feat(web): …`).
 - Run the module checks before each push:
   - API: `cd api && ruff check . && pytest -q`
-  - Web: `cd web && npm run lint && npm run typecheck && npm test -- --run`
+  - e2e infrastructure: `cd web && npm run test:e2e`
+  - Deployment files: build both images with `docker build`, in CI when Docker is not available locally
 - Use the fake engine adapter in tests. Do not require a GPU or the real binary for unit tests.
 - Do not change contracts. Raise issues in the checkpoint.
 

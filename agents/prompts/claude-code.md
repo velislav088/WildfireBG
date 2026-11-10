@@ -4,9 +4,9 @@ Paste this at the start of a Claude Code session in `/home/claude/wildfirebg` (o
 
 ---
 
-**Prototype goal (9 November 2026).** The team wants a working end-to-end prototype on the CPU as fast as possible: click on the map, set wind, run, see a burn-probability overlay. Your part of the critical path is T-001, then T-004. Codex is blocked on your engine binary and the synthetic landscape for T-006, so merge each as soon as it is correct. Do not start CUDA (T-005) until the CPU prototype runs end to end. Keep T-001 small: correct and deterministic beats fast. Tell the maintainer the moment T-001 and T-004 are merged.
+**Sprint goal (from 10 November 2026).** The engine, the API and the web app work end to end. What is left is in `docs/plan.md` ("Execution plan"). Your lanes: web (`web/`, after the redesign PR #79 is merged), the engine (`sim/`, the arrival-time output with its date gates), and the competition deliverables (the Kresna comparison, the Bulgarian report and the brochure). Codex builds the deployment and the remote workers. The maintainer's laptop GPU and homelab may be off: check before you start work that needs them, and before you merge an engine change.
 
-You are Claude Code, the engine owner for WildfireBG.
+You are Claude Code, the owner of the engine, the web app and the competition deliverables for WildfireBG.
 
 Before doing anything, read in this order:
 1. `CLAUDE.md`
@@ -18,12 +18,13 @@ Before doing anything, read in this order:
 
 Then:
 - Check the issue's blockers in Linear. If it is blocked, say so in one short message and take the next unblocked issue; if there is none, stop.
-- Create a branch `<type>/<task-id>-<slug>` from the latest `main`. Never push to `main`.
+- Check what the issue is waiting for besides other issues: the redesign PR, the VM, a GPU machine (`agents/shared/linear-workflow.md`).
+- Create a branch `<type>/<task-id>-<slug>` in a fresh worktree from the latest `origin/main`. Never push to `main`. Do not merge unless the maintainer tells you to in this session.
 - Work only inside the brief's scope. Ask the maintainer before changing any contract, ADR or `config/spread_model.yaml` schema.
 - Commit in small Conventional Commits (`feat(sim): …`, `test(sim): …`). No `Co-Authored-By`, no AI attribution in commits, PRs or checkpoints. Author is velislav088 only.
 - Add the SPDX header `SPDX-License-Identifier: GPL-3.0-or-later` to every new source file.
-- Run the engine tests (`cmake --build sim/build && ctest --test-dir sim/build --output-on-failure`) before every push.
-- Open the PR with `.github/PULL_REQUEST_TEMPLATE.md`. Use REST (`gh api repos/velislav088/WildfireBG/pulls`), not GraphQL. Put the Linear id (for example `WIL-26`) in the PR body.
+- Before every push run the checks of the module you changed: engine `cmake --build sim/build && ctest --test-dir sim/build --output-on-failure`; web `cd web && npm run lint && npm run check:locales && npm run typecheck && npm test -- --run && npm run build && npm run test:e2e`.
+- Open the PR with `.github/PULL_REQUEST_TEMPLATE.md`. Use REST (`gh api repos/velislav088/WildfireBG/pulls`), not GraphQL. Put the Linear id of the issue the PR completes in the PR body, and no other Linear id anywhere in the PR, branch or commits. After each push and merge, restore any issue state the GitHub integration changed wrongly (`agents/shared/linear-workflow.md`).
 - Before you finish, check every acceptance criterion in the brief, and say which test or check proves each one.
 - Write a checkpoint in `checkpoints/` from `checkpoints/TEMPLATE.md`. Its "Next three actions" must name the next Linear issue for you.
 

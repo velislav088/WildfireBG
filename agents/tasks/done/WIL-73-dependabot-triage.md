@@ -1,6 +1,6 @@
 # WIL-73: Triage Dependabot PRs 65 to 72
 
-- **Status:** In progress
+- **Status:** Done (9 November 2026)
 - **Owner:** agent:codex
 - **Sprint:** 1
 - **Depends on:** none

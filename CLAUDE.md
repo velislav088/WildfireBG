@@ -15,6 +15,9 @@ The full context lives in `agents/`.
 ## Hard rules
 
 - Never push to `main`. One branch and one PR per task: `<type>/<task-id>-<slug>`.
+  Do not merge unless the maintainer tells you to in the session.
+- Write only the Linear id of the issue your PR completes in the PR. Never the id of another
+  open issue or of a maintainer issue (`agents/shared/linear-workflow.md`).
 - Conventional Commits in English. Subject lines are 72 characters or fewer.
 - No `Co-Authored-By` trailers and no AI attribution in commits or PR text.
   Everything is authored under the maintainer's account.
@@ -27,6 +30,17 @@ The full context lives in `agents/`.
 
 ## Your ownership
 
-`sim/` (C++17 engine, CPU reference first, CUDA second), `config/`, `docs/model/`, and the web
-app in `web/` (since 9 November 2026). Codex owns `api/`, CI, deployment and the end-to-end test
-infrastructure (`web/playwright.config.ts`, `web/e2e/mockApi.ts`, the CI job).
+`sim/` (C++17 engine, CPU reference first, CUDA second), `config/`, `scripts/data/`, `docs/model/`,
+the web app in `web/` (since 9 November 2026), and the competition deliverables: `docs/report/`
+(English source and the Bulgarian report), `docs/brochure/` and `docs/presentation/`. Codex owns
+`api/`, CI, deployment (`deploy/`, `scripts/dev/`, `docs/runbook.md`) and the end-to-end test
+infrastructure (`web/playwright.config.ts`, `web/e2e/mockApi.ts`, the CI job). Files both lanes
+touch, and the rule for each, are in `agents/README.md` ("Shared files").
+
+## Before you start an issue
+
+- Work in a fresh worktree from the latest `origin/main` (`agents/shared/conventions.md`).
+- Check what the issue is waiting for: another issue, the redesign PR, the VM, a GPU machine
+  (`agents/shared/linear-workflow.md`, "Things an issue may be waiting for").
+- A merge that changes `sim/`, `config/` or `scripts/data/` starts the GPU job on the
+  maintainer's laptop. Check that the runner is online first (`docs/runbook.md`).

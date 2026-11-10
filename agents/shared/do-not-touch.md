@@ -21,7 +21,8 @@ Agents must not edit them as part of a normal task.
 - `LICENSE`
 - `.github/CODEOWNERS`
 - `.github/workflows/release.yml` (release process)
-- `docs/decisions/` (existing ADRs are never edited; new ones are added)
+- `docs/decisions/` (the body of an existing ADR is never edited; new ones are added. Only the
+  Status line may change, to point at the ADR that supersedes or amends it)
 - `docs/data/ATTRIBUTION.md` (legal text, changed only with the source's current terms checked)
 
 ## Things that must never happen

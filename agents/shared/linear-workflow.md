@@ -5,7 +5,8 @@ Linear is the source of truth for **what to do and when**: team WIL, project
 (ADRs, contracts, briefs, checkpoints). GitHub Projects is not used.
 
 Linear is connected through MCP in Claude Code and Codex. The project documents "Working
-agreement" and "Schedule" in Linear hold the full rules and dates.
+agreement" and "Schedule" in Linear hold the full rules and dates. `docs/plan.md` ("Execution
+plan") shows how the tasks depend on each other.
 
 ## Picking the next task
 
@@ -17,18 +18,78 @@ agreement" and "Schedule" in Linear hold the full rules and dates.
    issues labelled `Decision` block the work that depends on them until answered.
 5. If the issue has no brief in `agents/tasks/active/`, write one from the issue (template:
    `agents/tasks/TEMPLATE.md`) and put the Linear id in it. Do not change the acceptance criteria.
+6. If the issue and its brief disagree, the Linear issue wins. Fix the brief in your PR and say
+   so in the checkpoint.
+
+## Things an issue may be waiting for
+
+Check these before you start, not after you are stuck. If one is missing, comment on the issue
+with what is missing, leave it in Todo, and take the next issue.
+
+| Waiting for | How to check |
+|-------------|--------------|
+| Another issue | The issue's "Blocked by" relations in Linear |
+| The redesign PR #79 (all `web/` work) | T-041 (WIL-74) is Done and `web/DESIGN.md` is on `main` |
+| The VM, the domain, the tailnet | M-20 (WIL-93) is Done and its comment has the details |
+| The laptop GPU (RTX 5050) | `gh api repos/velislav088/WildfireBG/actions/runners` shows `wildfirebg-rtx5050` online |
+| The homelab GPU (GTX 1660) | M-19 (WIL-80) is Done |
+| The maintainer's approval of a contract change | An approving review on the ADR pull request |
 
 ## While working
 
 - Set the issue to **In Progress** when you start, **In Review** when the PR is open, and
   **Done** only after the PR is merged and CI on `main` is green.
-- Branch name: `<type>/<T-id>-<slug>`. Put the Linear id (for example `WIL-26`) in the PR body so
-  the GitHub integration links the PR.
+- Branch name: `<type>/<T-id>-<slug>`.
 - Out-of-scope findings become new Linear issues in Backlog, plus a line in the checkpoint.
   Do not enlarge an existing issue.
 - Add a short comment on each issue you touched: what changed, the PR link, what is next.
 - Long agent-only detail goes in a collapsible `+++ Agent notes ... +++` section of the description.
 - Do not move maintainer issues, change due dates or milestones, or cancel issues without asking.
+
+## Linear ids in pull requests
+
+The GitHub integration attaches a PR to **every** Linear id it finds in the branch name, the PR
+title, the PR body and the commit messages. It then moves each attached issue: to In Progress
+when commits are pushed, to Done when the PR is merged. It does this even for issues the PR
+only mentions, and it keeps the attachment after the id is removed from the text.
+
+- Write **only the id of the issue the PR completes** in the PR body ("Linear issue: WIL-83").
+- Never write the id of another open issue or of a maintainer (`M-`) issue in a PR title, PR
+  body, branch name or commit message. Refer to other work by its task id (`T-014`, `M-04`) or
+  by a file path. Task ids are not Linear ids and are safe.
+- A PR that completes only part of an issue (for example the API half of a task that also has a
+  web half) will still move the issue to Done on merge. After the merge, set the issue back to
+  the state the work really reached.
+- **After every push and every merge:** list the issues updated in the last hour
+  (`updatedAt: -PT1H`) and restore any state the integration changed wrongly. Record what you
+  restored in the checkpoint.
+
+## Decisions
+
+- Issues labelled `Decision` are answered by the maintainer, in a comment. Agents do not decide
+  them and do not start work that depends on an open one.
+- The maintainer may delegate a decision in a session ("do what you think is best"). The agent
+  then records, in a comment on the decision issue: that it was delegated, the date, the
+  decision and the ADR that holds it. Only then is the issue set to Done.
+- A decision that changes a contract still needs the maintainer's approving review on the pull
+  request (CODEOWNERS).
+
+## Working in the other agent's lane
+
+Lanes are in `agents/README.md`. An agent works outside its lane only when the maintainer asks
+for it in the session (for example when the other agent has no usage left), or when a brief
+names a shared file. When that happens:
+
+- say so in a comment on the issue and in the checkpoint ("lane takeover");
+- keep the other agent's conventions and tests;
+- the lane's owner reviews the result at the start of its next session.
+
+## If Linear is not connected
+
+Do not stop. Write every Linear change you would have made under "Linear updates for the
+maintainer" in your checkpoint. The maintainer or the next session applies them. Linear can
+also answer with a temporary 502: list the issues before you retry a create, so that you do not
+create a duplicate.
 
 ## Checkpoints
 

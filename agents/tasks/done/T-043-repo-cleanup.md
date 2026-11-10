@@ -1,6 +1,6 @@
 # T-043: Repository clean-up: branches, stale files, issue and label hygiene
 
-- **Status:** In progress
+- **Status:** Done (9 November 2026)
 - **Owner:** agent:codex
 - **Sprint:** 1
 - **Depends on:** none
