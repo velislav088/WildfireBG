@@ -218,8 +218,9 @@ The full land-cover citation is in [appendix D](appendix.md#d-data-in-detail).
 
 ## 6. Validation status
 
-**The comparison has not been run yet.** No accuracy figure exists, and every output must still be
-presented as an unvalidated educational estimate.
+**A first comparison has been run, and it overlaps poorly.** There is no accuracy figure to quote
+as a success, and every output is still presented as an unvalidated educational estimate. The result
+is below, as it came out.
 
 **The observed fire is now prepared.** The validation case is the Kresna Gorge fire of 24–30 August
 2017. Its burned area was rebuilt by the project from two Copernicus Sentinel-2 images, taken before
@@ -242,17 +243,26 @@ The threshold is the main uncertainty: it moves the area by about 400 ha. The pe
 estimate at 20 m, not a field survey, and dNBR also picks up changes that are not fire
 ([sources, row D5](../data/sources.md)).
 
-**What comes next.** The planned measure is the overlap (Jaccard index) between the area above a
-burn-probability threshold and the observed burned area. Running it waits on the maintainer's
-go/no-go decision (M-09).
+**The comparison.** The overlap (Jaccard index) between the area above a burn-probability threshold
+and the observed burned area was computed for eleven runs whose settings were written down before
+running them ([plan and results](../model/validation.md)). From the assumed ignition near the village of
+Mechkul, with 6 m/s wind toward 225° and 400 steps, the Jaccard index is **0.00** at the 0.5 threshold.
+The best of the eleven runs reaches **0.11** (wind toward 90°). The predicted area is of the right
+order (about 2,700 to 3,200 ha against 2,175 ha observed) but lies in the wrong place: the assumed
+ignition cell is about 1 km outside the real scar, which lies mostly east of it.
+
+**What this means.** It shows that with an unknown ignition point and an unknown wind the model can
+miss a real fire. It does not show that the spread model is wrong or right: one fire is one sample,
+no wind record was available, and the observed area itself is uncertain by about 20 percent. No
+parameter was changed to improve the score. A fair test needs a surveyed ignition point and a wind
+record for 24 to 29 August 2017 ([validation.md](../model/validation.md), "Future work").
 
 What *has* been checked: the engine follows its rules (unit tests), runs repeat exactly, the GPU matches
 the CPU, and wind and slope push the fire the expected way. What has *not*: the parameters, the fuel
 table, any match with a real burned area, and the real duration of a step
 ([appendix E](appendix.md#e-what-has-been-checked-and-what-has-not)).
 
-**[TODO]** Add the Jaccard result, or the documented reason it was cut, after M-09. Until then, this
-report quotes no accuracy figure.
+This section quotes the Jaccard numbers of [validation.md](../model/validation.md) unchanged.
 
 ## 7. How to run it
 
