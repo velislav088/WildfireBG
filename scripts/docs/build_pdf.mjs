@@ -46,7 +46,7 @@ export function toHtml(markdown, baseDir) {
       out.push(`<pre>${esc(code.join('\n'))}</pre>`);
       continue;
     }
-    const heading = /^(#{1,3}) (.*)$/.exec(line);
+    const heading = /^(#{1,6}) (.*)$/.exec(line);
     if (heading) { out.push(`<h${heading[1].length}>${inline(heading[2])}</h${heading[1].length}>`); i++; continue; }
     const image = /^!\[([^\]]*)\]\(([^)]+)\)\s*$/.exec(line);
     if (image) {
@@ -77,6 +77,8 @@ export function toHtml(markdown, baseDir) {
     }
     const para = [];
     for (; i < lines.length && lines[i].trim() && !/^(#|```|\||- |!\[)/.test(lines[i]); i++) para.push(lines[i]);
+    // A line no branch consumed would loop for ever: refuse it instead.
+    if (!para.length) throw new Error(`unsupported Markdown at line ${i + 1}: ${line}`);
     out.push(`<p>${inline(para.join(' '))}</p>`);
   }
   return out.join('\n');
@@ -86,17 +88,18 @@ const css = `
 @font-face { font-family: 'Plex'; font-weight: 100 700; src: url('${fontFile('ibm-plex-sans-latin-wght-normal.woff2')}'); unicode-range: U+0000-00FF, U+2000-206F, U+2190-21FF, U+2200-22FF; }
 @font-face { font-family: 'Plex'; font-weight: 100 700; src: url('${fontFile('ibm-plex-sans-cyrillic-wght-normal.woff2')}'); unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116; }
 @page { size: A4; margin: 14mm 15mm; }
-body { font-family: 'Plex', sans-serif; font-size: 9.6pt; line-height: 1.38; color: #14211b; }
-h1 { font-size: 15pt; margin: 0 0 3mm; line-height: 1.2; }
-h2 { font-size: 11.5pt; margin: 4.5mm 0 1.5mm; break-after: avoid; }
+body { font-family: 'Plex', sans-serif; font-size: 11pt; line-height: 1.4; color: #14211b; }
+h1 { font-size: 16pt; margin: 0 0 3mm; line-height: 1.2; }
+h2 { font-size: 12.5pt; margin: 4.5mm 0 1.5mm; break-after: avoid; }
+h3, h4, h5, h6 { font-size: 11pt; margin: 3mm 0 1mm; break-after: avoid; }
 p { margin: 0 0 2mm; } ul { margin: 0 0 2mm; padding-left: 5mm; } li { margin-bottom: 0.8mm; }
-code { font-size: 8.6pt; background: #eef2ef; padding: 0 1mm; border-radius: 1mm; }
-pre { font-size: 8.4pt; background: #eef2ef; padding: 1.5mm 2.5mm; margin: 1mm 0 2mm; white-space: pre-wrap; border-radius: 1mm; break-inside: avoid; }
-table { border-collapse: collapse; width: 100%; font-size: 8.6pt; margin: 1mm 0 2.5mm; break-inside: avoid; }
+code { font-size: 9.6pt; background: #eef2ef; padding: 0 1mm; border-radius: 1mm; }
+pre { font-size: 9.4pt; background: #eef2ef; padding: 1.5mm 2.5mm; margin: 1mm 0 2mm; white-space: pre-wrap; border-radius: 1mm; break-inside: avoid; }
+table { border-collapse: collapse; width: 100%; font-size: 9.6pt; margin: 1mm 0 2.5mm; break-inside: avoid; }
 th, td { border: 0.3mm solid #7f9187; padding: 0.8mm 1.6mm; text-align: left; } th { background: #e3e9e4; }
 figure { margin: 2mm 0 3mm; text-align: center; break-inside: avoid; }
-figure img { max-width: 100%; max-height: 52mm; }
-figcaption { font-size: 8.2pt; color: #3d4b44; text-align: left; margin-top: 1mm; }
+figure img { max-width: 100%; max-height: 80mm; }
+figcaption { font-size: 9.2pt; color: #3d4b44; text-align: left; margin-top: 1mm; }
 `;
 
 export async function build(name) {

@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<!-- Simplified architecture for the Bulgarian report (T-049). Drawn for print: at the report's
+     170 mm width one unit is 0.17 mm, so the 21-unit text is about 10 pt. Same parts as
+     docs/report/figures/architecture.svg. Black-and-white safe: shapes and text carry the meaning. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 330" width="1000" height="330"
+     font-family="IBM Plex Sans, Segoe UI, Helvetica, Arial, sans-serif" font-size="21" fill="#14211b">
+  <title>Архитектура на WildfireBG: уеб приложение, API сървър, PostgreSQL, работници и двигател</title>
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#14211b"/>
+    </marker>
+  </defs>
+  <g fill="#ffffff" stroke="#14211b" stroke-width="2.5">
+    <rect x="10" y="40" width="210" height="110" rx="8"/>
+    <rect x="290" y="40" width="210" height="110" rx="8"/>
+    <rect x="570" y="40" width="210" height="110" rx="8" fill="#eef2ef"/>
+    <rect x="290" y="210" width="210" height="110" rx="8"/>
+    <rect x="780" y="210" width="210" height="110" rx="8"/>
+  </g>
+  <g text-anchor="middle">
+    <text x="115" y="80" font-weight="700">Уеб приложение</text>
+    <text x="115" y="108">React, Leaflet</text>
+    <text x="115" y="134">в браузъра</text>
+    <text x="395" y="80" font-weight="700">API сървър</text>
+    <text x="395" y="108">FastAPI: проверка,</text>
+    <text x="395" y="134">опашка, резултати</text>
+    <text x="675" y="80" font-weight="700">PostgreSQL</text>
+    <text x="675" y="108">опашка на задачите</text>
+    <text x="675" y="134">и резултати</text>
+    <text x="395" y="250" font-weight="700">Работници</text>
+    <text x="395" y="278">на една или повече</text>
+    <text x="395" y="304">машини (CPU, GPU)</text>
+    <text x="885" y="250" font-weight="700">Двигател</text>
+    <text x="885" y="278">wildfire-sim (C++),</text>
+    <text x="885" y="304">CPU и CUDA</text>
+  </g>
+  <g stroke="#14211b" stroke-width="2.5" fill="none" marker-end="url(#a)">
+    <path d="M222,95 H286"/>
+    <path d="M502,95 H566"/>
+    <path d="M675,152 V185 H540 V265 H502" marker-end="url(#a)"/>
+    <path d="M502,265 H776"/>
+  </g>
+  <g font-size="19" text-anchor="middle">
+    <text x="254" y="82">HTTP</text>
+    <text x="534" y="82">SQL</text>
+    <text x="610" y="178">SQL: взимат и връщат</text>
+    <text x="640" y="254">команден ред, файлове</text>
+  </g>
+</svg>

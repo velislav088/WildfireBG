@@ -13,6 +13,7 @@ English report (`../report.md` and `../appendix.md`), which stays the fact-check
   вероятност за изгаряне, симулирани пожари.
 - No AI tool is named as an author. Open `[TODO ...]` markers are filled in later (public address after
   T-014, test counts after the freeze, queue and worker text after T-045, T-046 and T-024).
+- `numbers.md` lists each number and its English source.
 - Section 6 quotes `../../model/validation.md` unchanged.
 
 ## Build
