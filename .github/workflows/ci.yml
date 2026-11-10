@@ -16,6 +16,7 @@ jobs:
       sim: ${{ steps.modules.outputs.sim }}
       api: ${{ steps.modules.outputs.api }}
       web: ${{ steps.modules.outputs.web }}
+      gpu: ${{ steps.gpu.outputs.changed }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -36,10 +37,36 @@ jobs:
               echo "$module=false" >> "$GITHUB_OUTPUT"
             fi
           done
+      - name: Detect engine input changes (gate for the GPU job)
+        id: gpu
+        shell: bash
+        env:
+          BEFORE_SHA: ${{ github.event.before }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          # The GPU job needs the maintainer's laptop. It runs only when a push to main
+          # changes something the CUDA engine is built from or tested with. The decision
+          # is printed on pull requests too, so it can be checked before merging.
+          if [[ "$GITHUB_EVENT_NAME" == "pull_request" ]]; then base="$BASE_SHA"; else base="$BEFORE_SHA"; fi
+          changed=true
+          if [[ -n "$base" && ! "$base" =~ ^0+$ ]] && git cat-file -e "${base}^{commit}" 2>/dev/null; then
+            # Treat renames as delete/add pairs so the old engine path is checked too.
+            if files=$(git diff --no-renames --name-only "$base" "$GITHUB_SHA"); then
+              pattern='^(sim/|config/|scripts/data/|scripts/ci/gpu_runner_guard|data/.*manifest\.json$)'
+              if ! grep -Eq "$pattern" <<<"$files"; then
+                changed=false
+              fi
+            fi
+          fi
+          # Unknown base or a failed diff keeps changed=true: the gate fails safe.
+          echo "Engine inputs changed since ${base:-<unknown>}: $changed"
+          echo "changed=$changed" >> "$GITHUB_OUTPUT"
       - name: SPDX license headers
         run: bash scripts/check_spdx.sh
       - name: GPU runner event guard
         run: python3 -m unittest discover -s scripts/ci -p test_gpu_runner_guard.py -v
+      - name: GPU input gate regression tests
+        run: python3 -m unittest discover -s scripts/ci -p test_gpu_input_gate.py -v
       - name: Conventional Commit subjects
         if: github.event_name == 'pull_request'
         env:
@@ -147,7 +174,9 @@ jobs:
     needs: repo-checks
     # The laptop runner is registered. GPU failures must fail main CI.
     # Never execute pull-request code on the maintainer's machine.
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.repo-checks.outputs.sim == 'true'
+    # Runs only when the push changed an engine input (repo-checks, step "gpu"), so that
+    # documentation, API and web merges do not wait for the laptop.
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.repo-checks.outputs.sim == 'true' && needs.repo-checks.outputs.gpu == 'true'
     runs-on: [self-hosted, gpu-sm120]
     timeout-minutes: 30
     steps:
