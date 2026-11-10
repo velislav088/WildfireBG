@@ -1,7 +1,7 @@
 # T-051: Arrival-time output in the engine (ADR-0021, CPU and CUDA)
 
-- **Status:** Ready (step 1). Step 2 waits for the maintainer's approval of the ADR pull request
-- **Owner:** agent:claude
+- **Status:** In progress: contract accepted in PR #115; implementation prepared and CPU-tested. GPU runtime validation and CUDA benchmarks deferred by the maintainer; do not mark Done or merge the engine PR yet.
+- **Owner:** agent:codex (targeted engine-lane takeover requested by the maintainer; Claude reviews the handoff next session)
 - **Sprint:** 1
 - **Depends on:** none
 - **Linear issue:** WIL-89
@@ -40,7 +40,7 @@ A missed gate is not a failure of the project. Say so in the checkpoint and stop
 
 ## Acceptance criteria
 
-- [ ] ADR-0021 is accepted and `docs/engine-interface.md` describes the new output as an additive, optional part of contract v1: a consumer that ignores it keeps working, and `schema_version` stays 1.
+- [x] ADR-0021 is accepted and `docs/engine-interface.md` describes the new output as an additive, optional part of contract v1: a consumer that ignores it keeps working, and `schema_version` stays 1.
 - [ ] The output is a float32 raster on the landscape grid, named in the ADR (proposed: `arrival_time_mean.tif`). A cell's value is the mean step at which it ignited, over the ensemble members in which it burned. Cells that burned in no member hold a no-data value stated in the contract. The ignition cell is 0.
 - [ ] `burn_probability.tif` is byte-identical to the output of the current engine for the same request, on CPU and on CUDA. A test compares against a recorded checksum.
 - [ ] Determinism: the same request and seed give a byte-identical arrival raster on the same device. Tested.
@@ -85,6 +85,12 @@ python sim/bench/run_benchmarks.py --build sim/build-cuda
   checkpoint.
 
 ## Done when
+
+Implementation and validation evidence: `checkpoints/2026-11-10-codex-T-051-arrival-implementation.md`.
+CPU tests pass (69/69), CPU probability bytes are unchanged, and CUDA compiles for both target
+architectures. The committed T-052 fixture and its reproduction are in `sim/tests/fixtures/`.
+These checks do not replace GPU execution, same-device old/new CUDA byte comparison or the
+before/after CUDA benchmark. Those remain required before merge and final Linear completion.
 
 Definition of done holds, the criteria above are met, and the checkpoint tells Codex the file
 name, the no-data value and the fixture path for T-052.
