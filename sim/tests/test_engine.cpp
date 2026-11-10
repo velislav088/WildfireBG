@@ -29,7 +29,8 @@ slope_coefficient: 0.0
 fuel_moisture_fraction: 1.0
 fuel_classes:
   0: { name: non_burnable, base_ignition: 0.0, burn_steps: 0 }
-  1: { name: always, base_ignition: 1.0, burn_steps: )" + std::to_string(burn_steps) + " }\n");
+  1: { name: always, base_ignition: 1.0, burn_steps: )" +
+                        std::to_string(burn_steps) + " }\n");
 }
 
 Landscape flat(int rows, int cols, std::vector<std::uint8_t> fuel = {}) {
@@ -166,7 +167,8 @@ fuel_classes:
 )");
     Landscape l = flat(41, 41);
     for (int row = 0; row < 41; ++row) {
-        for (int col = 0; col < 41; ++col) l.elevation[static_cast<std::size_t>(row * 41 + col)] = 10.0 * (40 - row);
+        for (int col = 0; col < 41; ++col)
+            l.elevation[static_cast<std::size_t>(row * 41 + col)] = 10.0 * (40 - row);
     }  // elevation rises toward the north (row 0)
     const auto p = burn_probability(run_ensemble_cpu(c, l, request(20, 20, 12, 200, 7)), 200);
     double north = 0.0, south = 0.0;
@@ -211,4 +213,46 @@ TEST(Ensemble, VisitOrderDoesNotChangeTheResult) {
         total_burned += count(forward);
     }
     EXPECT_GT(total_burned, 20 * 10);  // fires actually spread, so the test is meaningful
+}
+
+TEST(Arrival, EndOfStepCutoffAndDuplicateClaims) {
+    // Every reachable cell has many potential parents, but contributes once per member.
+    const auto res = run_ensemble_cpu(certain_config(100), flat(7, 7), request(3, 3, 2, 3));
+    const auto mean = arrival_time_mean(res);
+    for (int row = 0; row < 7; ++row) {
+        for (int col = 0; col < 7; ++col) {
+            const int distance = std::max(std::abs(row - 3), std::abs(col - 3));
+            const auto i = static_cast<std::size_t>(row * 7 + col);
+            EXPECT_EQ(res.burn_counts[i], distance <= 2 ? 3u : 0u);
+            EXPECT_EQ(res.arrival_step_sums[i], distance <= 2 ? 3u * distance : 0u);
+            EXPECT_EQ(mean[i], distance <= 2 ? static_cast<float>(distance) : -1.0f);
+        }
+    }
+}
+
+TEST(Arrival, BurnoutBeforeSpreadAndNonBurnableCells) {
+    const auto res = run_ensemble_cpu(certain_config(1), flat(1, 3, {0, 1, 1}), request(0, 1, 10, 2));
+    EXPECT_EQ(arrival_time_mean(res), (std::vector<float>{-1.0f, 0.0f, -1.0f}));
+    EXPECT_EQ(res.arrival_step_sums, (std::vector<std::uint64_t>{0, 0, 0}));
+}
+
+TEST(Arrival, ConditionalMeanUsesBurnCountAndWideSum) {
+    EnsembleResult res;
+    res.burn_counts = {0, 3, 2, 1};
+    res.arrival_step_sums = {0, 4, 9, 4294967297ULL};
+    const auto mean = arrival_time_mean(res);
+    EXPECT_EQ(mean, (std::vector<float>{-1.0f, static_cast<float>(4.0 / 3.0), 4.5f,
+                                        static_cast<float>(4294967297.0)}));
+}
+
+TEST(Arrival, StochasticTwoCellConditionalMean) {
+    auto config = certain_config(3);
+    config.fuel_classes[1].base_ignition = 0.5;
+    // Independent counter calculation for seed 1, four members, east neighbour:
+    // member draws at steps 1/2: (.23858,.73466), (.87012,.95508),
+    // (.80346,.20310), (.73309,.29412). Arrivals are 1, absent, 2, 2.
+    const auto res = run_ensemble_cpu(config, flat(1, 2), request(0, 0, 2, 4));
+    EXPECT_EQ(res.burn_counts, (std::vector<std::uint32_t>{4, 3}));
+    EXPECT_EQ(res.arrival_step_sums, (std::vector<std::uint64_t>{0, 5}));
+    EXPECT_EQ(arrival_time_mean(res), (std::vector<float>{0.0f, static_cast<float>(5.0 / 3.0)}));
 }

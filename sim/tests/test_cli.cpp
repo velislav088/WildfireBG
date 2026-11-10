@@ -6,15 +6,15 @@
 
 #include <algorithm>
 #include <filesystem>
+#include <nlohmann/json.hpp>
 #include <sstream>
 #include <stdexcept>
-
-#include <nlohmann/json.hpp>
 
 #include "test_landscape.hpp"
 #include "wildfire/cli.hpp"
 #include "wildfire/engine_cuda.hpp"
 #include "wildfire/errors.hpp"
+#include "wildfire/geotiff.hpp"
 
 using namespace wildfire;
 namespace fs = std::filesystem;
@@ -23,14 +23,14 @@ using nlohmann::json;
 namespace {
 
 class Cli : public ::testing::Test {
-protected:
+   protected:
     void SetUp() override {
         root_ = support::make_temp_dir("cli");
         landscape_ = root_ / "landscape";
         out_ = root_ / "out";
         fs::create_directories(out_);
         support::LandscapeSpec spec = support::synthetic_landscape(24, 32);
-        spec.fuel[0] = 0;  // cell (0, 0) is non-burnable
+        spec.fuel[0] = 0;           // cell (0, 0) is non-burnable
         spec.fuel[5 * 32 + 7] = 1;  // cell (5, 7) is burnable
         support::write_landscape(landscape_, spec);
         request_ = json::parse(R"({
@@ -49,10 +49,15 @@ protected:
     int run(std::vector<std::string> extra = {}, const EnsembleRunner& runner = run_ensemble_cpu,
             const EnsembleRunner& cuda_runner = run_ensemble_cuda) {
         support::write_text(root_ / "request.json", request_.dump());
-        std::vector<std::string> args = {"run",         "--config", WILDFIRE_REPO_CONFIG,
-                                         "--request",   (root_ / "request.json").string(),
-                                         "--landscape", landscape_.string(),
-                                         "--out",       out_.string()};
+        std::vector<std::string> args = {"run",
+                                         "--config",
+                                         WILDFIRE_REPO_CONFIG,
+                                         "--request",
+                                         (root_ / "request.json").string(),
+                                         "--landscape",
+                                         landscape_.string(),
+                                         "--out",
+                                         out_.string()};
         args.insert(args.end(), extra.begin(), extra.end());
         std::ostringstream out, err;
         const int code = run_cli(args, out, err, runner, cuda_runner);
@@ -85,8 +90,9 @@ TEST_F(Cli, Exit0WritesOutputsAndSummary) {
 TEST_F(Cli, RunManifestHasEveryContractField) {
     ASSERT_EQ(run(), 0) << stdout_;
     const json m = json::parse(support::read_file(out_ / "run_manifest.json"));
-    for (const char* key : {"schema_version", "engine_version", "engine_commit", "device", "config_sha256",
-                            "landscape_sha256", "request", "ensemble_completed", "runtime_ms", "started_at"}) {
+    for (const char* key :
+         {"schema_version", "engine_version", "engine_commit", "device", "config_sha256", "landscape_sha256",
+          "request", "ensemble_completed", "runtime_ms", "started_at"}) {
         EXPECT_TRUE(m.contains(key)) << key;
     }
     EXPECT_EQ(m["schema_version"], 1);
@@ -176,7 +182,8 @@ TEST_F(Cli, Exit4Limits) {
 }
 
 TEST_F(Cli, Exit5InternalError) {
-    const EnsembleRunner throwing = [](const ModelConfig&, const Landscape&, const Request&) -> EnsembleResult {
+    const EnsembleRunner throwing = [](const ModelConfig&, const Landscape&,
+                                       const Request&) -> EnsembleResult {
         throw std::runtime_error("simulated device failure");
     };
     EXPECT_EQ(run({}, throwing), 5);
@@ -217,7 +224,8 @@ TEST_F(Cli, DeviceCudaUsesTheCudaRunnerAndRecordsItsName) {
 }
 
 TEST_F(Cli, CudaFailureIsExit5WithAClearMessage) {
-    const EnsembleRunner failing = [](const ModelConfig&, const Landscape&, const Request&) -> EnsembleResult {
+    const EnsembleRunner failing = [](const ModelConfig&, const Landscape&,
+                                      const Request&) -> EnsembleResult {
         fail(ExitCode::kInternalError, "cuda: no CUDA device found");
     };
     EXPECT_EQ(run({"--device", "cuda"}, run_ensemble_cpu, failing), 5);
@@ -234,3 +242,37 @@ TEST_F(Cli, DeviceCudaWithoutCudaBuildFailsCleanly) {
     EXPECT_NE(summary()["message"].get<std::string>().find("WILDFIRE_ENABLE_CUDA"), std::string::npos);
 }
 #endif
+
+TEST_F(Cli, ArrivalRasterHasLandscapeGridAndNoData) {
+    ASSERT_EQ(run(), 0) << stdout_ << stderr_;
+    const auto bytes = support::read_file(out_ / "arrival_time_mean.tif");
+    const auto arrival = decode_geotiff(std::vector<std::uint8_t>(bytes.begin(), bytes.end()));
+    const auto elevation_bytes = support::read_file(landscape_ / "elevation.tif");
+    const auto elevation =
+        decode_geotiff(std::vector<std::uint8_t>(elevation_bytes.begin(), elevation_bytes.end()));
+    EXPECT_EQ(arrival.type, SampleType::kFloat32);
+    EXPECT_EQ(arrival.rows, 24);
+    EXPECT_EQ(arrival.cols, 32);
+    EXPECT_EQ(arrival.geo.pixel_scale, elevation.geo.pixel_scale);
+    EXPECT_EQ(arrival.geo.tiepoint, elevation.geo.tiepoint);
+    EXPECT_EQ(arrival.geo.geo_keys, elevation.geo.geo_keys);
+    EXPECT_EQ(arrival.geo.geo_doubles, elevation.geo.geo_doubles);
+    EXPECT_EQ(arrival.geo.geo_ascii, elevation.geo.geo_ascii);
+    EXPECT_EQ(arrival.nodata_ascii, "-1");
+    EXPECT_EQ(arrival.f32[0], -1.0f);
+    EXPECT_EQ(arrival.f32[5 * 32 + 7], 0.0f);
+    const auto manifest = json::parse(support::read_file(out_ / "run_manifest.json"));
+    EXPECT_EQ(manifest["outputs"], json::array({"burn_probability.tif", "arrival_time_mean.tif"}));
+    EXPECT_EQ(manifest["schema_version"], 1);
+}
+
+TEST_F(Cli, MissingArrivalSumsIsExit5BeforeWritingOutputs) {
+    const EnsembleRunner malformed = [](const ModelConfig& c, const Landscape& l, const Request& r) {
+        auto res = run_ensemble_cpu(c, l, r);
+        res.arrival_step_sums.clear();
+        return res;
+    };
+    EXPECT_EQ(run({}, malformed), 5);
+    EXPECT_EQ(summary()["error"], "engine_error");
+    EXPECT_TRUE(fs::is_empty(out_));
+}

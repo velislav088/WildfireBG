@@ -16,12 +16,13 @@
 
 ## Task 1: Engine implementation and regression evidence
 
-- [ ] Configure an unchanged Release CPU build and run its complete CTest suite. Capture probability TIFF checksums and CPU benchmark baseline before edits. Use a separate old CUDA build when hardware permits.
-- [ ] Add failing tests for hand-computed arrival steps, never-burned cells, repeated ignitions, cutoff, conditional ensemble mean, raster metadata, manifest outputs and byte determinism. Preserve an independently recorded old probability checksum.
-- [ ] Modify `sim/include/wildfire/engine.hpp`, `sim/src/engine_cpu.cpp`, `sim/src/engine_cuda.cu` and `sim/src/cli.cpp`. Keep aggregate counts unchanged and avoid per-member CUDA atomics racing on step records; include new device arrays in batch memory accounting.
-- [ ] Extend existing CPU/CUDA equivalence scenarios in `sim/tests/gpu/` to compare sums/means, print excluded and compared cell counts, and reject vacuous comparisons. Preserve CUDA probability baseline coverage independently of CPU/CUDA agreement.
-- [ ] Run full CPU tests and compile CUDA. Run GPU tests and benchmark when device is available; otherwise document exact unverified gates and do not merge engine changes.
-- [ ] Provide a small arrival fixture and document its generation and handoff in `sim/tests/fixtures/`, `sim/README.md`, `docs/model/spread-model.md`, `docs/model/benchmarks.md`, and a session checkpoint. Record CPU before/after benchmark values and hardware/parameters.
+- [x] Configure an unchanged Release CPU build and run its complete CTest suite. Capture probability TIFF checksums and CPU benchmark baseline before edits. Use a separate old CUDA build when hardware permits.
+- [x] Add failing tests for hand-computed arrival steps, never-burned cells, repeated ignitions, cutoff, conditional ensemble mean, raster metadata, manifest outputs and byte determinism. Preserve an independently recorded old probability checksum.
+- [x] Modify `sim/include/wildfire/engine.hpp`, `sim/src/engine_cpu.cpp`, `sim/src/engine_cuda.cu` and `sim/src/cli.cpp`. Keep aggregate counts unchanged and avoid per-member CUDA atomics racing on step records; include new device arrays in batch memory accounting.
+- [x] Extend existing CPU/CUDA equivalence scenarios in `sim/tests/gpu/` to compare sums/means, print excluded and compared cell counts, and reject vacuous comparisons. Preserve CUDA probability baseline coverage independently of CPU/CUDA agreement.
+- [x] Run full CPU tests and compile CUDA.
+- [ ] Run GPU tests, capture an old-CUDA probability baseline, and measure CUDA before/after benchmark when hardware is available. The maintainer deferred these gates; do not merge engine changes.
+- [x] Provide a small arrival fixture and document its generation and handoff in `sim/tests/fixtures/`, `sim/README.md`, `docs/model/spread-model.md`, `docs/model/benchmarks.md`, and a session checkpoint. Record CPU before/after benchmark values and hardware/parameters.
 - [ ] Request independent review; fix actionable findings, rerun relevant checks, commit and open the separate implementation PR. Record approval and partial completion on Linear; keep WIL-89 In Progress pending remaining evidence.
 
 ## Review focus

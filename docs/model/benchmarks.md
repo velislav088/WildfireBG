@@ -84,3 +84,53 @@ Earlier equivalence runs (T-005): seeds 42, 7 and 2026, wind 0 and 6 m/s, on `la
 Members are processed in batches sized from free device memory. 2048 × 2048 cells with 2000 members
 (the largest run the CLI allows by default) completes in 18 batches on the 8 GB card
 (`Cuda.LargestAllowedRunFitsInDeviceMemory`).
+
+
+## T-051 arrival recording cost (10 November 2026)
+
+The old binary was built before source edits at `7ece3ef` (accepted ADR contract, no arrival
+implementation); the new binary records arrivals and writes the extra TIFF. Same Ryzen 7
+260 laptop, Windows 11, MSVC 19.51.36260.0 Release `/fp:precise`, engine 0.2.0 and unchanged
+model 0.2-provisional. Each row is 512 x 512, 30 m cells, 500 members, 400 steps, seed 42,
+ignition at centre, wind toward 225 degrees, median of five full CLI runs. The old and new
+row pairs below ran serially, without concurrent benchmark jobs or builds. Earlier overlapping
+samples were discarded. Timing noise remains visible; a lower new median is not evidence
+that arrival recording accelerates simulation.
+
+| Landscape | Wind | Before, CPU | With arrivals, CPU |
+|-----------|------|-------------|--------------------|
+| generated (sum of sines) | 6 m/s | 8.64661 s | 8.25610 s |
+| generated (sum of sines) | 0 m/s | 6.07174 s | 6.11855 s |
+| synthetic-01 (seed 7) | 6 m/s | 9.48564 s | 9.41894 s |
+| synthetic-01 (seed 7) | 0 m/s | 4.03246 s | 4.14756 s |
+
+The five old generated/wind6 samples were 9.19007, 9.22262, 8.47208, 6.72613 and 8.64661 s;
+the new samples were 8.51912, 8.33780, 8.25000, 8.25610 and 8.22398 s. The old generated/wind0
+samples were 6.10041, 6.07174, 6.10810, 6.03298 and 6.04018 s; the new samples were 6.08665,
+6.14054, 6.11976, 6.08350 and 6.11855 s.
+
+Reproduce each row with separate old and new build trees (do not rebuild the old tree from
+new source):
+
+```powershell
+# Repeat for wind 6 and 0. Omit landscape_dir for the generated landscape.
+<old-build>/wildfire-bench.exe config/spread_model.yaml 5 512 500 6 cpu [landscape_dir]
+<new-build>/wildfire-bench.exe config/spread_model.yaml 5 512 500 6 cpu [landscape_dir]
+```
+
+Generate synthetic-01 with `python scripts/data/make_synthetic_landscape.py --seed 7 --size 512
+--out <landscape_dir>`. Python needs numpy (the local run used numpy 2.5.4).
+
+CUDA compilation with toolkit 13.5.37, `--fmad=false`, `sm_75` and `sm_120` passed. CUDA runtime
+checks and timing are **pending**: the device was unavailable and the maintainer explicitly
+deferred GPU validation. The earlier T-010 CUDA figures in this document are historical,
+not arrival measurements. Before merging this engine change, run all `gpu` CTest tests,
+replay old/new CUDA probability bytes with `sim/tests/compare_probability_baseline.py`, and
+benchmark both CUDA revisions with the same four rows above. Do not infer a CUDA speedup
+from these CPU timings. Existing GPU scenarios now require arrival tolerance 1e-3 steps on
+equal-count cells and print comparison coverage; no arrival-equivalence result is claimed yet.
+
+CUDA adds one uint32 step per member/cell plus one uint64 aggregate per landscape cell.
+Batch sizing accounts for both: the aggregate is allocated before querying free memory;
+per-member storage increases from 12 to 16 bytes per cell, plus the two frontier counts.
+The old 18-batch largest-grid result above must be remeasured with arrivals.
