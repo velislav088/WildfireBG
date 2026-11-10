@@ -81,7 +81,8 @@ def main() -> int:
     fig.suptitle("Kresna Gorge 2017: model versus observed burned area (500 members, seed 42)", fontsize=11)
     fig.text(0.5, 0.005, "Hillshade of the Copernicus DEM GLO-30. Contains modified Copernicus Sentinel data 2017.",
              ha="center", fontsize=7)
-    fig.tight_layout(rect=(0, 0.07, 1, 0.95))
+    # Reserve a separate footer band for the legend and attribution below the axis titles.
+    fig.tight_layout(rect=(0, 0.14, 1, 0.95))
     fig.savefig(args.out, dpi=90)
     return 0
 

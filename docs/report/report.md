@@ -260,8 +260,8 @@ parameter was changed to improve the score. A fair test needs a surveyed ignitio
 record for 24 to 29 August 2017 ([validation.md](../model/validation.md), "Future work").
 
 What *has* been checked: the engine follows its rules (unit tests), runs repeat exactly, the GPU matches
-the CPU, and wind and slope push the fire the expected way. What has *not*: the parameters, the fuel
-table, any match with a real burned area, and the real duration of a step
+the CPU, and wind and slope push the fire the expected way. The overlap with one real burned area was
+checked and was poor. The parameters, the fuel table and the real duration of a step remain unvalidated
 ([appendix E](appendix.md#e-what-has-been-checked-and-what-has-not)).
 
 This section quotes the Jaccard numbers of [validation.md](../model/validation.md) unchanged.
