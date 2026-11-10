@@ -30,7 +30,7 @@ Format: Status, Context, Decision, Consequences, Alternatives considered.
 | [0018](ADR-0018-deployment-topology.md) | Deployment topology: EU VM, tailnet GPU workers, manual tagged deploys | Accepted |
 | [0019](ADR-0019-run-outputs-in-postgresql.md) | Run outputs in PostgreSQL, and queue rules for remote workers | Accepted |
 | [0020](ADR-0020-bulgarian-competition-deliverables.md) | Competition deliverables are written in Bulgarian | Accepted |
-| [0021](ADR-0021-arrival-time-output.md) | Arrival-time output of the engine | Proposed |
+| [0021](ADR-0021-arrival-time-output.md) | Arrival-time output of the engine | Accepted |
 
 ## Numbers and status lines
 
