@@ -31,6 +31,12 @@
     "ignition": "Ignition point",
     "wind": "Wind",
     "stepsLabel": "Simulation steps",
+    "length": "Simulation length",
+    "lengthShort": "Short",
+    "lengthStandard": "Standard",
+    "lengthLong": "Long",
+    "lengthSteps": "{{value}} steps",
+    "lengthLongNote": "A long run takes longer to finish.",
     "loadingLandscapes": "Loading landscapes…",
     "runHint": "Run simulation ({{keys}})",
     "clear": "Clear result",
@@ -53,6 +59,7 @@
     "wind": "Wind",
     "windValue": "{{speed}} m/s toward {{direction}}°",
     "members": "Simulated fires",
+    "steps": "Simulation steps",
     "landscape": "Landscape"
   },
   "map": {
@@ -96,6 +103,8 @@
     "wind": "Wind",
     "windSpeed": "Set the wind speed",
     "windDirection": "Set the wind direction",
+    "length": "Simulation length",
+    "lengthTo": "Simulation length: {{name}} ({{steps}} steps)",
     "run": "Simulation",
     "language": "Language"
   },

@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Builds the Bulgarian competition PDFs from Markdown with headless Chromium (ADR-0020).
 //
-//   node scripts/docs/build_pdf.mjs report      -> dist-docs/report-bg.pdf (fails above 5 pages)
 //   node scripts/docs/build_pdf.mjs brochure    -> dist-docs/brochure-bg.pdf (fails unless exactly 2 pages)
+//   node scripts/docs/build_pdf.mjs report      -> dist-docs/report-bg.pdf (fails above 5 pages)
 //
 // Needs the web/ dependencies and Playwright's Chromium (see docs/report/bg/README.md).
 // The converter handles only the Markdown subset the report uses: headings, paragraphs, **bold**,
@@ -88,8 +88,8 @@ export function toHtml(markdown, baseDir) {
 }
 
 const fontFaces = `
-@font-face { font-family: 'Plex'; font-weight: 100 700; font-stretch: 100%; src: url('${fontFile('ibm-plex-sans-latin-wght-normal.woff2')}'); unicode-range: U+0000-00FF, U+2000-206F, U+2190-21FF, U+2200-22FF; }
-@font-face { font-family: 'Plex'; font-weight: 100 700; font-stretch: 100%; src: url('${fontFile('ibm-plex-sans-cyrillic-wght-normal.woff2')}'); unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116; }
+@font-face { font-family: 'Plex'; font-weight: 100 700; src: url('${fontFile('ibm-plex-sans-latin-wght-normal.woff2')}'); unicode-range: U+0000-00FF, U+2000-206F, U+2190-21FF, U+2200-22FF; }
+@font-face { font-family: 'Plex'; font-weight: 100 700; src: url('${fontFile('ibm-plex-sans-cyrillic-wght-normal.woff2')}'); unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116; }
 `;
 
 const css = `${fontFaces}
@@ -132,12 +132,12 @@ export async function build(name) {
   }
   const pages = (readFileSync(outPath, 'latin1').match(/\/Type\s*\/Page[^s]/g) ?? []).length;
   console.log(`${target.output}: ${pages} page(s), ${todos} open [TODO] marker(s)`);
-  if (target.maxPages && pages > target.maxPages) {
-    console.error(`FAIL: ${pages} pages, the limit is ${target.maxPages}`);
-    process.exitCode = 1;
-  }
   if (target.exactPages && pages !== target.exactPages) {
     console.error(`FAIL: ${pages} pages, it must be exactly ${target.exactPages}`);
+    process.exitCode = 1;
+  }
+  if (target.maxPages && pages > target.maxPages) {
+    console.error(`FAIL: ${pages} pages, the limit is ${target.maxPages}`);
     process.exitCode = 1;
   }
   return pages;

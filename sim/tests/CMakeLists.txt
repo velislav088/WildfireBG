@@ -46,6 +46,10 @@ if(Python3_Interpreter_FOUND)
     add_test(NAME perimeter_rasterization
         COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/../scripts/data/test_rasterize_perimeter.py)
     set_tests_properties(perimeter_rasterization PROPERTIES SKIP_RETURN_CODE 77)
+    # Comparison with the observed burned area (T-011b): skips itself without numpy and rasterio.
+    add_test(NAME burned_area_comparison
+        COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/../scripts/data/test_compare_burned_area.py)
+    set_tests_properties(burned_area_comparison PROPERTIES SKIP_RETURN_CODE 77)
     add_test(NAME kresna_perimeter_dnbr
         COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/../scripts/data/test_make_kresna_perimeter.py)
     set_tests_properties(kresna_perimeter_dnbr PROPERTIES SKIP_RETURN_CODE 77)

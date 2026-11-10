@@ -10,15 +10,23 @@ import '../i18n';
 
 vi.mock('../map/MapView', () => ({
   default: (props: {
-    view: unknown;
+    view: [[number, number], [number, number]] | null;
     point: unknown;
     onSelect: (point: { lat: number; lon: number }) => void;
   }) => {
+    // The "map click" lands at the centre of the shown tile, so it is always inside it.
+    const centre = props.view
+      ? {
+          lat: (props.view[0][0] + props.view[1][0]) / 2,
+          lon: (props.view[0][1] + props.view[1][1]) / 2,
+        }
+      : { lat: 41.8, lon: 23.15 };
     return (
       <div>
         <p data-testid="view">{JSON.stringify(props.view)}</p>
         <p data-testid="point">{JSON.stringify(props.point)}</p>
-        <button onClick={() => props.onSelect({ lat: 41.8, lon: 23.15 })}>test map click</button>
+        <button onClick={() => props.onSelect(centre)}>test map click</button>
+        <button onClick={() => props.onSelect({ lat: 10, lon: 10 })}>test outside click</button>
       </div>
     );
   },
@@ -81,6 +89,32 @@ describe('landscape selector', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Run simulation' }));
     await waitFor(() => expect(submit).toHaveBeenCalled());
     expect(submit.mock.calls[0][0].landscape_id).toBe('kresna');
+  });
+
+  it('rejects a click outside the tile at once and sends no request', async () => {
+    const value = api();
+    const submit = vi.spyOn(value, 'submit');
+    render(<App api={value} />);
+    await waitFor(() => expect(screen.getByLabelText('Landscape')).toHaveValue('synthetic-01'));
+    fireEvent.click(screen.getByText('test outside click'));
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Choose an ignition point inside the landscape.',
+    );
+    expect(screen.getByTestId('point')).toHaveTextContent('null');
+    expect(submit).not.toHaveBeenCalled();
+  });
+
+  it('uses the API bounds for the view when the landscape has them', async () => {
+    const value = new MockApi();
+    const bounds = { south: 41.5, west: 24.0, north: 41.98, east: 24.6 };
+    vi.spyOn(value, 'landscapes').mockResolvedValue([{ ...synthetic, bounds }]);
+    render(<App api={value} />);
+    await waitFor(() =>
+      expect(JSON.parse(screen.getByTestId('view').textContent ?? 'null')).toEqual([
+        [41.5, 24.0],
+        [41.98, 24.6],
+      ]),
+    );
   });
 
   it('shows the translated error when the ignition is outside the tile', async () => {

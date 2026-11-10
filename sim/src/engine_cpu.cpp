@@ -12,11 +12,10 @@
 // are visited does not change the result. Tests with p_ij = 0 (non-burnable targets) are skipped:
 // their draw could never ignite anything. Only burning cells are visited each step.
 
-#include "wildfire/engine.hpp"
-
 #include <algorithm>
 
 #include "precompute.hpp"
+#include "wildfire/engine.hpp"
 #include "wildfire/model.hpp"
 
 namespace wildfire {
@@ -47,7 +46,8 @@ struct MemberState {
 
 // Runs member `member`; afterwards state.touched lists every cell that burned.
 void run_member(const ModelConfig& c, const Landscape& l, const Request& r, const Precomputed& pre,
-                std::uint64_t member, MemberState& s, VisitOrder order) {
+                std::uint64_t member, MemberState& s, VisitOrder order,
+                std::vector<std::uint64_t>* arrival_sums = nullptr) {
     const std::uint64_t member_seed = derive_seed(r.seed, member);
     const int rows = l.rows;
     const int cols = l.cols;
@@ -55,7 +55,8 @@ void run_member(const ModelConfig& c, const Landscape& l, const Request& r, cons
 
     const std::int64_t start = static_cast<std::int64_t>(r.ignition_row) * cols + r.ignition_col;
     s.status[static_cast<std::size_t>(start)] = kBurning;
-    s.countdown[static_cast<std::size_t>(start)] = c.fuel_classes[l.fuel[static_cast<std::size_t>(start)]].burn_steps;
+    s.countdown[static_cast<std::size_t>(start)] =
+        c.fuel_classes[l.fuel[static_cast<std::size_t>(start)]].burn_steps;
     s.burning.push_back(start);
     s.touched.push_back(start);
 
@@ -92,8 +93,8 @@ void run_member(const ModelConfig& c, const Landscape& l, const Request& r, cons
                                                       slope_factor(c.slope_coefficient, tan_s),
                                                       c.max_ignition_probability);
                 if (p <= 0.0) continue;  // cannot ignite: no draw needed
-                const std::uint64_t counter =
-                    draw_counter(static_cast<std::uint64_t>(t), cell_count, static_cast<std::uint64_t>(idx), n);
+                const std::uint64_t counter = draw_counter(static_cast<std::uint64_t>(t), cell_count,
+                                                           static_cast<std::uint64_t>(idx), n);
                 if (counter_uniform(member_seed, counter) < p) s.ignited.push_back(j);
             }
         }
@@ -107,6 +108,7 @@ void run_member(const ModelConfig& c, const Landscape& l, const Request& r, cons
                 s.status[ju] = kBurning;
                 s.countdown[ju] = c.fuel_classes[l.fuel[ju]].burn_steps;
                 s.touched.push_back(j);
+                if (arrival_sums) (*arrival_sums)[ju] += static_cast<std::uint64_t>(t);
             }
             s.next_burning.clear();
             std::merge(s.burning.begin(), s.burning.end(), s.ignited.begin(), s.ignited.end(),
@@ -126,15 +128,19 @@ void simulate_member(const ModelConfig& config, const Landscape& landscape, cons
     for (std::int64_t idx : state.touched) burned[static_cast<std::size_t>(idx)] = 1;
 }
 
-EnsembleResult run_ensemble_cpu(const ModelConfig& config, const Landscape& landscape, const Request& request) {
-    const std::size_t cells = static_cast<std::size_t>(landscape.rows) * static_cast<std::size_t>(landscape.cols);
+EnsembleResult run_ensemble_cpu(const ModelConfig& config, const Landscape& landscape,
+                                const Request& request) {
+    const std::size_t cells =
+        static_cast<std::size_t>(landscape.rows) * static_cast<std::size_t>(landscape.cols);
     EnsembleResult result;
     result.burn_counts.assign(cells, 0);
+    result.arrival_step_sums.assign(cells, 0);
     const Precomputed pre = precompute(config, landscape, request);
     MemberState state(cells);
     for (int k = 0; k < request.ensemble_size; ++k) {
         state.reset();
-        run_member(config, landscape, request, pre, static_cast<std::uint64_t>(k), state, VisitOrder::kRowMajor);
+        run_member(config, landscape, request, pre, static_cast<std::uint64_t>(k), state,
+                   VisitOrder::kRowMajor, &result.arrival_step_sums);
         for (std::int64_t idx : state.touched) ++result.burn_counts[static_cast<std::size_t>(idx)];
         ++result.members_completed;
     }
@@ -144,8 +150,20 @@ EnsembleResult run_ensemble_cpu(const ModelConfig& config, const Landscape& land
 std::vector<float> burn_probability(const EnsembleResult& result, int ensemble_size) {
     std::vector<float> p(result.burn_counts.size());
     const double n = static_cast<double>(ensemble_size);
-    for (std::size_t i = 0; i < p.size(); ++i) p[i] = static_cast<float>(static_cast<double>(result.burn_counts[i]) / n);
+    for (std::size_t i = 0; i < p.size(); ++i)
+        p[i] = static_cast<float>(static_cast<double>(result.burn_counts[i]) / n);
     return p;
+}
+
+std::vector<float> arrival_time_mean(const EnsembleResult& result) {
+    std::vector<float> mean(result.burn_counts.size(), -1.0f);
+    for (std::size_t i = 0; i < mean.size(); ++i) {
+        if (result.burn_counts[i] != 0) {
+            mean[i] = static_cast<float>(static_cast<double>(result.arrival_step_sums.at(i)) /
+                                         static_cast<double>(result.burn_counts[i]));
+        }
+    }
+    return mean;
 }
 
 }  // namespace wildfire
