@@ -107,6 +107,8 @@ minimum, wrong types and unknown fields are 2; values above an operator cap are 
   bytes, which in turn pins both rasters. `engine_commit` is the git commit at configure time.
 - **`burn_probability.tif`:** float32, one strip, with the georeferencing tags of
   `elevation.tif` copied unchanged, so it has the landscape's grid and CRS.
+- **`arrival_time_mean.tif`:** float32 conditional mean ignition step, same grid and CRS;
+  never-burned cells are -1 (GDAL_NODATA), initial ignition is 0. See ADR-0021.
 
 ## Implementation notes
 
@@ -134,7 +136,8 @@ host-computed tables (`src/precompute.hpp`) and same counter-based draws (ADR-00
 
 - One thread per (member, burning cell). Members of a batch advance in lockstep, one kernel launch
   per step. Per member and cell: one 32-bit state word (0 unburned, countdown while burning,
-  all ones when burnt out) and two frontier-list entries, 12 bytes in all.
+  all ones when burnt out), one 32-bit arrival step and two frontier-list entries, 16 bytes in all.
+  A separate uint64 aggregate arrival sum uses 8 bytes per landscape cell.
 - Ignition: the thread whose test succeeds changes the target from 0 to its burn steps with
   `atomicCAS`; only the winner appends it to the next list. Ignition is a union of independent
   tests, so thread order does not change the result.
@@ -145,7 +148,8 @@ host-computed tables (`src/precompute.hpp`) and same counter-based draws (ADR-00
 
 ### Equivalence with the CPU (`Cuda.MatchesCpuOn*`; scenarios in `docs/model/benchmarks.md`)
 
-500 members, seeds 42, 7 and 2026, wind 0 and 6 m/s, on `landscape_small` (64 × 64) and
+Historical probability equivalence before arrival recording: 500 members, seeds 42, 7 and 2026,
+wind 0 and 6 m/s, on `landscape_small` (64 × 64) and
 `synthetic-01` (512 × 512): **max |p_cpu − p_gpu| = 0 in all 12 runs, 0 cells differing**
 (tolerance 0.01). Both engines draw identical numbers, so a difference needs `exp` on the two
 devices to round differently for a draw within one rounding error of p; that did not happen here.
@@ -167,7 +171,7 @@ with the hardware, driver, toolkit, flags, grid, members and steps. Reproduce th
 python sim/bench/run_benchmarks.py --build sim/build-cuda
 ```
 
-Summary (RTX 5050 Laptop GPU against one Ryzen 7 260 thread, 512 × 512, 500 members, 400 steps,
+Historical pre-arrival summary (RTX 5050 Laptop GPU against one Ryzen 7 260 thread, 512 × 512, 500 members, 400 steps,
 median of 5): CUDA is **9.8× to 13.4×** faster. CPU and CUDA burn probabilities are identical in all
 five equivalence scenarios.
 
@@ -188,3 +192,25 @@ Target: under 60 s. Met in every case. The bold rows (9 November 2026) are the c
 config. The other rows are T-001 measurements with engine 0.1.0 (sequential RNG), kept for the
 record: with the old 0.10 value most fires burned out within a few cells, and the 1.0 stress rows
 show the cost when fires spread to the grid edge.
+
+
+## Arrival-time output (ADR-0021)
+
+Every successful run also writes `arrival_time_mean.tif`: float32 on the landscape grid,
+with the same georeferencing. Values are mean ignition steps over members where the cell
+burned. The ignition is 0; never-burned cells contain -1 and carry GDAL_NODATA `-1`.
+A step is not calibrated to minutes or hours. `run_manifest.json` retains schema_version 1
+and adds `outputs: ["burn_probability.tif", "arrival_time_mean.tif"]`.
+
+The CPU adds each deduplicated new ignition step to a uint64 sum. CUDA stores a uint32 step
+only on the winning atomic claim, then reduces into uint64 per-cell sums. A shared host
+conversion divides the sum by the burn count in double precision, then casts to float32.
+No random draw identity or probability calculation changes.
+
+T-052 fixture and reproduction: `sim/tests/fixtures/arrival_time_mean_small.tif` and
+`sim/tests/fixtures/README.md`. CPU byte regression and arrival determinism are in CTest.
+The GPU scenarios compare arrival means within 1e-3 steps for equal burn counts, report
+compared / excluded / never-burned cells, and require spread comparison beyond ignition.
+CUDA compilation is verified; hardware validation and before/after CUDA benchmarks remain
+pending (the maintainer deferred GPU work). Historical CUDA timings above predate arrival
+recording; the CPU cost measurement is in `docs/model/benchmarks.md`.

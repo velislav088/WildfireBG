@@ -714,6 +714,10 @@ select:disabled {
 .probability-image {
   image-rendering: pixelated;
 }
+.leaflet-container .landscape-extent {
+  stroke: var(--action);
+  stroke-opacity: 0.8;
+}
 .leaflet-container .ignition-marker {
   fill: var(--ember);
   stroke: var(--marker-ring);

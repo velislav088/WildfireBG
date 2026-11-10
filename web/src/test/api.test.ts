@@ -62,6 +62,32 @@ describe('HTTP API', () => {
 });
 
 describe('mock and polling', () => {
+  it('keeps the mock landscape and result extent fixed when the ignition moves', async () => {
+    const api = new MockApi();
+    const [landscape] = await api.landscapes();
+    expect(landscape.origin).toEqual({ lat: 42.75, lon: 25.45 });
+    expect(landscape.bounds).toMatchObject({ north: 42.75, west: 25.45 });
+    // Independent of the map helper: 64 cells of 30 m from the north-west corner.
+    expect(landscape.bounds?.south).toBeCloseTo(42.7327524254402, 10);
+    expect(landscape.bounds?.east).toBeCloseTo(25.4734877377967, 10);
+    for (const ignition of [
+      { lat: 42.74, lon: 25.46 },
+      { lat: 42.738, lon: 25.465 },
+    ]) {
+      const submitted = await api.submit({ ...request, ignition });
+      await api.run(submitted.id);
+      await api.run(submitted.id);
+      const { grid } = await api.result(submitted.id);
+      expect(grid).toEqual({
+        rows: 64,
+        cols: 64,
+        cell_size_m: 30,
+        origin: { lat: 42.75, lon: 25.45 },
+        bounds: landscape.bounds,
+      });
+    }
+  });
+
   it('polls queued/running to success with backoff and stops at terminal state', async () => {
     vi.useFakeTimers();
     const api = new MockApi();
