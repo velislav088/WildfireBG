@@ -20,9 +20,16 @@ interface Props {
   mock?: boolean;
 }
 
-// Fixed by the app: every run simulates this many fires for 400 steps (docs/api.md limits).
+// Every run simulates this many fires (docs/api.md limits).
 const ENSEMBLE_SIZE = 500;
-const MAX_STEPS = 400;
+// The only simulation lengths the app offers (T-048): a closed set inside the API limit of 1000
+// steps. A step has no calibrated duration, so lengths are named and counted in steps only.
+const LENGTHS = [
+  { id: 'Short', steps: 100 },
+  { id: 'Standard', steps: 400 },
+  { id: 'Long', steps: 1000 },
+] as const;
+const DEFAULT_STEPS = 400;
 const PHONE = '(max-width: 760px)';
 // A downward swipe longer than this on the sheet's handle hides the sheet.
 const SWIPE_PX = 72;
@@ -31,6 +38,7 @@ interface Submitted {
   landscape: string;
   speed: number;
   direction: number;
+  steps: number;
 }
 
 /** Everything a result consists of, kept so that clearing or replacing it can be undone. */
@@ -67,6 +75,7 @@ export default function App({ api, mock = false }: Props): JSX.Element {
   const [point, setPoint] = useState<Point | null>(null);
   const [speed, setSpeed] = useState('6');
   const [direction, setDirection] = useState('225');
+  const [simSteps, setSimSteps] = useState<number>(DEFAULT_STEPS);
   const [run, setRun] = useState<Pick<Run, 'id' | 'state'> | null>(null);
   const [submitted, setSubmitted] = useState<Submitted | null>(null);
   const [raster, setRaster] = useState<DecodedRaster | null>(null);
@@ -279,7 +288,12 @@ export default function App({ api, mock = false }: Props): JSX.Element {
     setRaster(null);
     setErrorCode(null);
     setRun(null);
-    setSubmitted({ landscape, speed: Number(speed), direction: Number(direction) });
+    setSubmitted({
+      landscape,
+      speed: Number(speed),
+      direction: Number(direction),
+      steps: simSteps,
+    });
     try {
       const value = await api.submit(
         {
@@ -287,7 +301,7 @@ export default function App({ api, mock = false }: Props): JSX.Element {
           ignition: point,
           wind: { speed_ms: Number(speed), toward_deg: Number(direction) },
           ensemble_size: ENSEMBLE_SIZE,
-          max_steps: MAX_STEPS,
+          max_steps: simSteps,
         },
         controller.signal,
       );
@@ -355,6 +369,16 @@ export default function App({ api, mock = false }: Props): JSX.Element {
       disabled: busy,
       run: () => focusField('direction'),
     },
+    ...LENGTHS.map((length) => ({
+      id: `length-${length.id}`,
+      group: t('commands.length'),
+      label: t('commands.lengthTo', {
+        name: t(`controls.length${length.id}`),
+        steps: number(length.steps),
+      }),
+      disabled: busy || simSteps === length.steps,
+      run: () => setSimSteps(length.steps),
+    })),
     {
       id: 'run',
       group: t('commands.run'),
@@ -557,6 +581,29 @@ export default function App({ api, mock = false }: Props): JSX.Element {
                     </div>
                     <p className="hint">{t('controls.windHelp')}</p>
                     {!validWind && <p className="validation">{t('controls.invalidWind')}</p>}
+                    <fieldset className="length" disabled={busy}>
+                      <legend>{t('controls.length')}</legend>
+                      <div className="length-options">
+                        {LENGTHS.map((length) => (
+                          <label key={length.id} className="length-option">
+                            <input
+                              type="radio"
+                              name="length"
+                              value={length.steps}
+                              checked={simSteps === length.steps}
+                              onChange={() => setSimSteps(length.steps)}
+                            />
+                            <span className="length-name">{t(`controls.length${length.id}`)}</span>
+                            <span className="length-steps">
+                              {t('controls.lengthSteps', { value: number(length.steps) })}
+                            </span>
+                          </label>
+                        ))}
+                      </div>
+                      {simSteps === LENGTHS[2].steps && (
+                        <p className="field-note">{t('controls.lengthLongNote')}</p>
+                      )}
+                    </fieldset>
                   </div>
                 </li>
               </ol>
@@ -622,6 +669,10 @@ export default function App({ api, mock = false }: Props): JSX.Element {
                       <div>
                         <dt>{t('summary.members')}</dt>
                         <dd>{number(ENSEMBLE_SIZE)}</dd>
+                      </div>
+                      <div>
+                        <dt>{t('summary.steps')}</dt>
+                        <dd>{number(submitted.steps)}</dd>
                       </div>
                     </dl>
                   </>

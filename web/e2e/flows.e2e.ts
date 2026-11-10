@@ -63,6 +63,22 @@ for (const [language, locale] of [
       expect(api.states).toEqual(['running', 'succeeded']);
     });
 
+    test('simulation length: the chosen length is sent as max_steps', async ({ page }) => {
+      const api = await mockApi(page);
+      await open(page);
+      // Standard (400 steps) is the default; choose Long (1000 steps).
+      await expect(
+        page.getByRole('radio', { name: new RegExp(locale.controls.lengthStandard) }),
+      ).toBeChecked();
+      await page
+        .getByRole('radio', { name: new RegExp(locale.controls.lengthLong) })
+        .check({ force: true });
+      await chooseIgnition(page);
+      await runButton(page).click();
+      await expect(page.getByText(locale.status.succeeded, { exact: true })).toBeVisible();
+      expect(api.submitted[0]).toMatchObject({ max_steps: 1000 });
+    });
+
     test('error: ignition outside the landscape shows a translated message and no overlay', async ({
       page,
     }) => {

@@ -81,6 +81,42 @@ below 30 m/s, the API limit.
 
 **Question it answers:** how far the fire gets in a shorter or longer time.
 
+In the app, choose the **Simulation length** under the wind fields: Short (100 steps), Standard
+(400 steps, the default) or Long (1000 steps). Run the same ignition and wind three times, once for
+each length, and compare how far the overlay reaches. The summary under the result shows the steps
+used. Lengths are counted in steps only: a step has no calibrated duration, so the app never
+presents them as minutes or hours. Long takes noticeably longer on the CPU (about 50 s), so run it
+on a GPU worker during the demo or show it from a screenshot.
+
+The same runs can be made against the API (`max_steps` 100, 400 or 1000):
+
+```powershell
+# Adjust the port if .env changed it. Replace max_steps to compare 100, 400 and 1000.
+$body = @{
+  landscape_id = 'kresna'
+  ignition     = @{ lat = 41.80225; lon = 23.15231 }
+  wind         = @{ speed_ms = 6; toward_deg = 225 }
+  ensemble_size = 500
+  max_steps    = 100
+} | ConvertTo-Json -Depth 4
+Invoke-RestMethod -Method Post -Uri http://127.0.0.1:8000/v1/runs -ContentType 'application/json' -Body $body
+```
+
+**Expected look (measured, see below):** with the same ignition, the burned area stretches
+toward the wind and grows under the stronger wind.
+
+| Wind | Expected burned area | Area with p ≥ 0.5 | Probability centroid moves |
+|---|---|---|---|
+| A: 6 m/s toward 225° | 2,942 ha | 3,058 ha | 2.0 km toward 244° |
+| B: 12 m/s toward 90° | 3,379 ha | 3,629 ha | 2.3 km toward 81° |
+
+The centroid follows the wind within about 20°; the rest is terrain and fuel. Keep speed at or
+below 30 m/s, the API limit.
+
+## Scenario 3: duration
+
+**Question it answers:** how far the fire gets in a shorter or longer time.
+
 The web app always sends `max_steps: 400`. There is no duration control in the interface, so
 this scenario is run against the API, and the resulting run is then opened in the app at its
 run address. Whether to add a duration control is a maintainer decision (see below).
@@ -130,8 +166,5 @@ in `docs/demo/README.md` were faster (about 7 s for 400 steps).
 
 ## Decisions for the maintainer
 
-- **Duration control:** the app has no way to change `max_steps`. Scenario 3 therefore runs
-  through the API. A control in the app is a code change, and the freeze is 1 December (M-15).
-  Without approval, scenario 3 stays API-driven.
 - **Rehearsal screenshots:** the second ignition point of scenario 1 and the screenshots of
   scenarios 2 and 3 still need one session with the app.
