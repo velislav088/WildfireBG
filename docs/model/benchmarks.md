@@ -121,16 +121,73 @@ new source):
 Generate synthetic-01 with `python scripts/data/make_synthetic_landscape.py --seed 7 --size 512
 --out <landscape_dir>`. Python needs numpy (the local run used numpy 2.5.4).
 
-CUDA compilation with toolkit 13.5.37, `--fmad=false`, `sm_75` and `sm_120` passed. CUDA runtime
-checks and timing are **pending**: the device was unavailable and the maintainer explicitly
-deferred GPU validation. The earlier T-010 CUDA figures in this document are historical,
-not arrival measurements. Before merging this engine change, run all `gpu` CTest tests,
-replay old/new CUDA probability bytes with `sim/tests/compare_probability_baseline.py`, and
-benchmark both CUDA revisions with the same four rows above. Do not infer a CUDA speedup
-from these CPU timings. Existing GPU scenarios now require arrival tolerance 1e-3 steps on
-equal-count cells and print comparison coverage; no arrival-equivalence result is claimed yet.
+### Completed CUDA hardware validation (10 November 2026)
+
+The maintainer connected laptop power and authorized the deferred hardware checks. The new
+Release CUDA build at implementation revision `5e00c44c441795990ff5d84195b649433c3b037c`
+passed the full serial suite: **85/85 CTest tests, no skips**, including all 17 `gpu`-labelled
+tests (71.48 s total; 68.09 s labelled GPU time). Hardware and compiler match the environment
+table above. The old CUDA binary was built separately from an explicit `git archive` ZIP of
+`7ece3efbb9d972b700efd7e9b6c2b2bc70fe2a97`, with the same Release toolchain, pinned dependencies,
+`--fmad=false`, `sm_75` and `sm_120`.
+
+Same-device old/new CUDA replay of `request_small.json` produced byte-identical probability
+TIFFs. Both SHA256 values are
+`265682ee80e17653fa44da5f93b5e034fb1b847970c2a87adb04da96fb33ebf9`.
+This is an independent pre-arrival CUDA baseline, rather than a CPU/CUDA agreement substitute.
+
+All 27 existing CPU/CUDA comparison cases passed the arrival bound of **1e-3 simulation
+steps** on equal-count burned cells. Every case excluded **zero** cells for mismatched burn
+counts; never-burned cells were checked separately for -1 means and zero sums. The tests
+assert the per-cell bound; they do not print an observed maximum arrival difference.
+Every probability comparison had maximum absolute difference 0. The following counts are
+from the complete CTest run; tuples follow the seed order shown.
+
+| Landscape/scenario | Seeds | Wind (m/s) | Compared burned cells | Never-burned cells |
+|--------------------|-------|------------|-----------------------|--------------------|
+| landscape_small, 64 x 64 | 42, 7, 2026 | 0 | 3791, 3786, 3787 | 305, 310, 309 |
+| landscape_small, 64 x 64 | 42, 7, 2026 | 6 | 3779, 3780, 3777 | 317, 316, 319 |
+| synthetic-01, 512 x 512 | 42, 7, 2026 | 0 | 91299, 93568, 94856 | 170845, 168576, 167288 |
+| synthetic-01, 512 x 512 | 42, 7, 2026 | 6 | 97293, 94128, 98103 | 164851, 168016, 164041 |
+| flat, 256 x 256 | 11, 22, 33 | 0 | 65469, 65503, 65370 | 67, 33, 166 |
+| wind, 256 x 256 | 11, 22, 33 | 12 | 48662, 48770, 48084 | 16874, 16766, 17452 |
+| slope, 256 x 256 | 11, 22, 33 | 0 | 14752, 14097, 13764 | 50784, 51439, 51772 |
+| mixed fuel, 256 x 256 | 11, 22, 33 | 6 | 47608, 47527, 48221 | 17928, 18009, 17315 |
+| Kresna, 512 x 512 | 11, 22, 33 | 6 | 58210, 59165, 58392 | 203934, 202979, 203752 |
+
+The Kresna TIFFs were copied from an existing local worktree only after matching the tracked
+manifest: elevation SHA256
+`82c8ee27b0ea6d4d9ef1c1026a473a919f80aa3847e97e225d4cb7acb0a39c9d`;
+fuel SHA256 `baa7ea0070690d206d7bdf7eaab025602e3ef39835b4cebd5e5dd9af6823ddba`.
+No manifest or tracked input was changed. Exact first-claim/cutoff arrival timing, arrival TIFF
+byte determinism, manifest output names and batch-size invariance also passed on the GPU.
 
 CUDA adds one uint32 step per member/cell plus one uint64 aggregate per landscape cell.
 Batch sizing accounts for both: the aggregate is allocated before querying free memory;
 per-member storage increases from 12 to 16 bytes per cell, plus the two frontier counts.
-The old 18-batch largest-grid result above must be remeasured with arrivals.
+The new `Cuda.LargestAllowedRunFitsInDeviceMemory` completed 2048 x 2048 cells / 2000 members
+in **23 batches**, compared with the historical pre-arrival 18-batch observation above. Batch
+counts depend on free device memory at execution time.
+
+The benchmark harness was re-run for both CUDA builds with all four cases, median of five
+full CLI runs, 512 x 512 cells / 500 members / 400 steps / seed 42, centre ignition and wind
+toward 225 degrees. Each build ran serially, without overlapping builds or engine workloads;
+the old run completed before the new run began. The new pipeline also writes the arrival TIFF.
+
+| Landscape | Wind | Before, CPU | With arrivals, CPU | Before, CUDA | With arrivals, CUDA | CUDA change |
+|-----------|------|-------------|--------------------|--------------|---------------------|-------------|
+| generated (sum of sines) | 6 m/s | 8.132170 s | 4.050650 s | 0.349559 s | 0.378766 s | 8.4% |
+| generated (sum of sines) | 0 m/s | 3.038100 s | 2.999870 s | 0.276093 s | 0.298261 s | 8.0% |
+| synthetic-01 (seed 7) | 6 m/s | 4.627540 s | 4.896270 s | 0.382958 s | 0.407210 s | 6.3% |
+| synthetic-01 (seed 7) | 0 m/s | 1.811550 s | 1.886840 s | 0.212216 s | 0.229221 s | 8.0% |
+
+CUDA full-pipeline medians increased by 6.3-8.4% in this session. CPU timing
+variability is visible, especially in the old generated/wind6 samples (5.05413, 8.45232,
+8.13217, 8.19044, 7.71390 s); the apparent CPU decrease in that row is not an arrival benefit.
+The earlier CPU-only session above remains a separate observation. These medians are measured
+end-to-end costs, including device initialization and I/O, rather than isolated kernel overhead.
+Both benchmark harness runs also executed all five equivalence scenarios without skips.
+
+
+The raw CTest, baseline, build and benchmark logs remain ignored under
+`sim/build-arrival-cuda/T051-*`; the committed checkpoint records their paths and reproduction.
