@@ -1,6 +1,6 @@
 # T-049: Bulgarian report (at most 5 A4 pages) and the PDF build
 
-- **Status:** In review (first full draft; placeholders marked [TODO])
+- **Status:** Done (merged in #119 on 10 November 2026; the maintainer's approval of the text is M-10)
 - **Owner:** agent:claude
 - **Sprint:** 2
 - **Depends on:** none for the first draft; T-014, T-011b and T-015 fill three placeholders

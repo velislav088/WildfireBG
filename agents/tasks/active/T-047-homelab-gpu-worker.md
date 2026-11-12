@@ -46,9 +46,15 @@ public site has a GPU that does not depend on the presentation laptop.
 
 ## Notes for the agent
 
-- **Access.** The homelab was powered off on 10 November 2026, and SSH logins were denied on
-  9 November (see the checkpoints of that day). Do not guess credentials. If access is still
-  missing, comment on the Linear issue with the exact command that failed and take the next task.
+- **Access.** On 12 November 2026 the homelab is powered on and on the tailnet
+  (`tailscale ping homelab` from the laptop answers directly). An agent session on the laptop
+  still has no SSH login: `ssh -o BatchMode=yes homelab true` is refused with
+  `publickey,password`, as on 9 November. Do not guess user names or credentials. If access is
+  still missing, comment on the Linear issue with the exact command that failed and take the next
+  task.
+- **The CUDA toolkit on the homelab is not verified.** The machine being reachable says nothing
+  about the driver, `nvcc` or the compiler. `bash scripts/dev/gpu_check_sm75.sh --check-only`
+  answers that in a few seconds; the full run is M-19. Both come before this task.
 - **CUDA build.** `scripts/dev/gpu_check_sm75.sh` (T-042) already builds with
   `-DWILDFIRE_ENABLE_CUDA=ON -DCMAKE_CUDA_ARCHITECTURES=75`. Build the worker's engine the same
   way. Do not install the worker until M-19 has a passing result.

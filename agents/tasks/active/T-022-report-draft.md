@@ -43,8 +43,12 @@ defend every sentence in the Q&A.
 - Length and format once M-08 is decided. A provisional split (core `report.md` of about 5 pages,
   extended `appendix.md`) is in place; adjust it to the confirmed length and format.
 - Done: Figure 1 (#38), Figure 2 (#42), fact review against code, config, benchmarks and demo evidence.
-- Section 6 with the T-011 result, or the reason it was cut.
+- Done on 10 November: section 6 with the comparison result (T-011b, #118). Appendix E says it is a
+  poor comparison, not a validation.
+- The maintainer's read-through: mark every sentence you cannot explain. It feeds T-026.
 - Section 7 with the hosted address and runbook after T-014.
+- A paragraph in section 3 on workers on several machines, written only from merged code
+  (after T-045 and T-046).
 
 ## How to test
 

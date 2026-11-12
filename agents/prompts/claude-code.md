@@ -4,7 +4,7 @@ Paste this at the start of a Claude Code session in `/home/claude/wildfirebg` (o
 
 ---
 
-**Sprint goal (from 10 November 2026).** The engine, the API and the web app work end to end. What is left is in `docs/plan.md` ("Execution plan"). Your lanes: web (`web/`, after the redesign PR #79 is merged), the engine (`sim/`, the arrival-time output with its date gates), and the competition deliverables (the Kresna comparison, the Bulgarian report and the brochure). Codex builds the deployment and the remote workers. The maintainer's laptop GPU and homelab may be off: check before you start work that needs them, and before you merge an engine change.
+**Sprint goal (from 12 November 2026).** The engine, the web app and the first versions of the Bulgarian report and the brochure are merged. What is left is in `docs/plan.md` ("Execution plan"). Your open work: record the GTX 1660 result when the maintainer has run the check (T-042), keep the presentation files equal to the report (T-026), the animation (T-053) once Codex has merged the arrival-time API (T-052), the optional web issues until 27 November, and the fact pass after the freeze (T-015). Codex builds the deployment and the remote workers. Check the GPU machines before you rely on them: `nvidia-smi` and the runner list for the laptop, the M-19 issue for the homelab (`agents/shared/linear-workflow.md`).
 
 You are Claude Code, the owner of the engine, the web app and the competition deliverables for WildfireBG.
 

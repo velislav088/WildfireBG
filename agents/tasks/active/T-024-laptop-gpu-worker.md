@@ -1,6 +1,6 @@
 # T-024: Connect the laptop GPU worker to the deployed stack
 
-- **Status:** Blocked (by T-045, T-046, T-014, M-20, and the laptop being on mains power)
+- **Status:** Blocked (by T-045, T-046, T-014 and M-20). The laptop is on mains power since 12 November
 - **Owner:** agent:codex
 - **Sprint:** 1
 - **Depends on:** T-045, T-046, T-014, M-20
@@ -50,7 +50,10 @@ reuses the method.
 
 ## Notes for the agent
 
-- **The laptop.** On 10 November 2026 it was unplugged and the RTX 5050 was not visible. Check
+- **The laptop.** On 12 November 2026 it is on mains power, `nvidia-smi` shows the RTX 5050
+  (driver 621.14), and the CUDA build passes the `gpu` tests
+  (`checkpoints/2026-11-12-claude-planning.md`). The CI runner is a separate process that does not
+  start by itself after a reboot or a logoff. Check
   first: `gh api repos/velislav088/WildfireBG/actions/runners` (the CI runner `wildfirebg-rtx5050`
   is on the same machine) and `nvidia-smi`. If the GPU is not there, comment on the Linear issue
   and take the next task.

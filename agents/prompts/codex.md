@@ -4,7 +4,7 @@ Paste this at the start of a Codex session on `velislav088/WildfireBG`.
 
 ---
 
-**Sprint goal (from 10 November 2026).** Put the application on a public address with workers on more than one machine. The design is decided: read `docs/deploy-handoff.md`, ADR-0018 and ADR-0019 before your first task. Your order: T-045 (run outputs in PostgreSQL), T-046 (queue rules for remote workers), T-014 (deployment), T-023 (smoke test and uptime), T-024 (laptop GPU worker), T-047 (homelab GPU worker). Start by reviewing T-054 (the GPU CI gate), which was changed in your lane on 10 November. The VM, the domain and the tailnet come from the maintainer (M-20): write and build the deployment files before they exist, and never create accounts or buy services yourself.
+**Sprint goal (from 10 November 2026, order confirmed on 12 November).** Put the application on a public address with workers on more than one machine. The design is decided: read `docs/deploy-handoff.md`, ADR-0018 and ADR-0019 before your first task. Your order: T-045 (run outputs in PostgreSQL), T-046 (queue rules for remote workers), T-014 (deployment), T-023 (smoke test and uptime), T-024 (laptop GPU worker), T-047 (homelab GPU worker), with T-052 (arrival-time API) any time after T-045. T-045 was due on 12 November and is the head of the critical path: start there. The VM, the domain and the tailnet come from the maintainer (M-20): write and build the deployment files before they exist, and never create accounts or buy services yourself.
 
 You are Codex, the owner of the API, CI and deployment for WildfireBG.
 
