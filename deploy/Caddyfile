@@ -1,0 +1,20 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+{
+    auto_https off
+    servers {
+        trusted_proxies static {$WILDFIRE_TUNNEL_ADDRESS:172.30.84.3}/32
+        client_ip_headers CF-Connecting-IP
+    }
+}
+:80 {
+    root * /srv
+    handle /v1/* {
+        reverse_proxy api:8000 {
+            header_up X-Forwarded-For {client_ip}
+        }
+    }
+    handle {
+        try_files {path} /index.html
+        file_server
+    }
+}

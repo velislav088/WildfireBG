@@ -1,6 +1,26 @@
 # Runbook
 
-Operational steps for the demo and the hosted service. Filled in during Sprint 2.
+Operational steps for the demo and the hosted service.
+
+## Docker hosting
+
+The Docker-only localhost quick start is
+`docker compose -f deploy/docker-compose.yml up -d --build` (open
+<http://127.0.0.1:8180>). For hosting, copy `deploy/.env.example` to `deploy/.env`,
+set a random database password, a private HTTP bind and the matching web origin,
+then use `bash deploy/compose.sh up -d --build`. The host is the homelab behind
+an optional Cloudflare Tunnel, with tailnet access first (ADR-0022). No domain
+or token is needed for that first stage. Never use sudo or change unrelated containers.
+
+Follow [deployment operations](deployment-operations.md) for the complete **first deploy**,
+verified synthetic/Kresna landscape build and checksum recovery, two-stage public launch,
+**update and rollback** (`bash deploy/update.sh <v-tag>`), **backup and restore**
+(`bash deploy/backup.sh`, seven compressed metadata dumps and a scratch restore),
+**logs, queue depth and disk checks**, and **secret rotation**. The supported environment
+and service boundaries are in [`deploy/README.md`](../deploy/README.md).
+
+Public TLS, two-client limits, reboot recovery and the maintainer's from-scratch runbook
+exercise are acceptance checks, not assumptions. Record their evidence in the checkpoint.
 
 ## Run the demo locally
 
@@ -278,7 +298,5 @@ No homelab runner is registered until access and the real hardware check succeed
 ## Sections to complete
 
 - Start the worker on the maintainer's laptop (ADR-0010).
-- Start the API and database (Docker Compose, ADR-0011, once approved).
-- Check health and queue depth.
-- Recover from a stuck run (lease expiry, manual requeue).
-- Rotate environment secrets.
+- Verify the deployed T-046 heartbeat/attempt-limit recovery and add operator evidence.
+- Public smoke/uptime failure diagnosis (T-023).

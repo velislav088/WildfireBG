@@ -1,0 +1,145 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+name: wildfirebg
+x-api: &api
+  image: ${COMPOSE_PROJECT_NAME:-wildfirebg}-api:local
+  build:
+    context: ..
+    dockerfile: deploy/Dockerfile.api
+    args:
+      WILDFIRE_ENGINE_COMMIT: ${WILDFIRE_ENGINE_COMMIT:-unknown}
+  environment: &environment
+    WILDFIRE_ENV: production
+    WILDFIRE_DATABASE_URL: postgresql://wildfire:${POSTGRES_PASSWORD:-local-only-change-me}@postgres:5432/wildfire
+    WILDFIRE_ENGINE_DEVICE: cpu
+    WILDFIRE_ENGINE_COMMIT: ${WILDFIRE_ENGINE_COMMIT:-unknown}
+    WILDFIRE_CORS_ORIGINS: ${WILDFIRE_PUBLIC_ORIGIN:-http://127.0.0.1:8180}
+    WILDFIRE_TRUSTED_PROXIES: ${WILDFIRE_CADDY_ADDRESS:-172.30.84.2}/32
+    WILDFIRE_MAX_GRID_CELLS: 512
+    WILDFIRE_MAX_ENSEMBLE: 2000
+    WILDFIRE_RATE_LIMIT_PER_HOUR: 30
+    WILDFIRE_MAX_REQUEST_BODY_BYTES: 65536
+    WILDFIRE_MAX_OUTPUT_BYTES: 16777216
+    WILDFIRE_OUTPUT_RETENTION_HOURS: 168
+  networks: [default]
+services:
+  config-check:
+    <<: *api
+    profiles: [tools]
+    command: [python, deploy/validate.py]
+    environment:
+      WILDFIRE_TAILNET_IP: ${WILDFIRE_TAILNET_IP:-}
+      WILDFIRE_HTTP_BIND: ${WILDFIRE_HTTP_BIND:-127.0.0.1}
+      WILDFIRE_DOMAIN: ${WILDFIRE_DOMAIN:-}
+      CLOUDFLARE_TUNNEL_TOKEN: ${CLOUDFLARE_TUNNEL_TOKEN:-}
+      WILDFIRE_PUBLIC_ORIGIN: ${WILDFIRE_PUBLIC_ORIGIN:-http://127.0.0.1:8180}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-local-only-change-me}
+      WILDFIRE_COMPOSE_SUBNET: ${WILDFIRE_COMPOSE_SUBNET:-172.30.84.0/24}
+      WILDFIRE_COMPOSE_DYNAMIC_RANGE: ${WILDFIRE_COMPOSE_DYNAMIC_RANGE:-172.30.84.128/25}
+      WILDFIRE_CADDY_ADDRESS: ${WILDFIRE_CADDY_ADDRESS:-172.30.84.2}
+      WILDFIRE_TUNNEL_ADDRESS: ${WILDFIRE_TUNNEL_ADDRESS:-172.30.84.3}
+  postgres:
+    image: postgres:16-bookworm
+    environment:
+      POSTGRES_USER: wildfire
+      POSTGRES_DB: wildfire
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-local-only-change-me}
+    volumes: [postgres:/var/lib/postgresql/data]
+    restart: unless-stopped
+    healthcheck:
+      test: [CMD-SHELL, 'pg_isready -U wildfire -d wildfire']
+      interval: 10s
+      timeout: 5s
+      retries: 12
+  landscapes:
+    <<: *api
+    user: root
+    command: [python, deploy/landscapes.py]
+    volumes: [landscapes:/landscapes, runs:/runs]
+    restart: 'no'
+  migrate:
+    <<: *api
+    command: [python, -m, wildfirebg_api.queue]
+    depends_on:
+      postgres: {condition: service_healthy}
+    restart: 'no'
+  api:
+    <<: *api
+    volumes: [landscapes:/landscapes:ro, runs:/runs:ro]
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+      landscapes: {condition: service_completed_successfully}
+    restart: unless-stopped
+    healthcheck:
+      test: [CMD, python, deploy/health.py, api]
+      interval: 15s
+      timeout: 10s
+      retries: 8
+  worker-cpu:
+    <<: *api
+    environment:
+      <<: *environment
+      WILDFIRE_WORKER_NAME: host-cpu
+      WILDFIRE_WORKER_CLAIM_DELAY_S: 3
+      WILDFIRE_LEASE_SECONDS: 45
+      WILDFIRE_MAX_ATTEMPTS: 3
+    command: [python, -m, wildfirebg_api.worker]
+    volumes: [landscapes:/landscapes:ro, runs:/runs]
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+      landscapes: {condition: service_completed_successfully}
+    restart: unless-stopped
+    healthcheck:
+      test: [CMD, python, deploy/health.py, worker]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+  caddy:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.web
+      args:
+        VITE_API_BASE_URL: ${WILDFIRE_PUBLIC_ORIGIN:-http://127.0.0.1:8180}
+    environment:
+      WILDFIRE_TUNNEL_ADDRESS: ${WILDFIRE_TUNNEL_ADDRESS:-172.30.84.3}
+    networks:
+      default:
+        ipv4_address: ${WILDFIRE_CADDY_ADDRESS:-172.30.84.2}
+    ports:
+      - '${WILDFIRE_HTTP_BIND:-127.0.0.1}:${WILDFIRE_HTTP_PORT:-8180}:80'
+    depends_on:
+      api: {condition: service_healthy}
+    restart: unless-stopped
+    healthcheck:
+      test: [CMD, wget, -q, -O, /dev/null, http://127.0.0.1/v1/health]
+      interval: 15s
+      timeout: 10s
+      retries: 8
+  cloudflared:
+    profiles: [public]
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.tunnel
+    environment:
+      TUNNEL_TOKEN: ${CLOUDFLARE_TUNNEL_TOKEN:-}
+    command: [tunnel, --no-autoupdate, --metrics, '0.0.0.0:2000', run]
+    networks:
+      default:
+        ipv4_address: ${WILDFIRE_TUNNEL_ADDRESS:-172.30.84.3}
+    depends_on:
+      caddy: {condition: service_healthy}
+    restart: unless-stopped
+    healthcheck:
+      test: [CMD, /busybox, wget, -q, -O, /dev/null, http://127.0.0.1:2000/ready]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+networks:
+  default:
+    ipam:
+      config:
+        - subnet: ${WILDFIRE_COMPOSE_SUBNET:-172.30.84.0/24}
+          ip_range: ${WILDFIRE_COMPOSE_DYNAMIC_RANGE:-172.30.84.128/25}
+volumes:
+  postgres:
+  landscapes:
+  runs:
