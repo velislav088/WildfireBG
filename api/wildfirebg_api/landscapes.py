@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
+import hashlib
 import json
 import logging
 import math
@@ -69,6 +70,59 @@ class Landscapes:
                 result.append(self._load(path))
                 seen.add(landscape_id)
         return result
+
+    def servable(self) -> list[str]:
+        """Ids of landscapes a worker may claim runs for (ADR-0019).
+
+        Both rasters must exist, and their SHA-256 must match ``checksums`` in the manifest. A
+        mismatch is logged as ``landscape_checksum_mismatch`` and leaves that landscape out. A
+        manifest without ``checksums`` cannot be checked and is served. The first root that has
+        an id wins, as in ``all``. Hashing reads both rasters, so call this on a schedule and not
+        per claim.
+        """
+        ids: list[str] = []
+        seen: set[str] = set()
+        for root in self.roots:
+            for path in sorted(root.glob("*/manifest.json")):
+                landscape_id = path.parent.name
+                if landscape_id in seen:
+                    continue
+                seen.add(landscape_id)
+                if not all((path.parent / name).is_file() for name in RASTERS):
+                    logger.info("Skipping landscape %s: rasters not built", path.parent)
+                    continue
+                if self._checksums_match(path):
+                    ids.append(landscape_id)
+        return ids
+
+    @staticmethod
+    def _checksums_match(manifest: Path) -> bool:
+        try:
+            expected = json.loads(manifest.read_text()).get("checksums")
+        except (OSError, ValueError):
+            logger.warning(
+                json.dumps({"event": "landscape_manifest_unreadable", "id": manifest.parent.name})
+            )
+            return False
+        if not isinstance(expected, dict):
+            return True
+        for name in RASTERS:
+            digest = hashlib.sha256()
+            with (manifest.parent / name).open("rb") as handle:
+                for block in iter(lambda: handle.read(1 << 20), b""):
+                    digest.update(block)
+            if digest.hexdigest() != expected.get(name):
+                logger.warning(
+                    json.dumps(
+                        {
+                            "event": "landscape_checksum_mismatch",
+                            "id": manifest.parent.name,
+                            "file": name,
+                        }
+                    )
+                )
+                return False
+        return True
 
     @staticmethod
     def _load(path: Path) -> Landscape:

@@ -24,7 +24,12 @@ class Queue:
 
     def migrate(self) -> None:
         with self.connect() as conn:
-            for name in ("0001_init.sql", "0002_idempotency.sql", "0003_run_outputs.sql"):
+            for name in (
+                "0001_init.sql",
+                "0002_idempotency.sql",
+                "0003_run_outputs.sql",
+                "0004_queue_workers.sql",
+            ):
                 conn.execute(files("wildfirebg_api.migrations").joinpath(name).read_text())
 
     def healthy(self) -> bool:
@@ -100,23 +105,73 @@ class Queue:
             raise DomainError(ErrorCode.run_not_found, 404)
         return run
 
-    def claim(self, lease_seconds: int = 300) -> dict | None:
+    def claim(
+        self,
+        lease_seconds: float = 45,
+        worker: str | None = None,
+        claim_delay_s: float = 0,
+        landscapes: list[str] | None = None,
+    ) -> dict | None:
+        """Claim the oldest queued run this worker may take, or return None.
+
+        ``claim_delay_s``: only runs queued for at least this long (a CPU worker waits so that
+        a GPU worker is first). ``landscapes``: only runs for these landscape ids (None means
+        any, an empty list means none). A claim sets the lease, counts the attempt and records
+        the worker (ADR-0019).
+        """
         with self.connect() as conn:
             return conn.execute(
                 """UPDATE runs SET state = 'running',
                 started_at = CURRENT_TIMESTAMP, finished_at = NULL, error = NULL,
-                lease_until = CURRENT_TIMESTAMP + %s * interval '1 second', lease_token = %s
+                lease_until = CURRENT_TIMESTAMP + %s * interval '1 second', lease_token = %s,
+                attempts = attempts + 1, worker = %s
                 WHERE id = (SELECT id FROM runs WHERE state = 'queued'
+                    AND created_at <= CURRENT_TIMESTAMP - %s * interval '1 second'
+                    AND (%s::text[] IS NULL OR request->>'landscape_id' = ANY(%s::text[]))
                     ORDER BY created_at, id FOR UPDATE SKIP LOCKED LIMIT 1)
                 RETURNING *""",
-                (lease_seconds, uuid4().hex),
+                (lease_seconds, uuid4().hex, worker, claim_delay_s, landscapes, landscapes),
             ).fetchone()
 
-    def requeue_expired(self) -> int:
+    def renew(self, run: dict, lease_seconds: float) -> bool:
+        """Extend the lease of a run this worker still holds (the heartbeat).
+
+        False when the lease was lost: the run was requeued, failed or finished, or the lease
+        had already run out. A lost lease is never revived.
+        """
         with self.connect() as conn:
-            return conn.execute("""UPDATE runs SET state = 'queued', lease_token = NULL,
+            return (
+                conn.execute(
+                    """UPDATE runs SET lease_until = CURRENT_TIMESTAMP + %s * interval '1 second'
+                    WHERE id = %s AND lease_token = %s AND state = 'running'
+                    AND lease_until > CURRENT_TIMESTAMP""",
+                    (lease_seconds, run["id"], run["lease_token"]),
+                ).rowcount
+                == 1
+            )
+
+    def requeue_expired(self, max_attempts: int = 3) -> int:
+        """Deal with runs whose worker stopped renewing the lease.
+
+        Below ``max_attempts`` claims the run goes back to the queue; at the limit it fails with
+        ``engine_error``, so no run retries for ever. Returns the number of runs touched.
+        """
+        failure = ApiError(code=ErrorCode.engine_error, message="Engine run failed")
+        with self.connect() as conn:
+            failed = conn.execute(
+                """UPDATE runs SET state = 'failed', error = %s,
+                finished_at = CURRENT_TIMESTAMP, lease_until = NULL, lease_token = NULL
+                WHERE state = 'running' AND lease_until <= CURRENT_TIMESTAMP
+                AND attempts >= %s""",
+                (Jsonb(failure.model_dump()), max_attempts),
+            ).rowcount
+            requeued = conn.execute(
+                """UPDATE runs SET state = 'queued', lease_token = NULL,
                 lease_until = NULL, started_at = NULL WHERE state = 'running'
-                AND lease_until <= CURRENT_TIMESTAMP""").rowcount
+                AND lease_until <= CURRENT_TIMESTAMP AND attempts < %s""",
+                (max_attempts,),
+            ).rowcount
+        return failed + requeued
 
     def finish(
         self, run: dict, error: ApiError | None, outputs: dict[str, bytes] | None = None
