@@ -27,10 +27,11 @@ Format: Status, Context, Decision, Consequences, Alternatives considered.
 | [0015](ADR-0015-api-engine-device.md) | Engine device policy and optional API device fields | Accepted |
 | [0016](ADR-0016-landscape-bounds.md) | Read-only landscape bounds | Accepted |
 | [0017](ADR-0017-run-idempotency.md) | Idempotent run creation for 24 hours | Accepted |
-| [0018](ADR-0018-deployment-topology.md) | Deployment topology: EU VM, tailnet GPU workers, manual tagged deploys | Accepted |
+| [0018](ADR-0018-deployment-topology.md) | Deployment topology: EU VM, tailnet GPU workers, manual tagged deploys | Accepted, amended by 0022 |
 | [0019](ADR-0019-run-outputs-in-postgresql.md) | Run outputs in PostgreSQL, and queue rules for remote workers | Accepted |
 | [0020](ADR-0020-bulgarian-competition-deliverables.md) | Competition deliverables are written in Bulgarian | Accepted |
 | [0021](ADR-0021-arrival-time-output.md) | Arrival-time output of the engine | Accepted |
+| [0022](ADR-0022-homelab-host-and-tunnel.md) | The public site runs on the homelab behind a tunnel, for now | Accepted |
 
 ## Numbers and status lines
 

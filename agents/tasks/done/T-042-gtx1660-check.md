@@ -1,6 +1,6 @@
 # T-042: GTX 1660 (sm_75) CUDA check script and recorded result
 
-- **Status:** In review (the script is merged in #76; the check passed on 12 November and its result is in the pull request `docs/T-042-gtx1660-result`)
+- **Status:** Done (the script in #76; the result of 12 November in #128)
 - **Owner:** agent:claude
 - **Sprint:** 1
 - **Depends on:** M-19 (the check is run on the homelab) for the first three criteria
@@ -36,11 +36,11 @@ window (ADR-0018, section 9), so the homelab worker (T-047) does not start befor
 
 ## Acceptance criteria (WIL-75)
 
-- [ ] The script runs end to end on the Linux homelab with only documented prerequisites and fails
+- [x] The script runs end to end on the Linux homelab with only documented prerequisites and fails
       with clear messages otherwise.
-- [ ] The equivalence result on `sm_75` is at most 0.01, or the exception is explained and the
+- [x] The equivalence result on `sm_75` is at most 0.01, or the exception is explained and the
       maintainer told.
-- [ ] `docs/model/benchmarks.md` has the GTX 1660 row with driver, CUDA version and speed.
+- [x] `docs/model/benchmarks.md` has the GTX 1660 row with driver, CUDA version and speed.
 - [x] CI is green (#76).
 
 ## How to test

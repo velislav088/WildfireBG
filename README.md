@@ -34,8 +34,40 @@ The modules talk through documented contracts only:
 
 ## Quick start
 
-Quick-start instructions are written as each module lands. Until then, see
+One command starts the whole project on your machine: PostgreSQL, the API, a worker and the
+web app.
+
+```powershell
+./scripts/dev/demo.ps1 start      # Linux and macOS: bash scripts/dev/demo.sh start
+```
+
+Open the address it prints (by default <http://127.0.0.1:5173>), choose a point on the map,
+set the wind and run. `status` shows what is running, `stop` stops it, and `reset` also deletes
+the local database.
+
+**Set up once per checkout** (about ten minutes). You need Git, Python 3.12 or later, Node 20 or
+later, a C++17 compiler and the PostgreSQL 16 programs (`pg_ctl`, `initdb`, `postgres`). No
+database service and no Docker are needed. On Windows, in Developer PowerShell, from the
+repository root:
+
+```powershell
+python -m venv api/.venv
+api/.venv/Scripts/python.exe -m pip install -e "api[dev]" cmake
+Push-Location web; npm ci; Pop-Location
+api/.venv/Scripts/cmake.exe -S sim -B sim/build -A x64 -DWILDFIRE_ENABLE_CUDA=OFF -DWILDFIRE_BUILD_TESTS=OFF '-DCMAKE_POLICY_VERSION_MINIMUM=3.5'
+api/.venv/Scripts/cmake.exe --build sim/build --config Release --parallel
+```
+
+Then create a file named `.env` in the repository root with one line that says where the
+PostgreSQL programs are, for example `PG_BIN=C:/tools/pgsql/bin`.
+
+The Linux commands, the other `.env` settings (ports, the GPU, the real Kresna Gorge tile) and
+what to do when a step fails are in [`docs/runbook.md`](docs/runbook.md#run-the-demo-locally).
+The demo scenarios are in [`docs/demo.md`](docs/demo.md). Each module also runs on its own: see
 `sim/README.md`, `api/README.md` and `web/README.md`.
+
+A second way to start it, with Docker alone and nothing else to install, comes with the
+deployment files ([`docs/plan.md`](docs/plan.md), T-014).
 
 ## Language
 

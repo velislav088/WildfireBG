@@ -49,6 +49,7 @@ The full context lives in `agents/`.
 ## Before you start an issue
 
 - Work in a fresh worktree from the latest `origin/main` (`agents/shared/conventions.md`).
-- Check what the issue is waiting for: another issue, the redesign PR, the VM, a GPU machine
+- Check what the issue is waiting for: another issue, the design system, the tunnel, a GPU machine
   (`agents/shared/linear-workflow.md`, "Things an issue may be waiting for").
-- Deployment and worker design is decided: `docs/deploy-handoff.md`, ADR-0018, ADR-0019.
+- Deployment and worker design is decided: `docs/deploy-handoff.md`, ADR-0018, ADR-0019, and
+  ADR-0022 (the host is the homelab behind a tunnel, not a VM).

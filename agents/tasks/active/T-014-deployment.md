@@ -1,11 +1,11 @@
 # T-014: Deployment with Docker Compose and Caddy
 
-- **Status:** Ready to write (from 12 November, in parallel with T-045 and T-046). Merge after T-046 is merged; go live when M-20 is done
+- **Status:** Ready to write (from 12 November, in parallel with T-045 and T-046). Merge after T-046 is merged; go live when M-20 is done. **The host is the homelab, not a VM (ADR-0022)**
 - **Owner:** agent:codex
 - **Sprint:** 1
-- **Depends on:** T-045 and T-046 for the merge only. The last four acceptance criteria also need M-20 (the VM)
+- **Depends on:** T-045 and T-046 for the merge only. The criteria that say "on the homelab" also need M-20 (the domain and the tunnel)
 - **Linear issue:** WIL-39
-- **Related ADRs:** ADR-0018, ADR-0019
+- **Related ADRs:** ADR-0018, ADR-0019, ADR-0022
 - **Branch:** `feat/T-014-deployment`
 
 **Assignment, 12 November 2026.** Claude Code now writes T-045 and T-046, so that this task no
@@ -14,11 +14,39 @@ files now against ADR-0018, ADR-0019 and the variable names in the T-046 brief
 (`WILDFIRE_WORKER_NAME`, `WILDFIRE_WORKER_CLAIM_DELAY_S`). Before the merge, rebase on `main`
 with T-046 in it and run the image build and one local run through Compose.
 
+**Host change, 12 November 2026 (ADR-0022).** The maintainer decided that the public site runs
+on his home server (the homelab with the GTX 1660) and not on a rented VM, for now, at the
+domain `wildfirebg.app`. Read ADR-0022 before you write anything. What changes for this task:
+
+- **Public entry.** A `cloudflared` service in the Compose project runs a Cloudflare Tunnel
+  (`tunnel run`, token from `CLOUDFLARE_TUNNEL_TOKEN`). The tunnel's public hostname points at
+  `http://caddy:80`. Caddy serves plain HTTP and requests no certificate; Cloudflare ends HTTPS.
+- **No published ports.** About ten unrelated containers on that machine publish ports on every
+  interface, common web ports among them. The WildfireBG services publish nothing on the LAN or
+  the public interface, so nothing can collide. Only PostgreSQL is published, and only on the tailnet
+  address. Docker publishes past `ufw`, so do not rely on the firewall to hide a port.
+- **Its own project.** Give the Compose project the name `wildfirebg` and a fixed subnet that the
+  Docker networks already on that machine do not use (`docker network inspect` shows them). The
+  subnet is a variable with a default, not a literal.
+- **Client address.** Caddy trusts `cloudflared` on the Compose network and takes the client
+  address from the header Cloudflare sets; the API trusts Caddy, as before. The rate-limit check
+  in the criteria still applies.
+- **No sudo.** Agents work on the homelab as the maintainer's user, who is in the `docker`
+  group, without `sudo`. A step that needs `sudo` (the reboot test) goes to the maintainer.
+- **One command anywhere.** The maintainer asked that the whole project start with one
+  command. The same Compose files must also start on any machine with Docker, on localhost,
+  with no domain and no tunnel token. See the new criterion.
+- **Still host-neutral.** Nothing in the files names the homelab. A VM later takes the same
+  files (ADR-0022, section 6).
+
+Where the text below says "the VM", read "the homelab". `docs/deploy-handoff.md` and
+`docs/architecture.md` describe the VM topology; bring them in line in this task.
+
 ## Goal
 
-The app runs on a public HTTPS address, brought up with one command on the VM, as decided in
-ADR-0018. The VM alone serves the whole site: web, API, PostgreSQL and one CPU worker.
-`docs/deploy-handoff.md` has the topology and the configuration table.
+The app runs on a public HTTPS address, brought up with one command on the homelab, as decided
+in ADR-0018 and ADR-0022. The homelab alone serves the whole site: web, API, PostgreSQL and one
+CPU worker. `docs/deploy-handoff.md` has the topology and the configuration table.
 
 ## Scope
 
@@ -41,15 +69,16 @@ ADR-0018. The VM alone serves the whole site: web, API, PostgreSQL and one CPU w
 
 ## Acceptance criteria
 
-- [ ] `deploy/docker-compose.yml` defines `postgres` (PostgreSQL 16, named volume), `migrate` (one-shot, `python -m wildfirebg_api.queue`), `api`, `worker-cpu` (`WILDFIRE_ENGINE_DEVICE=cpu`, `WILDFIRE_WORKER_CLAIM_DELAY_S=3`, `WILDFIRE_WORKER_NAME=vm-cpu`) and `caddy`. Every long-running service has `restart: unless-stopped` and a health check. `api` and `worker-cpu` start only after `migrate` succeeded.
-- [ ] Caddy serves the web build at `/` and proxies `/v1/*` to the API on the same origin, with automatic HTTPS for `WILDFIRE_DOMAIN`. The web build uses that same origin as its API base. `WILDFIRE_CORS_ORIGINS` is the public origin, `WILDFIRE_ENV=production`, and `WILDFIRE_TRUSTED_PROXIES` is Caddy's address on a fixed Compose subnet, so the rate limit sees the real client address (a check shows two clients are limited separately).
+- [ ] `deploy/docker-compose.yml` defines `postgres` (PostgreSQL 16, named volume), `migrate` (one-shot, `python -m wildfirebg_api.queue`), `api`, `worker-cpu` (`WILDFIRE_ENGINE_DEVICE=cpu`, `WILDFIRE_WORKER_CLAIM_DELAY_S=3`, `WILDFIRE_WORKER_NAME=host-cpu`), `caddy` and `cloudflared` (it starts only when `CLOUDFLARE_TUNNEL_TOKEN` is set). Every long-running service has `restart: unless-stopped` and a health check. `api` and `worker-cpu` start only after `migrate` succeeded.
+- [ ] Caddy serves the web build at `/` (answering unknown paths with `index.html`, for the home page and `/map` of T-058) and proxies `/v1/*` to the API on the same origin, over plain HTTP behind the tunnel (ADR-0022, section 3). No service publishes a port on the LAN or the public interface. The web build uses that same origin as its API base. `WILDFIRE_CORS_ORIGINS` is the public origin, `WILDFIRE_ENV=production`, and `WILDFIRE_TRUSTED_PROXIES` is Caddy's address on a fixed Compose subnet, so the rate limit sees the real client address (a check shows two clients are limited separately).
 - [ ] PostgreSQL is published only on the address in `WILDFIRE_TAILNET_IP`, never on the public interface. With that variable empty it is not published at all.
 - [ ] `deploy/build-landscapes.sh` builds `synthetic-01` and `kresna` with the scripts in `scripts/data/` into a directory mounted read-only into `api` and `worker-cpu`, then compares each raster's SHA-256 with the committed `manifest.json` and exits non-zero on a mismatch. The runbook says what to do on a mismatch (copy the rasters from a host where they verify).
 - [ ] `deploy/update.sh <tag>` checks out the tag, builds the images, runs the migration and restarts the services. Running it with the previous tag is the rollback. It refuses a ref that is not a tag on `main`.
 - [ ] `deploy/backup.sh` writes a compressed `pg_dump` without the `run_outputs` data, keeps the last 7, and the runbook shows the cron line and a tested restore.
 - [ ] No secret is in git. `deploy/.env.example` lists every variable with a safe placeholder and a one-line meaning. The limits keep the defaults (ADR-0018, section 6).
-- [ ] `docker compose up -d` on the clean VM from M-20 gives a working site on the domain with a valid certificate: a run on `synthetic-01` and a run on `kresna` succeed in the browser. The run ids go in the checkpoint.
-- [ ] After `sudo reboot` the site is back without a manual step.
+- [ ] From a fresh clone on any machine with Docker, one documented command starts the whole project on localhost with `synthetic-01`, without a domain or a tunnel token. The README's quick start shows that command.
+- [ ] `docker compose up -d` on the homelab, with the token from M-20, gives a working site on the domain with a valid certificate: a run on `synthetic-01` and a run on `kresna` succeed in the browser. The run ids go in the checkpoint.
+- [ ] After a reboot of the homelab the site is back without a manual step (the maintainer runs `sudo reboot`; agents do not use `sudo` there). The unrelated containers on the machine are untouched: `docker ps` lists the same ones before and after the first deploy.
 - [ ] CI has a job that builds both images on pull requests that touch `deploy/`, `api/`, `sim/` or `web/`. CI is green.
 - [ ] The maintainer followed the runbook's "first deploy" once from scratch; what failed was fixed.
 
@@ -57,7 +86,7 @@ ADR-0018. The VM alone serves the whole site: web, API, PostgreSQL and one CPU w
 
 - In CI: `docker build -f deploy/Dockerfile.api .` and `docker build -f deploy/Dockerfile.web .`,
   then `docker compose -f deploy/docker-compose.yml config` with the example environment.
-- On the VM (over the tailnet, `ssh wildfirebg-vm`): the runbook's "first deploy", then
+- On the homelab (over the tailnet, `ssh velislav@homelab`): the runbook's "first deploy", then
   `curl -fsS https://<domain>/v1/health`, then one run per landscape in the browser.
 - Rate limit behind the proxy: two requests with different client addresses must count
   separately; one way is to compare `client_address` of two runs submitted from two networks.
@@ -97,8 +126,8 @@ ADR-0018. The VM alone serves the whole site: web, API, PostgreSQL and one CPU w
   tag is pushed; the maintainer pushes tags.
 - **Docker on your machine.** It was not available on Codex's laptop on 9 November. Build in CI
   and verify on the VM.
-- **What you must not write down.** The domain, the VM's addresses and every password are in the
-  comment on M-20 or on the VM. The repository gets placeholders only.
+- **What you must not write down.** The tunnel token, the homelab's addresses and every password
+  are on the homelab only. The repository gets placeholders only.
 
 ## Done when
 
