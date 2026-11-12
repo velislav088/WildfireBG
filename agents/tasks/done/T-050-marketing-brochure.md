@@ -1,6 +1,6 @@
 # T-050: Marketing brochure in Bulgarian
 
-- **Status:** In review (stacked on the T-049 pull request)
+- **Status:** Done (merged in #122 on 10 November 2026; the maintainer's approval of the text is M-10)
 - **Owner:** agent:claude
 - **Sprint:** 2
 - **Depends on:** T-049, T-041

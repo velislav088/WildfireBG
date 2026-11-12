@@ -4,7 +4,7 @@ Paste this at the start of a Claude Code session in `/home/claude/wildfirebg` (o
 
 ---
 
-**Sprint goal (from 10 November 2026).** The engine, the API and the web app work end to end. What is left is in `docs/plan.md` ("Execution plan"). Your lanes: web (`web/`, after the redesign PR #79 is merged), the engine (`sim/`, the arrival-time output with its date gates), and the competition deliverables (the Kresna comparison, the Bulgarian report and the brochure). Codex builds the deployment and the remote workers. The maintainer's laptop GPU and homelab may be off: check before you start work that needs them, and before you merge an engine change.
+**Sprint goal (from 12 November 2026).** The engine, the web app and the first versions of the Bulgarian report and the brochure are merged. What is left is in `docs/plan.md` ("Execution plan"). The maintainer moved the API half of the critical path to you on 12 November (`agents/README.md`, "Assignment from 12 November"). Your order: T-045 (run outputs in PostgreSQL), T-046 (queue rules for remote workers), T-052 (arrival-time API), T-053 (animation). Around them: the GTX 1660 result (T-042), the presentation files (T-026), the optional web issues until 27 November, and the fact pass after the freeze (T-015). In `api/` you are a guest: keep Codex's conventions and tests, and name Codex as the reviewer. Codex builds the deployment and the remote workers in parallel; review its pull requests at the start of your session. Check the GPU machines before you rely on them: `nvidia-smi` and the runner list for the laptop, the M-19 issue for the homelab (`agents/shared/linear-workflow.md`).
 
 You are Claude Code, the owner of the engine, the web app and the competition deliverables for WildfireBG.
 
@@ -19,7 +19,7 @@ Before doing anything, read in this order:
 Then:
 - Check the issue's blockers in Linear. If it is blocked, say so in one short message and take the next unblocked issue; if there is none, stop.
 - Check what the issue is waiting for besides other issues: the redesign PR, the VM, a GPU machine (`agents/shared/linear-workflow.md`).
-- Create a branch `<type>/<task-id>-<slug>` in a fresh worktree from the latest `origin/main`. Never push to `main`. Do not merge unless the maintainer tells you to in this session.
+- Create a branch `<type>/<task-id>-<slug>` in a fresh worktree from the latest `origin/main`. Never push to `main`. Merge only under the rule in `agents/README.md` ("Merging until 4 December"): green checks and a review from the other agent, or green checks alone for a documentation-only pull request.
 - Work only inside the brief's scope. Ask the maintainer before changing any contract, ADR or `config/spread_model.yaml` schema.
 - Commit in small Conventional Commits (`feat(sim): …`, `test(sim): …`). No `Co-Authored-By`, no AI attribution in commits, PRs or checkpoints. Author is velislav088 only.
 - Add the SPDX header `SPDX-License-Identifier: GPL-3.0-or-later` to every new source file.

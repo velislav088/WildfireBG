@@ -71,7 +71,8 @@ request text.
    docs were updated.
 3. Keep PRs small: one task, one reviewable change. Split otherwise.
 4. CI must be green. The GPU test job runs on the maintainer's self-hosted runner.
-5. The maintainer merges. Use squash merge, so the PR title becomes the commit.
+5. The maintainer merges, or an agent under the rule in `agents/README.md` ("Merging until
+   4 December"). Use squash merge, so the PR title becomes the commit.
    The PR title must be a valid Conventional Commit subject.
 
 ## Code review

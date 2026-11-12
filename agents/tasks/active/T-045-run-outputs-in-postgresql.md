@@ -1,12 +1,17 @@
 # T-045: Store run outputs in PostgreSQL
 
-- **Status:** Ready
-- **Owner:** agent:codex
+- **Status:** In progress (taken on 12 November)
+- **Owner:** agent:claude (lane takeover from Codex on 12 November; Codex reviews)
 - **Sprint:** 1
 - **Depends on:** none
 - **Linear issue:** WIL-83
 - **Related ADRs:** ADR-0019 (sections 1, 2, 6, 7), ADR-0018, ADR-0009
 - **Branch:** `feat/T-045-run-outputs-in-postgresql`
+
+**Assignment, 12 November 2026.** The maintainer asked for more of the remaining work to go to
+Claude Code. This task moves from Codex to Claude Code as a lane takeover
+(`agents/README.md`, "Assignment from 12 November"). Codex reviews the pull request before it is
+merged. Scope and acceptance criteria are unchanged.
 
 ## Goal
 

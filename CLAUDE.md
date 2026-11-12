@@ -15,7 +15,9 @@ The full context lives in `agents/`.
 ## Hard rules
 
 - Never push to `main`. One branch and one PR per task: `<type>/<task-id>-<slug>`.
-  Do not merge unless the maintainer tells you to in the session.
+  Merge only under the rule in `agents/README.md` ("Merging until 4 December"): green
+  checks and a review from the other agent, or green checks alone for a documentation-only
+  pull request.
 - Write only the Linear id of the issue your PR completes in the PR. Never the id of another
   open issue or of a maintainer issue (`agents/shared/linear-workflow.md`).
 - Conventional Commits in English. Subject lines are 72 characters or fewer.
@@ -35,7 +37,9 @@ the web app in `web/` (since 9 November 2026), and the competition deliverables:
 (English source and the Bulgarian report), `docs/brochure/` and `docs/presentation/`. Codex owns
 `api/`, CI, deployment (`deploy/`, `scripts/dev/`, `docs/runbook.md`) and the end-to-end test
 infrastructure (`web/playwright.config.ts`, `web/e2e/mockApi.ts`, the CI job). Files both lanes
-touch, and the rule for each, are in `agents/README.md` ("Shared files").
+touch, and the rule for each, are in `agents/README.md` ("Shared files"). From 12 November 2026
+you also do T-045, T-046 and T-052 in `api/` as a lane takeover; Codex reviews them
+(`agents/README.md`, "Assignment from 12 November").
 
 ## Before you start an issue
 

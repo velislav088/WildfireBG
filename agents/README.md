@@ -11,8 +11,8 @@ Two agents build this project: **Claude Code** and **OpenAI Codex**. The maintai
 2. An agent starts a session by reading, in this order: the latest checkpoint, this
    file, `agents/shared/`, its role and workflow, and its task brief.
 3. The agent works on a branch, opens a PR, and ends the session with a checkpoint.
-4. The other agent (or the maintainer) reviews. The maintainer merges, or tells an agent in the
-   session to merge once CI is green. An agent never merges on its own initiative.
+4. The other agent (or the maintainer) reviews. Until 4 December an agent may merge under the
+   rule below ("Merging until 4 December"). Outside that rule, only the maintainer merges.
 
 Nothing is handed over through chat. If it is not in the repository, it does not exist for
 the next session.
@@ -46,6 +46,52 @@ the next session.
 | `docs/runbook.md`, `docs/deploy-handoff.md` | Codex | Claude Code |
 | `docs/` (general), `agents/`, `.github/` (other than workflows) | Either, via PR | Maintainer |
 | `docs/engine-interface.md`, `docs/api.md`, `docs/decisions/` | Proposed by owner | Maintainer approves |
+
+## Assignment from 12 November 2026
+
+On 12 November the maintainer asked for more of the remaining work to go to Claude Code, and for
+both agents to work at the same time. The lanes above stay as they are for review and for
+everything not listed here. Until the submission on 4 December:
+
+| Work | Does it | Reviews it |
+|------|---------|------------|
+| T-045, T-046, T-052 (`api/`, the queue and the arrival-time route) | Claude Code (lane takeover) | Codex |
+| T-014, T-023, T-024, T-047, T-056 (`deploy/`, workers, the runner) | Codex | Claude Code |
+| T-055, T-038, T-016 | Codex | Claude Code |
+| T-053, T-026, T-042, T-015, T-022, the optional web issues | Claude Code | Codex or the maintainer |
+
+- The Linear label says who does the task. `Claude` on an `api` issue is this takeover, not a
+  mistake. Each such pull request says "lane takeover" and names Codex as the reviewer.
+- The two paths run in parallel. T-014 is written now and merged after T-046, so that the
+  deployment files are tested against the real queue.
+- Claude Code keeps Codex's conventions and tests in `api/`; Codex reviews at the start of its
+  next session, before its own task.
+
+## Merging until 4 December
+
+Decided by the maintainer on 12 November 2026, for the time until the submission on 4 December.
+An agent may merge a pull request when **all** of these hold:
+
+1. Every check is green on the latest commit.
+2. The other agent has reviewed it on the pull request, and every finding is fixed or answered.
+   An agent never counts its own review.
+3. It does not change a contract (`docs/engine-interface.md`, `docs/api.md`, the schema of
+   `config/spread_model.yaml`) beyond the exact text of an accepted ADR. Anything more waits
+   for the maintainer.
+4. If it changes `sim/`, `config/` or `scripts/data/`, the laptop GPU runner is online first.
+
+**Documentation-only pull requests need green checks only.** That means: no file under `sim/`,
+`api/`, `web/`, `deploy/`, `scripts/`, `config/` or `.github/` changes. Plans, briefs,
+checkpoints, the report sources and the presentation files are in this group. The Bulgarian
+texts are still approved by the maintainer before the submission (M-10).
+
+How to merge: squash, so the pull request title becomes the commit. Then, in the same session,
+restore the Linear states the merge changed (`shared/linear-workflow.md`), move the brief to
+`tasks/done/` and remove the worktree. The agent that merges says so in a comment on the pull
+request, with the name of the reviewer.
+
+The maintainer may merge or stop anything at any time. The rule ends on 4 December; after that
+only the maintainer merges, as before.
 
 ## Shared files: how two agents avoid colliding
 

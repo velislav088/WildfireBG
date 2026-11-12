@@ -27,8 +27,8 @@ before merging, and renumber if the number is taken.
 
 - **ADRs:** see `docs/decisions/README.md` ("Numbers and status lines").
 - **Database migrations (`api/migrations/`):** `0003` is T-045, `0004` is T-046, `0005` is T-052.
-- **Task ids:** new tasks take the next free `T-` or `M-` number in Linear. On 10 November 2026
-  the last ones were T-055 and M-20.
+- **Task ids:** new tasks take the next free `T-` or `M-` number in Linear. On 12 November 2026
+  the last ones were T-056 and M-21.
 
 ## Commits
 

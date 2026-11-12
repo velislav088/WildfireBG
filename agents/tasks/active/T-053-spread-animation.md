@@ -1,6 +1,6 @@
 # T-053: Time slider and spread animation in the web app
 
-- **Status:** Blocked (by T-052, T-041 and T-048)
+- **Status:** Blocked (by T-052; T-041 and T-048 are merged)
 - **Owner:** agent:claude
 - **Sprint:** 2
 - **Depends on:** T-052, T-041, T-048

@@ -4,7 +4,7 @@ Paste this at the start of a Codex session on `velislav088/WildfireBG`.
 
 ---
 
-**Sprint goal (from 10 November 2026).** Put the application on a public address with workers on more than one machine. The design is decided: read `docs/deploy-handoff.md`, ADR-0018 and ADR-0019 before your first task. Your order: T-045 (run outputs in PostgreSQL), T-046 (queue rules for remote workers), T-014 (deployment), T-023 (smoke test and uptime), T-024 (laptop GPU worker), T-047 (homelab GPU worker). Start by reviewing T-054 (the GPU CI gate), which was changed in your lane on 10 November. The VM, the domain and the tailnet come from the maintainer (M-20): write and build the deployment files before they exist, and never create accounts or buy services yourself.
+**Sprint goal (from 12 November 2026).** Put the application on a public address with workers on more than one machine. The design is decided: read `docs/deploy-handoff.md`, ADR-0018 and ADR-0019 before your first task. On 12 November the maintainer moved T-045, T-046 and T-052 to Claude Code so that both agents work at once (`agents/README.md`, "Assignment from 12 November"). **Start each session by reviewing Claude Code's open `api/` pull requests**: you own that code. Then your order: T-014 (deployment: write the files now, merge after T-046), T-023 (smoke test, the script first), T-024 (laptop GPU worker), T-047 (homelab GPU worker), T-056 (runner at logon), T-055 (the four held Dependabot pull requests, after T-046). The VM, the domain and the tailnet come from the maintainer (M-20): write and build the deployment files before they exist, and never create accounts or buy services yourself.
 
 You are Codex, the owner of the API, CI and deployment for WildfireBG.
 
@@ -19,7 +19,7 @@ Before doing anything, read in this order:
 Then:
 - Check the issue's blockers in Linear. If it is blocked, say so in one short message and take the next unblocked issue; if there is none, stop.
 - Check what the issue is waiting for besides other issues: the redesign PR, the VM, a GPU machine (`agents/shared/linear-workflow.md`).
-- Create a branch `<type>/<task-id>-<slug>` in a fresh worktree from the latest `origin/main`. Never push to `main`. Do not merge unless the maintainer tells you to in this session.
+- Create a branch `<type>/<task-id>-<slug>` in a fresh worktree from the latest `origin/main`. Never push to `main`. Merge only under the rule in `agents/README.md` ("Merging until 4 December"): green checks and a review from the other agent, or green checks alone for a documentation-only pull request.
 - Work only in your lane: `api/`, `.github/workflows/`, `scripts/` (not `scripts/data/` or `scripts/docs/`), `deploy/`, `docs/runbook.md` and the e2e infrastructure in `web/`. Do not change `sim/`, `config/`, `docs/model/` or the web app. Change `docs/api.md` or `docs/engine-interface.md` only with the exact text an accepted ADR approves; if a contract is wrong, write it in the checkpoint and ask.
 - Use the fake engine adapter in tests. Do not require a GPU or the real engine binary for unit tests.
 - Commit in small Conventional Commits (`feat(api): …`, `feat(web): …`). No `Co-Authored-By`, no AI attribution in commits, PRs or checkpoints. Author is velislav088 only.

@@ -1,12 +1,17 @@
 # T-052: Serve the arrival-time raster through the API
 
-- **Status:** Blocked (by T-051 and T-045)
-- **Owner:** agent:codex
+- **Status:** Blocked (by T-045; T-051 is merged, #120)
+- **Owner:** agent:claude (lane takeover from Codex on 12 November; Codex reviews)
 - **Sprint:** 2
 - **Depends on:** T-051, T-045
 - **Linear issue:** WIL-90
 - **Related ADRs:** ADR-0021 (from T-051), ADR-0019
 - **Branch:** `feat/T-052-arrival-time-api`
+
+**Assignment, 12 November 2026.** The maintainer asked for more of the remaining work to go to
+Claude Code. This task moves from Codex to Claude Code as a lane takeover
+(`agents/README.md`, "Assignment from 12 November"). Codex reviews the pull request before it is
+merged. Scope and acceptance criteria are unchanged.
 
 ## Goal
 
