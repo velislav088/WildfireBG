@@ -29,15 +29,33 @@ const loaded = (instance: L.Map): boolean =>
  * the map and nothing is reserved.
  */
 const FRAME_GAP_PX = 24;
-function framing(): { paddingTopLeft?: L.PointTuple; paddingBottomRight?: L.PointTuple } {
-  if (!window.matchMedia?.('(min-width: 761px)').matches) return {};
+
+/** Left edge, in map pixels, of the part of the map the floating panel leaves free (0 on a phone). */
+function freeLeft(): number {
+  if (!window.matchMedia?.('(min-width: 761px)').matches) return 0;
   const panel = document.querySelector('.panel');
-  const right = panel ? Math.round(panel.getBoundingClientRect().right) : 0;
-  if (right <= 0) return {};
+  if (!panel) return 0;
+  const margin = parseFloat(getComputedStyle(panel).marginRight) || 0;
+  return Math.max(0, Math.round(panel.getBoundingClientRect().right + margin));
+}
+
+function framing(): { paddingTopLeft?: L.PointTuple; paddingBottomRight?: L.PointTuple } {
+  const left = freeLeft();
+  if (left <= 0) return {};
   return {
-    paddingTopLeft: [right + FRAME_GAP_PX, FRAME_GAP_PX],
+    paddingTopLeft: [left + FRAME_GAP_PX, FRAME_GAP_PX],
     paddingBottomRight: [FRAME_GAP_PX, FRAME_GAP_PX],
   };
+}
+
+/**
+ * The point a keyboard user selects with Enter or Space: the centre of the part of the map that
+ * is not under the panel. It is the same point that framing() centres a landscape on, and the one
+ * the crosshair marks (styles.css), so what the user sees is what is chosen.
+ */
+function unobscuredCentre(instance: L.Map): L.LatLng {
+  const size = instance.getSize();
+  return instance.containerPointToLatLng(L.point((freeLeft() + size.x) / 2, size.y / 2));
 }
 
 export default function MapView({
@@ -184,7 +202,7 @@ export default function MapView({
           // Zoom buttons have their own keyboard handlers. Keep Leaflet arrow/+/- navigation.
           if (event.target !== event.currentTarget || !['Enter', ' '].includes(event.key)) return;
           event.preventDefault();
-          const centre = map.current && loaded(map.current) ? map.current.getCenter() : null;
+          const centre = map.current && loaded(map.current) ? unobscuredCentre(map.current) : null;
           if (centre) onSelect({ lat: centre.lat, lon: centre.lng });
         }}
       />

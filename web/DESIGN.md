@@ -5,7 +5,9 @@ visual system of version 1 (T-041, "a cartographer's field sheet"). The interact
 performance budget of version 2 are kept and are at the end of this file. Tokens live in
 [`src/tokens.css`](src/tokens.css); rules that use them are in [`src/styles.css`](src/styles.css);
 this file says what they are and why. `npm run check:tokens` fails when `styles.css` contains a raw
-colour, font size, space or radius, so the system cannot drift.
+colour (hex, a colour function or a named colour), font size, space or radius in any unit (including
+`%`, `vh` and `rem`), or a custom property that holds one. Its own tests
+(`scripts/check-tokens.test.mjs`) cover each kind, so the system cannot drift.
 
 ## The system
 
@@ -111,7 +113,7 @@ use tabular numerals, so coordinates and values do not jitter. Titles are set sl
   tight pairs. `--hit-slop` (6 px) is the extra touch area around small controls.
 - **Radius:** larger for larger and more movable surfaces. 6 px keys and skeletons, 10 px fields
   and buttons, 14 px the run button and the toast, 20 px the panel, the phone sheet and the command
-  menu. Where `corner-shape: squircle` is supported, the corners are continuous, as on Apple
+  menu, and `--radius-round` (50 %) for circles: markers, dots and the crosshair. Where `corner-shape: squircle` is supported, the corners are continuous, as on Apple
   devices.
 - **Material:** the panel blurs the map behind it (`--blur`, 24 px, with saturation). It becomes
   solid where blur is unsupported and under `prefers-reduced-transparency`. On a phone the sheet is
@@ -140,7 +142,10 @@ Desktop (> 760 px)                          Phone (≤ 760 px)
 **Desktop.** The map fills the window above the attribution. One 384 px panel floats 12 px from the
 edge, above the map, holding the masthead and the sheet. Only the sheet scrolls. The zoom buttons
 sit beside the panel. A landscape is framed in the part of the map the panel leaves free
-(`framing()` in `MapView.tsx`), so it is not centred behind the panel. When a result or an error
+(`framing()` in `MapView.tsx`), so it is not centred behind the panel. That part has **one
+centre**: framing centres a landscape on it, the keyboard crosshair is drawn on it (`left: calc(50% + var(--panel-edge) / 2)`),
+and Enter or Space on the focused map chooses it (`unobscuredCentre()`). A test checks the three
+agree at 780, 900 and 1280 px (`e2e/layout.e2e.ts`). When a result or an error
 appears the sheet scrolls it into view; focus does not move.
 
 **Phone.** The map comes first and the sheet overlaps its lower edge with a grabber and rounded
