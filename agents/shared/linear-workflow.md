@@ -34,7 +34,7 @@ do that part first.
 | The redesign PR #79 (all `web/` work) | Merged on 10 November 2026: T-041 (WIL-74) is Done and `web/DESIGN.md` is on `main`. Nothing waits for it now |
 | The VM, the domain, the tailnet | M-20 (WIL-93) is Done and its comment has the details |
 | The laptop GPU (RTX 5050) | `nvidia-smi` on the laptop shows the card. For a merge that changes an engine input, `gh api repos/velislav088/WildfireBG/actions/runners` must also show `wildfirebg-rtx5050` online: the runner does not start by itself when the laptop is plugged in |
-| The homelab GPU (GTX 1660) | M-19 (WIL-80) is Done. `tailscale ping homelab` only shows that the machine is on; the CUDA toolkit there counts as working only after the M-19 check passes |
+| The homelab GPU (GTX 1660) | `tailscale ping homelab`, then `ssh velislav@homelab nvidia-smi` from the laptop. The M-19 check passed on 12 November 2026. The CUDA toolkit is in the home directory: `export PATH=$HOME/cuda-12.9/bin:$PATH` and `source ~/wf-venv/bin/activate` before a build |
 | The maintainer's approval of a contract change | An approving review on the ADR pull request |
 
 ## While working

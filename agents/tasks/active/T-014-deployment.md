@@ -1,12 +1,18 @@
 # T-014: Deployment with Docker Compose and Caddy
 
-- **Status:** Blocked (by T-045 and T-046). Start when they are merged, whether or not M-20 is done
+- **Status:** Ready to write (from 12 November, in parallel with T-045 and T-046). Merge after T-046 is merged; go live when M-20 is done
 - **Owner:** agent:codex
 - **Sprint:** 1
-- **Depends on:** T-045, T-046. The last four acceptance criteria also need M-20 (the VM)
+- **Depends on:** T-045 and T-046 for the merge only. The last four acceptance criteria also need M-20 (the VM)
 - **Linear issue:** WIL-39
 - **Related ADRs:** ADR-0018, ADR-0019
 - **Branch:** `feat/T-014-deployment`
+
+**Assignment, 12 November 2026.** Claude Code now writes T-045 and T-046, so that this task no
+longer waits for them to start. `deploy/` and `api/` do not share files. Write the deployment
+files now against ADR-0018, ADR-0019 and the variable names in the T-046 brief
+(`WILDFIRE_WORKER_NAME`, `WILDFIRE_WORKER_CLAIM_DELAY_S`). Before the merge, rebase on `main`
+with T-046 in it and run the image build and one local run through Compose.
 
 ## Goal
 

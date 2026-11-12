@@ -47,6 +47,26 @@ the next session.
 | `docs/` (general), `agents/`, `.github/` (other than workflows) | Either, via PR | Maintainer |
 | `docs/engine-interface.md`, `docs/api.md`, `docs/decisions/` | Proposed by owner | Maintainer approves |
 
+## Assignment from 12 November 2026
+
+On 12 November the maintainer asked for more of the remaining work to go to Claude Code, and for
+both agents to work at the same time. The lanes above stay as they are for review and for
+everything not listed here. Until the submission on 4 December:
+
+| Work | Does it | Reviews it |
+|------|---------|------------|
+| T-045, T-046, T-052 (`api/`, the queue and the arrival-time route) | Claude Code (lane takeover) | Codex |
+| T-014, T-023, T-024, T-047, T-056 (`deploy/`, workers, the runner) | Codex | Claude Code |
+| T-055, T-038, T-016 | Codex | Claude Code |
+| T-053, T-026, T-042, T-015, T-022, the optional web issues | Claude Code | Codex or the maintainer |
+
+- The Linear label says who does the task. `Claude` on an `api` issue is this takeover, not a
+  mistake. Each such pull request says "lane takeover" and names Codex as the reviewer.
+- The two paths run in parallel. T-014 is written now and merged after T-046, so that the
+  deployment files are tested against the real queue.
+- Claude Code keeps Codex's conventions and tests in `api/`; Codex reviews at the start of its
+  next session, before its own task.
+
 ## Shared files: how two agents avoid colliding
 
 Some files are edited by tasks from both lanes. The rule for each:

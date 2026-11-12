@@ -35,7 +35,9 @@ the web app in `web/` (since 9 November 2026), and the competition deliverables:
 (English source and the Bulgarian report), `docs/brochure/` and `docs/presentation/`. Codex owns
 `api/`, CI, deployment (`deploy/`, `scripts/dev/`, `docs/runbook.md`) and the end-to-end test
 infrastructure (`web/playwright.config.ts`, `web/e2e/mockApi.ts`, the CI job). Files both lanes
-touch, and the rule for each, are in `agents/README.md` ("Shared files").
+touch, and the rule for each, are in `agents/README.md` ("Shared files"). From 12 November 2026
+you also do T-045, T-046 and T-052 in `api/` as a lane takeover; Codex reviews them
+(`agents/README.md`, "Assignment from 12 November").
 
 ## Before you start an issue
 

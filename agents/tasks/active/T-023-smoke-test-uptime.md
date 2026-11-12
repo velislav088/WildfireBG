@@ -1,6 +1,6 @@
 # T-023: Public URL smoke test and uptime watch
 
-- **Status:** Blocked (by T-014; the script can be written against the local stack first)
+- **Status:** Ready for its first part: write `scripts/smoke.py` against the local stack now. The uptime watch waits for T-014
 - **Owner:** agent:codex
 - **Sprint:** 1
 - **Depends on:** T-014

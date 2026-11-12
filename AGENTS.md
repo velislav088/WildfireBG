@@ -39,6 +39,9 @@ The full context lives in `agents/`.
   app in `web/` (UI, design, translations, unit tests and the Playwright flows that follow UI
   changes), and the competition deliverables (`docs/report/`, `docs/brochure/`, `docs/presentation/`).
   Changed on 9 November 2026: `web/` moved from Codex to Claude Code.
+- From 12 November 2026, at the maintainer's request, Claude Code does T-045, T-046 and T-052 in
+  `api/` as a lane takeover, and Codex reviews them. Codex's own order starts with T-014
+  (`agents/README.md`, "Assignment from 12 November").
 - Shared files and the rule for each: `agents/README.md`, "Shared files".
 
 ## Before you start an issue

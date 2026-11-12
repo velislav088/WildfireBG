@@ -1,12 +1,17 @@
 # T-046: Queue rules for remote workers: heartbeat, attempt limit, GPU first
 
 - **Status:** Blocked (by T-045)
-- **Owner:** agent:codex
+- **Owner:** agent:claude (lane takeover from Codex on 12 November; Codex reviews)
 - **Sprint:** 1
 - **Depends on:** T-045 (same files; migration order)
 - **Linear issue:** WIL-84
 - **Related ADRs:** ADR-0019 (sections 3, 4, 5, 7), ADR-0018
 - **Branch:** `feat/T-046-queue-rules-for-remote-workers`
+
+**Assignment, 12 November 2026.** The maintainer asked for more of the remaining work to go to
+Claude Code. This task moves from Codex to Claude Code as a lane takeover
+(`agents/README.md`, "Assignment from 12 November"). Codex reviews the pull request before it is
+merged. Scope and acceptance criteria are unchanged.
 
 ## Goal
 

@@ -4,18 +4,25 @@
 - **Session length:** one session
 - **Sprint:** 0 ends today; Sprint 1 starts on 13 November
 - **Branch(es):** `docs/planning-2026-11-12-gpu-state-and-sprint`
-- **PR(s):** the pull request that carries this file. Not merged; the maintainer merges.
+- **PR(s):** #125 (this file), #126 (T-026), #127 (T-045) and the T-042 result pull request.
+  None is merged by this session.
 
 The maintainer said that the homelab is reachable over Tailscale and that the laptop's RTX 5050 is
 plugged in, and asked for both GPU checks, a refined plan, a list of today's tasks, and a record of
 every inconsistency found in the repository and in Linear.
+
+Later in the same session the maintainer named the Linux user on the homelab, approved the
+presentation fix, and asked Claude Code to act as the project's manager until 4 December: assign
+the tasks, give more of them to Claude Code, and decide what is best without asking, except for
+what only the maintainer can do. The section "Second part of the session" below records what
+followed. Where it differs from the first part, the second part is the current state.
 
 ## The two GPU checks
 
 | Machine | Reachable | Check | Result |
 |---------|-----------|-------|--------|
 | Laptop, RTX 5050 (`sm_120`) | Yes. `nvidia-smi`: RTX 5050 Laptop GPU, driver 621.14, 8151 MiB | Fresh CUDA build of `main` (`9876ff7`), then `ctest -L gpu` and the whole suite | **Passed.** All 17 `gpu` tests passed, the Kresna scenario included. Whole suite: 87 tests, 83 passed, 4 skipped, 0 failed |
-| Homelab, GTX 1660 (`sm_75`) | Network yes: `tailscale ping homelab` answers directly in 1 ms. Login **no** | `scripts/dev/gpu_check_sm75.sh` | **Not run.** `ssh -o BatchMode=yes homelab` is refused with `publickey,password` for the laptop's default login. No user name was guessed and no command ran on the homelab |
+| Homelab, GTX 1660 (`sm_75`) | Yes, once the maintainer named the Linux user: the laptop's key is accepted for that user. The first attempt, with the laptop's default login, was refused | `scripts/dev/gpu_check_sm75.sh` | **Passed**, after the CUDA toolkit was installed (it was missing). All `gpu` tests passed, CPU and CUDA agree with a maximum difference of 0. See "Second part of the session" |
 
 Laptop details:
 
@@ -138,6 +145,65 @@ Found and not fixed here, with the owner:
 17. **The comments on M-19 disagree** about who runs the check (9 November: the maintainer;
     10 November: either). Today's comment states the two ways again.
 
+## Second part of the session
+
+### The homelab check
+
+- Login: `ssh velislav@homelab` works with the laptop's existing key. No password was used and
+  nothing was changed in the homelab's SSH configuration.
+- **The CUDA toolkit was missing.** `--check-only` printed `MISSING: nvcc not found` and
+  `MISSING: numpy`. The driver was there: `nvidia-driver-595-open`, 595.99.02, GTX 1660, 6144 MiB.
+- Installed without sudo, in the maintainer's home directory: the CUDA toolkit 12.9.1 from
+  NVIDIA's runfile into `~/cuda-12.9` (toolkit only, about 6 GB; the downloaded installer was
+  deleted afterwards), and numpy in `~/wf-venv`. Nothing outside the home directory changed. The
+  toolkit is not on the default `PATH`: a shell that needs it runs
+  `export PATH=$HOME/cuda-12.9/bin:$PATH` and `source ~/wf-venv/bin/activate` first.
+- The check then passed at `9876ff7`: all 17 `gpu` tests, equivalence maximum difference 0 against
+  the 0.01 tolerance, and the benchmark. The Kresna scenario was skipped in the first run because
+  the tile was not on the homelab. The two rasters were then copied from the laptop (their SHA-256
+  values match the manifest there too) and the check was run again with the tile.
+- The numbers are recorded from the result file in `docs/model/benchmarks.md` by the T-042 pull
+  request, not here.
+- Left on the homelab: `~/cuda-12.9`, `~/wf-venv`, `~/cuda-install` (logs and two small scripts)
+  and the updated clone `~/WildfireBG` with its build in `sim/build-sm75`.
+
+### Manager decisions (delegated by the maintainer on 12 November)
+
+1. **Claude Code takes the API half of the critical path:** T-045, T-046 and T-052, as a lane
+   takeover. Reason: the maintainer has more usage on Claude Code, and T-045 had not started on its
+   due date. Codex reviews each of these pull requests, because it owns `api/`.
+2. **Codex starts T-014 now, in parallel,** instead of after T-046. `deploy/` and `api/` share no
+   file. T-014 is merged only after T-046, and is tested against it first.
+3. **T-023's script is unblocked** for Codex, against the local stack.
+4. **New: T-056** (start the laptop runner at logon, Codex) and **M-21** (housekeeping answers that
+   only the maintainer can give).
+5. **The homelab toolkit was installed in user space** rather than waiting for a sudo install.
+6. **Not decided here: who merges.** The repository rule still says that an agent merges only
+   when the maintainer says so in the session. This session did not merge anything. The maintainer
+   is asked whether agents may merge on green checks and a review from the other lane until
+   4 December; without that, every merge waits for him.
+
+These are written into `agents/README.md` ("Assignment from 12 November"), `docs/plan.md`, the
+briefs, both session prompts, `AGENTS.md` and `CLAUDE.md`.
+
+### Work done after the planning
+
+- **T-026 (#126):** the outline, the question list and the real-versus-simplified sheet now state
+  the comparison result as report section 6 does. Inconsistency 8 below is fixed by it.
+- **T-045 (#127):** run outputs stored in PostgreSQL. 166 API tests pass; a real run through the
+  local stack on the RTX 5050 was stored and served. Details in
+  `checkpoints/2026-11-12-claude-T-045-run-outputs.md` on that branch.
+- **T-042:** the GTX 1660 row, in its own pull request.
+
+### More inconsistencies, found while doing that work
+
+18. **[claude, fixed with T-042] The English report and its appendix** said that the GPU tests do
+    not yet run in CI and listed that as future work. They have run on the laptop runner since
+    9 November.
+19. **[claude, T-015] Report section 9** still lists "validation against the Kresna 2017 fire" as
+    future work in the words used before the comparison was run. Section 6 has the result. The
+    fair test (surveyed ignition, wind record) is the future work.
+
 ## Linear changes made
 
 - **Created:** T-056 (WIL-95, Codex, Backlog) and M-21 (WIL-96, Maintainer, Backlog).
@@ -145,7 +211,11 @@ Found and not fixed here, with the owner:
   T-026 (WIL-52), T-045 (WIL-83), T-016 (WIL-51).
 - **Schedule document:** "where the project stands" and the sprint lists brought to 12 November.
 - **Project status update:** posted, health "at risk" (the deployment path has not started).
-- No due date, milestone, priority or state of an existing issue was changed.
+- No due date, milestone, priority or state of an existing issue was changed in the first part.
+- **Second part:** T-045 (WIL-83), T-046 (WIL-84) and T-052 (WIL-90) carry the label `Claude`
+  instead of `Codex`, each with a "lane takeover" comment. T-045 is In Review with #127. T-014
+  (WIL-39) is no longer blocked by T-045 and T-046; its description says to start now and merge
+  after T-046. Comments on T-026 (WIL-52), M-19 (WIL-80), T-042 (WIL-75) and T-047 (WIL-85).
 
 ## Decisions made or changed
 
@@ -167,11 +237,11 @@ None.
 
 ## Blockers and open questions
 
-- The homelab check needs either the maintainer at the homelab or an SSH login for the agent
-  session. Until then T-042 and T-047 wait, and the CUDA toolkit there is unknown.
+- Resolved in the second part: the homelab check ran and passed.
 - The runner is offline. Do not merge a change to `sim/`, `config/` or `scripts/data/` before it
   is started.
-- T-045 has no owner session. It is the head of the critical path.
+- Resolved in the second part: T-045 is written and waits for Codex's review (#127).
+- Open: who merges. See "Manager decisions", point 6.
 
 ## Proposals outside scope
 
@@ -181,11 +251,10 @@ None.
 
 ## Next three actions
 
-1. [maintainer] [WIL-80 M-19] Run the homelab check, `--check-only` first, or give an agent
-   session a login. Start the laptop runner.
-2. [codex] [WIL-83 T-045] Store run outputs in PostgreSQL, then [WIL-84 T-046].
-3. [claude] [WIL-52 T-026] Correct the three presentation files from report section 6, then
-   [WIL-75 T-042] when the result exists, then [WIL-66 T-034].
+1. [codex] [WIL-83 T-045] Review #127. Then [WIL-39 T-014]: write the deployment files now.
+2. [claude] [WIL-84 T-046] Queue rules for remote workers, on top of T-045. Then [WIL-90 T-052].
+3. [maintainer] [WIL-93 M-20] The VM, the domain and the tailnet, due 13 November. Start the laptop
+   runner. Answer the merge question above.
 
 ## Notes for the next session
 

@@ -1,6 +1,6 @@
 # T-042: GTX 1660 (sm_75) CUDA check script and recorded result
 
-- **Status:** In review (the script is merged in #76; the recorded result waits for M-19)
+- **Status:** In review (the script is merged in #76; the check passed on 12 November and its result is in the pull request `docs/T-042-gtx1660-result`)
 - **Owner:** agent:claude
 - **Sprint:** 1
 - **Depends on:** M-19 (the check is run on the homelab) for the first three criteria
@@ -59,16 +59,13 @@ tolerance. The Kresna scenario is reported as skipped unless the tile was built 
 
 ## Notes for the agent
 
-- **State on 12 November 2026.** The homelab is powered on and on the tailnet: from the laptop,
-  `tailscale ping homelab` answers directly in 1 ms. An agent session on the laptop still has no
-  SSH login: `ssh -o BatchMode=yes homelab true` is refused with `publickey,password`. Do not guess
-  user names or credentials. The maintainer either runs the commands above himself, or adds the
-  laptop's public key to his user's `authorized_keys` on the homelab and names that user.
-- **The CUDA toolkit on the homelab is not verified.** Nobody has yet confirmed that `nvidia-smi`
-  works there, that `nvcc` is installed (toolkit 12.x or 13.x) and that the installed GCC is one
-  that `nvcc` supports. `--check-only` answers this in a few seconds and prints a `MISSING:` line
-  for each gap. Run it first. Installing the driver or the toolkit needs sudo and is the
-  maintainer's step.
+- **State on 12 November 2026.** The check ran and passed. Login from the laptop is
+  `ssh velislav@homelab` with the laptop's key. The CUDA toolkit was missing (`MISSING: nvcc not
+  found`); toolkit 12.9.1 was installed without sudo in `~/cuda-12.9`, and numpy in `~/wf-venv`.
+  To run the script again there: `export PATH=$HOME/cuda-12.9/bin:$PATH`,
+  `source ~/wf-venv/bin/activate`, then the commands above in `~/WildfireBG`.
+- The result file is `~/WildfireBG/gpu-check-sm75-result.md` on the homelab. The row in
+  `docs/model/benchmarks.md` is copied from it in the pull request `docs/T-042-gtx1660-result`.
 - The script was tested end to end on the RTX 5050 with `--arch 120` on 9 November.
 - Record only what the pasted file says. No estimated or expected numbers in `benchmarks.md`.
 

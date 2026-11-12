@@ -75,35 +75,44 @@ and web halves, and the final passes.
 Linear holds the order, the owners and the due dates. This section explains the shape.
 
 ```
-Maintainer        M-20 VM, domain, tailnet ──┐          M-19 homelab check ──┐
-                                             │                               │
-Codex   T-045 outputs in PostgreSQL ─▶ T-046 queue rules ─▶ T-014 deploy ─▶ T-023 smoke test
-              │                                               │
-              │                                               ├─▶ T-024 laptop GPU worker ─▶ T-047 homelab worker
-              │                                               └─▶ T-016 final docs pass (after the freeze)
-              └─▶ T-052 arrival-time API ─▶ [Claude T-053 animation]
+Maintainer        M-20 VM, domain, tailnet ───────────────┐
+                                                          │
+Claude  (api)     T-045 outputs in PostgreSQL ─▶ T-046 queue rules ──┐
+                        │                                            │ (merge order)
+                        └─▶ T-052 arrival-time API ─▶ T-053 animation│
+                                                                     ▼
+Codex   (deploy)  T-014 deployment files (written now) ─────▶ T-014 merged and live ─▶ T-023 smoke test
+                                                                     │
+                                                                     ├─▶ T-024 laptop GPU worker ─▶ T-047 homelab worker
+                                                                     └─▶ T-016 final docs pass (after the freeze)
 
-Claude  (sim)     T-042 record the GTX 1660 result (after M-19)
-Claude  (web)     T-053 animation (after T-052); optional T-034 to T-037 until 27 Nov
-Claude  (docs)    T-022 and T-026 wait for the maintainer's read-through ─▶ T-015 fact pass
+Claude  (sim)     T-042 record the GTX 1660 result (the check passed on 12 November)
+Claude  (web)     optional T-034 to T-037 until 27 Nov
+Claude  (docs)    T-026 presentation ─▶ T-022 and T-026 wait for the read-through ─▶ T-015 fact pass
+Codex   (ci)      T-056 runner at logon; T-055 held Dependabot updates (after T-046)
 ```
+
+**Assignment from 12 November.** The maintainer asked for more of the remaining work to go to
+Claude Code and for both agents to work at once. Claude Code takes the API half of the critical
+path (T-045, T-046, T-052) as a lane takeover, and Codex reviews it. Codex starts the deployment
+files (T-014) the same day instead of waiting for T-046. The table is in `agents/README.md`.
 
 Done since 10 November and no longer drawn: the redesign (T-041), T-018, T-048, T-051, T-011b,
 T-040, T-049, T-050 and T-054.
 
 | Date | Milestone | State on 12 November |
 |------|-----------|----------------------|
-| 12 Nov | T-045 merged | **Not started.** First Codex task; every day it slips moves T-046 and T-014 |
+| 12 Nov | T-045 merged | Taken by Claude Code on 12 November (lane takeover); pull request to follow |
 | 13 Nov | M-20 done (VM, domain, tailnet) | Open |
 | 13 Nov | T-051 ADR pull request open (animation gate 1) | Met on 10 Nov (#115) |
-| 14 Nov | T-046 merged | Blocked by T-045 |
-| 17 Nov | T-014: the site is live | Blocked by T-045 and T-046; needs M-20 to go live |
+| 14 Nov | T-046 merged | Claude Code, after T-045 |
+| 17 Nov | T-014: the site is live | Codex writes the files now; merge after T-046; needs M-20 to go live |
 | 17 Nov | T-048 merged | Met on 10 Nov (#117) |
 | 18 Nov | T-023 uptime watch running | Blocked by T-014 |
 | 18 Nov | T-051 engine merged (animation gate 2, hard gate 20 Nov) | Met on 10 Nov (#120) |
-| 20 Nov | M-19: GTX 1660 check result recorded (T-042) | Homelab reachable; the check has not run |
+| 20 Nov | M-19: GTX 1660 check result recorded (T-042) | The check passed on 12 Nov; the result row is in its pull request |
 | 20 Nov | T-024: a public run computed on the RTX 5050 | Blocked by T-014 |
-| 22 Nov | T-052 arrival-time API | Blocked by T-045 |
+| 22 Nov | T-052 arrival-time API | Claude Code, after T-045 |
 | 24 Nov | T-047: a public run computed on the GTX 1660 | Blocked by M-19 and T-024 |
 | 24 Nov | T-049 report draft | Met on 10 Nov (#119) |
 | 26 Nov | T-050 brochure | Met on 10 Nov (#122) |
@@ -123,11 +132,11 @@ worker, the Bulgarian report and the brochure are never cut.
 |---------|------|----------------------|
 | VM (EU region) | Public site, PostgreSQL, CPU worker | Not created yet (M-20, due 13 November) |
 | Laptop, RTX 5050 (`sm_120`), Windows 11 | GPU worker, GPU CI runner, presentation | On mains power. `nvidia-smi` shows the card (driver 621.14). A fresh CUDA build of `main` passes every `gpu` test, the Kresna scenario included. The CI runner `wildfirebg-rtx5050` is **offline**: it is a console process, not a service, and it stopped with the last reboot or logoff. It is started by hand with the runner's helper script |
-| Homelab, GTX 1660 (`sm_75`), Linux | Backup GPU worker | Powered on and on the tailnet (`tailscale ping homelab` answers directly in 1 ms). **Not checked:** an agent session has no SSH login, and nobody has confirmed that the NVIDIA driver and the CUDA toolkit (`nvcc`) work there. The check is M-19 |
+| Homelab, GTX 1660 (`sm_75`), Linux | Backup GPU worker | Powered on and on the tailnet; the laptop's key is accepted for the maintainer's user. Driver 595.99.02. The CUDA toolkit was missing and was installed on 12 November in the home directory (`~/cuda-12.9`, toolkit 12.9.1, no sudo), with numpy in `~/wf-venv`. The M-19 check then passed: every `gpu` test, and CPU and CUDA agree exactly. No worker runs there yet (T-047) |
 
 A machine that is switched on is not yet a machine that works. The laptop GPU counts as available
-for a merge only when the runner is online; the homelab GPU counts as available only after the
-M-19 check has passed (`agents/shared/linear-workflow.md`, "Things an issue may be waiting for").
+for a merge only when the runner is online; the homelab GPU counts as available because the
+M-19 check passed on 12 November (`agents/shared/linear-workflow.md`, "Things an issue may be waiting for").
 
 Work that needs a GPU machine says so in its issue. Everything else is written so that it does
 not: the GPU CI job runs only when an engine input changes (`docs/runbook.md`, "GPU tests in CI").
@@ -136,10 +145,11 @@ not: the GPU CI job runs only when an engine input changes (`docs/runbook.md`, "
 
 | Risk | Likelihood | Impact | Response |
 |------|-----------|--------|----------|
-| T-045 and T-046 start late (no Codex session since 10 November) | High | High | T-045 was due on 12 November. It is the first Codex task of the next session and needs no machine. Each day of delay moves T-046 (14 November) and T-014 (17 November) by the same amount |
+| The API path (T-045, T-046) slips | Medium | High | It had not started on its due date, 12 November. Claude Code took it that day and Codex writes T-014 in parallel, so a slip no longer delays the deployment files, only their merge |
+| Two agents in `api/` and `deploy/` at once collide | Low | Medium | The paths share no file. Codex reviews every `api/` pull request by Claude Code before its own task |
 | M-20 is late (no VM, no domain) | Medium | High | It is the head of the critical path. Deployment files are written and built in CI before the VM exists; the local stack is the fallback demo |
 | Laptop unavailable or unstable on judging day | Medium | High | VM CPU worker always on; homelab GTX 1660 worker; local stack on the laptop; backup video (ADR-0018, section 9) |
-| The homelab's CUDA toolkit is missing or does not match the driver, or the `sm_75` run fails | Medium | Medium | Run `gpu_check_sm75.sh --check-only` now, not on 20 November, so that an install or a defect has two weeks. If it cannot be fixed, T-047 is cut and the report names one GPU machine |
+| The homelab's CUDA toolkit lives in a home directory, not on the default `PATH` | Medium | Low | T-047's service file sets `PATH` and `LD_LIBRARY_PATH` to `~/cuda-12.9`, or the maintainer installs the toolkit system-wide. The check passed with the user-space toolkit on 12 November |
 | A landscape rebuilt on another platform fails its checksum | Medium | Medium | Workers verify checksums and skip a bad landscape (ADR-0019); copy the rasters from a host where they verify |
 | Arrival-time work runs late and touches two contracts | Medium | Medium | Date gates on 13, 20 and 27 November; cancelled as a whole if a gate is missed |
 | The laptop CI runner is offline when an engine change is merged | Medium | Low | The runner does not start with the laptop. Check the runner list before such a merge; start the helper script if it is offline |
@@ -162,12 +172,12 @@ simulation length control (T-048).
 
 In order, on 12 November. Each has a Linear issue with the steps.
 
-1. **M-19:** give the check a way to run on the homelab. Either run the four commands in the
-   issue yourself, or add the laptop's public key to your user on the homelab and name the user,
-   so that an agent session can run them. Run `--check-only` first: it says whether the CUDA
-   toolkit is installed and usable.
-2. **M-20:** create the VM, register the domain, join the tailnet. Due 13 November.
-3. **A Codex session for T-045,** then T-046. Nothing on the deployment path moves before it.
+1. **M-20:** create the VM, register the domain, join the tailnet. Due 13 November. It is now
+   the only thing on the deployment path that waits for you.
+2. **Merging.** Say whether agents may merge on green checks and a review from the other lane
+   until 4 December. Until you do, every pull request waits for you.
+3. **Start the sessions.** A Claude Code session continues T-045 and T-046. A Codex session
+   reviews them and writes T-014. Both prompts are in `agents/prompts/`.
 4. **Laptop:** start the GPU CI runner before an engine change is merged, and for T-024.
 5. **M-07:** review the prototype demo. **M-02:** protect `main`. Both are overdue.
 6. **Read the report** (T-022) and mark what you cannot explain. T-026 waits for it.
