@@ -24,7 +24,7 @@ Use PostgreSQL 16. Copy `api/.env.example` values into your shell's environment
 working directory. Run the following from the repository root:
 
 ```sh
-python -m wildfirebg_api.queue  # applies repeatable schema migrations (0001, 0002)
+python -m wildfirebg_api.queue  # applies repeatable schema migrations (0001 to 0003)
 uvicorn wildfirebg_api.main:app --host 127.0.0.1 --port 8000 --no-proxy-headers
 # Separate terminal, same environment:
 python -m wildfirebg_api.worker
@@ -41,7 +41,10 @@ fails runs with `engine_error`; production never silently produces fake output.
 | `WILDFIRE_ENV` | `production`; only `development` accepts client seeds |
 | `WILDFIRE_LANDSCAPES_DIR` | `./data/landscapes`; one child directory per landscape |
 | `WILDFIRE_EXTRA_LANDSCAPES_DIRS` | empty; more landscape roots, separated by `;` on Windows and `:` elsewhere. The first root with a given id wins. A directory without both `fuel.tif` and `elevation.tif` is skipped |
-| `WILDFIRE_RUNS_DIR` | `./runs`; output root, not a user-supplied path |
+| `WILDFIRE_RUNS_DIR` | `./runs`; worker scratch space for engine attempts, not a user-supplied path. The API process does not read it |
+| `WILDFIRE_MAX_OUTPUT_BYTES` | `16777216`; largest single output file a worker stores. A larger file fails the run with `engine_error` |
+| `WILDFIRE_OUTPUT_RETENTION_HOURS` | `168`; a succeeded run older than this becomes `expired` and its outputs are deleted |
+| `WILDFIRE_KEEP_RUN_FILES` | unset; `1` keeps each attempt directory on the worker disk for debugging |
 | `WILDFIRE_ENGINE_BIN` | `./sim/build/wildfire-sim`; real CLI executable (use `.exe` on Windows) |
 | `WILDFIRE_ENGINE_CONFIG` | `./config/spread_model.yaml`; passed through to CLI |
 | `WILDFIRE_ENGINE_TIMEOUT_S` | `120`; positive finite deadline; child is killed and waited for on timeout |
@@ -95,10 +98,33 @@ leases requeue on the next worker iteration. Each claim gets its own output
 directory and token; a late worker cannot publish a newer attempt's results.
 Run `python -m wildfirebg_api.worker` with one or more independent processes.
 
+### Run outputs (ADR-0019)
+
+Outputs are stored in PostgreSQL, so a worker on any machine can finish a run and
+the API can serve it. Migration 0003 adds `run_outputs(run_id, name, content,
+stored_at)`.
+
+- When the engine succeeds, the worker reads a fixed allowlist of files from its
+  attempt directory (`burn_probability.tif`, `run_manifest.json`), never a
+  directory listing. A missing file, or one larger than
+  `WILDFIRE_MAX_OUTPUT_BYTES`, fails the run with `engine_error`.
+- The rows are inserted in the same transaction that marks the run `succeeded`,
+  under the same lease condition. A worker that lost its lease stores nothing.
+- After the outcome is recorded the worker deletes the attempt directory. The
+  request file and the private engine log beside it are kept. Set
+  `WILDFIRE_KEEP_RUN_FILES=1` to keep the directory as well.
+- Each worker sweeps at most once every ten minutes: a succeeded run older than
+  `WILDFIRE_OUTPUT_RETENTION_HOURS` becomes `expired` and its outputs are deleted,
+  in one statement. The result routes of an expired run answer `409 run_not_ready`.
+- Runs that succeeded before migration 0003 have no stored output. Their download
+  routes answer `503 service_unavailable`. There is no backfill.
+
 Outputs are served only for succeeded runs. The id must match a server-generated
-run id and exist in PostgreSQL. Paths use the stored id and lease token, with a
-resolved-root containment check. Configure proxy client-address trust explicitly
-when deploying; arbitrary forwarded headers are not accepted by this service.
+run id and exist in PostgreSQL. The API looks a file up by that id and a fixed
+file name; it does not read `WILDFIRE_RUNS_DIR`. A succeeded run without a stored
+output answers `503 service_unavailable`. Configure proxy client-address trust
+explicitly when deploying; arbitrary forwarded headers are not accepted by this
+service.
 
 Engine exits 2, 3 and 5 map to `engine_error`, exit 4 to `limit_exceeded`; unknown
 exits and timeouts also map to `engine_error`. Exit 2 logs `engine_validation_bug`
