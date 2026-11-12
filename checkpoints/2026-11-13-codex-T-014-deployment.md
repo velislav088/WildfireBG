@@ -44,7 +44,7 @@
   skipped. Covers checksum mismatch, private/tunnel configuration, address pools, invalid refs,
   failed backup preservation, seven-dump retention and restore stdin preservation. Ruff clean.
 - CI is configured to build all three images, start the real CPU stack and check proxy budgets.
-  Record the actual PR CI outcome before checking its acceptance item.
+  PR CI passed on head `8dfc431`: https://github.com/velislav088/WildfireBG/actions/runs/43323374672 . The deployment job built all images and passed the real run/proxy checks.
 
 ## Review findings and implementation rulings
 

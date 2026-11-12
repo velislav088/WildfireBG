@@ -88,7 +88,7 @@ CPU worker. `docs/deploy-handoff.md` has the topology and the configuration tabl
 - [x] From a fresh clone on any machine with Docker, one documented command starts the whole project on localhost with `synthetic-01`, without a domain or a tunnel token. The README's quick start shows that command.
 - [ ] `docker compose up -d` on the homelab, with the token from M-20, gives a working site on the domain with a valid certificate: a run on `synthetic-01` and a run on `kresna` succeed in the browser. The run ids go in the checkpoint.
 - [ ] After a reboot of the homelab the site is back without a manual step (the maintainer runs `sudo reboot`; agents do not use `sudo` there). The unrelated containers on the machine are untouched: `docker ps` lists the same ones before and after the first deploy.
-- [ ] CI has a job that builds both images on pull requests that touch `deploy/`, `api/`, `sim/` or `web/`. CI is green.
+- [x] CI has a job that builds both images on pull requests that touch `deploy/`, `api/`, `sim/` or `web/`. CI is green.
 - [ ] The maintainer followed the runbook's "first deploy" once from scratch; what failed was fixed.
 
 ## How to test
