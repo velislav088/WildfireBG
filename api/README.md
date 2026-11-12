@@ -108,6 +108,8 @@ stored_at)`.
   attempt directory (`burn_probability.tif`, `run_manifest.json`), never a
   directory listing. A missing file, or one larger than
   `WILDFIRE_MAX_OUTPUT_BYTES`, fails the run with `engine_error`.
+- One more name is optional: `arrival_time_mean.tif` (ADR-0021, ADR-0024). It is stored when the
+  engine wrote it and skipped when it did not; a run from an older engine still succeeds.
 - The rows are inserted in the same transaction that marks the run `succeeded`,
   under the same lease condition. A worker that lost its lease stores nothing.
 - After the outcome is recorded the worker deletes the attempt directory. The
@@ -180,7 +182,10 @@ are not inherited.
 The real adapter writes request JSON and a private engine log beside each attempt
 directory, so `--out` stays empty before invocation. The log captures stderr plus
 the final stdout summary, preserving engine-native error names without returning
-them to clients. The API exposes only the TIFF and run manifest for successful runs.
+them to clients. The API exposes only the stored outputs for successful runs: the probability TIFF,
+the run manifest and, when stored, the arrival-time TIFF (`GET /v1/runs/{id}/arrival_time.tif`, an
+optional `arrival_time_url` in the result; ADR-0024). The arrival-time file answers
+`404 run_not_found` when a run has none.
 
 From api/, opt into the actual binary check (unit tests otherwise skip it):
 

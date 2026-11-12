@@ -100,6 +100,7 @@ class FakeEngine:
         self.exit_code = exit_code
         self.timeout = timeout
         self.available = True
+        self.arrival = False  # also write arrival_time_mean.tif, as an engine with ADR-0021 does
         self.requests = []
 
     def healthy(self) -> Any:
@@ -117,8 +118,15 @@ class FakeEngine:
         with rasterio.open(landscape_dir / "fuel.tif") as src:
             profile = src.profile | {"dtype": "float32", "nodata": None}
             values = np.full(src.shape, 0.5, dtype="float32")
+            src_shape = src.shape
         with rasterio.open(out_dir / "burn_probability.tif", "w", **profile) as dst:
             dst.write(values, 1)
+        if self.arrival:
+            steps = np.full(src_shape, -1.0, dtype="float32")
+            steps[1, 1] = 0.0  # the ignition cell
+            steps[1, 2] = 3.5
+            with rasterio.open(out_dir / "arrival_time_mean.tif", "w", **profile) as dst:
+                dst.write(steps, 1)
         (out_dir / "run_manifest.json").write_text(
             json.dumps(
                 {

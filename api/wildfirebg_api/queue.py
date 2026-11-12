@@ -160,6 +160,16 @@ class Queue:
             ).fetchone()
         return bytes(row["content"]) if row is not None else None
 
+    def has_output(self, run_id: str, name: str) -> bool:
+        """True when a stored output exists, without reading its content."""
+        with self.connect() as conn:
+            return (
+                conn.execute(
+                    "SELECT 1 FROM run_outputs WHERE run_id = %s AND name = %s", (run_id, name)
+                ).fetchone()
+                is not None
+            )
+
     def expire_outputs(self, retention_hours: float) -> int:
         """Move old succeeded runs to ``expired`` and delete their outputs, in one statement.
 

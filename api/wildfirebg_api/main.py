@@ -16,6 +16,7 @@ from starlette.responses import Response
 from .engine import Engine, SubprocessEngine
 from .limits import BodyLimitMiddleware, client_address
 from .models import (
+    ARRIVAL_TIME_FILE,
     DomainError,
     ErrorCode,
     ErrorResponse,
@@ -132,7 +133,7 @@ def create_app(
     def run(id: str) -> RunMetadata:
         return service.metadata(id)
 
-    @app.get("/v1/runs/{id}/result", response_model=RunResult)
+    @app.get("/v1/runs/{id}/result", response_model=RunResult, response_model_exclude_unset=True)
     def result(id: str) -> RunResult:
         return service.result(id)
 
@@ -143,6 +144,16 @@ def create_app(
     )
     def probability(id: str) -> Response:
         return Response(content=service.file(id, "burn_probability.tif"), media_type="image/tiff")
+
+    @app.get(
+        "/v1/runs/{id}/arrival_time.tif",
+        response_class=Response,
+        responses={200: {"content": {"image/tiff": {}}}},
+    )
+    def arrival_time(id: str) -> Response:
+        return Response(
+            content=service.optional_file(id, ARRIVAL_TIME_FILE), media_type="image/tiff"
+        )
 
     @app.get(
         "/v1/runs/{id}/manifest",
