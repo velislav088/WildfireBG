@@ -23,7 +23,7 @@ COPY scripts/data scripts/data
 COPY data/manifest.json data/manifest.json
 COPY data/synthetic/synthetic-01/manifest.json data/synthetic/synthetic-01/manifest.json
 COPY data/landscapes/kresna/manifest.json data/landscapes/kresna/manifest.json
-COPY deploy/landscapes.py deploy/validate.py deploy/health.py deploy/check_stack.py deploy/
+COPY deploy/landscapes.py deploy/validate.py deploy/health.py deploy/check_stack.py deploy/check_proxy.py deploy/
 ENV WILDFIRE_ENGINE_BIN=/usr/local/bin/wildfire-sim WILDFIRE_ENGINE_CONFIG=/app/config/spread_model.yaml WILDFIRE_LANDSCAPES_DIR=/landscapes WILDFIRE_RUNS_DIR=/runs PYTHONUNBUFFERED=1
 USER wildfire
 CMD ["uvicorn", "wildfirebg_api.main:app", "--host", "0.0.0.0", "--port", "8000", "--no-proxy-headers"]

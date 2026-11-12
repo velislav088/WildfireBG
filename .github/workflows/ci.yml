@@ -207,6 +207,10 @@ jobs:
         run: |
           docker compose -f deploy/docker-compose.yml up -d --wait --wait-timeout 180
           docker compose -f deploy/docker-compose.yml exec -T api python deploy/check_stack.py
+          docker compose -f deploy/docker-compose.yml exec -T api python deploy/check_proxy.py untrusted
+          docker run --rm --network wildfirebg-ci_default --ip 172.30.84.3 \
+            -e WILDFIRE_DATABASE_URL=postgresql://wildfire:local-only-change-me@postgres:5432/wildfire \
+            wildfirebg-ci-api:local python deploy/check_proxy.py trusted
       - name: Container logs
         if: always()
         run: docker compose -f deploy/docker-compose.yml logs --no-color --tail 80
