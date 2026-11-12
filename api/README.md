@@ -113,11 +113,14 @@ several that reach the same PostgreSQL. The rules for several workers:
   seconds. The always-on CPU worker uses a few seconds, a GPU worker uses 0. A requeued run keeps
   its original queue time and is not delayed again.
 - **Landscape-aware claims.** A worker claims only runs for landscapes it can serve: both rasters
-  exist and their SHA-256 match `checksums` in `manifest.json`. The list is re-read every
-  `WILDFIRE_LANDSCAPE_REFRESH_S` seconds (hashing reads the rasters, so not per claim). A mismatch
-  logs `landscape_checksum_mismatch` and leaves that landscape out; a manifest without `checksums`
-  cannot be checked and is served. A worker with nothing to serve claims nothing and logs one
-  `no_servable_landscape` warning per refresh.
+  exist and their SHA-256 match the `checksums` pinned in `manifest.json`. The list is re-read every
+  `WILDFIRE_LANDSCAPE_REFRESH_S` seconds (hashing reads the rasters, so not per claim). The check
+  **fails closed**: a mismatch (`landscape_checksum_mismatch`), a missing, null or malformed
+  `checksums` (`landscape_checksum_missing`) or an unreadable manifest or raster
+  (`landscape_unreadable`) leaves that landscape out and logs it; the others are unaffected. The first
+  root with both rasters wins an id, as in the API's listing, so the two never disagree about which
+  copy counts. A worker with nothing to serve claims nothing and logs one `no_servable_landscape`
+  warning per refresh.
 - **Names.** `runs.worker` and `runs.attempts` (migration `0004_queue_workers.sql`) are for
   operators and the distribution test (T-038). Neither is in an API response.
 

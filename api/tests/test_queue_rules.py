@@ -262,7 +262,7 @@ def test_servable_lists_verified_landscapes_and_skips_a_mismatch(setup: Any, cap
     add_checked_tile(root, "damaged", corrupt=True)
     with caplog.at_level(logging.WARNING, logger="wildfirebg_api.landscapes"):
         servable = service.landscapes.servable()
-    # synthetic-01 has no checksums in its manifest: it cannot be checked and is served.
+    # synthetic-01 pins its checksums, as every production manifest does.
     assert sorted(servable) == ["synthetic-01", "verified"]
     events = [json.loads(r.getMessage()) for r in caplog.records]
     assert {"event": "landscape_checksum_mismatch", "id": "damaged", "file": "fuel.tif"} in events
@@ -326,3 +326,105 @@ def test_a_worker_run_end_to_end_with_the_new_rules(setup: Any, payload: Any) ->
     assert worker.once()
     assert client.get(f"/v1/runs/{run_id}").json()["state"] == "succeeded"
     assert row(service, run_id)["worker"] == "vm-cpu"
+
+
+def write_manifest(tile: Path, **changes: Any) -> None:
+    manifest = json.loads((tile / "manifest.json").read_text())
+    manifest.update(changes)
+    (tile / "manifest.json").write_text(json.dumps(manifest))
+
+
+def test_servable_fails_closed_without_usable_checksums(setup: Any, caplog: Any) -> None:
+    _, service, _ = setup
+    root = service.settings.landscapes_dir
+    for name, bad in (("absent", None), ("null", None), ("listed", []), ("partial", {"x": "y"})):
+        tile = add_checked_tile(root, name)
+        if name == "absent":
+            manifest = json.loads((tile / "manifest.json").read_text())
+            del manifest["checksums"]
+            (tile / "manifest.json").write_text(json.dumps(manifest))
+        elif name == "partial":
+            write_manifest(tile, checksums={"fuel.tif": "0" * 64})
+        else:
+            write_manifest(tile, checksums=bad)
+    with caplog.at_level(logging.WARNING, logger="wildfirebg_api.landscapes"):
+        servable = service.landscapes.servable()
+    assert servable == ["synthetic-01"]
+    events = [json.loads(r.getMessage()) for r in caplog.records]
+    missing = {e["id"] for e in events if e["event"] == "landscape_checksum_missing"}
+    assert missing == {"absent", "null", "listed", "partial"}
+
+
+def test_an_unbuilt_primary_copy_does_not_hide_a_verified_copy_in_an_extra_root(
+    setup: Any, tmp_path: Path
+) -> None:
+    _, service, _ = setup
+    primary = service.settings.landscapes_dir
+    extra = tmp_path / "extra"
+    unbuilt = add_checked_tile(primary, "kresna")
+    (unbuilt / "fuel.tif").unlink()  # a committed manifest whose rasters are not built here
+    add_checked_tile(extra, "kresna")
+    landscapes = type(service.landscapes)(primary, [extra])
+    # The API lists the first complete copy; the worker must agree with it.
+    assert [item.info.id for item in landscapes.all() if item.info.id == "kresna"] == ["kresna"]
+    assert "kresna" in landscapes.servable()
+
+
+def test_a_damaged_first_complete_copy_is_not_replaced_by_a_later_one(
+    setup: Any, tmp_path: Path
+) -> None:
+    _, service, _ = setup
+    primary = service.settings.landscapes_dir
+    extra = tmp_path / "extra"
+    add_checked_tile(primary, "kresna", corrupt=True)
+    add_checked_tile(extra, "kresna")
+    landscapes = type(service.landscapes)(primary, [extra])
+    # The API serves the first complete copy, so the worker must not claim on another one.
+    assert "kresna" not in landscapes.servable()
+
+
+def test_one_unreadable_landscape_does_not_stop_the_others(
+    setup: Any, payload: Any, caplog: Any, monkeypatch: Any
+) -> None:
+    client, service, engine = setup
+    root = service.settings.landscapes_dir
+    add_checked_tile(root, "not-an-object")
+    (root / "not-an-object" / "manifest.json").write_text("[1, 2, 3]")
+    add_checked_tile(root, "garbled")
+    (root / "garbled" / "manifest.json").write_text("{nope")
+    add_checked_tile(root, "locked")
+    real_open = Path.open
+
+    def deny(self: Path, *args: Any, **kwargs: Any) -> Any:
+        if self.parent.name == "locked" and self.name == "fuel.tif":
+            raise PermissionError("denied")
+        return real_open(self, *args, **kwargs)
+
+    monkeypatch.setattr(Path, "open", deny)
+    with caplog.at_level(logging.WARNING, logger="wildfirebg_api.landscapes"):
+        servable = service.landscapes.servable()
+    assert servable == ["synthetic-01"]
+    unreadable = {
+        json.loads(r.getMessage())["id"]
+        for r in caplog.records
+        if "landscape_unreadable" in r.getMessage() or "checksum_missing" in r.getMessage()
+    }
+    assert unreadable == {"not-an-object", "garbled", "locked"}
+    # The worker still refreshes, claims and finishes a run on the healthy landscape.
+    run_id = client.post("/v1/runs", json=payload).json()["id"]
+    assert make_worker(service, engine).once()
+    assert row(service, run_id)["state"] == "succeeded"
+
+
+def test_a_landscape_removed_during_the_refresh_is_left_out(setup: Any, monkeypatch: Any) -> None:
+    _, service, _ = setup
+    tile = add_checked_tile(service.settings.landscapes_dir, "vanishing")
+    real_open = Path.open
+
+    def vanish(self: Path, *args: Any, **kwargs: Any) -> Any:
+        if self.parent.name == "vanishing" and self.name == "elevation.tif":
+            raise FileNotFoundError(str(tile))
+        return real_open(self, *args, **kwargs)
+
+    monkeypatch.setattr(Path, "open", vanish)
+    assert service.landscapes.servable() == ["synthetic-01"]

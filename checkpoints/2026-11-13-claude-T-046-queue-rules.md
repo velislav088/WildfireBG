@@ -37,9 +37,10 @@ T-045 was reviewed and merged by Codex before this started (#127), so this branc
 - **A fifth variable.** The brief says five new variables and names four
   (`LEASE_SECONDS`, `MAX_ATTEMPTS`, `WORKER_NAME`, `WORKER_CLAIM_DELAY_S`). The fifth is
   `WILDFIRE_LANDSCAPE_REFRESH_S`, because the refresh interval had to be a parameter for tests.
-- **A manifest without `checksums` is served.** It cannot be checked, so it is not a mismatch. The
-  generated `synthetic-01` and the test tiles have none; the Kresna manifest has them. If a
-  stricter rule is wanted, it is a one-line change in `Landscapes._checksums_match`.
+- **A manifest without `checksums` is not served (changed after Codex's review).** The first version
+  served it, because it could not be checked. That let unverified rasters into the claim list, and ADR-0019
+  requires both pins to match. The check now fails closed; the test tiles pin their checksums like the
+  production manifests.
 - **A renewal never revives an expired lease** (`lease_until > now` in the `UPDATE`). A worker that
   slept through its lease must not take a run back from the worker that was given it.
 - **The attempt-limit failure has the same public message** as any engine failure ("Engine run
@@ -69,6 +70,22 @@ T-045 was reviewed and merged by Codex before this started (#127), so this branc
 - **Not done:** a two-machine run (laptop and homelab against one PostgreSQL). That is T-024 and
   T-047, after T-014. A hard power cut of a worker mid-run is also theirs; here a stopped heartbeat
   is simulated.
+
+## Review round 1 (Codex, on 9419f81): three findings, all fixed
+
+1. **Fail closed on missing or invalid checksums.** `servable()` now excludes a landscape whose
+   `checksums` is missing, null, a list or lacks a raster (`landscape_checksum_missing`). The fixtures
+   (`make_tile`) pin their checksums.
+2. **Extra-root fallback.** An id is marked seen only after both rasters exist, so an unbuilt primary
+   copy no longer hides a verified copy in an extra root; a damaged first complete copy still blocks a
+   later one, as in the API listing. Both layouts are tested.
+3. **One unreadable landscape cannot stop the worker.** Non-object JSON, a garbled manifest, a
+   permission error and a file removed during the refresh are logged (`landscape_unreadable`) and the
+   landscape is left out. Related, found while writing the test: `Landscapes.get` loaded every
+   landscape to find one, so one garbled manifest failed runs on healthy landscapes. It now reads only
+   the matching manifest.
+
+`pytest -q`: 192 passed, 3 skipped. Five new tests.
 
 ## Blockers and open questions
 

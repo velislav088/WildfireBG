@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
+import hashlib
 import json
 import os
 import shutil
@@ -167,6 +168,13 @@ def make_tile(
         dst.write(fuel.astype("uint8"), 1)
     with rasterio.open(directory / "elevation.tif", "w", dtype="float32", **profile) as dst:
         dst.write(np.full(fuel.shape, 500, dtype="float32"), 1)
+    # Workers claim only landscapes whose rasters match the pinned checksums (T-046).
+    manifest = json.loads((directory / "manifest.json").read_text())
+    manifest["checksums"] = {
+        raster: hashlib.sha256((directory / raster).read_bytes()).hexdigest()
+        for raster in ("elevation.tif", "fuel.tif")
+    }
+    (directory / "manifest.json").write_text(json.dumps(manifest))
 
 
 @pytest.fixture

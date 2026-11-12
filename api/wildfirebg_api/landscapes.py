@@ -74,11 +74,13 @@ class Landscapes:
     def servable(self) -> list[str]:
         """Ids of landscapes a worker may claim runs for (ADR-0019).
 
-        Both rasters must exist, and their SHA-256 must match ``checksums`` in the manifest. A
-        mismatch is logged as ``landscape_checksum_mismatch`` and leaves that landscape out. A
-        manifest without ``checksums`` cannot be checked and is served. The first root that has
-        an id wins, as in ``all``. Hashing reads both rasters, so call this on a schedule and not
-        per claim.
+        Both rasters must exist, and their SHA-256 must match the ``checksums`` pinned in the
+        manifest. The check fails closed: a missing, null or malformed ``checksums`` leaves the
+        landscape out, like a mismatch (``landscape_checksum_missing``,
+        ``landscape_checksum_mismatch``). The first root with both rasters wins an id, as in
+        ``all``, so this list and the API's listing never disagree about which copy counts. One
+        unreadable landscape is logged and left out; it never stops the others. Hashing reads
+        both rasters, so call this on a schedule and not per claim.
         """
         ids: list[str] = []
         seen: set[str] = set()
@@ -87,38 +89,42 @@ class Landscapes:
                 landscape_id = path.parent.name
                 if landscape_id in seen:
                     continue
-                seen.add(landscape_id)
                 if not all((path.parent / name).is_file() for name in RASTERS):
                     logger.info("Skipping landscape %s: rasters not built", path.parent)
                     continue
-                if self._checksums_match(path):
+                seen.add(landscape_id)
+                try:
+                    verified = self._checksums_match(path)
+                except Exception:
+                    # Unreadable manifest or raster, a file removed during the refresh, a
+                    # permission error: log it, leave this landscape out, keep the others.
+                    logger.warning(
+                        json.dumps({"event": "landscape_unreadable", "id": landscape_id})
+                    )
+                    continue
+                if verified:
                     ids.append(landscape_id)
         return ids
 
     @staticmethod
     def _checksums_match(manifest: Path) -> bool:
-        try:
-            expected = json.loads(manifest.read_text()).get("checksums")
-        except (OSError, ValueError):
-            logger.warning(
-                json.dumps({"event": "landscape_manifest_unreadable", "id": manifest.parent.name})
-            )
+        landscape_id = manifest.parent.name
+        data = json.loads(manifest.read_text())
+        expected = data.get("checksums") if isinstance(data, dict) else None
+        if not isinstance(expected, dict) or not all(
+            isinstance(expected.get(name), str) for name in RASTERS
+        ):
+            logger.warning(json.dumps({"event": "landscape_checksum_missing", "id": landscape_id}))
             return False
-        if not isinstance(expected, dict):
-            return True
         for name in RASTERS:
             digest = hashlib.sha256()
             with (manifest.parent / name).open("rb") as handle:
                 for block in iter(lambda: handle.read(1 << 20), b""):
                     digest.update(block)
-            if digest.hexdigest() != expected.get(name):
+            if digest.hexdigest() != expected[name]:
                 logger.warning(
                     json.dumps(
-                        {
-                            "event": "landscape_checksum_mismatch",
-                            "id": manifest.parent.name,
-                            "file": name,
-                        }
+                        {"event": "landscape_checksum_mismatch", "id": landscape_id, "file": name}
                     )
                 )
                 return False
@@ -166,7 +172,16 @@ class Landscapes:
             ) from exc
 
     def get(self, landscape_id: str) -> Landscape:
-        for item in self.all():
-            if item.info.id == landscape_id:
-                return item
+        """Load one landscape by id: the first root with both rasters, as in ``all``.
+
+        Only the matching manifest is read, so one unreadable landscape elsewhere cannot make a
+        run on a healthy one fail. The id is compared with directory names; it is never joined
+        into a path.
+        """
+        for root in self.roots:
+            for path in sorted(root.glob("*/manifest.json")):
+                if path.parent.name != landscape_id:
+                    continue
+                if all((path.parent / name).is_file() for name in RASTERS):
+                    return self._load(path)
         raise DomainError(ErrorCode.landscape_not_found, 404)
