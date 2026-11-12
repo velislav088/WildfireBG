@@ -26,5 +26,5 @@ and its appendix.
 | Time | A step is not a calibrated amount of time. |
 | Missing behaviour | No embers jumping ahead, no crown fire. |
 | Probability | A share of simulated fires under this model, not a real-world chance. |
-| Accuracy | Not measured yet. The comparison with the 2017 fire is the next step. |
+| Accuracy | Not validated. A first comparison with the 2017 fire overlaps poorly: Jaccard index 0.00 at the 0.5 threshold from an assumed ignition point and wind, 0.11 in the best of eleven runs. |
 | Map placement | The overlay can be off by up to a few hundred metres at the tile's far edges. |
