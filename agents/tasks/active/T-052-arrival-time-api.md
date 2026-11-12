@@ -13,6 +13,11 @@ Claude Code. This task moves from Codex to Claude Code as a lane takeover
 (`agents/README.md`, "Assignment from 12 November"). Codex reviews the pull request before it is
 merged. Scope and acceptance criteria are unchanged.
 
+**Moved forward, 12 November 2026.** The maintainer said that watching the fire grow (T-053) is
+what he wants to see in the demo. T-053 waits for this task, so it is now due on 18 November,
+directly after T-046, instead of 22 November. The change to `docs/api.md` is a contract change:
+it needs the maintainer's approval on the pull request and is not merged without it.
+
 ## Goal
 
 A client can download the arrival-time raster of a succeeded run, so the web app can animate the

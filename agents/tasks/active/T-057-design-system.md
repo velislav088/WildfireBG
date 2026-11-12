@@ -3,7 +3,7 @@
 - **Status:** Ready
 - **Owner:** agent:claude
 - **Sprint:** 1
-- **Depends on:** none. T-058, T-059, T-037 and T-053 come after it (same files)
+- **Depends on:** none. T-058, T-053, T-059 and the optional T-037 come after it, in that order (same files)
 - **Linear issue:** WIL-97
 - **Related ADRs:** ADR-0005
 - **Branch:** `feat/T-057-design-system`
@@ -94,6 +94,8 @@ dark, in English and Bulgarian, on a 360 px wide window.
 - **Suggested scales:** a green-tinted grey for neutrals (`sage` or `olive`), a green for actions
   (`jade` or `grass`), `tomato` or `orange` for ember, `red` for errors, `blue` for focus. The
   choice is yours within the rules above; record it in `DESIGN.md`.
+- **The name is not final** (M-22). Keep the wordmark as text from one locale key, not as an
+  image or a drawn logo, so that a new name is a one-line change.
 - **Do not wait for the maintainer.** Post the screenshots on the Linear issue and carry on. His
   comments, if any, become a follow-up issue.
 - Codex reviews. Name the changes to the end-to-end tests in the pull request.

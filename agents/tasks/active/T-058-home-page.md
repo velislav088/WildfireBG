@@ -84,6 +84,10 @@ run address, open it in a new tab, press Back.
   task id.
 - **Find out how run addresses work today** (`web/src/App.tsx`) before moving the map. If they
   are query parameters on `/`, keep reading them on `/` and forward to `/map`.
+- **The name is not final.** On 12 November the maintainer said that "WildfireBG" is not
+  confirmed (M-22). Take the product name and the site address from one locale key and one
+  build variable. No text, image or test repeats the name as a literal. If the name is still
+  open when this task is done, ship with "WildfireBG" and say so in the checkpoint.
 - **Keep it one page.** No sub-pages, no carousel, no video. The map is the product; the home
   page is the introduction.
 - **Bulgarian text** follows the terms of `docs/report/bg/` (ADR-0020). Do not translate numbers
@@ -93,4 +97,5 @@ run address, open it in a new tab, press Back.
 
 ## Done when
 
-Definition of done holds, the criteria above are met, and the checkpoint names T-059 as next.
+Definition of done holds, the criteria above are met, and the checkpoint names T-053 as next
+(T-059 comes after it).

@@ -15,8 +15,17 @@ files now against ADR-0018, ADR-0019 and the variable names in the T-046 brief
 with T-046 in it and run the image build and one local run through Compose.
 
 **Host change, 12 November 2026 (ADR-0022).** The maintainer decided that the public site runs
-on his home server (the homelab with the GTX 1660) and not on a rented VM, for now, at the
-domain `wildfirebg.app`. Read ADR-0022 before you write anything. What changes for this task:
+on his home server (the homelab with the GTX 1660) and not on a rented VM, for now. Read
+ADR-0022 before you write anything. What changes for this task:
+
+- **The domain does not exist yet.** The maintainer has not confirmed the project's name and
+  will not register a domain before he has (M-22). So the site goes up in two steps with the
+  same files. Step one: the stack runs on the homelab and Caddy is published on the tailnet
+  address only, on a port taken from a variable (other containers there use the common web
+  ports). That completes every criterion that does not name the domain, and it is enough for
+  T-024 and T-047. Step two: when `WILDFIRE_DOMAIN` and `CLOUDFLARE_TUNNEL_TOKEN` are set, the
+  tunnel starts and the site is public. With them empty, `cloudflared` does not start and
+  nothing is public. Write no domain name anywhere; `deploy/.env.example` uses `example.org`.
 
 - **Public entry.** A `cloudflared` service in the Compose project runs a Cloudflare Tunnel
   (`tunnel run`, token from `CLOUDFLARE_TUNNEL_TOKEN`). The tunnel's public hostname points at

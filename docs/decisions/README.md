@@ -31,7 +31,7 @@ Format: Status, Context, Decision, Consequences, Alternatives considered.
 | [0019](ADR-0019-run-outputs-in-postgresql.md) | Run outputs in PostgreSQL, and queue rules for remote workers | Accepted |
 | [0020](ADR-0020-bulgarian-competition-deliverables.md) | Competition deliverables are written in Bulgarian | Accepted |
 | [0021](ADR-0021-arrival-time-output.md) | Arrival-time output of the engine | Accepted |
-| [0022](ADR-0022-homelab-host-and-tunnel.md) | The public site runs on the homelab behind a tunnel, for now | Accepted |
+| [0022](ADR-0022-homelab-host-and-tunnel.md) | The public site runs on the homelab behind a tunnel, for now | Accepted; the domain is open (M-22) |
 
 ## Numbers and status lines
 

@@ -32,7 +32,9 @@ do that part first.
 |-------------|--------------|
 | Another issue | The issue's "Blocked by" relations in Linear |
 | The redesign PR #79 (all `web/` work) | Merged on 10 November 2026: T-041 (WIL-74) is Done and `web/DESIGN.md` is on `main`. Nothing waits for it now |
-| The domain and the tunnel to the homelab (ADR-0022; there is no VM) | M-20 (WIL-93) is Done and its comment has the details |
+| The tunnel to the homelab (ADR-0022; there is no VM) | M-20 (WIL-93) is Done and its comment has the details |
+| The project's name and its domain | M-22 (WIL-101) is Done and its comment has both. Until then the site is on the tailnet only, and no domain name is written anywhere |
+| The maintainer's approval of the time scale | The ADR pull request of T-060 (WIL-100) has his approving review. Until then moments are shown in steps |
 | The design system (every `web/` task after it) | T-057 (WIL-97) is Done and `web/DESIGN.md` on `main` is version 3 |
 | The laptop GPU (RTX 5050) | `nvidia-smi` on the laptop shows the card. For a merge that changes an engine input, `gh api repos/velislav088/WildfireBG/actions/runners` must also show `wildfirebg-rtx5050` online: the runner does not start by itself when the laptop is plugged in |
 | The homelab GPU (GTX 1660) | `tailscale ping homelab`, then `ssh velislav@homelab nvidia-smi` from the laptop. The M-19 check passed on 12 November 2026. The CUDA toolkit is in the home directory: `export PATH=$HOME/cuda-12.9/bin:$PATH` and `source ~/wf-venv/bin/activate` before a build |
