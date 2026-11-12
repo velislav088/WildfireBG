@@ -8,11 +8,18 @@
 - **Related ADRs:** ADR-0018 (sections 4, 5, 9), ADR-0019, ADR-0015
 - **Branch:** `feat/T-024-laptop-gpu-worker`
 
+**Host change, 12 November 2026 (ADR-0022).** The public site runs on the homelab behind a
+Cloudflare Tunnel, not on a VM. Where this brief says "the VM", read "the homelab".
+The laptop connects to PostgreSQL on the homelab's tailnet name (`homelab`), not to
+`wildfirebg-vm`. The CPU worker it falls back to is the one in the Compose project on the
+homelab (`host-cpu`). This task now carries the project's claim to be distributed: it is the
+worker on a second machine.
+
 ## Goal
 
 Runs from the public site are computed on the RTX 5050 when the laptop worker is online, and on
-the VM's CPU worker otherwise. This is the first remote worker; the homelab worker (T-047)
-reuses the method.
+the homelab otherwise. This is the first remote worker; the homelab GPU worker (T-047) reuses
+the method.
 
 ## Scope
 
@@ -42,7 +49,7 @@ reuses the method.
 ## How to test
 
 1. On the VM: `psql -v worker_password=... -f deploy/sql/worker_role.sql` as the owner role.
-2. On the laptop: `tailscale ping wildfirebg-vm`, then `scripts/dev/remote_worker.ps1 start`.
+2. On the laptop: `tailscale ping homelab`, then `scripts/dev/remote_worker.ps1 start`.
 3. Submit a run on the public site, then `GET /v1/runs/{id}`: `device` starts with `cuda:`.
 4. `remote_worker.ps1 stop`, submit again: `device` is `cpu`.
 5. Start a 1000-step run on Kresna, turn Wi-Fi off after it is `running`, and time how long until

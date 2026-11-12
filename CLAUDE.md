@@ -39,12 +39,13 @@ the web app in `web/` (since 9 November 2026), and the competition deliverables:
 infrastructure (`web/playwright.config.ts`, `web/e2e/mockApi.ts`, the CI job). Files both lanes
 touch, and the rule for each, are in `agents/README.md` ("Shared files"). From 12 November 2026
 you also do T-045, T-046 and T-052 in `api/` as a lane takeover; Codex reviews them
-(`agents/README.md`, "Assignment from 12 November").
+(`agents/README.md`, "Assignment from 12 November"). Every `web/` task from T-057 on starts by
+invoking the `frontend-design` skill and uses only the tokens of `web/DESIGN.md`.
 
 ## Before you start an issue
 
 - Work in a fresh worktree from the latest `origin/main` (`agents/shared/conventions.md`).
-- Check what the issue is waiting for: another issue, the redesign PR, the VM, a GPU machine
+- Check what the issue is waiting for: another issue, the design system, the tunnel, a GPU machine
   (`agents/shared/linear-workflow.md`, "Things an issue may be waiting for").
 - A merge that changes `sim/`, `config/` or `scripts/data/` starts the GPU job on the
   maintainer's laptop. Check that the runner is online first (`docs/runbook.md`).

@@ -8,6 +8,14 @@
 - **Related ADRs:** ADR-0018
 - **Branch:** `feat/T-023-smoke-test-uptime`
 
+**Host change, 12 November 2026 (ADR-0022).** The public site runs on the homelab behind a
+Cloudflare Tunnel, not on a VM. Where this brief says "the VM", read "the homelab".
+The uptime watch now also decides something: on 24 November its record is read to choose between
+the home server and a VM (ADR-0022, section 6). Keep the result of every run (GitHub keeps the
+workflow runs; say in the runbook how to list the failures). In "The site is down", add two
+causes to check first: the home server or its internet is off, and another container on that
+machine has filled the disk or the memory. The certificate is Cloudflare's, not Caddy's.
+
 ## Goal
 
 Know within minutes if the public demo is down, and have a scripted check that proves it works

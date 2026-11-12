@@ -58,7 +58,8 @@ everything not listed here. Until the submission on 4 December:
 | T-045, T-046, T-052 (`api/`, the queue and the arrival-time route) | Claude Code (lane takeover) | Codex |
 | T-014, T-023, T-024, T-047, T-056 (`deploy/`, workers, the runner) | Codex | Claude Code |
 | T-055, T-038, T-016 | Codex | Claude Code |
-| T-053, T-026, T-042, T-015, T-022, the optional web issues | Claude Code | Codex or the maintainer |
+| T-057, T-058, T-059, T-037, T-053 (`web/`: the design system, the home page, the command menu, run details, the animation) | Claude Code | Codex |
+| T-026, T-015, T-022, the optional web issues | Claude Code | Codex or the maintainer |
 
 - The Linear label says who does the task. `Claude` on an `api` issue is this takeover, not a
   mistake. Each such pull request says "lane takeover" and names Codex as the reviewer.
@@ -66,6 +67,13 @@ everything not listed here. Until the submission on 4 December:
   deployment files are tested against the real queue.
 - Claude Code keeps Codex's conventions and tests in `api/`; Codex reviews at the start of its
   next session, before its own task.
+- Claude Code has two paths that share no file: the `api/` path (T-046, T-052) and the `web/`
+  path (T-057, T-058, T-059, T-037, T-053, in that order). They may run as two sessions in two
+  worktrees. A session takes the next issue of its own path only.
+- Every `web/` task from T-057 on starts by invoking the `frontend-design` skill and uses only
+  the tokens of `web/DESIGN.md`. The maintainer asked for both on 12 November.
+- The public site runs on the homelab, not on a VM (ADR-0022). Agents work there as the
+  maintainer's user without `sudo`, and leave the other containers on that machine alone.
 
 ## Merging until 4 December
 

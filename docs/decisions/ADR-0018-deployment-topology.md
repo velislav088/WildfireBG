@@ -1,6 +1,6 @@
 # ADR-0018: Deployment topology: EU VM, tailnet GPU workers, manual tagged deploys
 
-- **Status:** Accepted
+- **Status:** Accepted, amended by ADR-0022 (sections 1, 2, 3, 4 and 9: the host is the homelab, not a VM)
 - **Date:** 2026-11-10
 - **Deciders:** velislav088 (decision M-04 delegated to the CTO role in the planning session of
   10 November 2026)

@@ -25,14 +25,15 @@ plan") shows how the tasks depend on each other.
 
 Check these before you start, not after you are stuck. If one is missing, comment on the issue
 with what is missing, leave it in Todo, and take the next issue. The exception is a brief that
-says which part can be done without it (T-014 without the VM, T-051 step 1 without the GPU):
+says which part can be done without it (T-014 without the tunnel, T-051 step 1 without the GPU):
 do that part first.
 
 | Waiting for | How to check |
 |-------------|--------------|
 | Another issue | The issue's "Blocked by" relations in Linear |
 | The redesign PR #79 (all `web/` work) | Merged on 10 November 2026: T-041 (WIL-74) is Done and `web/DESIGN.md` is on `main`. Nothing waits for it now |
-| The VM, the domain, the tailnet | M-20 (WIL-93) is Done and its comment has the details |
+| The domain and the tunnel to the homelab (ADR-0022; there is no VM) | M-20 (WIL-93) is Done and its comment has the details |
+| The design system (every `web/` task after it) | T-057 (WIL-97) is Done and `web/DESIGN.md` on `main` is version 3 |
 | The laptop GPU (RTX 5050) | `nvidia-smi` on the laptop shows the card. For a merge that changes an engine input, `gh api repos/velislav088/WildfireBG/actions/runners` must also show `wildfirebg-rtx5050` online: the runner does not start by itself when the laptop is plugged in |
 | The homelab GPU (GTX 1660) | `tailscale ping homelab`, then `ssh velislav@homelab nvidia-smi` from the laptop. The M-19 check passed on 12 November 2026. The CUDA toolkit is in the home directory: `export PATH=$HOME/cuda-12.9/bin:$PATH` and `source ~/wf-venv/bin/activate` before a build |
 | The maintainer's approval of a contract change | An approving review on the ADR pull request |

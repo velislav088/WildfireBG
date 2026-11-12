@@ -8,11 +8,20 @@
 - **Related ADRs:** ADR-0018 (sections 1, 4, 9), ADR-0019, ADR-0010
 - **Branch:** `feat/T-047-homelab-gpu-worker`
 
+**Host change, 12 November 2026 (ADR-0022).** The public site runs on the homelab behind a
+Cloudflare Tunnel, not on a VM. Where this brief says "the VM", read "the homelab".
+So this worker runs on the same machine as the site. It is a native systemd service beside the
+Compose project, because the containers have no GPU access there. It connects to PostgreSQL on
+the homelab's tailnet address, as `wildfire_worker`, like any other remote worker. With it the
+public site has a GPU whenever it is up. Do not use `sudo` on the homelab: if the service needs
+a system unit or lingering to be enabled, write the exact commands for the maintainer in the
+runbook and on the Linear issue.
+
 ## Goal
 
 The homelab machine with the GTX 1660 (`sm_75`, Linux) computes runs for the public site whenever
-it is powered on, without anyone logging in. It is the backup GPU for the judging window, so the
-public site has a GPU that does not depend on the presentation laptop.
+it is powered on, without anyone logging in. The public site then has a GPU that does not
+depend on the presentation laptop.
 
 ## Scope
 
