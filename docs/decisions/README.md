@@ -32,6 +32,7 @@ Format: Status, Context, Decision, Consequences, Alternatives considered.
 | [0020](ADR-0020-bulgarian-competition-deliverables.md) | Competition deliverables are written in Bulgarian | Accepted |
 | [0021](ADR-0021-arrival-time-output.md) | Arrival-time output of the engine | Accepted |
 | [0022](ADR-0022-homelab-host-and-tunnel.md) | The public site runs on the homelab behind a tunnel, for now | Accepted; the domain is open (M-22) |
+| [0023](ADR-0023-approximate-time-scale.md) | May the app show approximate minutes for a simulation step? | Proposed |
 
 ## Numbers and status lines
 
