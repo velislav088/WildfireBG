@@ -176,23 +176,39 @@ def test_legacy_manifest_does_not_break_run_metadata(
     submitted = client.post("/v1/runs", json=payload).json()
     assert "device" not in client.get(submitted["links"]["self"]).json()
     assert Worker(service.queue, engine, service.landscapes, service.settings).once()
-    path = service.file(submitted["id"], "run_manifest.json")
-    if manifest is None:
-        path.unlink()
-    else:
-        path.write_text(manifest if isinstance(manifest, str) else json.dumps(manifest))
+    with service.queue.connect() as conn:
+        if manifest is None:
+            conn.execute(
+                "DELETE FROM run_outputs WHERE run_id = %s AND name = 'run_manifest.json'",
+                (submitted["id"],),
+            )
+        else:
+            content = manifest if isinstance(manifest, str) else json.dumps(manifest)
+            conn.execute(
+                "UPDATE run_outputs SET content = %s WHERE run_id = %s"
+                " AND name = 'run_manifest.json'",
+                (content.encode(), submitted["id"]),
+            )
     response = client.get(submitted["links"]["self"])
     assert response.status_code == 200
     assert "device" not in response.json()
 
 
-def test_metadata_reads_only_current_lease_manifest(setup: Any, payload: Any) -> None:
+def test_metadata_reads_only_the_stored_manifest(setup: Any, payload: Any) -> None:
     client, service, engine = setup
+    service.settings.keep_run_files = True
     submitted = client.post("/v1/runs", json=payload).json()
     assert Worker(service.queue, engine, service.landscapes, service.settings).once()
-    current = service.file(submitted["id"], "run_manifest.json")
-    current.write_text(json.dumps({"device": "cpu"}))
-    stale = current.parent.parent / "stale-lease"
+    row = service.queue.get(submitted["id"])
+    with service.queue.connect() as conn:
+        conn.execute(
+            "UPDATE run_outputs SET content = %s WHERE run_id = %s AND name = 'run_manifest.json'",
+            (json.dumps({"device": "cpu"}).encode(), submitted["id"]),
+        )
+    # A manifest left on a worker disk, by this attempt or a stale one, is never read.
+    attempt = service.settings.runs_dir / row["id"] / row["lease_token"]
+    (attempt / "run_manifest.json").write_text(json.dumps({"device": "cuda:disk"}))
+    stale = attempt.parent / "stale-lease"
     stale.mkdir()
     (stale / "run_manifest.json").write_text(json.dumps({"device": "cuda:stale"}))
     assert client.get(submitted["links"]["self"]).json()["device"] == "cpu"

@@ -29,7 +29,20 @@ class Settings:
             if item.strip()
         ]
     )
+    # Worker scratch space for engine attempts. The API does not read it (ADR-0019).
     runs_dir: Path = field(default_factory=lambda: Path(os.getenv("WILDFIRE_RUNS_DIR", "./runs")))
+    # Largest single output file a worker may store, in bytes.
+    max_output_bytes: int = field(
+        default_factory=lambda: int(os.getenv("WILDFIRE_MAX_OUTPUT_BYTES", "16777216"))
+    )
+    # Hours after which a succeeded run becomes expired and its outputs are deleted.
+    output_retention_hours: float = field(
+        default_factory=lambda: float(os.getenv("WILDFIRE_OUTPUT_RETENTION_HOURS", "168"))
+    )
+    # Keep the attempt directory of each run on the worker disk, for debugging.
+    keep_run_files: bool = field(
+        default_factory=lambda: os.getenv("WILDFIRE_KEEP_RUN_FILES", "") == "1"
+    )
     engine_config: Path = field(
         default_factory=lambda: Path(
             os.getenv("WILDFIRE_ENGINE_CONFIG", "./config/spread_model.yaml")
@@ -66,6 +79,10 @@ class Settings:
     def __post_init__(self) -> None:
         if self.max_request_body_bytes < 1:
             raise ValueError("WILDFIRE_MAX_REQUEST_BODY_BYTES must be positive")
+        if self.max_output_bytes < 1:
+            raise ValueError("WILDFIRE_MAX_OUTPUT_BYTES must be positive")
+        if self.output_retention_hours <= 0:
+            raise ValueError("WILDFIRE_OUTPUT_RETENTION_HOURS must be positive")
         for proxy in self.trusted_proxies:
             ip_network(proxy)
         if self.engine_device not in ("cpu", "cuda", "auto"):

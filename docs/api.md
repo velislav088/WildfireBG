@@ -99,6 +99,8 @@ Returns run metadata: `id`, `state` (`queued`, `running`, `succeeded`, `failed`,
 `created_at`, `started_at`, `finished_at`, `request`, `error` (nullable, with the same
 error code shape), `seed`.
 
+A succeeded run becomes `expired` when its outputs are removed after the retention period.
+
 Optional `device` reports the actual device from a succeeded run's manifest:
 `cpu` or `cuda:<device name>`. It is omitted for queued/failed runs and when a
 legacy or unavailable manifest does not provide it. Approved in WIL-29; see ADR-0015.
@@ -123,8 +125,8 @@ Returns `409 {code: run_not_ready}` otherwise.
 
 ### `GET /v1/runs/{id}/burn_probability.tif` and `GET /v1/runs/{id}/manifest`
 
-Serve the output files from the run directory. The path is derived from the run id,
-never from user input (no path traversal).
+Serve the stored output files of the run. They are looked up by run id and a fixed file
+name, never by a path from user input.
 
 ## Error codes (stable)
 

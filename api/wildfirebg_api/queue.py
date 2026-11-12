@@ -24,7 +24,7 @@ class Queue:
 
     def migrate(self) -> None:
         with self.connect() as conn:
-            for name in ("0001_init.sql", "0002_idempotency.sql"):
+            for name in ("0001_init.sql", "0002_idempotency.sql", "0003_run_outputs.sql"):
                 conn.execute(files("wildfirebg_api.migrations").joinpath(name).read_text())
 
     def healthy(self) -> bool:
@@ -118,9 +118,17 @@ class Queue:
                 lease_until = NULL, started_at = NULL WHERE state = 'running'
                 AND lease_until <= CURRENT_TIMESTAMP""").rowcount
 
-    def finish(self, run: dict, error: ApiError | None) -> bool:
+    def finish(
+        self, run: dict, error: ApiError | None, outputs: dict[str, bytes] | None = None
+    ) -> bool:
+        """Record the outcome of a run for the worker that still holds its lease.
+
+        The state change and the output rows share one transaction (ADR-0019): a run is
+        never ``succeeded`` without its outputs, and a worker that lost its lease stores
+        nothing.
+        """
         with self.connect() as conn:
-            return (
+            accepted = (
                 conn.execute(
                     """UPDATE runs SET state = %s, error = %s,
                 finished_at = CURRENT_TIMESTAMP, lease_until = NULL
@@ -135,6 +143,41 @@ class Queue:
                 ).rowcount
                 == 1
             )
+            if accepted and error is None:
+                for name, content in (outputs or {}).items():
+                    conn.execute(
+                        "INSERT INTO run_outputs (run_id, name, content) VALUES (%s, %s, %s)",
+                        (run["id"], name, content),
+                    )
+            return accepted
+
+    def output(self, run_id: str, name: str) -> bytes | None:
+        """Return one stored output file of a run, or None when it is not stored."""
+        with self.connect() as conn:
+            row = conn.execute(
+                "SELECT content FROM run_outputs WHERE run_id = %s AND name = %s",
+                (run_id, name),
+            ).fetchone()
+        return bytes(row["content"]) if row is not None else None
+
+    def expire_outputs(self, retention_hours: float) -> int:
+        """Move old succeeded runs to ``expired`` and delete their outputs, in one statement.
+
+        Returns the number of runs that expired. Idempotent: an expired run does not match again.
+        """
+        with self.connect() as conn:
+            return conn.execute(
+                """WITH expired AS (
+                    UPDATE runs SET state = 'expired'
+                    WHERE state = 'succeeded'
+                    AND finished_at <= CURRENT_TIMESTAMP - %s * interval '1 hour'
+                    RETURNING id
+                ), removed AS (
+                    DELETE FROM run_outputs WHERE run_id IN (SELECT id FROM expired)
+                )
+                SELECT count(*) AS n FROM expired""",
+                (retention_hours,),
+            ).fetchone()["n"]
 
 
 if __name__ == "__main__":
