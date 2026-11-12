@@ -1,130 +1,186 @@
 # WildfireBG web design
 
-Design record for the map app (T-041, Linear WIL-74). Tokens and rules live in
-[`src/styles.css`](src/styles.css); this file says what they are and why.
+Design record for the map app. Version 3 (T-057, Linear WIL-97, 13 November 2026) replaces the
+visual system of version 1 (T-041, "a cartographer's field sheet"). The interaction layer and the
+performance budget of version 2 are kept and are at the end of this file. Tokens live in
+[`src/tokens.css`](src/tokens.css); rules that use them are in [`src/styles.css`](src/styles.css);
+this file says what they are and why. `npm run check:tokens` fails when `styles.css` contains a raw
+colour, font size, space or radius, so the system cannot drift.
 
-## Idea: a cartographer's field sheet
+## The system
 
-WildfireBG is a map you read, so the interface borrows from printed topographic maps. The map is
-the canvas and gets all the space it can. The controls sit in a quiet margin, like the legend sheet
-beside a map. The one bold element is fire itself. Ember is used only for the ignition point and a
-run in progress, so a viewer's eye goes to where the fire starts and to whether it is still burning.
+- **Design language: Apple's Human Interface Guidelines, applied to the web.** The reference
+  product is Apple Maps on the web. From the guidelines the app takes the semantic colour roles
+  (label, secondary and tertiary label, separator, fill, tint), materials, large continuous
+  corners, the type hierarchy, an 8-point space grid and 44-point targets. The map fills the
+  window, the controls float over it in one translucent panel, and a phone gets a bottom sheet.
+- **Colour system: Radix Colors 3.0.0** (MIT, Copyright (c) 2022 WorkOS). Each scale has twelve
+  steps with a fixed role: 1 and 2 backgrounds, 3 to 5 component backgrounds, 6 to 8 borders,
+  9 and 10 solid fills, 11 and 12 text. Light and dark values are matched by the authors. Five
+  scales are copied into `tokens.css` as sRGB values, with `light-dark()` holding both themes in
+  one declaration. There is no runtime dependency.
+- **What is not copied.** Apple's fonts, icons, logos and screenshots are licensed for Apple
+  platforms only. The app uses the system font stack and its own icons.
+- **What stays from version 1.** The one bold element is fire: **ember is used only for the
+  ignition point and a run in progress.** The burn-probability colours (viridis,
+  `src/map/colorRamp.ts`) are data and never appear in the chrome. The three steps stay a numbered
+  sequence, because they are one: outlined (to do), ember ring (next), filled (done).
 
-The burn-probability colours (viridis, `src/map/colorRamp.ts`) are the data. They are never used in
-the interface chrome, so nothing in the controls can be mistaken for part of the result.
+## Colour
 
-## Tokens
+Raw scales are in `tokens.css` (`--sage-1` to `--blue-12`). Components use the semantic tokens.
 
-Colour, as CSS variables on `:root`. Dark mode follows `prefers-color-scheme`. Its values are
-chosen separately for the dark surface; they are not an automatic inversion.
+| Scale  | Role                                      |
+| ------ | ----------------------------------------- |
+| sage   | Neutral: a grey with a faint green tint   |
+| jade   | The tint: actions, done steps, the slider |
+| orange | Fire: ember                               |
+| red    | Errors                                    |
+| blue   | Keyboard focus                            |
 
-| Token                    | Light                 | Dark                  | Role                                                    |
-| ------------------------ | --------------------- | --------------------- | ------------------------------------------------------- |
-| `--paper`                | `#f2f4f1`             | `#0d1613`             | Page and map background, a cool lichen grey (not cream) |
-| `--sheet`                | `#fbfcfa`             | `#13201c`             | Side panel and bottom sheet                             |
-| `--ink`                  | `#13261f`             | `#e3ebe6`             | Text, spruce black                                      |
-| `--ink-2` / `--ink-3`    | `#46564e` / `#56655d` | `#b0beb6` / `#9eb0a6` | Secondary and small text                                |
-| `--rule`                 | `#cfd8d1`             | `#2c3d36`             | Hairlines between steps and rows                        |
-| `--field-border`         | `#7f9187`             | `#6f857b`             | Input borders, step markers                             |
-| `--action`               | `#1e4d3e`             | `#8fd0b2`             | Run button, completed steps, slider                     |
-| `--ember`                | `#c53a12`             | `#ff7a45`             | Ignition point, current step, progress only             |
-| `--error` / `--error-bg` | `#9e2416` / `#fbe9e5` | `#ffb4a8` / `#3a1a15` | Error message                                           |
-| `--focus`                | `#1f5fad`             | `#8ab4f8`             | Keyboard focus ring                                     |
+| Token                    | Light / dark source                 | Apple role                  | Used for                               |
+| ------------------------ | ----------------------------------- | --------------------------- | -------------------------------------- |
+| `--paper`                | sage 2                              | system background           | Page, behind the map                   |
+| `--surface`              | sage 2                              | secondary system background | Phone sheet, menus, toast, map buttons |
+| `--material`             | sage 2 at 78 %, blurred             | regular material            | The floating panel on a wide screen    |
+| `--field`                | sage 1                              | tertiary system background  | Inputs and options                     |
+| `--ink`                  | sage 12                             | label                       | Text                                   |
+| `--ink-2`                | sage 11 mixed 45 % toward sage 12   | secondary label             | Supporting text                        |
+| `--ink-3`                | sage 11                             | tertiary label              | Small text                             |
+| `--rule`                 | sage 6                              | separator                   | Hairlines                              |
+| `--field-border`         | sage 9                              | opaque separator            | Control edges (3:1 against the field)  |
+| `--fill`, `--fill-hover` | sage 3, sage 4                      | quaternary fill             | Keys, the active command row, hover    |
+| `--action`               | jade 11                             | tint                        | Run button, done steps, slider         |
+| `--action-hover`         | jade 12                             |                             | Run button on hover                    |
+| `--action-ink`           | jade 1                              |                             | Text on the tint                       |
+| `--action-text`          | jade 11 mixed 40 % toward jade 12   |                             | The tint as text                       |
+| `--ember`                | orange 11 (light), orange 10 (dark) |                             | Ignition point, progress               |
+| `--ember-text`           | ember mixed 35 % toward orange 12   |                             | Ember as text                          |
+| `--error`, `--error-bg`  | red 11, red 2                       | system red                  | Error message                          |
+| `--focus`                | blue 11                             | focus ring                  | Keyboard focus (3 px ring and a halo)  |
 
-Contrast, measured with the WCAG formula:
+Contrast, measured with the WCAG formula on the token pairs (`light / dark`):
 
-- Text tokens are at least 5.4:1 on their backgrounds in both themes (AA needs 4.5:1).
-- Ember, focus and field borders are at least 3.2:1 (non-text AA needs 3:1).
-- The Playwright suite runs axe on the light theme (`accessibility.e2e.ts`) and on the dark theme
-  (`design.e2e.ts`) in both languages, with no violations.
+| Pair                                           | Ratio               | Needs |
+| ---------------------------------------------- | ------------------- | ----- |
+| `--ink` on `--surface`                         | 15.5 / 15.2         | 4.5   |
+| `--ink-2` on `--surface`                       | 9.1 / 11.2          | 4.5   |
+| `--ink-3` on `--surface`, `--field`, `--fill`  | 5.2 / 7.6 or better | 4.5   |
+| `--action-ink` on `--action`                   | 4.6 / 10.1          | 4.5   |
+| `--action-text`, `--ember-text` on `--surface` | 5.5 or better       | 4.5   |
+| `--error` on `--error-bg`                      | 4.9 / 8.6           | 4.5   |
+| `--focus` on `--surface`                       | 4.5 / 8.4           | 3     |
+| `--field-border` on `--field`                  | 3.3 / 3.6           | 3     |
+| `--ember` on `--surface`                       | 4.3 / 7.0           | 3     |
 
-**Type.** IBM Plex Sans as one variable font (`@fontsource-variable/ibm-plex-sans`, self-hosted, SIL
-OFL). It has full Cyrillic for Bulgarian, and its width axis replaces a second family:
+The panel is translucent, so text on it sits on a blend of the panel and the map. At 78 % opacity
+the darkest and lightest map tiles move the measured ratios by less than 0.3. The Playwright suite
+runs axe in the light theme (`accessibility.e2e.ts`) and the dark theme (`design.e2e.ts`) in both
+languages, with no violations.
 
-- Titles, step numbers and the wordmark use `font-stretch: 82%`, the condensed sans of map
-  labelling.
-- Body text is at normal width.
-- Figures use tabular numerals, so coordinates and values do not jitter.
-- Scale: 12, 13.5, 15 (body), 18, 22, 27 px.
+### Themes
 
-**Spacing** 4, 8, 12, 16, 24, 32 px. **Radius** 4 px on fields, 8 px on the run button and map
-controls, 18 px on the phone sheet: larger radius for larger, more movable surfaces. **Targets**: every
-control is at least 44 × 44 px (T-021).
+The app follows the system. The button in the masthead steps through System, Light and Dark
+(`src/ui/theme.ts`). The choice is kept in `localStorage` inside try/catch. "System" sets nothing,
+so the CSS follows `prefers-color-scheme` without any script. A saved light or dark choice is
+applied by a three-line script in `index.html` before the first paint, so the page does not flash.
+If a Content-Security-Policy is ever added, that script needs its hash in `script-src`. The
+base map is dimmed, not inverted, in dark: inverted OpenStreetMap tiles turn forests purple, and
+the overlay pane keeps its own colours.
+
+## Type
+
+The system font: San Francisco on Apple devices, Segoe UI on Windows, Roboto on Android. All have
+full Cyrillic, so Bulgarian is set in the same family as English with no font to download. Figures
+use tabular numerals, so coordinates and values do not jitter. Titles are set slightly tighter
+(`--tracking-title`), as SF Display is.
+
+| Token        | Size  | Used for                           |
+| ------------ | ----- | ---------------------------------- |
+| `--text-2xs` | 11 px | Attribution                        |
+| `--text-xs`  | 12 px | Notes, key caps, group captions    |
+| `--text-sm`  | 13 px | Field labels, summary rows         |
+| `--text-md`  | 15 px | Body                               |
+| `--text-lg`  | 17 px | Step titles, the run state         |
+| `--text-xl`  | 22 px | The wordmark, the panel title      |
+| `--text-2xl` | 28 px | Reserved for the home page (T-058) |
+
+## Space, radius, material
+
+- **Space:** 4, 8, 12, 16, 24 and 32 px (`--space-1` to `--space-6`), plus 2 px (`--space-0`) for
+  tight pairs. `--hit-slop` (6 px) is the extra touch area around small controls.
+- **Radius:** larger for larger and more movable surfaces. 6 px keys and skeletons, 10 px fields
+  and buttons, 14 px the run button and the toast, 20 px the panel, the phone sheet and the command
+  menu. Where `corner-shape: squircle` is supported, the corners are continuous, as on Apple
+  devices.
+- **Material:** the panel blurs the map behind it (`--blur`, 24 px, with saturation). It becomes
+  solid where blur is unsupported and under `prefers-reduced-transparency`. On a phone the sheet is
+  always solid: a blurred sheet over a moving map costs frames.
+- **Targets:** every control is at least 44 by 44 px (T-021).
 
 ## Layout
 
 ```
 Desktop (> 760 px)                          Phone (≤ 760 px)
-┌──────────────┬──────────────────────┐     ┌───────────────────┐
-│ masthead     │                      │     │ masthead + lang   │
-├──────────────┤                      │     ├───────────────────┤
-│ sheet        │        map           │     │       map         │
-│  1 Landscape │   (fills the rest)   │     │     (52 dvh)      │
-│  2 Ignition  │                      │     ╭───────────────────╮
-│  3 Wind      │                      │     │ ── sheet          │
-│  Run         │                      │     │  1 2 3, Run,      │
-│  status      │                      │     │  status, result   │
-│  result      │                      │     ├───────────────────┤
-├──────────────┴──────────────────────┤     │ attribution       │
+┌─────────────────────────────────────┐     ┌───────────────────┐
+│ ╭──────────────╮                    │     │ masthead + tools  │
+│ │ masthead     │   map, full-bleed  │     ├───────────────────┤
+│ ├──────────────┤                    │     │       map         │
+│ │ sheet        │                    │     │     (52 dvh)      │
+│ │  1 Landscape │                    │     ╭───────────────────╮
+│ │  2 Ignition  │                    │     │ ── sheet          │
+│ │  3 Wind      │                    │     │  1 2 3, Run,      │
+│ │  Run, result │                    │     │  status, result   │
+│ ╰──────────────╯                    │     ├───────────────────┤
+├─────────────────────────────────────┤     │ attribution       │
 │ attribution (full width)            │     └───────────────────┘
 └─────────────────────────────────────┘
 ```
 
-**Desktop**
+**Desktop.** The map fills the window above the attribution. One 384 px panel floats 12 px from the
+edge, above the map, holding the masthead and the sheet. Only the sheet scrolls. The zoom buttons
+sit beside the panel. A landscape is framed in the part of the map the panel leaves free
+(`framing()` in `MapView.tsx`), so it is not centred behind the panel. When a result or an error
+appears the sheet scrolls it into view; focus does not move.
 
-- A 384 px sheet beside the map. The page never scrolls; only the sheet does.
-- When a result or an error appears, the sheet scrolls it into view. Focus does not move.
+**Phone.** The map comes first and the sheet overlaps its lower edge with a grabber and rounded
+top. The panel element is only a wrapper there (`display: contents`). No horizontal scroll at
+360 px.
 
-**Phone**
-
-- The map comes first, and the sheet overlaps its lower edge with a grabber and rounded top. It
-  reads as a bottom sheet and scrolls with the page.
-- No horizontal scroll at 360 px.
-
-**DOM order** is masthead (language), sheet (landscape, wind, run, result controls), map, then
-attribution. It does not change with the layout, so the Tab order T-021 tests stays as it was.
-
-**The numbered steps** are a real sequence: choose the landscape, then the ignition, then the wind.
-Each marker shows its state:
-
-- outlined: to do
-- ember ring: the next step to complete
-- filled spruce: done
-
-**The progress bar** is indeterminate, because the API reports states (queued, running), not a
-percentage. It stops under `prefers-reduced-motion`.
+**DOM order** is the panel (masthead, sheet), the map, then the attribution. It does not change
+with the layout. The theme button follows the language select in the masthead, so the Tab order
+of T-021 gains one stop there and is otherwise unchanged.
 
 ## Reasons for the main choices
 
-- **Spruce for actions, ember only for fire.** An ember run button was the first idea. It was
-  dropped because it made ember a general accent that competed with the viridis overlay and read as
-  a stock warm-clay accent.
-- **Dark map tiles are dimmed, not inverted.** Inverted OpenStreetMap tiles turn forests purple and
-  water orange, which would clash with the overlay. The filter applies to the tile pane only, so the
-  overlay keeps its colours.
-- **Keyboard help appears on the map when the map has focus.** It is always in the accessibility
-  tree (`aria-describedby`) and becomes visible when the map or its controls get focus, which is
-  when a keyboard user needs it.
-- **No monospace run id, no all-caps labels, no middle-dot strings.** These are template habits, and
-  they add nothing here.
+- **A tint for actions, ember only for fire.** The run button is jade, not ember: ember is the
+  colour of the thing being simulated, and a general accent would compete with the viridis overlay.
+- **The map is the product, so it gets the whole window.** The panel floats over it, as in Apple
+  Maps, instead of taking a column from it. The cost is a framing rule for the landscape.
+- **The system font instead of a web font.** It follows the device, needs no download, and removes
+  the font swap that was the only layout shift on load. The wordmark is set in the same family.
+- **Radix scales instead of hand-picked hex values.** Each step has a documented job and both
+  themes are matched by the authors, so a new component picks a step by its role.
+- **Dark map tiles are dimmed, not inverted** (see Themes).
+- **No monospace run id, no all-caps labels, no middle-dot strings.** These are template habits,
+  and they add nothing here.
 
 ## Screenshots
 
-`docs/demo/screenshots/redesign/` has before and after images at 1280 × 800 and 360 × 780, light and
-dark, in four states (empty, running, result, error). It also has two live runs against the real
-stack (synthetic-01 light, Kresna dark). Retake them with:
+`docs/demo/screenshots/design-v3/` has the four states (empty, running, result, error) and the
+command menu at 1280 × 800 and 360 × 780, light and dark. The images of version 1 are in
+`docs/demo/screenshots/redesign/`. Retake them with:
 
 ```
-SHOTS_PREFIX=after npx playwright test -c playwright.screens.config.ts
+SHOTS_PREFIX=v3 SHOTS_DIR=design-v3 npx playwright test -c playwright.screens.config.ts capture
 ```
 
 The capture spec (`e2e/screens/capture.screens.ts`) reuses the end-to-end mock API but loads real
-map tiles. It is not part of CI. Images were reduced to 256 colours to keep them small, so the ember
-dot can look darker than it is on screen.
+map tiles. It is not part of CI. Images were reduced to 256 colours to keep them small.
 
 ## Redesign v2: interaction and performance
 
-The field-sheet design stays as it is. Version 2 adds the interaction layer and a performance
+Version 2 added the interaction layer and a performance
 budget. The aim is that the app moves smoothly, is fast and never surprises the user.
 
 ### Interaction
@@ -182,5 +238,11 @@ and the map is unchanged. The menu is rendered only while it is open.
 - **`index.html` pre-renders a static shell:** the same grid, with skeletons and no
   language-specific text. The first paint is the layout.
 - **The masthead's brand block has a fixed height** (the wordmark plus two tagline lines). The
-  web font's swap therefore cannot move the map below it. That swap was the only layout shift on
-  load.
+  system font differs per platform and wraps the tagline differently, so the map below it must not
+  move. Since version 3 there is no web font to swap in.
+
+**Measured on 13 November 2026 (version 3, production build).** First-screen JavaScript 117.2 KiB
+gzip. Lighthouse 13 mobile performance 90 in each of five runs (median 90), cumulative layout shift 0,
+total blocking time about 30 ms, largest contentful paint about 3.6 s on the throttled profile. The
+score has little headroom: a change that adds first-screen JavaScript should be checked against it.
+Layout shift was also measured with the mocked API at 1280 and 360 px in both themes: 0.

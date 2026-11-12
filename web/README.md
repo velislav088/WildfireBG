@@ -2,7 +2,8 @@
 
 React 18, Vite, TypeScript, Leaflet, react-i18next (ADR-0005).
 Owner: Claude Code (since 9 November 2026; Codex owns the e2e infrastructure). Contract:
-`docs/api.md`. Design tokens, layout and the reasons for them: [`DESIGN.md`](DESIGN.md).
+`docs/api.md`. Design system (Apple's Human Interface Guidelines, Radix Colors, the tokens, the layout and the
+reasons for them): [`DESIGN.md`](DESIGN.md).
 
 ## Run
 
@@ -42,10 +43,14 @@ or when a new run replaces the current one. Runs/results remain in memory only.
 ```sh
 npm run lint
 npm run check:locales
+npm run check:tokens
 npm run typecheck
 npm test -- --run
 npm run build
 ```
+
+`check:tokens` fails when `src/styles.css` holds a raw colour, font size, space or radius: those live
+only in `src/tokens.css` (T-057). The theme (system, light, dark) is `src/ui/theme.ts`.
 
 Vitest and Testing Library cover payloads, mock lifecycle, backoff/abort, input
 validation, status and translated errors. A TypeScript AST test rejects raw JSX
@@ -65,8 +70,7 @@ Playwright end-to-end tests below.
    view, and a run still works.
 
 No API server, database or engine is needed. Playwright builds the app with
-`VITE_API_BASE_URL` set to its own origin and serves it with `vite preview` on port
-4173. `e2e/mockApi.ts` then answers every `/v1` request as `docs/api.md` describes,
+`VITE_API_BASE_URL` set to its own origin and serves it with `vite preview` on port 4173. `e2e/mockApi.ts` then answers every `/v1` request as `docs/api.md` describes,
 using the same queued, running, succeeded lifecycle as the in-app mock. The overlay
 is the T-007 fixture `src/test/fixtures/burn_probability.tif`. OpenStreetMap tiles
 are replaced by a blank image. Selectors use roles and labels, and expected text

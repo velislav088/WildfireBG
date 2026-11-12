@@ -23,6 +23,23 @@ const BULGARIA: L.LatLngTuple = [42.7, 25.5];
 const loaded = (instance: L.Map): boolean =>
   (instance as L.Map & { _loaded?: boolean })._loaded === true;
 
+/**
+ * On a wide screen the control panel floats over the left of the map. Frame a landscape in the
+ * part that stays free, so it is not centred behind the panel. On a phone the panel is below
+ * the map and nothing is reserved.
+ */
+const FRAME_GAP_PX = 24;
+function framing(): { paddingTopLeft?: L.PointTuple; paddingBottomRight?: L.PointTuple } {
+  if (!window.matchMedia?.('(min-width: 761px)').matches) return {};
+  const panel = document.querySelector('.panel');
+  const right = panel ? Math.round(panel.getBoundingClientRect().right) : 0;
+  if (right <= 0) return {};
+  return {
+    paddingTopLeft: [right + FRAME_GAP_PX, FRAME_GAP_PX],
+    paddingBottomRight: [FRAME_GAP_PX, FRAME_GAP_PX],
+  };
+}
+
 export default function MapView({
   view,
   viewPending = false,
@@ -89,7 +106,7 @@ export default function MapView({
   useEffect(() => {
     const instance = map.current;
     if (!instance) return;
-    if (view) instance.fitBounds(view, { maxZoom: 15 });
+    if (view) instance.fitBounds(view, { maxZoom: 15, ...framing() });
     else if (!viewPending && !loaded(instance)) instance.setView(BULGARIA, 7);
   }, [view, viewPending]);
   useEffect(() => {
@@ -139,7 +156,7 @@ export default function MapView({
         alt: '',
       }).addTo(map.current);
       image.current = layer;
-      map.current.fitBounds(raster.bounds, { maxZoom: 17 });
+      map.current.fitBounds(raster.bounds, { maxZoom: 17, ...framing() });
       return () => {
         layer.remove();
         image.current = null;

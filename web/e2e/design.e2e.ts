@@ -58,15 +58,21 @@ for (const [language, locale] of [
 test.describe('desktop layout', () => {
   test.use({ locale: 'en', viewport: { width: 1280, height: 800 } });
 
-  test('the map fills the page beside the sheet and the result comes into view', async ({
+  // T-057: the map fills the window and the panel floats over its left edge.
+  test('the map fills the page, the panel floats over it and the result comes into view', async ({
     page,
   }) => {
     await mockApi(page);
     await runToResult(page, en);
     const map = await page.locator('.map').boundingBox();
+    const panel = await page.locator('.panel').boundingBox();
     const sheet = await page.locator('.sheet').boundingBox();
-    expect(map!.x).toBeGreaterThanOrEqual(sheet!.x + sheet!.width - 1);
-    expect(map!.width).toBeGreaterThan(800);
+    expect(map!.x).toBe(0);
+    expect(map!.width).toBe(1280);
+    expect(panel!.x).toBeGreaterThan(0);
+    expect(sheet!.x).toBeGreaterThanOrEqual(panel!.x);
+    expect(sheet!.x + sheet!.width).toBeLessThanOrEqual(panel!.x + panel!.width + 1);
+    expect(panel!.x + panel!.width).toBeLessThan(map!.width / 2);
     await expect(page.getByRole('img', { name: en.overlay.legend })).toBeInViewport();
     await expect(page.getByRole('slider', { name: en.overlay.opacity })).toBeInViewport();
     expect(await page.evaluate(() => document.documentElement.scrollHeight - innerHeight)).toBe(0);
