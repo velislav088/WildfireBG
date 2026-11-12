@@ -75,26 +75,42 @@ is in brackets. If a question goes beyond this list, "we have not measured that"
 23. **Is the fuel map real?** The land cover is real data. Turning land-cover classes into fuel
     classes is our assumption, because no verified fuel map for Bulgaria is available. The land
     cover's effective resolution is about 100 m. (Report 5.)
-24. **Is the model validated?** Not yet. The test case, the Kresna fire of 24–30 August 2017, is
-    prepared: its burned area, rebuilt from Sentinel-2 images, is 2,175.6 ha. The overlap measurement
-    is the next step, so we quote no accuracy number. (Report 6.) *Update this answer if the result
-    exists.*
+24. **Is the model validated?** No. We ran a first comparison with the Kresna fire of 24–30 August
+    2017, whose burned area we rebuilt from Sentinel-2 images (2,175.6 ha), and it overlaps poorly.
+    From the assumed ignition point, with 6 m/s wind toward 225° and 400 steps, the overlap (Jaccard
+    index) is 0.00 at the 0.5 threshold. The best of the eleven runs reaches 0.11. This is a poor
+    comparison, not a validation, so every output is still an unvalidated educational estimate.
+    (Report 6.)
 25. **How do you know your burned area is right?** A published study (Gikov and Dimitrov, 2019) mapped
     the same fire with the same method and got 2,111 ha; at three thresholds our areas are within
     about 3 % of theirs. The threshold itself moves the area by about 400 ha, and it is a satellite
     estimate, not a field survey. (Report 6.)
-26. **Why is the overlay slightly off at the edges?** The overlay is placed from the tile's north-west
+26. **Why did the comparison come out so poorly?** The predicted area is of the right order (about
+    2,700 to 3,200 ha against 2,175 ha observed) but lies in the wrong place: the assumed ignition
+    cell is about 1 km outside the real scar, which lies mostly east of it. We did not know the real
+    ignition point or the wind. That is a plausible reason, but the experiment cannot separate it
+    from model error, so it does not show that the model is right or wrong. One fire is one sample,
+    and the observed area itself is uncertain by about 20 percent. The settings of all eleven runs
+    were written down before running them, and no parameter was changed to improve the score. A fair
+    test needs a surveyed ignition point and a wind record for 24 to 29 August 2017. (Report 6.)
+27. **Does the simulated fire move at a realistic speed?** Only roughly, and only for grass. Against
+    the published Cheney et al. (1998) grassland model, the speed is plausible at moderate and strong
+    wind if one step lasted about 12 s; the nominal 60 s would be 4 to 6 times too slow. In calm air
+    the simulated fire is fast, and its speed grows weakly with wind. Shrub and forest could not be
+    checked, because no published rates could be verified. No parameter was changed. (Report 6.)
+28. **Why is the overlay slightly off at the edges?** The overlay is placed from the tile's north-west
     corner, but the UTM grid is turned about 1.4° from true north there, so far edges can be off by up
     to a few hundred metres. (Appendix B.)
 
 ## Project and licence
 
-27. **What licence is it under?** The code is GPL-3.0-or-later. The data keep their own licences: the
+29. **What licence is it under?** The code is GPL-3.0-or-later. The data keep their own licences: the
     land cover is CC BY 4.0, the DEM and Sentinel data are Copernicus free and open data. Credits are in
     `docs/data/ATTRIBUTION.md` and `docs/data/sources.md`. (README, report 5.)
-28. **Why are there no user accounts?** They are out of scope for this version: a run needs only an
+30. **Why are there no user accounts?** They are out of scope for this version: a run needs only an
     ignition point and a wind, so there are no logins. Abuse is limited by a rate limit per client
     address. (Report 1, `docs/api.md`.)
-29. **What would you do next?** The validation number, then calibration if it shows a clear bias;
-    weather that changes over time; embers and crown fire; a real Bulgarian fuel map; more tiles and
-    exact overlay placement. (Report 9.)
+31. **What would you do next?** A fair test of the model: the same comparison with a surveyed
+    ignition point and a wind record, then calibration if it shows a clear bias; weather that changes
+    over time; embers and crown fire; a real Bulgarian fuel map; more tiles and
+    exact overlay placement. (Report 6 and 9.)

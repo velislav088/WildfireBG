@@ -16,7 +16,7 @@ note. Questions and answers: [`qa.md`](qa.md). What is real and what is simplifi
 | 7 | CPU first, then GPU | The simple CPU engine is the reference; the GPU must match it. | 1:30 |
 | 8 | Speed | The GPU is 9.8 to 13.4 times faster than one CPU thread. | 0:45 |
 | 9 | Live demo | Kresna Gorge, wind 6 m/s, run, read the map. | 2:00 |
-| 10 | Validation | The real 2017 Kresna fire is prepared; the comparison is the next step. | 1:15 |
+| 10 | Validation | A first comparison with the real 2017 Kresna fire overlaps poorly; we show it as it came out. | 1:15 |
 | 11 | Limits | What the model does not do, said before the jury asks. | 1:00 |
 | 12 | Close | An honest, repeatable, fast educational tool; what comes next. | 0:30 |
 |   | **Total** | | **13:00** |
@@ -71,9 +71,15 @@ shape turn. Fallback if the network fails: the stack runs locally; screenshots a
 **10. Validation (report 6).** The test case is the real Kresna Gorge fire of 24–30 August 2017. We
 rebuilt its burned area from two Sentinel-2 satellite images, before and after the fire: 2,175.6 ha.
 A published study of the same fire found 2,111 ha with the same method, and agrees with us within
-about 3 % at each threshold. The next step is to measure the overlap between our probability map and
-this burned area. **If the result exists by the presentation, show it here; if not, say it is not
-done and do not quote any accuracy number.**
+about 3 % at each threshold. Then we compared our probability map with that burned area, in eleven
+runs whose settings were written down before running them. The result is poor, and we show it as it
+came out. From the assumed ignition point near the village of Mechkul, with 6 m/s wind toward 225°,
+the overlap (Jaccard index) is 0.00 at the 0.5 threshold; the best of the eleven runs reaches 0.11.
+The predicted area is of the right order (about 2,700 to 3,200 ha against 2,175 ha observed) but in
+the wrong place: the assumed ignition cell is about 1 km outside the real scar. We did not know the
+real ignition point or the wind, we have one fire, and we changed no parameter to improve the score.
+**Say "a poor comparison, not a validation". Do not call the model validated, and do not quote 0.11
+as an accuracy.**
 
 **11. Limits (report 2).** Parameters are provisional, not fitted to real fires. One constant wind, no
 weather data. A step is not a calibrated amount of time. No embers jumping ahead and no crown fire.
@@ -81,5 +87,5 @@ The fuel map comes from a land-cover map through an assumed table. Small paramet
 fire from dying out to filling the map. These are scenarios, not forecasts.
 
 **12. Close (report 9).** What we have: a repeatable, fast, honest tool with real Bulgarian terrain.
-Next: the validation number, weather that changes over time, embers and crown fire, a real fuel map,
+Next: a fair test with a surveyed ignition point and a wind record, weather that changes over time, embers and crown fire, a real fuel map,
 and more Bulgarian areas. Then: "Thank you; questions."
