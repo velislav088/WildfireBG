@@ -1,6 +1,6 @@
 # T-023: Public URL smoke test and uptime watch
 
-- **Status:** Ready for its first part: write `scripts/smoke.py` against the local stack now. The uptime watch waits for T-014
+- **Status:** Local smoke runner implemented and verified; draft PR for review. Public/tethered/scheduled acceptance waits for T-014 and PUBLIC_BASE_URL
 - **Owner:** agent:codex
 - **Sprint:** 1
 - **Depends on:** T-014
@@ -35,13 +35,13 @@ end to end.
 
 ## Acceptance criteria
 
-- [ ] `python scripts/smoke.py <base-url>` checks, in order: `GET /v1/health` is 200; `GET /v1/landscapes` lists `synthetic-01` and `kresna`; one small run on `synthetic-01` (ensemble 50, 100 steps, the burnable point from `docs/demo/README.md`, a fresh `Idempotency-Key`) reaches `succeeded` within 120 s; `burn_probability.tif` downloads, is larger than 1 kB and starts with a TIFF signature; the web page at `/` returns 200 and contains the application root element. It prints one line per step and exits non-zero on the first failure.
-- [ ] It never prints or stores a secret, and it has an SPDX header and a unit test for its failure paths against a local fake server.
+- [x] `python scripts/smoke.py <base-url>` checks, in order: `GET /v1/health` is 200; `GET /v1/landscapes` lists `synthetic-01` and `kresna`; one small run on `synthetic-01` (ensemble 50, 100 steps, the burnable point from `docs/demo/README.md`, a fresh `Idempotency-Key`) reaches `succeeded` within 120 s; `burn_probability.tif` downloads, is larger than 1 kB and starts with a TIFF signature; the web page at `/` returns 200 and contains the application root element. It prints one line per step and exits non-zero on the first failure.
+- [x] It never prints or stores a secret, and it has an SPDX header and a unit test for its failure paths against a local fake server.
 - [ ] `.github/workflows/uptime.yml` runs the script every 30 minutes and on manual dispatch, reading the address from the repository variable `PUBLIC_BASE_URL`. With the variable unset the job skips with a clear message. A failed run notifies the maintainer through GitHub's failure e-mail; the runbook says how to check that the notification setting is on.
-- [ ] The workflow file states the removal date (after 4 December 2026), and a Backlog issue exists to remove it.
-- [ ] The runbook's "The site is down" section gives the order of checks: DNS, certificate, `docker compose ps`, logs, disk, database, workers, and the local-stack fallback.
+- [x] The workflow file states the removal date (after 4 December 2026), and a Backlog issue exists to remove it.
+- [x] The runbook's "The site is down" section gives the order of checks: DNS, certificate, `docker compose ps`, logs, disk, database, workers, and the local-stack fallback.
 - [ ] The script passed once from a phone network (tethered laptop), not only from the VM or CI. Recorded in the checkpoint.
-- [ ] Each smoke run counts against the rate limit of its client address (30 per hour); at two runs per hour from CI this is safe. Stated in the script's header comment.
+- [x] Each smoke run counts against the rate limit of its client address (30 per hour); at two runs per hour from CI this is safe. Stated in the script's header comment.
 
 ## How to test
 
@@ -70,3 +70,10 @@ A TIFF file starts with the bytes `II*\0` (little-endian) or `MM\0*` (big-endian
 
 Definition of done holds, the criteria above are met, and one green scheduled run is linked in
 the checkpoint.
+
+## Local-first evidence, 13 November 2026
+
+Fake-server success/failure suite passes, including ten failure modes and fresh idempotency
+keys. Real isolated Compose smoke passed at `run_05f7b445295440208ba04715f0271eb1`.
+Removal Backlog issue: WIL-102 (after 4 December). No public URL configured, phone-network
+check, notification delivery or scheduled green run is claimed. See the session checkpoint.

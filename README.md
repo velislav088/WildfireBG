@@ -82,6 +82,11 @@ See [`docs/data/ATTRIBUTION.md`](docs/data/ATTRIBUTION.md).
 
 ## Contributing
 
+For an end-to-end health check, run `python scripts/smoke.py <base-url>`; the native stack
+also needs `--web-url` for its separate web port. The script and temporary public uptime
+watch are described in the [runbook](docs/runbook.md#smoke-script-and-uptime-history-t-023).
+Public monitoring remains disabled until the deployment's repository URL variable is set.
+
 See [`CONTRIBUTING.md`](CONTRIBUTING.md). Security reports go through
 [`SECURITY.md`](SECURITY.md).
 

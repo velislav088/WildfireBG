@@ -1,0 +1,59 @@
+# Remove this tournament-only watch after 4 December 2026 (tracked in Linear).
+name: Public demo uptime
+
+on:
+  schedule:
+    - cron: '*/30 * * * *'
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - scripts/smoke.py
+      - scripts/test_smoke.py
+      - .github/workflows/uptime.yml
+
+permissions:
+  contents: read
+
+jobs:
+  smoke-tests:
+    name: Smoke failure-path tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - run: python -m unittest scripts/test_smoke.py -v
+
+  uptime:
+    name: Public URL smoke check
+    if: github.event_name != 'pull_request'
+    needs: smoke-tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      PUBLIC_BASE_URL: ${{ vars.PUBLIC_BASE_URL }}
+    steps:
+      - name: Explain missing configuration
+        if: env.PUBLIC_BASE_URL == ''
+        run: echo 'PUBLIC_BASE_URL is unset; skipping public smoke check until deployment is ready.'
+      - uses: actions/checkout@v7
+        if: env.PUBLIC_BASE_URL != ''
+      - uses: actions/setup-python@v7
+        if: env.PUBLIC_BASE_URL != ''
+        with:
+          python-version: '3.12'
+      - name: Check public demo
+        if: env.PUBLIC_BASE_URL != ''
+        shell: bash
+        run: |
+          set -o pipefail
+          python scripts/smoke.py "$PUBLIC_BASE_URL" 2>&1 | tee smoke-result.txt
+      - name: Keep each smoke result
+        if: always() && env.PUBLIC_BASE_URL != ''
+        uses: actions/upload-artifact@v7
+        with:
+          name: uptime-${{ github.run_id }}
+          path: smoke-result.txt
+          retention-days: 30
