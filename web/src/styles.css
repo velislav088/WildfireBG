@@ -1408,7 +1408,7 @@ kbd {
   height: 14px;
   transform: translate(-50%, -50%);
   border: 2px solid var(--marker-ring);
-  border-radius: 50%;
+  border-radius: var(--radius-round);
   background: var(--ember);
 }
 .home-legend {
@@ -1455,7 +1455,7 @@ kbd {
   width: 30px;
   height: 30px;
   margin-bottom: var(--space-3);
-  border-radius: 50%;
+  border-radius: var(--radius-round);
   background: var(--action);
   color: var(--action-ink);
   font-size: var(--text-sm);
