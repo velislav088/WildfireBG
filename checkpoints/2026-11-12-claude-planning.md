@@ -182,6 +182,10 @@ Found and not fixed here, with the owner:
    when the maintainer says so in the session. This session did not merge anything. The maintainer
    is asked whether agents may merge on green checks and a review from the other lane until
    4 December; without that, every merge waits for him.
+   **Answered the same day:** yes. Agents may merge on green checks and a review from the other
+   agent until 4 December, and documentation-only pull requests on green checks alone. The rule is
+   in `agents/README.md` ("Merging until 4 December"). He also started the laptop runner; it was
+   online when this was written.
 
 These are written into `agents/README.md` ("Assignment from 12 November"), `docs/plan.md`, the
 briefs, both session prompts, `AGENTS.md` and `CLAUDE.md`.

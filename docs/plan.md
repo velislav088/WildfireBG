@@ -174,8 +174,9 @@ In order, on 12 November. Each has a Linear issue with the steps.
 
 1. **M-20:** create the VM, register the domain, join the tailnet. Due 13 November. It is now
    the only thing on the deployment path that waits for you.
-2. **Merging.** Say whether agents may merge on green checks and a review from the other lane
-   until 4 December. Until you do, every pull request waits for you.
+2. **Merging: answered on 12 November.** Agents may merge on green checks and a review from the
+   other agent until 4 December; documentation-only pull requests on green checks alone
+   (`agents/README.md`, "Merging until 4 December").
 3. **Start the sessions.** A Claude Code session continues T-045 and T-046. A Codex session
    reviews them and writes T-014. Both prompts are in `agents/prompts/`.
 4. **Laptop:** start the GPU CI runner before an engine change is merged, and for T-024.

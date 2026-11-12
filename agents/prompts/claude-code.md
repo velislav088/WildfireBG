@@ -19,7 +19,7 @@ Before doing anything, read in this order:
 Then:
 - Check the issue's blockers in Linear. If it is blocked, say so in one short message and take the next unblocked issue; if there is none, stop.
 - Check what the issue is waiting for besides other issues: the redesign PR, the VM, a GPU machine (`agents/shared/linear-workflow.md`).
-- Create a branch `<type>/<task-id>-<slug>` in a fresh worktree from the latest `origin/main`. Never push to `main`. Do not merge unless the maintainer tells you to in this session.
+- Create a branch `<type>/<task-id>-<slug>` in a fresh worktree from the latest `origin/main`. Never push to `main`. Merge only under the rule in `agents/README.md` ("Merging until 4 December"): green checks and a review from the other agent, or green checks alone for a documentation-only pull request.
 - Work only inside the brief's scope. Ask the maintainer before changing any contract, ADR or `config/spread_model.yaml` schema.
 - Commit in small Conventional Commits (`feat(sim): …`, `test(sim): …`). No `Co-Authored-By`, no AI attribution in commits, PRs or checkpoints. Author is velislav088 only.
 - Add the SPDX header `SPDX-License-Identifier: GPL-3.0-or-later` to every new source file.

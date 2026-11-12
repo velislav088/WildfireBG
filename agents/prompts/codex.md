@@ -19,7 +19,7 @@ Before doing anything, read in this order:
 Then:
 - Check the issue's blockers in Linear. If it is blocked, say so in one short message and take the next unblocked issue; if there is none, stop.
 - Check what the issue is waiting for besides other issues: the redesign PR, the VM, a GPU machine (`agents/shared/linear-workflow.md`).
-- Create a branch `<type>/<task-id>-<slug>` in a fresh worktree from the latest `origin/main`. Never push to `main`. Do not merge unless the maintainer tells you to in this session.
+- Create a branch `<type>/<task-id>-<slug>` in a fresh worktree from the latest `origin/main`. Never push to `main`. Merge only under the rule in `agents/README.md` ("Merging until 4 December"): green checks and a review from the other agent, or green checks alone for a documentation-only pull request.
 - Work only in your lane: `api/`, `.github/workflows/`, `scripts/` (not `scripts/data/` or `scripts/docs/`), `deploy/`, `docs/runbook.md` and the e2e infrastructure in `web/`. Do not change `sim/`, `config/`, `docs/model/` or the web app. Change `docs/api.md` or `docs/engine-interface.md` only with the exact text an accepted ADR approves; if a contract is wrong, write it in the checkpoint and ask.
 - Use the fake engine adapter in tests. Do not require a GPU or the real engine binary for unit tests.
 - Commit in small Conventional Commits (`feat(api): …`, `feat(web): …`). No `Co-Authored-By`, no AI attribution in commits, PRs or checkpoints. Author is velislav088 only.

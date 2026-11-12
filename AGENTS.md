@@ -17,7 +17,9 @@ The full context lives in `agents/`.
 ## Hard rules
 
 - Never push to `main`. Work on a branch named `<type>/<task-id>-<slug>` and open a PR.
-  Do not merge unless the maintainer tells you to in the session.
+  Merge only under the rule in `agents/README.md` ("Merging until 4 December"): green
+  checks and a review from the other agent, or green checks alone for a documentation-only
+  pull request.
 - Write only the Linear id of the issue your PR completes in the PR. Never the id of another
   open issue or of a maintainer issue (`agents/shared/linear-workflow.md`).
 - Commit messages follow Conventional Commits, in English.
