@@ -10,7 +10,8 @@ Bulgarian text and a full stop in the English one.
 | 2 | wind coefficient 0.07, slope coefficient 1.5; model version `0.2-provisional`; five fuel classes | report §2 "Parameters" |
 | 2 | 500 members; 350 of 500 gives 0.70 | report §2 "One simulation and an ensemble" |
 | 3 | 69 / 53 / 24 / 7 / 46 test cases (section 8 of the Bulgarian text) | report §8 table |
-| 3 | RTX 5050 laptop GPU, GTX 1660 | report §4 (benchmark hardware), §9 "Engine" |
+| 3 | RTX 5050 laptop GPU, GTX 1660 | report §4 (benchmark hardware, "Equivalence result") |
+| 4 | the same 15 runs repeated on a GTX 1660 under Linux, same result | report §4 "Equivalence result" |
 | 3 | 500 members, wind 6 m/s toward 225° (Figure 2) | report §3 Figure 2 caption |
 | 4 | tolerance 0.01; five scenarios; seeds 11, 22, 33; 500 members; 512 × 512 | report §4 "Equivalence result" |
 | 4 | 15 runs, maximum difference 0; 5 % wind change gives 0.16 to 0.23 | report §4 |

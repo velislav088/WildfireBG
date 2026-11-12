@@ -11,7 +11,7 @@ and its appendix.
 | Land cover | Copernicus land cover 2019, about 100 m effective resolution. Water, bare ground and towns never burn. |
 | The 2017 fire | Burned area of the 24–30 August 2017 Kresna fire, rebuilt from Sentinel-2 images: 2,175.6 ha. A published study of the same fire found 2,111 ha. |
 | Repeatability | The same seed gives the same map, tested byte for byte on the same compiler and platform. |
-| GPU equals CPU | 15 recorded runs, maximum difference 0 per cell, on one GPU (RTX 5050). |
+| GPU equals CPU | 15 recorded runs, maximum difference 0 per cell, on each of two GPUs (RTX 5050 and GTX 1660). |
 | Speed | 9.8 to 13.4 times faster than one CPU thread, measured. |
 
 ## Simplified or assumed

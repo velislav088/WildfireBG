@@ -124,10 +124,13 @@ principle round differently on the two devices for a draw that lies within one r
 probability. That did not happen in any recorded run
 ([benchmarks](../model/benchmarks.md#equivalence-cpu-versus-cuda)).
 
-**Scope of the equivalence result.** The runs used one GPU, the RTX 5050 Laptop GPU, on the
-maintainer's laptop. The `sm_75` code for the older GTX 1660 is compiled but has not been run. The GPU
-tests do not yet run automatically in CI: the job waits for a registered self-hosted runner
-([runbook](../runbook.md#gpu-tests-in-ci)).
+**Scope of the equivalence result.** The runs used two GPUs. The first is the RTX 5050 Laptop GPU on
+the maintainer's laptop (`sm_120`, Windows 11, CUDA 13.5, MSVC). The second is a GTX 1660 on a Linux
+machine (`sm_75`, CUDA 12.9, GCC 13.3), checked on 12 November 2026 with
+`scripts/dev/gpu_check_sm75.sh`: 17 of 17 GPU tests passed and all 15 runs matched the CPU exactly
+([benchmarks](../model/benchmarks.md#second-gpu-gtx-1660-sm_75)). Only the laptop runs the GPU tests in CI, on a
+self-hosted runner, after a merge to `main` that changes an engine input
+([runbook](../runbook.md#gpu-tests-in-ci)). The GTX 1660 check is run by hand.
 
 **Three kinds of time.** They must not be mixed:
 
@@ -139,8 +142,11 @@ tests do not yet run automatically in CI: the job waits for a registered self-ho
 
 **Benchmark conditions** ([environment](../model/benchmarks.md#environment)): seed 42, ignition at the
 centre, wind toward 225°, median of 5 runs, Windows 11, measured on 9 November 2026. CPU times on this
-laptop vary by up to about 20 % between sessions, depending on power and thermal state. The older
-GTX 1660 card was not measured. One command reproduces the benchmark and equivalence tables:
+laptop vary by up to about 20 % between sessions, depending on power and thermal state. The GTX 1660
+was measured separately on 12 November 2026, against one thread of an Intel Core i5-9400F: 17.2 to
+19.9 times faster ([benchmarks](../model/benchmarks.md#second-gpu-gtx-1660-sm_75)). That ratio is against a
+different, slower CPU thread and must not be compared with the laptop's. One command reproduces the
+benchmark and equivalence tables:
 `python sim/bench/run_benchmarks.py --build sim/build-cuda`
 ([benchmarks](../model/benchmarks.md#speed-cpu-versus-cuda)).
 
@@ -202,7 +208,7 @@ The tile covers 512 × 30 m = 15.36 km on each side ([tile manifest](../../data/
 |----------|--------|----------|
 | Does the engine follow the written step rule and formulae? | Checked by unit tests | [`sim/tests/`](../../sim/tests/) |
 | Is a run repeatable from its seed? | Checked: the CPU result is byte-identical | [engine contract](../engine-interface.md#determinism-guarantee) |
-| Does the GPU engine compute the same model as the CPU? | Checked: identical in 15 recorded runs on one GPU | Report section 4 |
+| Does the GPU engine compute the same model as the CPU? | Checked: identical in 15 recorded runs on each of two GPUs (RTX 5050, GTX 1660) | Report section 4 |
 | Do wind and slope push the fire the expected way? | Checked in direction only: tests `Ensemble.WindPushesFireDownwind` and `Ensemble.SlopePushesFireUphill`, and a measured shift of the burn-probability centre downwind on flat grass | [`sim/tests/test_engine.cpp`](../../sim/tests/test_engine.cpp), [parameter history](../model/spread-model.md#parameter-history) |
 | Are the parameters right for Bulgarian fuels? | **Not checked.** Chosen for a readable demonstration | Report section 2 |
 | Is the land-cover to fuel table right? | **Not checked** | Report section 5 |

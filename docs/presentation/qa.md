@@ -64,9 +64,11 @@ is in brackets. If a question goes beyond this list, "we have not measured that"
     6.95 s. (Report 4.)
 20. **Would a multi-threaded CPU engine be as fast?** It would narrow the gap. We did not build or
     measure one. (Report 4.)
-21. **Does it run on older GPUs?** The code is compiled for the older GTX 1660 (sm_75), but that card
-    has not been tested yet. All results are from one GPU, the RTX 5050. (Appendix C.) *Update this
-    answer if the GTX 1660 result is recorded.*
+21. **Does it run on older GPUs?** Yes, on the one we tested. The same GPU tests pass on a GTX 1660
+    (sm_75) under Linux, and all 15 equivalence runs match the CPU exactly there too. On that machine
+    the GPU is 17.2 to 19.9 times faster than one thread of its Intel Core i5-9400F; that ratio is
+    against a slower CPU, so it does not mean the older card is the faster one. Two GPUs were tested,
+    no more. (Report 4, appendix C.)
 
 ## Data and validation
 
