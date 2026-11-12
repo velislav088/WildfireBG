@@ -10,6 +10,7 @@ import OverlayControls from './map/OverlayControls';
 import { gridBounds, insideBounds, type Bounds } from './map/bounds';
 import type { DecodedRaster } from './map/decoder';
 import CommandMenu, { type Command } from './ui/CommandMenu';
+import LanguageSelect from './ui/LanguageSelect';
 import ThemeButton from './ui/ThemeButton';
 import UndoToast, { type UndoState } from './ui/UndoToast';
 import { prefersReducedMotion, withViewTransition } from './ui/motion';
@@ -461,25 +462,7 @@ export default function App({ api, mock = false }: Props): JSX.Element {
             </div>
           </div>
           <div className="masthead-tools">
-            <div className="language-switcher">
-              <label htmlFor="language" className="visually-hidden">
-                {t('language.label')}
-              </label>
-              <select
-                id="language"
-                value={i18n.resolvedLanguage}
-                onChange={(event) => {
-                  void i18n.changeLanguage(event.target.value);
-                }}
-              >
-                <option value="en" lang="en">
-                  {t('language.en')}
-                </option>
-                <option value="bg" lang="bg">
-                  {t('language.bg')}
-                </option>
-              </select>
-            </div>
+            <LanguageSelect />
             <ThemeButton />
           </div>
         </header>

@@ -41,7 +41,8 @@ web app.
 ./scripts/dev/demo.ps1 start      # Linux and macOS: bash scripts/dev/demo.sh start
 ```
 
-Open the address it prints (by default <http://127.0.0.1:5173>), choose a point on the map,
+Open the address it prints (by default <http://127.0.0.1:5173>, the home page), press Open the
+map, choose a point on it,
 set the wind and run. `status` shows what is running, `stop` stops it, and `reset` also deletes
 the local database.
 

@@ -25,7 +25,7 @@ for (const [language, locale] of [
       page,
     }) => {
       const api = await mockApi(page);
-      await page.goto('/');
+      await page.goto('/map');
       await expect(page.getByLabel(locale.controls.landscape)).toHaveValue('synthetic-01');
       await audit(page);
       // Tab through controls in DOM order. Native fields and Leaflet controls remain usable.
@@ -93,7 +93,7 @@ for (const [language, locale] of [
 
     test('translated error is announced and passes axe', async ({ page }) => {
       await mockApi(page, { submitError: 'ignition_outside_landscape' });
-      await page.goto('/');
+      await page.goto('/map');
       await expect(page.getByLabel(locale.controls.landscape)).toHaveValue('synthetic-01');
       const map = page.getByRole('application', { name: locale.map.label });
       await map.focus();

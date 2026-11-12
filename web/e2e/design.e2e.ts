@@ -8,7 +8,7 @@ import bg from '../src/i18n/locales/bg/common.json' with { type: 'json' };
 import { mockApi } from './mockApi';
 
 async function runToResult(page: Page, locale: typeof en): Promise<void> {
-  await page.goto('/');
+  await page.goto('/map');
   await expect(page.getByLabel(locale.controls.landscape)).toHaveValue('synthetic-01');
   await page.getByRole('application', { name: locale.map.label }).click();
   await page.getByRole('button', { name: locale.controls.run }).click();
@@ -33,7 +33,7 @@ for (const [language, locale] of [
 
       test('empty and result states pass axe', async ({ page }) => {
         await mockApi(page);
-        await page.goto('/');
+        await page.goto('/map');
         await expect(page.getByLabel(locale.controls.landscape)).toHaveValue('synthetic-01');
         await noViolations(page);
         await page.getByRole('application', { name: locale.map.label }).click();
@@ -44,7 +44,7 @@ for (const [language, locale] of [
 
       test('a translated error passes axe', async ({ page }) => {
         await mockApi(page, { submitError: 'ignition_not_burnable' });
-        await page.goto('/');
+        await page.goto('/map');
         await expect(page.getByLabel(locale.controls.landscape)).toHaveValue('synthetic-01');
         await page.getByRole('application', { name: locale.map.label }).click();
         await page.getByRole('button', { name: locale.controls.run }).click();
@@ -84,7 +84,7 @@ test.describe('phone layout', () => {
 
   test('the map comes first and the sheet follows it', async ({ page }) => {
     await mockApi(page);
-    await page.goto('/');
+    await page.goto('/map');
     await expect(page.getByLabel(bg.controls.landscape)).toHaveValue('synthetic-01');
     const map = await page.locator('.map').boundingBox();
     const sheet = await page.locator('.sheet').boundingBox();

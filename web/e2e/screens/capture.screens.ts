@@ -26,7 +26,7 @@ async function realTiles(page: Page): Promise<void> {
 async function open(page: Page, options: Parameters<typeof mockApi>[1] = {}): Promise<void> {
   await mockApi(page, options);
   await realTiles(page);
-  await page.goto('/');
+  await page.goto('/map');
   await expect(page.getByLabel(en.controls.landscape)).toHaveValue('synthetic-01');
 }
 

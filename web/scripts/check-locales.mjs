@@ -16,15 +16,20 @@ function leaves(value, path = '', result = new Map()) {
 }
 
 try {
-  const load = (language) =>
-    leaves(
-      JSON.parse(
+  // common.json is the first screen's text; home.json is the home page's, loaded with the page.
+  const load = (language) => {
+    const merged = new Map();
+    for (const file of ['common', 'home']) {
+      const parsed = JSON.parse(
         readFileSync(
-          new URL(`../src/i18n/locales/${language}/common.json`, import.meta.url),
+          new URL(`../src/i18n/locales/${language}/${file}.json`, import.meta.url),
           'utf8',
         ),
-      ),
-    );
+      );
+      for (const [key, value] of leaves(parsed)) merged.set(key, value);
+    }
+    return merged;
+  };
   const en = load('en');
   const bg = load('bg');
   const missing = [

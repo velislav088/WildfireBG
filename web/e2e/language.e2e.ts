@@ -10,7 +10,7 @@ test('switches a completed result without losing map state and remembers the cho
   page,
 }) => {
   const api = await mockApi(page);
-  await page.goto('/');
+  await page.goto('/map');
   await expect(page.locator('html')).toHaveAttribute('lang', 'bg');
   await expect(page.getByLabel(bg.controls.landscape)).toHaveValue('synthetic-01');
   await page.getByRole('application', { name: bg.map.label }).click();
@@ -53,7 +53,7 @@ test('switches and submits when localStorage is blocked', async ({ page }) => {
     });
   });
   await mockApi(page, { submitError: 'invalid_request' });
-  await page.goto('/');
+  await page.goto('/map');
   await expect(page.getByLabel(bg.controls.landscape)).toHaveValue('synthetic-01');
   await page.getByLabel(bg.language.label).selectOption('en');
   await page.getByRole('application', { name: en.map.label }).click();

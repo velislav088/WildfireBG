@@ -25,7 +25,7 @@ test.describe('phone sheet', () => {
     await page.goBack();
     await expect(page.locator('.sheet-body')).toHaveJSProperty('inert', true);
     await expect(page.getByRole('button', { name: en.controls.showSheet })).toBeVisible();
-    expect(page.url()).toMatch(/127\.0\.0\.1:4173\/$/);
+    expect(page.url()).toMatch(/127\.0\.0\.1:4173\/map$/);
   });
 
   test('swipe hides the sheet, the button and Back work from the keyboard', async ({ page }) => {
@@ -63,6 +63,6 @@ test.describe('phone sheet', () => {
       'aria-expanded',
       'false',
     );
-    expect(page.url()).toMatch(/127\.0\.0\.1:4173\/$/);
+    expect(page.url()).toMatch(/127\.0\.0\.1:4173\/map$/);
   });
 });
