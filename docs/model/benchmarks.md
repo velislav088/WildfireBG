@@ -50,8 +50,9 @@ Not measured:
 
 - **CPU multi-threaded.** The CPU engine is the single-threaded reference by design (ADR-0008). A
   multi-threaded CPU engine is not part of the project, so there is no such row.
-- **GTX 1660 desktop (`sm_75`).** The `sm_75` code is built and present in the binary
-  (`cuobjdump --list-elf`), but it has not been run: the desktop was not reachable.
+
+The GTX 1660 (`sm_75`) was not reachable on 9 November. It was measured on 12 November; see
+[Second GPU: GTX 1660](#second-gpu-gtx-1660-sm_75).
 
 ## Equivalence: CPU versus CUDA
 
@@ -85,6 +86,64 @@ Members are processed in batches sized from free device memory. 2048 × 2048 cel
 (the largest run the CLI allows by default) completes in 18 batches on the 8 GB card
 (`Cuda.LargestAllowedRunFitsInDeviceMemory`).
 
+
+## Second GPU: GTX 1660 (`sm_75`)
+
+The CUDA engine was built and run on a second, older GPU on 12 November 2026, with
+`scripts/dev/gpu_check_sm75.sh` (T-042) at commit `9876ff7`. Everything in this section is copied
+from the script's result file, `gpu-check-sm75-result.md`.
+
+| Item | Value |
+|------|-------|
+| Machine | Homelab desktop, Linux |
+| GPU, driver, memory | NVIDIA GeForce GTX 1660 (compute capability 7.5), driver 595.99.02, 6144 MiB |
+| CUDA toolkit | 12.9 (V12.9.86), installed in a home directory without root |
+| CPU | Intel Core i5-9400F at 2.90 GHz. The CPU engine is the single-threaded reference. |
+| OS | Ubuntu 24.04, Linux 6.8.0-149-generic |
+| C++ compiler | GNU 13.3.0, Release, `-ffp-contract=off` |
+| CUDA flags | `--fmad=false`, no `--use_fast_math`, architecture `sm_75` only |
+
+**GPU tests.** `ctest -L gpu`: 17 of 17 passed, none skipped, in 106.69 s. That includes
+`Cuda.ScenarioKresnaTile` (the tile's rasters were copied from the laptop and match the checksums
+in its manifest) and `Cuda.LargestAllowedRunFitsInDeviceMemory` on the 6 GB card.
+
+**Equivalence.** The same five scenarios, seeds 11, 22 and 33, 500 members and 400 steps:
+
+| Scenario | Max \|p_cpu − p_gpu\| | Cells differing (worst seed) | Burned cells (largest) |
+|----------|-----------------------|------------------------------|------------------------|
+| flat | **0** | 0 | 65,503 |
+| wind | **0** | 0 | 48,770 |
+| slope | **0** | 0 | 14,752 |
+| mixed fuel | **0** | 0 | 48,221 |
+| kresna tile | **0** | 0 | 59,165 |
+
+Every scenario matches the CPU exactly, as on the RTX 5050, and the burned-cell counts are the same
+as in the table above. The CPU side of this comparison was built with GCC on Linux, not with MSVC
+on Windows.
+
+**Speed.** Same run as in "Speed: CPU versus CUDA": 512 × 512 cells of 30 m, 500 members, 400
+steps, seed 42, ignition at the centre, wind toward 225°, median of 5 runs of the full CLI pipeline.
+
+| Landscape | Wind | CPU, one thread (i5-9400F) | CUDA (GTX 1660) | Speed-up |
+|-----------|------|----------------------------|-----------------|----------|
+| generated (sum of sines) | 6 m/s | 7.73 s | 0.394 s | **19.6×** |
+| generated (sum of sines) | 0 m/s | 5.74 s | 0.296 s | **19.4×** |
+| `synthetic-01` (T-004) | 6 m/s | 8.57 s | 0.431 s | **19.9×** |
+| `synthetic-01` (T-004) | 0 m/s | 3.44 s | 0.200 s | **17.2×** |
+
+How to read this beside the laptop's table:
+
+- The speed-up is larger here because this machine's CPU thread is slower, not because the GTX 1660
+  is the faster card. Do not compare the two speed-up columns.
+- The two CUDA columns are not a like-for-like comparison either. The laptop was measured on
+  9 November, before the engine recorded arrival times, with another compiler, operating system
+  and toolkit version. Recording arrival times raised the laptop CUDA medians by 6.3 to 8.4 %;
+  those later medians are in the T-051 table below.
+- What the two tables do show together: the same code runs on both architectures, gives the same
+  maps as the CPU on both, and meets the 5× target on both.
+
+A first run of the script the same day, before the Kresna rasters were copied, skipped the Kresna
+scenario and gave the same result for everything else (speed-ups 19.6×, 19.3×, 19.7× and 17.1×).
 
 ## T-051 arrival recording cost (10 November 2026)
 

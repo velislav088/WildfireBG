@@ -151,7 +151,9 @@ each with seeds 11, 22 and 33 and 500 members (table copied unchanged from
 | mixed fuel | All five fuel classes, flat, 6 m/s toward north-east | 256 × 256 | **0** | 0 | 48,221 |
 | kresna tile | Real DEM and land cover (T-008), 6 m/s toward north-east | 512 × 512 | **0** | 0 | 59,165 |
 
-All 15 runs gave identical maps, on one GPU (RTX 5050 Laptop GPU). The test can fail: a deliberate 5 %
+All 15 runs gave identical maps on the RTX 5050 Laptop GPU. They were repeated on 12 November 2026
+on a second, older GPU, a GTX 1660 under Linux, with the same result: maximum difference 0 and the
+same burned-cell counts ([benchmarks](../model/benchmarks.md#second-gpu-gtx-1660-sm_75)). The test can fail: a deliberate 5 %
 change to the GPU wind factor gave differences of 0.16 to 0.23
 ([benchmarks](../model/benchmarks.md#equivalence-cpu-versus-cuda)). Scope and caveats are in
 [appendix C](appendix.md#c-cpu-and-gpu-in-detail).
@@ -337,7 +339,6 @@ alone. Commits follow Conventional Commits
 - **Physics:** spotting, crown fire, and wind adjusted to terrain.
 - **Fuel map:** a verified Bulgarian fuel-model map instead of the land-cover table.
 - **Coverage and placement:** more Bulgarian tiles, and an overlay drawn from exact projected bounds.
-- **Engine:** run the CUDA build on the older GTX 1660 card, and run the GPU tests automatically in CI.
 
 ## Sources for this report
 
