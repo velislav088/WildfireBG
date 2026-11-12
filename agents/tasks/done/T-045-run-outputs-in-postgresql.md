@@ -1,6 +1,6 @@
 # T-045: Store run outputs in PostgreSQL
 
-- **Status:** In progress (taken on 12 November)
+- **Status:** Done; PR #127 merged, main CI green (review closeout on 13 November)
 - **Owner:** agent:claude (lane takeover from Codex on 12 November; Codex reviews)
 - **Sprint:** 1
 - **Depends on:** none
@@ -38,16 +38,16 @@ fix: outputs are stored in PostgreSQL, in the same transaction that marks the ru
 
 ## Acceptance criteria
 
-- [ ] Migration `0003_run_outputs.sql` creates `run_outputs(run_id, name, content bytea, stored_at)` with primary key `(run_id, name)` and a cascading foreign key to `runs`. It is additive and can be applied twice. `python -m wildfirebg_api.queue` applies it.
-- [ ] On success the worker inserts `burn_probability.tif` and `run_manifest.json` (a fixed allowlist of names) and marks the run `succeeded` in one transaction. If the lease condition fails, nothing is stored. A test proves both cases.
-- [ ] A file larger than `WILDFIRE_MAX_OUTPUT_BYTES` (default 16777216) fails the run with `engine_error`.
-- [ ] `GET /v1/runs/{id}/burn_probability.tif` and `GET /v1/runs/{id}/manifest` return the stored bytes unchanged, with the same media types as before. `device` in `GET /v1/runs/{id}` is read from the stored manifest.
-- [ ] A succeeded run with no stored output answers `503 service_unavailable`.
-- [ ] Retention: a succeeded run older than `WILDFIRE_OUTPUT_RETENTION_HOURS` (default 168) becomes `expired` and its outputs are deleted, in one statement, run by the worker at most once every ten minutes. Result routes of an expired run answer `409 run_not_ready`. Tests cover it.
-- [ ] The worker removes its local attempt directory after the outcome is recorded, unless `WILDFIRE_KEEP_RUN_FILES=1`.
-- [ ] The API process no longer needs `WILDFIRE_RUNS_DIR` to serve results. A test serves a result with an empty runs directory.
-- [ ] `docs/api.md` carries exactly the two edits from ADR-0019 section 6. The contract test passes.
-- [ ] `ruff check .` and `pytest -q` pass. CI is green. The local stack (`scripts/dev/demo.ps1`) still completes a run end to end.
+- [x] Migration `0003_run_outputs.sql` creates `run_outputs(run_id, name, content bytea, stored_at)` with primary key `(run_id, name)` and a cascading foreign key to `runs`. It is additive and can be applied twice. `python -m wildfirebg_api.queue` applies it.
+- [x] On success the worker inserts `burn_probability.tif` and `run_manifest.json` (a fixed allowlist of names) and marks the run `succeeded` in one transaction. If the lease condition fails, nothing is stored. A test proves both cases.
+- [x] A file larger than `WILDFIRE_MAX_OUTPUT_BYTES` (default 16777216) fails the run with `engine_error`.
+- [x] `GET /v1/runs/{id}/burn_probability.tif` and `GET /v1/runs/{id}/manifest` return the stored bytes unchanged, with the same media types as before. `device` in `GET /v1/runs/{id}` is read from the stored manifest.
+- [x] A succeeded run with no stored output answers `503 service_unavailable`.
+- [x] Retention: a succeeded run older than `WILDFIRE_OUTPUT_RETENTION_HOURS` (default 168) becomes `expired` and its outputs are deleted, in one statement, run by the worker at most once every ten minutes. Result routes of an expired run answer `409 run_not_ready`. Tests cover it.
+- [x] The worker removes its local attempt directory after the outcome is recorded, unless `WILDFIRE_KEEP_RUN_FILES=1`.
+- [x] The API process no longer needs `WILDFIRE_RUNS_DIR` to serve results. A test serves a result with an empty runs directory.
+- [x] `docs/api.md` carries exactly the two edits from ADR-0019 section 6. The contract test passes.
+- [x] `ruff check .` and `pytest -q` pass. CI is green. The local stack (`scripts/dev/demo.ps1`) still completes a run end to end.
 
 ## How to test
 
@@ -90,3 +90,13 @@ pytest -q
 
 Definition of done (`agents/shared/definition-of-done.md`) holds, the criteria above are met, and
 the checkpoint names the next task (T-046).
+
+## Review closeout, 13 November 2026
+
+Codex reviewed PR #127; no blocking defects. API: 166 passed, 3 skipped, Ruff clean.
+Main CI: https://github.com/velislav088/WildfireBG/actions/runs/43322452730 .
+The outstanding browser check passed on the exact PR API with current main web in an
+isolated Docker stack: synthetic `run_7de9d20ecd204e5d8f501514d8671023`, Kresna
+`run_17671a4b9d8c48c28505dc6c2ee6b807`; both 500 members, 400 steps, 512x512 overlays,
+no browser errors. The native launcher check is recorded in the implementation checkpoint.
+Linear acceptance criteria checked and issue Done. Next: T-046.
