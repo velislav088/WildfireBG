@@ -222,7 +222,7 @@ ol {
   content: '';
   width: 8px;
   height: 8px;
-  border-radius: 50%;
+  border-radius: var(--radius-round);
   background: var(--action);
 }
 .mode.is-mock::before {
@@ -288,7 +288,7 @@ ol {
   place-items: center;
   width: 30px;
   height: 30px;
-  border-radius: 50%;
+  border-radius: var(--radius-round);
   border: 1.5px solid var(--field-border);
   background: var(--surface);
   color: var(--ink-2);
@@ -443,7 +443,7 @@ select:disabled {
   flex-shrink: 0;
   width: 12px;
   height: 12px;
-  border-radius: 50%;
+  border-radius: var(--radius-round);
   background: var(--ember);
   box-shadow: 0 0 0 2px var(--field);
 }
@@ -747,6 +747,9 @@ select:disabled {
   .leaflet-top.leaflet-left {
     left: 0;
   }
+  .map:focus-visible::after {
+    left: 50%;
+  }
   .brand-mark {
     width: 32px;
     height: 32px;
@@ -789,6 +792,7 @@ select:disabled {
     left: 60px;
   }
   .map-notice {
+    left: var(--space-3);
     bottom: calc(var(--radius-xl) + var(--space-3));
   }
   .attribution {
@@ -822,13 +826,14 @@ select {
   content: '+';
   position: absolute;
   top: 50%;
-  left: 50%;
+  /* The centre of the part of the map the floating panel leaves free (MapView.freeLeft). */
+  left: calc(50% + var(--panel-edge) / 2);
   transform: translate(-50%, -50%);
   z-index: 600;
   color: var(--ink);
   background: var(--surface);
   border: 2px solid var(--ink);
-  border-radius: 50%;
+  border-radius: var(--radius-round);
   width: 28px;
   height: 28px;
   line-height: 22px;
@@ -1047,7 +1052,7 @@ kbd {
 .command-menu {
   width: min(560px, calc(100% - 2 * var(--space-4)));
   max-height: min(520px, calc(100dvh - 2 * var(--space-6)));
-  margin: max(12vh, env(safe-area-inset-top)) auto auto;
+  margin: max(var(--menu-offset), env(safe-area-inset-top)) auto auto;
   padding: 0;
   border: 1px solid var(--rule);
   border-radius: var(--radius-xl);

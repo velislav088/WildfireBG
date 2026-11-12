@@ -71,6 +71,26 @@ Started with the `frontend-design` skill, as the brief says.
   this session was against the Playwright mock API with real Leaflet and real map tiles. The change
   is visual and touches no request, so the risk is low, but it is not the same check.
 
+## Review round 1 (Codex, on d8789f2): three findings, all fixed
+
+1. **The educational note was off screen on a phone.** `.map-notice` kept the desktop left offset
+   (x = 420 at 360 px wide). The phone rule now resets it. Test: after a result, with the sheet open and
+   collapsed, the note lies fully in the viewport.
+2. **The keyboard ignition used a different centre than the framing.** Framing centred a landscape in the
+   free part of the map, but Enter chose the centre of the whole map, and at 780 px the crosshair was
+   behind the panel. There is now one centre of the free part: `freeLeft()` in `MapView.tsx` feeds
+   `framing()` and `unobscuredCentre()` (Enter or Space), and the crosshair uses
+   `calc(50% + var(--panel-edge) / 2)`. Tests at 780, 900 and 1280 px: the crosshair is right of the panel,
+   and the chosen point lies inside the landscape with no warning.
+3. **The token check let raw values through.** It accepted `color: red`, `padding: 2vh`,
+   `border-radius: 50%` and a raw colour in a custom property. It now rejects named colours, every length
+   unit including `%` and `vh`, colours and lengths inside `var()` fallbacks, and custom properties with raw
+   values. Its tests (`scripts/check-tokens.test.mjs`, 33 cases) cover each. The stricter check found
+   five real offences in `styles.css`, now tokens: `--radius-round` (four circles) and `--menu-offset`.
+
+Both layout tests were shown to fail without the CSS fix and pass with it.
+Unit tests: 92 (59 before). Playwright: 40 (36 before). First-screen JavaScript 117.3 KiB.
+
 ## Blockers and open questions
 
 - None blocking. The maintainer may want to look at the screenshots (comment on the Linear issue).
