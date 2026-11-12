@@ -1,15 +1,17 @@
 # T-037: Show when a run was computed, on which device and in how long, plus a recent-runs list
 
-- **Status:** Blocked (by T-059)
+- **Status:** Optional. Blocked (by T-059)
 - **Owner:** agent:claude
-- **Sprint:** 1
-- **Depends on:** T-057, T-059 (same files). T-053 comes after it
+- **Sprint:** 2
+- **Depends on:** T-057, T-059 (same files). It comes after T-053
 - **Linear issue:** WIL-69
 - **Related ADRs:** ADR-0015
 - **Branch:** `feat/T-037-run-time-device-history`
 
-Written on 12 November 2026. This issue was optional. The maintainer's review of the demo (M-07)
-asked for "a timestamp of the simulation", so it is now required and includes the timestamp.
+Written on 12 November 2026. **Optional.** For a few hours that day it was required: the
+maintainer's "timestamp of the simulation" was read as the time a run was computed. He meant
+how the fire grows over time, which is T-053. This task is optional again and starts only if
+T-059 is merged by 27 November.
 
 ## Goal
 
@@ -66,4 +68,4 @@ compare the two summaries.
 
 ## Done when
 
-Definition of done holds, the criteria above are met, and the checkpoint names T-053 as next.
+Definition of done holds and the criteria above are met.

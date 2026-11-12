@@ -1,9 +1,9 @@
 # T-059: Reorganise the command menu (Ctrl+K)
 
-- **Status:** Blocked (by T-058)
+- **Status:** Blocked (by T-053)
 - **Owner:** agent:claude
 - **Sprint:** 1
-- **Depends on:** T-057, T-058
+- **Depends on:** T-057, T-058, T-053 (same files; order on the web path from 12 November)
 - **Linear issue:** WIL-99
 - **Related ADRs:** ADR-0005
 - **Branch:** `feat/T-059-command-menu`
@@ -35,7 +35,7 @@ that cannot be used now are mixed in with the rest.
 
 | Group | Commands |
 |-------|----------|
-| Actions | Run the simulation; clear the result; undo |
+| Actions | Run the simulation; play or pause the spread (T-053); clear the result; undo |
 | Scenario | Landscape (current value); simulation length (current value); wind speed; wind direction |
 | View | Theme (system, light, dark); overlay opacity; hide or show the panel |
 | Go to | Home page; map; source code; report |
@@ -85,4 +85,5 @@ shown), in both languages, with the keyboard only.
 
 ## Done when
 
-Definition of done holds, the criteria above are met, and the checkpoint names T-037 as next.
+Definition of done holds, the criteria above are met, and the checkpoint says whether the
+optional T-037 still fits before 27 November.

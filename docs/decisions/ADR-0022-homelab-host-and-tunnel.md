@@ -1,6 +1,6 @@
 # ADR-0022: The public site runs on the homelab behind a tunnel, for now
 
-- **Status:** Accepted
+- **Status:** Accepted. The domain named in the Context and in section 2 is open again: on 12 November the maintainer said that the project's name is not confirmed (M-22). The rest stands
 - **Date:** 2026-11-12
 - **Deciders:** velislav088. He decided the host and the domain in the planning session of
   12 November 2026. The way the public reaches the host (section 3) was chosen under the
