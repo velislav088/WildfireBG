@@ -66,3 +66,71 @@ for (const width of [780, 900, 1280]) {
     });
   });
 }
+
+test.describe('phone: the keyboard crosshair is on the map', () => {
+  test.use({ locale: 'en', viewport: { width: 360, height: 780 } });
+
+  test('it lies fully inside the map and Enter chooses the point under it', async ({ page }) => {
+    await mockApi(page);
+    await page.goto('/');
+    await expect(page.getByLabel(en.controls.landscape)).toHaveValue('synthetic-01');
+    const map = page.getByRole('application', { name: en.map.label });
+    await expect(page.locator('.leaflet-tile-pane')).toBeAttached();
+    await map.focus();
+    const mapBox = (await map.boundingBox())!;
+    const crosshair = await map.evaluate((element) => {
+      const style = getComputedStyle(element, '::after');
+      return { left: parseFloat(style.left), width: parseFloat(style.width) };
+    });
+    expect(crosshair.left - crosshair.width / 2).toBeGreaterThanOrEqual(0);
+    expect(crosshair.left + crosshair.width / 2).toBeLessThanOrEqual(mapBox.width);
+    // The crosshair marks the centre of the whole map, which is where Enter chooses.
+    expect(crosshair.left).toBeCloseTo(mapBox.width / 2, 0);
+    await page.keyboard.press('Enter');
+    await expect(page.locator('.coordinates.has-point')).toBeVisible();
+    await expect(page.locator('.error')).toHaveCount(0);
+  });
+});
+
+test.describe('crossing the phone and desktop breakpoint reframes the landscape', () => {
+  test.use({ locale: 'en' });
+
+  for (const [from, to] of [
+    [
+      { width: 780, height: 800 },
+      { width: 360, height: 780 },
+    ],
+    [
+      { width: 360, height: 780 },
+      { width: 1280, height: 800 },
+    ],
+  ] as const) {
+    test(`${from.width} px to ${to.width} px: Enter still chooses a point inside the landscape`, async ({
+      page,
+    }) => {
+      await page.setViewportSize(from);
+      await mockApi(page);
+      await page.goto('/');
+      await expect(page.getByLabel(en.controls.landscape)).toHaveValue('synthetic-01');
+      const map = page.getByRole('application', { name: en.map.label });
+      await expect(page.locator('.leaflet-tile-pane')).toBeAttached();
+      await map.focus();
+      await page.keyboard.press('Enter');
+      await expect(page.locator('.coordinates.has-point')).toBeVisible();
+
+      await page.setViewportSize(to);
+      await map.focus();
+      await page.keyboard.press('Enter');
+      const bounds = landscape.bounds!;
+      await expect
+        .poll(async () => {
+          const [lat, lon] = (await page.locator('.coordinates').innerText())
+            .match(/-?\d+\.\d+/g)!
+            .map(Number);
+          return lat > bounds.south && lat < bounds.north && lon > bounds.west && lon < bounds.east;
+        })
+        .toBe(true);
+      await expect(page.locator('.error')).toHaveCount(0);
+    });
+  }
+});

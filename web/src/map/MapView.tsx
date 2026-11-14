@@ -74,6 +74,13 @@ export default function MapView({
   const image = useRef<L.ImageOverlay | null>(null);
   const zoom = useRef<L.Control.Zoom | null>(null);
   const tiles = useRef<L.TileLayer | null>(null);
+  // What the map is currently framed on, and whether the floating panel was reserved for. When the
+  // layout crosses the phone/desktop breakpoint the free part of the map changes, so the same
+  // target is framed again; a plain resize leaves the user's own pan and zoom alone.
+  const target = useRef<{ bounds: Bounds; maxZoom: number } | null>(null);
+  const reserved = useRef(false);
+  const viewRef = useRef<Bounds | null>(view);
+  viewRef.current = view;
   useEffect(() => {
     if (!container.current) return;
     // No initial view: tiles are requested only once the landscape's view (or the overview of
@@ -96,7 +103,19 @@ export default function MapView({
     instance.on('click', (event: L.LeafletMouseEvent) => {
       onSelect({ lat: event.latlng.lat, lon: event.latlng.lng });
     });
-    const resize = new ResizeObserver(() => instance.invalidateSize());
+    const resize = new ResizeObserver(() => {
+      instance.invalidateSize();
+      const nowReserved = freeLeft() > 0;
+      if (nowReserved === reserved.current) return;
+      reserved.current = nowReserved;
+      if (target.current && loaded(instance)) {
+        instance.fitBounds(target.current.bounds, {
+          maxZoom: target.current.maxZoom,
+          animate: false,
+          ...framing(),
+        });
+      }
+    });
     resize.observe(container.current);
     return () => {
       resize.disconnect();
@@ -124,8 +143,14 @@ export default function MapView({
   useEffect(() => {
     const instance = map.current;
     if (!instance) return;
-    if (view) instance.fitBounds(view, { maxZoom: 15, ...framing() });
-    else if (!viewPending && !loaded(instance)) instance.setView(BULGARIA, 7);
+    if (view) {
+      reserved.current = freeLeft() > 0;
+      target.current = { bounds: view, maxZoom: 15 };
+      instance.fitBounds(view, { maxZoom: 15, ...framing() });
+    } else if (!viewPending && !loaded(instance)) {
+      target.current = null;
+      instance.setView(BULGARIA, 7);
+    }
   }, [view, viewPending]);
   useEffect(() => {
     const instance = map.current;
@@ -174,10 +199,13 @@ export default function MapView({
         alt: '',
       }).addTo(map.current);
       image.current = layer;
+      reserved.current = freeLeft() > 0;
+      target.current = { bounds: raster.bounds, maxZoom: 17 };
       map.current.fitBounds(raster.bounds, { maxZoom: 17, ...framing() });
       return () => {
         layer.remove();
         image.current = null;
+        target.current = viewRef.current ? { bounds: viewRef.current, maxZoom: 15 } : null;
       };
     } catch {
       onError(new ApiError('engine_error'));

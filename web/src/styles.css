@@ -747,9 +747,6 @@ select:disabled {
   .leaflet-top.leaflet-left {
     left: 0;
   }
-  .map:focus-visible::after {
-    left: 50%;
-  }
   .brand-mark {
     width: 32px;
     height: 32px;
@@ -1277,6 +1274,10 @@ kbd {
   overflow: hidden;
 }
 @media (max-width: 760px) {
+  /* After the general crosshair rule: on a phone the panel is below the map, so the free part is the whole map. */
+  .map:focus-visible::after {
+    left: 50%;
+  }
   .brand {
     min-height: calc(var(--text-xl) * 1.05 + var(--space-1) + 2 * var(--text-xs) * 1.35);
   }
