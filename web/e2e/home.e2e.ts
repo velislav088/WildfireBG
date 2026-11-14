@@ -76,3 +76,57 @@ test.describe('navigation', () => {
     await expect(page.getByLabel(bg.controls.landscape)).toHaveValue('synthetic-01');
   });
 });
+
+test.describe('home: the document language', () => {
+  test.use({ viewport: { width: 1280, height: 800 } });
+
+  test.describe('a direct load in Bulgarian', () => {
+    test.use({ locale: 'bg' });
+    test('is lang="bg"', async ({ page }) => {
+      await mockApi(page);
+      await page.goto('/');
+      await expect(page.getByRole('heading', { level: 1 })).toHaveText(bgHome.home.title);
+      await expect(page.locator('html')).toHaveAttribute('lang', 'bg');
+    });
+  });
+
+  test.describe('switching and routes', () => {
+    test.use({ locale: 'en' });
+    test('follows a language switch and a route change without a reload', async ({ page }) => {
+      await mockApi(page);
+      await page.goto('/');
+      await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+      await page.getByLabel(en.language.label).selectOption('bg');
+      await expect(page.locator('html')).toHaveAttribute('lang', 'bg');
+      await page.getByRole('link', { name: bgHome.home.open }).click();
+      await expect(page.getByLabel(bg.controls.landscape)).toHaveValue('synthetic-01');
+      await expect(page.locator('html')).toHaveAttribute('lang', 'bg');
+      // Back to home without a reload, then English: the page must not keep the old language.
+      await page.goBack();
+      await expect(page.getByRole('heading', { level: 1 })).toHaveText(bgHome.home.title);
+      await page.getByLabel(bg.language.label).selectOption('en');
+      await expect(page.getByRole('heading', { level: 1 })).toHaveText(enHome.home.title);
+      await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+    });
+  });
+});
+
+test.describe('home: the ignition marker is on the ignition point of the image', () => {
+  test.use({ locale: 'en' });
+  for (const width of [360, 760, 1280]) {
+    test(`${width} px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 800 });
+      await mockApi(page);
+      await page.goto('/');
+      const image = page.locator('.home-figure-frame img');
+      await expect(image).toBeVisible();
+      const picture = (await image.boundingBox())!;
+      const marker = (await page.locator('.home-ignition').boundingBox())!;
+      // The point in the figure is (199, 123) of 312 x 305; the marker's centre must lie on it.
+      const x = picture.x + (picture.width * 199) / 312;
+      const y = picture.y + (picture.height * 123) / 305;
+      expect(Math.abs(marker.x + marker.width / 2 - x)).toBeLessThanOrEqual(1);
+      expect(Math.abs(marker.y + marker.height / 2 - y)).toBeLessThanOrEqual(1);
+    });
+  }
+});

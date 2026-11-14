@@ -114,7 +114,6 @@ export default function App({ api, mock = false }: Props): JSX.Element {
   }, []);
   useEffect(() => {
     document.title = t('app.title');
-    document.documentElement.lang = i18n.resolvedLanguage ?? 'en';
   }, [i18n.resolvedLanguage, t]);
   useEffect(() => {
     const controller = new AbortController();

@@ -1393,9 +1393,11 @@ kbd {
   box-shadow: var(--shadow-float);
 }
 .home-figure-frame {
+  /* As large as the image and no larger, so the ignition marker's percentages are the image's. */
   position: relative;
-  display: grid;
-  place-items: center;
+  width: fit-content;
+  max-width: 100%;
+  margin-inline: auto;
 }
 .home-figure-frame img {
   display: block;

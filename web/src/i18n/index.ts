@@ -26,7 +26,16 @@ void i18n.use(initReactI18next).init({
   fallbackLng: 'en',
   interpolation: { escapeValue: false },
 });
+// One place for the document language, so every page and route has it right (WCAG 3.1.1): on
+// load, on a language switch, and when the route changes without a reload.
+function syncDocumentLanguage(): void {
+  if (typeof document !== 'undefined') {
+    document.documentElement.lang = i18n.resolvedLanguage ?? i18n.language ?? 'en';
+  }
+}
+syncDocumentLanguage();
 i18n.on('languageChanged', (language) => {
+  syncDocumentLanguage();
   try {
     localStorage.setItem(storageKey, language);
   } catch {

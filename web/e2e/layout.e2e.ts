@@ -72,7 +72,7 @@ test.describe('phone: the keyboard crosshair is on the map', () => {
 
   test('it lies fully inside the map and Enter chooses the point under it', async ({ page }) => {
     await mockApi(page);
-    await page.goto('/');
+    await page.goto('/map');
     await expect(page.getByLabel(en.controls.landscape)).toHaveValue('synthetic-01');
     const map = page.getByRole('application', { name: en.map.label });
     await expect(page.locator('.leaflet-tile-pane')).toBeAttached();
@@ -110,7 +110,7 @@ test.describe('crossing the phone and desktop breakpoint reframes the landscape'
     }) => {
       await page.setViewportSize(from);
       await mockApi(page);
-      await page.goto('/');
+      await page.goto('/map');
       await expect(page.getByLabel(en.controls.landscape)).toHaveValue('synthetic-01');
       const map = page.getByRole('application', { name: en.map.label });
       await expect(page.locator('.leaflet-tile-pane')).toBeAttached();
