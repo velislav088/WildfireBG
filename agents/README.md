@@ -63,7 +63,7 @@ whole ownership; a lane label is narrower.
 | Lane label | Agent | Issues, in order | Reviews it |
 |------------|-------|------------------|------------|
 | `docs lane` | Claude Code | T-062 (review backlog), T-063 (Cloudflare), T-072, T-022, T-026, T-080, T-081, T-083, T-082, T-084, T-015, T-085, T-086 | Codex; the maintainer for the Bulgarian texts |
-| `map lane` | Claude Code | T-053, T-034, T-037, T-035, T-071, T-070, T-073, T-059, T-061, T-031, T-030, then T-036 and T-088 if time allows | Codex |
+| `map lane` | Claude Code | T-053, T-034, T-071, T-070 (when its tiles exist), T-037, T-035, T-073, T-059, T-061, T-031, T-030, then T-036 and T-088 if time allows | Codex |
 | `pages lane` | Claude Code | T-065, T-067, T-075 | Codex |
 | `deploy lane` | Codex | T-014, T-056, T-047, T-024, T-023, T-069, T-087 | Claude Code |
 | `api lane` | Codex | T-064, T-066, T-076, T-074, T-055, T-077, T-038, T-078, T-016 | Claude Code |

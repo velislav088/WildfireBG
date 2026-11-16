@@ -139,7 +139,7 @@ issue. Lanes share no source file, so all six can run at once.
 | Lane | Agent | Order |
 |------|-------|-------|
 | **docs** | Claude Code | T-062 review backlog, T-063 Cloudflare, T-072 Kresna fit, T-022 and T-026, T-080 offline page, T-081 documentation, T-083 deck, T-082 brochure, T-084 package, T-015 fact pass, T-085 videos, T-086 script and mock jury |
-| **map** | Claude Code | T-053 animation, T-034 fire's path, T-037 result line, T-035 wind, T-071 wind sweep, T-070 click anywhere, T-073 burn scar, T-059 command menu, T-061 first-run guide, T-031 and T-030, then T-036 and T-088 if time allows |
+| **map** | Claude Code | T-053 animation, T-034 fire's path, T-071 wind sweep, T-070 click anywhere (when its tiles exist), T-037 result line, T-035 wind, T-073 burn scar, T-059 command menu, T-061 first-run guide, T-031, T-030, then T-036 and T-088 if time allows |
 | **pages** | Claude Code | T-065 cluster page, T-067 guide and method pages, T-075 operator console |
 | **deploy** | Codex | T-014 deployment, T-056 runner at logon, T-047 homelab GPU worker, T-024 laptop GPU worker, T-023 uptime watch, T-069 tiles on every worker, T-087 judging-window readiness |
 | **api** | Codex | T-064 cluster API, T-066 settlements, T-076 API page, T-074 accounts and roles, T-055 Dependabot, T-077 security, T-038 load and failover, T-078 testing record, T-016 final docs pass |
@@ -152,7 +152,7 @@ docs         T-062 backlog ─▶ T-063 Cloudflare ─────▶ public sit
 deploy       T-014 ─▶ T-047 ─▶ T-024 ─▶ T-023 ──────────────▶ T-069 ─────────────▶ T-087
 api          T-064 ─▶ T-066 ─▶ T-076 ─▶ T-074 ─▶ T-077 ─▶ T-038 ─▶ T-078
 data         T-068 tiles ───────────────────────────▶ T-079 ─┘
-map          T-053 ─▶ T-034 ─▶ T-037 ─▶ T-035 ─▶ T-071 ─▶ T-070 ─▶ T-073 ─▶ T-059
+map          T-053 ─▶ T-034 ─▶ T-071 ─▶ T-070 ─▶ T-037 ─▶ T-035 ─▶ T-073 ─▶ T-059
 pages        T-065 ─▶ T-067 ─▶ T-075
 ```
 
@@ -175,12 +175,12 @@ ADR, and the ADR records the delegation.
 | 19 Nov | M-23: the nameservers point at Cloudflare. T-047: a run computed on the GTX 1660 |
 | 20 Nov | T-063: the site is public on its domain. T-024: a run computed on the RTX 5050. T-064: the cluster API |
 | 21 Nov | T-053: watch the fire grow. T-066: settlements. T-023: the uptime watch runs |
-| 22 Nov | **Gate 1.** T-065: the cluster page. If the site is not public from home, a VM is rented the same day |
-| 23 Nov | T-034, T-037, T-072. **Gate for T-068:** the tiles build, or the coverage falls back to five regions |
+| 22 Nov | **Gate 1.** T-065: the cluster page. T-072: the Kresna fit. If the site is not public from home, a VM is rented the same day |
+| 23 Nov | T-034, T-037. **Gate for T-068:** the tiles build, or the coverage falls back to five regions |
 | 24 Nov | T-067, T-035, T-079. Host review: stay on the home server or move to a VM. **Gate for T-074:** in review, or cut |
-| 25 Nov | **Gate 2.** T-071, T-069, T-077, T-038, T-081 draft. M-18: the repository is public. A High issue that is not in review today is cut |
-| 26 Nov | T-070, T-073, T-075, T-059, T-082, T-083 draft, T-078 |
-| 27 Nov | **Feature freeze** (M-15). T-084: the package. M-10: the Bulgarian texts are approved |
+| 25 Nov | **Gate 2.** T-071, T-073, T-069, T-077, T-038, T-081 draft. M-18: the repository is public. A High issue that is not in review today is cut |
+| 26 Nov | T-070, T-075, T-059, T-082, T-083 draft, T-078 |
+| 27 Nov | **Feature freeze** (M-15). T-061, T-031. T-084: the package. M-10: the Bulgarian texts are approved |
 | 28 Nov | **M-14: register.** T-015, T-016 |
 | 29 Nov | The registration closes. The site counts as judged from today |
 | 30 Nov | T-085: the videos |
