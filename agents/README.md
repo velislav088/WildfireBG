@@ -47,36 +47,56 @@ the next session.
 | `docs/` (general), `agents/`, `.github/` (other than workflows) | Either, via PR | Maintainer |
 | `docs/engine-interface.md`, `docs/api.md`, `docs/decisions/` | Proposed by owner | Maintainer approves |
 
-## Assignment from 12 November 2026
+## Lanes and assignment from 16 November 2026
 
-On 12 November the maintainer asked for more of the remaining work to go to Claude Code, and for
-both agents to work at the same time. The lanes above stay as they are for review and for
-everything not listed here. Until the submission on 4 December:
+On 16 November the maintainer answered the planning questions and supplied the regulations
+(`checkpoints/2026-11-16-claude-planning.md`). The registration closes on 29 November, the feature
+freeze is 27 November, and the scope grew (`docs/plan.md`, "Added on 16 November"). The work is
+therefore split into six **lanes**. The ownership table above stays as it is for review and for
+everything not listed here.
 
-| Work | Does it | Reviews it |
-|------|---------|------------|
-| T-045, T-046, T-052 (`api/`, the queue and the arrival-time route) | Claude Code (lane takeover) | Codex |
-| T-014, T-023, T-024, T-047, T-056 (`deploy/`, workers, the runner) | Codex | Claude Code |
-| T-055, T-038, T-016 | Codex | Claude Code |
-| T-057, T-058, T-053, T-059 (`web/`: the design system, the home page, watching the fire grow, the command menu), then the optional T-037 | Claude Code | Codex |
-| T-060 (the approximate time scale: an ADR and the model documents) | Claude Code | The maintainer |
-| T-026, T-015, T-022, the optional web issues | Claude Code | Codex or the maintainer |
+A lane is one chain of work for one session at a time. Every open issue has a lane label in
+Linear. The maintainer starts a session for a lane, and the session takes that lane's next issue.
+The lanes share no source file, so all six can run at once. Older files use "lane" for an agent's
+whole ownership; a lane label is narrower.
 
-- The Linear label says who does the task. `Claude` on an `api` issue is this takeover, not a
-  mistake. Each such pull request says "lane takeover" and names Codex as the reviewer.
-- The two paths run in parallel. T-014 is written now and merged after T-046, so that the
-  deployment files are tested against the real queue.
-- Claude Code keeps Codex's conventions and tests in `api/`; Codex reviews at the start of its
-  next session, before its own task.
-- Claude Code has two paths that share no file: the `api/` path (T-046, T-060, T-052) and the
-  `web/` path (T-057, T-058, T-053, T-059, in that order, then the optional T-037). They may run as two sessions in two
-  worktrees. A session takes the next issue of its own path only.
-- Every `web/` task from T-057 on starts by invoking the `frontend-design` skill and uses only
-  the tokens of `web/DESIGN.md`. The maintainer asked for both on 12 November.
+| Lane label | Agent | Issues, in order | Reviews it |
+|------------|-------|------------------|------------|
+| `docs lane` | Claude Code | T-062 (review backlog), T-063 (Cloudflare), T-072, T-022, T-026, T-080, T-081, T-083, T-082, T-084, T-015, T-085, T-086 | Codex; the maintainer for the Bulgarian texts |
+| `map lane` | Claude Code | T-053, T-034, T-037, T-035, T-071, T-070, T-073, T-059, T-061, T-031, T-030, then T-036 and T-088 if time allows | Codex |
+| `pages lane` | Claude Code | T-065, T-067, T-075 | Codex |
+| `deploy lane` | Codex | T-014, T-056, T-047, T-024, T-023, T-069, T-087 | Claude Code |
+| `api lane` | Codex | T-064, T-066, T-076, T-074, T-055, T-077, T-038, T-078, T-016 | Claude Code |
+| `data lane` | Codex | T-068, T-079, then T-089 if time allows | Claude Code |
+
+- The Linear label `Claude` or `Codex` says who does an issue. The lane label says which session.
+  Linear's priority and due date give the order inside a lane; the table above is the same order.
+- **Takeovers.** `api/` is Codex's again: the takeover of 12 November ends when T-046 and T-052
+  merge. T-066 and T-068 touch `scripts/data/`, which is Claude Code's: Codex writes them and
+  Claude Code reviews. T-063 and T-080 use the Cloudflare connector, which only Claude Code's
+  sessions have: Claude Code does them and Codex reviews what lands in `deploy/`. Each such pull
+  request says "lane takeover" and names its reviewer.
+- **The pages lane and the map lane do not collide.** A new page has its own route file, its own
+  locale namespace file and its own stylesheet, and adds one line to the router. The map lane
+  keeps `App.tsx`, `src/map/`, the result panel, `styles.css` and the `common` locale files.
+- Every `web/` task starts by invoking the `frontend-design` skill and uses only the tokens of
+  `web/DESIGN.md`. The interface opens in Bulgarian by default and must work on a phone.
+- **Review at the start of a session.** Before its own issue, a session reviews the open pull
+  requests it is the reviewer for. Then the 12-hour rule below rarely has to be used.
+- **Contract changes.** Each needs a short ADR. Until the freeze the manager (a planning session of
+  Claude Code) accepts it under the maintainer's delegation of 16 November, and the ADR says so.
+- **Gates.** 22 November: the site is public, or a VM is rented. 23 November: the Bulgaria-wide
+  tiles build, or T-068 falls back to five regions. 24 November: T-074 is in review, or the
+  operator console is cut. 25 November: a High issue that is not in review is cut. The stretch
+  issues (T-088, T-089) start only when every High issue of their lane is in review.
 - The project's name and its domain are not decided (M-22). Write no domain name into the
   repository, and keep the product name in one place in `web/`.
-- The public site runs on the homelab, not on a VM (ADR-0022). Agents work there as the
-  maintainer's user without `sudo`, and leave the other containers on that machine alone.
+- The public site runs on the homelab, not on a VM (ADR-0022). Agents may deploy and restart the
+  WildfireBG Compose project there without asking. They leave the other containers on that machine
+  alone. The maintainer allowed `sudo` on 16 November, but agents do not hold his password: a step
+  that needs it is written out for him in a maintainer issue (M-24 is the first).
+- Phone numbers and e-mail addresses never go into the repository. It becomes public on
+  25 November (M-18).
 
 ## Merging until 4 December
 
@@ -85,10 +105,15 @@ An agent may merge a pull request when **all** of these hold:
 
 1. Every check is green on the latest commit.
 2. The other agent has reviewed it on the pull request, and every finding is fixed or answered.
-   An agent never counts its own review.
+   An agent never counts its own review. **From 16 November:** if the other agent has not
+   reviewed within 12 hours of the pull request being opened or of the last fix being pushed, a
+   fresh, independent Claude session may review instead. Independent means a separate session
+   or subagent that is given only the pull request, not the author's conversation. It posts its
+   review on the pull request and says that it reviews under this rule.
 3. It does not change a contract (`docs/engine-interface.md`, `docs/api.md`, the schema of
-   `config/spread_model.yaml`) beyond the exact text of an accepted ADR. Anything more waits
-   for the maintainer.
+   `config/spread_model.yaml`) beyond the exact text of an accepted ADR. Until the feature
+   freeze the manager accepts such an ADR under the maintainer's delegation of 16 November.
+   Anything more waits for the maintainer.
 4. If it changes `sim/`, `config/` or `scripts/data/`, the laptop GPU runner is online first.
 
 **Documentation-only pull requests need green checks only.** That means: no file under `sim/`,
@@ -100,6 +125,8 @@ How to merge: squash, so the pull request title becomes the commit. Then, in the
 restore the Linear states the merge changed (`shared/linear-workflow.md`), move the brief to
 `tasks/done/` and remove the worktree. The agent that merges says so in a comment on the pull
 request, with the name of the reviewer.
+
+After the feature freeze of 27 November only fixes are merged: no new feature, however small.
 
 The maintainer may merge or stop anything at any time. The rule ends on 4 December; after that
 only the maintainer merges, as before.
