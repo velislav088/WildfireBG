@@ -1,6 +1,6 @@
 # T-058: Home page for the site
 
-- **Status:** Blocked (by T-057)
+- **Status:** In Review (PR #134; QA changes required; still depends on T-057)
 - **Owner:** agent:claude
 - **Sprint:** 1
 - **Depends on:** T-057
