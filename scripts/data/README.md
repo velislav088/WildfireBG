@@ -93,3 +93,7 @@ What one simulation step could mean in seconds. Reads `docs/model/plausibility-r
 published grass model, the median taken as the proposed scale, what it makes of the app's 100, 400 and
 1000 steps, and the model's own shrub and forest speeds in km/h. Standard library only; it changes and
 writes nothing. `python scripts/data/test_time_scale.py` runs its tests.
+
+## Fitted reconstruction of Kresna 2017 (T-072)
+
+`fit_kresna.py` searches the ignition cell, wind and steps for the best overlap with the observed scar (fitting, not validation; `docs/model/validation.md`, Part 3). `export_kresna_scar.py` writes the simplified scar GeoJSON for the web app. Both need numpy and rasterio for the fit, and only the standard library for the export.

@@ -165,3 +165,66 @@ python scripts/data/compare_burned_area.py --observed data/landscapes/kresna/obs
 - Wind turning the fire towards firefighters on 26 August: BTA and Sofia Globe reports.
 - Burned area 2,199.1 ha, 96 percent from the August fire: Gikov and Dimitrov (2019), Journal of the
   Bulgarian Geographical Society 40: 10–16, doi 10.3897/jbgs.2019.40.2.
+
+## Part 3: fitted reconstruction (17 November 2026)
+
+**This is fitting after seeing the data. It is not validation.** Parts 1 and 2 above are unchanged.
+The question here is a different one: how well can the model reproduce the 2017 scar when the
+ignition cell, the wind and the length are searched for, with the observed scar known? The answer
+bounds what the model can do when helped. It says nothing about how it predicts a fire it has not
+seen, and a good score here must not be quoted as accuracy.
+
+### Method (`scripts/data/fit_kresna.py`)
+
+- **Search space:** the ignition cell, uniform over the 86,629 burnable cells in or within 1.5 km
+  (square) of the observed scar; wind direction uniform over 0 to 360°; wind speed uniform over 0 to
+  12 m/s; steps uniform over 100 to 1000.
+- **Stage 1, screening:** 1,500 random settings, 50 members each. **Stage 2:** the 12 best by
+  Jaccard index at the 0.5 threshold, run again with 500 members and a different seed, so that the
+  reported value is not the maximum of noisy screening scores.
+- **Score:** as in Part 1 (Jaccard index of the cells at or above a threshold against the observed
+  raster; 0.5 is the headline). The model, `config/spread_model.yaml` (`0.3-provisional`) and the
+  engine are not changed. Seed 2017.
+- **Record:** every run, also the worst, is in `runs.jsonl` of the output directory; the summary is
+  committed as [`kresna-fit-results.json`](kresna-fit-results.json).
+- **Device:** this run used the **CPU** reference engine, 4 processes. The laptop GPU was not visible to
+  Windows and the homelab was unreachable that day. The CUDA engine matches the CPU result within the
+  tolerance of `spread-model.md`, so the same command with `--device cuda` repeats the search on a GPU.
+
+### Result
+
+- 1,512 engine runs (1,500 screening and 12 final), **2,172 s** of engine time in all (590 s wall time).
+- **Best Jaccard index: 0.23 at the 0.5 threshold** (0.24 at 0.3, 0.21 at 0.7), for an ignition at row
+  411, column 374 (outside the scar), wind 11.7 m/s toward 33° and 478 steps. Its predicted area is
+  4,054 ha against 2,175 ha observed, so it overlaps a part of the scar by covering about twice its area.
+- **Spread of the best:** the 12 final runs lie between 0.19 and 0.23 (median 0.21). Their settings
+  differ a lot (wind speeds of 4 to 12 m/s, directions in every sector, 228 to 578 steps), so the score
+  does not point to one "right" setting. In the screening, the median score is 0.04, the 90th percentile
+  0.13, and 268 of 1,500 settings score exactly 0.
+- For comparison, the guessed settings of Part 2 scored 0.00 (primary) and 0.11 (best of eleven).
+- The screening scores of the 12 finalists (0.19 to 0.24) are a little higher than their final scores:
+  choosing the best of many noisy runs flatters it, which is why the final stage exists.
+
+### How to read it
+
+- Even with every free setting tuned to the answer, the overlap stays below a quarter. The model
+  reproduces the size order of the fire but not its shape: the scar is two separate parts, the real fire
+  lasted six days with changing wind, and the model has a constant wind, no suppression and no
+  spotting. These limits are listed in `spread-model.md`.
+- Nothing was tuned in the model to improve the score, and none of these settings is a finding about the
+  real fire: a wind of 12 m/s toward 33° is not reported by any source.
+- Wording for the report and the deck: "With the ignition and wind searched for after seeing the burned
+  area, the best overlap is 0.23. This is a fit, not a validation."
+
+### Reproduce
+
+```
+python scripts/data/fit_kresna.py --engine <wildfire-sim> --out data/runs/fit-kresna \
+    --seed 2017 --device cuda --screen-runs 1500 --workers 1   # --device cpu --workers 4 on a CPU
+python scripts/data/export_kresna_scar.py --perimeter data/raw/kresna_2017_dnbr.geojson \
+    --out docs/data/kresna-2017-observed-scar.geojson
+```
+
+The observed scar is exported (22 kB, simplified to 30 m) to
+[`docs/data/kresna-2017-observed-scar.geojson`](../data/kresna-2017-observed-scar.geojson) with its
+attribution, for the web app (T-073).
