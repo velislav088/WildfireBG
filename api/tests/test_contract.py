@@ -4,12 +4,26 @@ from pathlib import Path
 from typing import Any
 
 
+def assert_contract_routes(contract: str, schema: dict) -> None:
+    methods = {"get", "put", "post", "delete", "options", "head", "patch", "trace"}
+    operations = {
+        (verb.upper(), path)
+        for path, ops in schema["paths"].items()
+        for verb in ops
+        if verb in methods
+    }
+    headings = "\n".join(re.findall(r"^### .*", contract, re.MULTILINE))
+    documented = set(re.findall(r"`([A-Z]+) (/v1/[^` ]+)`", headings))
+    assert operations == documented, (
+        f"Undocumented: {sorted(operations - documented)}; "
+        f"Unimplemented: {sorted(documented - operations)}"
+    )
+
+
 def test_contract(setup: Any) -> None:
     contract = (Path(__file__).parents[2] / "docs/api.md").read_text()
     schema = setup[0].get("/openapi.json").json()
-    operations = {(verb.upper(), path) for path, ops in schema["paths"].items() for verb in ops}
-    documented = set(re.findall(r"`(GET|POST) (/v1/[^` ]+)`", contract))
-    assert operations == documented
+    assert_contract_routes(contract, schema)
     codes = set(re.findall(r"`([a-z_]+)`", contract.split("## Error codes (stable)")[1]))
     assert set(schema["components"]["schemas"]["ErrorCode"]["enum"]) == codes
     for ops in schema["paths"].values():

@@ -3,6 +3,9 @@
 Python 3.12, FastAPI, Pydantic v2, PostgreSQL 16 queue (ADR-0009).
 Owner: Codex. Contract: `docs/api.md`.
 
+Third-party clients: [API guide](../docs/api-guide.md), with curl and Python
+examples, limits, versioning and the remaining public deployment checks.
+
 Implements the v1 routes, strict validation, spatial ignition lookup, server seeds,
 PostgreSQL queue, leases, rate limiting and output serving. Unit tests inject a
 test-only `FakeEngine`; production uses `SubprocessEngine` to invoke the real CPU
