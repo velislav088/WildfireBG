@@ -85,3 +85,11 @@ Expected: 2,175.6 ha in 2 components, then 24,164 burned cells (2,174.8 ha) on t
 
 Tests (no network): `python scripts/data/test_rasterize_perimeter.py`, also in CTest as
 `perimeter_rasterization`. They skip themselves (exit 77) without numpy and rasterio.
+
+## time_scale.py (T-060, ADR-0023)
+
+What one simulation step could mean in seconds. Reads `docs/model/plausibility-results.json`
+(`plausibility.py`, T-040) and prints every number of ADR-0023: the step duration implied by the
+published grass model, the median taken as the proposed scale, what it makes of the app's 100, 400 and
+1000 steps, and the model's own shrub and forest speeds in km/h. Standard library only; it changes and
+writes nothing. `python scripts/data/test_time_scale.py` runs its tests.

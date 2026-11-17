@@ -1,6 +1,7 @@
 # ADR-0021: Arrival-time output of the engine
 
-- **Status:** Accepted (maintainer approved in the 10 November 2026 session)
+- **Status:** Accepted (maintainer approved in the 10 November 2026 session). The "Unit" clause
+  is amended by ADR-0023.
 - **Date:** 2026-11-10
 - **Deciders:** velislav088 (scope approved in M-16 on 10 November 2026; contract approved in the 10 November 2026 session)
 - **Related:** `docs/engine-interface.md`, ADR-0008, ADR-0013, M-16 (WIL-72), T-051 (WIL-89), T-052, T-053
