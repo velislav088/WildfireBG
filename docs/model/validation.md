@@ -171,7 +171,8 @@ python scripts/data/compare_burned_area.py --observed data/landscapes/kresna/obs
 **This is fitting after seeing the data. It is not validation.** Parts 1 and 2 above are unchanged.
 The question here is a different one: how well can the model reproduce the 2017 scar when the
 ignition cell, the wind and the length are searched for, with the observed scar known? The answer
-bounds what the model can do when helped. It says nothing about how it predicts a fire it has not
+gives one example of what the model can do when helped, found by a finite random search. It does
+not establish the best score that is possible. It says nothing about how it predicts a fire it has not
 seen, and a good score here must not be quoted as accuracy.
 
 ### Method (`scripts/data/fit_kresna.py`)
@@ -187,13 +188,18 @@ seen, and a good score here must not be quoted as accuracy.
   engine are not changed. Seed 2017.
 - **Record:** every run, also the worst, is in `runs.jsonl` of the output directory; the summary is
   committed as [`kresna-fit-results.json`](kresna-fit-results.json).
-- **Device:** this run used the **CPU** reference engine, 4 processes. The laptop GPU was not visible to
-  Windows and the homelab was unreachable that day. The CUDA engine matches the CPU result within the
-  tolerance of `spread-model.md`, so the same command with `--device cuda` repeats the search on a GPU.
+- **Devices:** the search was run twice with the same seed: on the **GPU** (NVIDIA GeForce RTX 5050
+  Laptop, CUDA engine, one process) and on the **CPU** reference engine (4 processes). The GPU run is
+  the one recorded in [`kresna-fit-results.json`](kresna-fit-results.json); the CPU run is kept in
+  [`kresna-fit-results-cpu.json`](kresna-fit-results-cpu.json).
 
 ### Result
 
-- 1,512 engine runs (1,500 screening and 12 final), **2,172 s** of engine time in all (590 s wall time).
+- 1,512 engine runs (1,500 screening and 12 final). **GPU: 241 s of engine time in all** (368 s wall
+  time, including starting the engine 1,512 times). On the CPU the same runs took 2,172 s of engine time
+  (590 s wall time with 4 processes), about nine times more engine time.
+- **The CPU and GPU runs agree:** the same settings, and the same Jaccard index and predicted
+  area (to the rounding of 0.0001 and 0.1 ha) in all 1,512 runs.
 - **Best Jaccard index: 0.23 at the 0.5 threshold** (0.24 at 0.3, 0.21 at 0.7), for an ignition at row
   411, column 374 (outside the scar), wind 11.7 m/s toward 33° and 478 steps. Its predicted area is
   4,054 ha against 2,175 ha observed, so it overlaps a part of the scar by covering about twice its area.
@@ -207,7 +213,8 @@ seen, and a good score here must not be quoted as accuracy.
 
 ### How to read it
 
-- Even with every free setting tuned to the answer, the overlap stays below a quarter. The model
+- With every free setting searched for the answer, the best overlap found in this search is 0.23. A
+  random search of 1,500 settings cannot show that no setting does better. The model
   reproduces the size order of the fire but not its shape: the scar is two separate parts, the real fire
   lasted six days with changing wind, and the model has a constant wind, no suppression and no
   spotting. These limits are listed in `spread-model.md`.
@@ -220,7 +227,7 @@ seen, and a good score here must not be quoted as accuracy.
 
 ```
 python scripts/data/fit_kresna.py --engine <wildfire-sim> --out data/runs/fit-kresna \
-    --seed 2017 --device cuda --screen-runs 1500 --workers 1   # --device cpu --workers 4 on a CPU
+    --seed 2017 --device cuda --screen-runs 1500 --workers 1   # or --device cpu --workers 4
 python scripts/data/export_kresna_scar.py --perimeter data/raw/kresna_2017_dnbr.geojson \
     --out docs/data/kresna-2017-observed-scar.geojson
 ```
