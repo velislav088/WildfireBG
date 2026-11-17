@@ -260,6 +260,13 @@ The best of the eleven runs reaches **0.11** (wind toward 90°). The predicted a
 order (about 2,700 to 3,200 ha against 2,175 ha observed) but lies in the wrong place: the assumed
 ignition cell is about 1 km outside the real scar, which lies mostly east of it.
 
+**A fitted reconstruction (not a validation).** In a second, separate experiment the ignition cell, the
+wind direction, the wind speed and the number of steps were searched for after the burned area was
+known (1,512 engine runs: 241 s of engine time on the GPU, 2,172 s on the CPU, with identical results). The best overlap is a Jaccard index of **0.23** at the
+0.5 threshold, with a predicted area of about twice the observed one. This shows how well the model can
+reproduce the scar when it is helped; it does not show that the model predicts a fire, and no
+parameter of the model was changed ([Part 3](../model/validation.md#part-3-fitted-reconstruction-17-november-2026)).
+
 **What this means.** It shows that, with an assumed ignition point and an unknown wind, the model's
 high-probability area can miss a real fire. This is a poor comparison, not a successful validation. The
 unknown ignition and wind are a plausible reason, but the experiment cannot separate them from model
