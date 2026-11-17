@@ -31,6 +31,8 @@ for (const [language, locale] of [
       // Tab through controls in DOM order. Native fields and Leaflet controls remain usable.
       for (const control of [
         page.getByLabel(locale.language.label),
+        // T-057: the theme button follows the language select in the masthead.
+        page.getByRole('button', { name: new RegExp(`^${locale.theme.label.split('{{')[0]}`) }),
         page.getByLabel(locale.controls.landscape),
         page.getByLabel(locale.controls.speed),
         page.getByLabel(locale.controls.direction),

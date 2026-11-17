@@ -4,6 +4,12 @@
     "en": "English",
     "bg": "Български"
   },
+  "theme": {
+    "label": "Theme: {{value}}",
+    "system": "System",
+    "light": "Light",
+    "dark": "Dark"
+  },
   "app": {
     "title": "WildfireBG",
     "subtitle": "Explore how wind shapes fire spread",
