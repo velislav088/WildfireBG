@@ -33,7 +33,7 @@
 
 ## Tests and checks
 
-- `node scripts/docs/build_pdf.mjs report` (with the contacts file): 4 pages, only Times New Roman fonts.
+- `node scripts/docs/build_pdf.mjs report` (with the contacts file): 5 pages after the review fixes (the fifth is 30 % full), only Times New Roman fonts. Tables use 1.5 spacing in both outputs; the .docx embeds both figures (the SVG is rendered with PyMuPDF).
   I looked at the rendered pages. The brochure still builds at 2 pages.
 - `python scripts/docs/build_docx.py` builds the file (python-docx in `Projects/wf-docs-venv`, outside the
   repository; PyMuPDF is there too, for rendering pages).

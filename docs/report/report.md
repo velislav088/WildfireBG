@@ -28,6 +28,12 @@ Users ([project context](../../agents/shared/project-context.md)): fire planners
 educational decision-support aid; the public, to show how wind and terrain shape spread; and the
 tournament jury.
 
+**Existing tools.** Professional fire-behaviour simulators, such as FARSITE and FlamMap of the US Forest
+Service, model a fire physically. They are desktop programs that need fuel-model maps and trained users,
+and they are not made for a classroom or a public audience. WildfireBG does not compete with them: it is
+an educational browser tool that shows the uncertainty of spread as a probability map, and it runs its
+ensembles on a GPU.
+
 What it is **not**: an operational forecast. Every output is an unvalidated educational estimate
 (section 6). It has no user accounts, and no language model runs inside the simulation.
 
@@ -291,6 +297,14 @@ The demo runs locally with one command ([runbook](../runbook.md#run-the-demo-loc
 4. **One engine run by hand:** `wildfire-sim run --config config/spread_model.yaml --request <request.json>
    --landscape <dir> --out <empty dir> [--device cpu|cuda]`
    ([engine contract](../engine-interface.md#invocation)).
+
+**Maintaining it.** All model parameters are in one file (`config/spread_model.yaml`); a change is recorded
+with its reason and a new model version ([parameter history](../model/spread-model.md#parameter-history)).
+A new region is built with `scripts/data/make_bulgaria_landscape.py` and placed in the landscape directory,
+from which the API lists every landscape that has a manifest
+([`landscapes.py`](../../api/wildfirebg_api/landscapes.py)); no code changes. Dependencies are updated by
+automated pull requests ([`.github/dependabot.yml`](../../.github/dependabot.yml)) that pass the same checks
+as every other change. The operating steps are in the [runbook](../runbook.md).
 
 There is no public deployment yet (T-014). **[TODO]** Add the hosted demo address once T-014 has
 deployed it and it has been checked.

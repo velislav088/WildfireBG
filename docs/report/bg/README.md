@@ -28,7 +28,7 @@ source.
 ```
 cd web && npm ci && npx playwright install chromium     # once
 cd .. && node scripts/docs/build_pdf.mjs report          # writes dist-docs/<project name>.pdf
-python -m pip install python-docx                         # once
+python -m pip install -r scripts/docs/requirements.txt     # once (python-docx, PyMuPDF)
 python scripts/docs/build_docx.py                         # writes dist-docs/<project name>.docx
 ```
 

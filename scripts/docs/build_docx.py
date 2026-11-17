@@ -5,7 +5,9 @@
 
 Same source as the PDF (docs/report/bg/report.md), the same contacts (docs/report/bg/contacts.local.json
 or the file named by WILDFIRE_DOC_CONTACTS) and the same project name (docs/report/bg/project.json).
-A4, Times New Roman 12 pt, line spacing 1.5. Needs python-docx. Handles the Markdown subset the report
+A4, Times New Roman 12 pt, line spacing 1.5 everywhere, tables included. Needs python-docx and PyMuPDF
+(scripts/docs/requirements.txt); PyMuPDF renders SVG figures to PNG, because Word cannot embed SVG from
+python-docx. Handles the Markdown subset the report
 uses: headings, paragraphs, **bold**, *italic*, `code`, fenced code, bullet lists, tables and images.
 """
 
@@ -13,7 +15,10 @@ import json
 import os
 import re
 import sys
+import tempfile
 from pathlib import Path
+
+import pymupdf
 
 from docx import Document
 from docx.enum.text import WD_ALIGN_PARAGRAPH
@@ -115,12 +120,16 @@ def build() -> Path:
         image = re.match(r"^!\[([^\]]*)\]\(([^)]+)\)\s*$", line)
         if image:
             path = SOURCE.parent / image[2]
-            if path.suffix.lower() == ".png":
-                doc.add_picture(str(path), width=Mm(90))
-                doc.paragraphs[-1].alignment = WD_ALIGN_PARAGRAPH.CENTER
-            else:
-                p = doc.add_paragraph()
-                style_run(p.add_run(f"[{image[1]}: insert the figure from {image[2]}]"), italic=True)
+            width = Mm(90)
+            if path.suffix.lower() == ".svg":
+                # Word cannot take SVG from python-docx: render it once at print resolution.
+                rendered = Path(tempfile.mkdtemp()) / (path.stem + ".png")
+                pymupdf.open(path)[0].get_pixmap(dpi=200).save(rendered)
+                path, width = rendered, Mm(170)
+            elif path.suffix.lower() != ".png":
+                raise ValueError(f"unsupported figure type: {path}")
+            doc.add_picture(str(path), width=width)
+            doc.paragraphs[-1].alignment = WD_ALIGN_PARAGRAPH.CENTER
             i += 1
             continue
         if line.startswith("|"):
@@ -134,6 +143,7 @@ def build() -> Path:
             for r, row in enumerate(rows):
                 for c, cell in enumerate(row):
                     p = table.cell(r, c).paragraphs[0]
+                    spaced(p, after=0)
                     add_inline(p, cell, bold=(r == 0))
             continue
         if line.startswith("- "):

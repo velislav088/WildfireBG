@@ -125,7 +125,7 @@ h1 { text-align: center; margin-top: 0; }
 p { margin: 0 0 1.5mm; text-align: justify; } ul { margin: 0 0 1.5mm; padding-left: 6mm; } li { margin: 0; }
 code, pre { font-family: 'Times New Roman', serif; font-size: 12pt; }
 pre { margin: 0 0 1.5mm 6mm; white-space: pre-wrap; font-style: italic; break-inside: avoid; }
-table { border-collapse: collapse; width: 100%; font-size: 12pt; line-height: 1.2; margin: 1mm 0 2mm; break-inside: avoid; }
+table { border-collapse: collapse; width: 100%; font-size: 12pt; line-height: 1.5; margin: 1mm 0 2mm; break-inside: avoid; }
 th, td { border: 0.3mm solid #000; padding: 0.5mm 1.5mm; text-align: left; } th { font-weight: bold; }
 figure { margin: 1.5mm 0 2mm; text-align: center; break-inside: avoid; }
 figure img { max-width: 100%; max-height: 62mm; }
