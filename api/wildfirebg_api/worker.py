@@ -9,7 +9,7 @@ from pathlib import Path
 
 from .engine import Engine, SubprocessEngine
 from .landscapes import Landscapes
-from .models import ApiError, ErrorCode
+from .models import ARRIVAL_TIME_FILE, ApiError, ErrorCode
 from .queue import Queue
 from .settings import Settings
 
@@ -17,6 +17,8 @@ logger = logging.getLogger(__name__)
 
 # The only files a worker stores (ADR-0019). Never a directory listing.
 OUTPUT_NAMES = ("burn_probability.tif", "run_manifest.json")
+# Stored when the engine wrote it. An engine without it (older than ADR-0021) still succeeds.
+OPTIONAL_OUTPUT_NAMES = (ARRIVAL_TIME_FILE,)
 # Housekeeping that removes expired outputs runs at most this often per worker.
 RETENTION_SWEEP_INTERVAL_S = 600.0
 
@@ -98,9 +100,11 @@ class Worker:
     def read_outputs(self, out: Path) -> tuple[dict[str, bytes] | None, ApiError | None]:
         """Read the allowlisted engine outputs, or say why the run must fail."""
         outputs = {}
-        for name in OUTPUT_NAMES:
+        for name in (*OUTPUT_NAMES, *OPTIONAL_OUTPUT_NAMES):
             path = out / name
             if not path.is_file():
+                if name in OPTIONAL_OUTPUT_NAMES:
+                    continue
                 return None, ApiError(code=ErrorCode.engine_error, message="Engine output missing")
             if path.stat().st_size > self.settings.max_output_bytes:
                 return None, ApiError(

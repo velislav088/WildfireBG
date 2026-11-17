@@ -5,6 +5,7 @@ import secrets
 from .engine import Engine
 from .landscapes import Landscapes
 from .models import (
+    ARRIVAL_TIME_FILE,
     DomainError,
     ErrorCode,
     Health,
@@ -101,12 +102,25 @@ class Service:
 
     def result(self, run_id: str) -> RunResult:
         run = self.ready(run_id)
+        fields = {}
+        # Set only when the file exists, so that the route leaves it out otherwise (ADR-0024).
+        if self.queue.has_output(run_id, ARRIVAL_TIME_FILE):
+            fields["arrival_time_url"] = f"/v1/runs/{run_id}/arrival_time.tif"
         return RunResult(
             id=run_id,
             grid=self.landscapes.get(run["request"]["landscape_id"]).grid(),
             burn_probability_url=f"/v1/runs/{run_id}/burn_probability.tif",
             manifest_url=f"/v1/runs/{run_id}/manifest",
+            **fields,
         )
+
+    def optional_file(self, run_id: str, filename: str) -> bytes:
+        """Return an optional stored output: ``run_not_found`` when the run has none (ADR-0024)."""
+        run = self.ready(run_id)
+        content = self.queue.output(run["id"], filename)
+        if content is None:
+            raise DomainError(ErrorCode.run_not_found, 404)
+        return content
 
     def file(self, run_id: str, filename: str) -> bytes:
         """Return a stored output of a succeeded run, looked up by run id and a fixed name."""
