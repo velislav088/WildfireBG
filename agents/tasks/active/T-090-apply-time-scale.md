@@ -1,6 +1,6 @@
 # T-090: Apply the approximate time scale
 
-- **Status:** Ready
+- **Status:** In review
 - **Owner:** agent:claude (docs lane)
 - **Sprint:** 1
 - **Depends on:** T-060 (ADR-0023 merged)

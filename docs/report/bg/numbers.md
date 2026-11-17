@@ -7,7 +7,7 @@ Bulgarian text and a full stop in the English one.
 | Bulgarian section | Number | English source |
 |---|---|---|
 | 2 | cell size 30 m; 8 neighbours | report §2 "Cells and steps" |
-| 2 | wind coefficient 0.07, slope coefficient 1.5; model version `0.2-provisional`; five fuel classes | report §2 "Parameters" |
+| 2 | wind coefficient 0.07, slope coefficient 1.5; model version `0.3-provisional`; five fuel classes | report §2 "Parameters" |
 | 2 | 500 members; 350 of 500 gives 0.70 | report §2 "One simulation and an ensemble" |
 | 3 | 69 / 53 / 24 / 7 / 46 test cases (section 8 of the Bulgarian text) | report §8 table |
 | 3 | RTX 5050 laptop GPU, GTX 1660 | report §4 (benchmark hardware, "Equivalence result") |
@@ -23,7 +23,8 @@ Bulgarian text and a full stop in the English one.
 | 6 | 2,111 ha (Gikov and Dimitrov, 2019); thresholds move the area by about 400 ha | report §6 table and text |
 | 6 | eleven runs; Jaccard 0.00 (primary, threshold 0.5) and 0.11 (best, wind toward 90°); 6 m/s toward 225°, 400 steps | report §6 "The comparison"; `../../model/validation.md` |
 | 6 | predicted about 2,700 to 3,200 ha against 2,175 ha; about 1 km; about 20 % | report §6; `../../model/validation.md` |
-| 6 | Cheney et al. (1998); about 12 s per step; nominal 60 s; about 4 to 6 times too slow | report §6 "A rough speed check"; `../../model/plausibility.md` |
+| 6 | Cheney et al. (1998); about 12 s per step (the scale since model 0.3-provisional); the earlier 60 s was about 4 to 6 times too slow | report §6 "A rough speed check"; `../../model/plausibility.md` |
+| 2 | 12 s per step; "≈ 80 min" for 400 steps; good to about a factor of two; far too short for Kresna | report §2 "Limits" (the Bulgarian sentence of basis of ADR-0023 point 7; **wording awaits the maintainer's approval, M-10**) |
 | 8 | five automated checks, one sixth for the GPU | report §8 "Every change is tested" |
 
 The Bulgarian text rounds nothing differently from the English one. If a number changes in the English
