@@ -50,7 +50,7 @@ S(s) = exp( slope_coefficient × tan s )         uphill raises p, downhill lower
 ```
 
 **Parameters** come from one file, [`config/spread_model.yaml`](../../config/spread_model.yaml),
-model version `0.2-provisional`: `wind_coefficient` 0.07 per m/s, `slope_coefficient` 1.5,
+model version `0.3-provisional`: `wind_coefficient` 0.07 per m/s, `slope_coefficient` 1.5,
 `max_ignition_probability` 0.95, `fuel_moisture_fraction` 0.30 (a multiplier, not a moisture content;
 see the [parameter history](../model/spread-model.md#parameter-history)), and five fuel classes
 (non-burnable, grass, shrub, forest, low cropland), each with a base ignition probability and a burn
@@ -84,7 +84,8 @@ and the GPU can draw exactly the numbers the CPU draws, in any order (section 4)
 - **Not validated** against any fire yet (section 6).
 - **No live weather.** One constant wind set by the user; no wind over terrain, no weather time series,
   no fuel moisture per cell.
-- **A step is not a calibrated unit of time.** "400 steps" is not a number of hours
+- **A step is not a calibrated unit of time.** The app shows an approximate time next to the step
+  (12 s per step, "≈ 80 min" for 400 steps). "The time scale is a rough estimate from one grass-fire model at wind of 3 to 12 m/s, good to about a factor of two. Forest has not been checked; for Kresna Gorge it is far too short, because the real fire lasted days."
   ([appendix A](appendix.md#a-the-model-in-detail)).
 - No spotting (embers jumping ahead) and no crown fire. The fuel classes come from an assumed
   land-cover table (section 5).
@@ -263,8 +264,8 @@ record for 24 to 29 August 2017 ([validation.md](../model/validation.md), "Futur
 
 **A rough speed check.** A separate check of the simulated speed of spread against the published
 Cheney et al. (1998) grassland model ([plausibility.md](../model/plausibility.md)) finds, for grass, a
-plausible speed at moderate and strong wind if one step lasted about 12 s (the nominal 60 s would be 4 to
-6 times too slow), but fast spread in calm air and a weak growth with wind. Shrub and forest could not be
+plausible speed at moderate and strong wind if one step lasted about 12 s (the scale the model now uses;
+the earlier 60 s was 4 to 6 times too slow), but fast spread in calm air and a weak growth with wind. Shrub and forest could not be
 checked because no published rates could be verified. No parameter was changed.
 
 What *has* been checked: the engine follows its rules (unit tests), runs repeat exactly, the GPU matches

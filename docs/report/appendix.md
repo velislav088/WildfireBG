@@ -66,9 +66,11 @@ burning cell and the neighbour, and from nothing else
 - **Cell-by-cell comparison.** Because both engines use identical random numbers, their maps can be
   compared cell by cell instead of only on average.
 
-**Why a step is not a unit of time.** The config file names a 60-second step (`time_step_s`), but the
-engine only reads and validates that value. No formula uses it, and the probabilities were not fitted
-to real spread rates ([config](../../config/spread_model.yaml), [`sim/src/config.cpp`](../../sim/src/config.cpp)).
+**Why a step is not a calibrated unit of time.** The config file names a 12-second step (`time_step_s`,
+the median that one published grass model implies at wind of 3 to 12 m/s; ADR-0023), but the engine only
+reads and validates that value. No formula uses it, and the probabilities were not fitted
+to real spread rates ([config](../../config/spread_model.yaml), [`sim/src/config.cpp`](../../sim/src/config.cpp)). The app shows the time only as an approximation, next
+to the step. The time scale is a rough estimate from one grass-fire model at wind of 3 to 12 m/s, good to about a factor of two. Forest has not been checked; for Kresna Gorge it is far too short, because the real fire lasted days.
 
 ## B. Architecture in detail
 
@@ -213,4 +215,4 @@ The tile covers 512 × 30 m = 15.36 km on each side ([tile manifest](../../data/
 | Are the parameters right for Bulgarian fuels? | **Not checked.** Chosen for a readable demonstration | Report section 2 |
 | Is the land-cover to fuel table right? | **Not checked** | Report section 5 |
 | Does a burn-probability map match a real fire's burned area? | **Compared once, and it does not match.** Against the observed Kresna 2017 area (2,175.6 ha) the Jaccard index is 0.00 for the primary run and 0.11 at best of eleven. This is a poor comparison, not a successful validation, and it cannot say whether the model or the assumed ignition and wind are at fault | Report section 6, [validation](../model/validation.md), [sources row D5](../data/sources.md) |
-| How long in real time does a step last? | **Not defined.** Not calibrated | Part A |
+| How long in real time does a step last? | **About 12 s, rough to a factor of two**, from one grass model at wind of 3 to 12 m/s. Not calibrated; not checked for forest | Part A, ADR-0023 |
