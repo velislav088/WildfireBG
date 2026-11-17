@@ -1,9 +1,8 @@
 # ADR-0025: Public cluster telemetry
 
-- **Status:** Proposed; awaiting manager or maintainer acceptance
+- **Status:** Accepted on 17 November 2026 by the manager (Claude Code, planning role) under the maintainer's delegation of 16 November 2026.
 - **Date:** 2026-11-17
-- **Deciders:** Pending. Until 27 November the manager may accept this ADR under
-  the maintainer's delegation of 16 November 2026; this proposal is not acceptance.
+- **Deciders:** Accepted by the manager under the maintainer's delegation of 16 November 2026; proposed by Codex.
 - **Related:** ADR-0015, ADR-0019, T-064, `docs/api.md`
 
 ## Context

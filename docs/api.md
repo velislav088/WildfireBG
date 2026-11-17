@@ -47,6 +47,50 @@ that field use the envelope of all four raster corners. The projected grid may
 be rotated relative to latitude/longitude: the envelope is for display, while
 ignition validation still uses the raster cell transform. See ADR-0016.
 
+### `GET /v1/workers`
+
+Returns `200 {"items":[]}` when no publicly named worker has announced itself.
+Otherwise each item has `name` (the explicitly configured public name), `device`
+(`cpu`, `cuda:<device name>`, or null until verified), `state` (`online`, `busy`,
+or `offline`), `last_seen_at` (UTC timestamp), `heartbeat_age_s` (non-negative
+seconds), `offline_since` (UTC timestamp or null), `completed_runs` (non-negative
+integer), and `median_run_ms` (non-negative milliseconds or null without successful
+runs with a verified runtime). The median uses the engine manifest's `runtime_ms`,
+not elapsed run duration; unknown runtimes are excluded. Items are ordered by public name. Only workers seen in the last seven days
+are listed. Completion metrics cover retained run records, including successful
+runs whose outputs have expired, and exclude failures and abandoned attempts.
+Metrics group by the public name captured on each run; renaming a worker starts
+a separate public history and does not relabel its earlier runs.
+
+A worker is offline when its heartbeat is at least 45 seconds old;
+`offline_since` is `last_seen_at` plus 45 seconds. Otherwise it is busy if it holds
+an unexpired lease on a running run, and online if idle. Heartbeats occur every
+15 seconds. Responses may be cached for at most five seconds per API process;
+therefore stopping a worker is reflected within about a minute.
+
+Only explicitly configured public names are exposed. Internal worker names,
+hostnames, addresses, ports, lease tokens and connection strings are never returned.
+Unknown device is null rather than a configured device policy. Database failure
+returns `503` with `code: service_unavailable`.
+
+### `GET /v1/stats`
+
+Returns `200` with `computed_runs` and `members_simulated` (non-negative integers),
+`queue_length` (the number of runs currently queued), and `devices` (an array
+ordered by device, with the null device last). Each device item has `device`
+(`cpu`, `cuda:<device name>`, or null for unknown legacy data), `computed_runs`,
+`members_simulated`, and `share` (that device's computed runs divided by all
+computed runs, or zero when there are none). An empty database returns zero counts
+and an empty devices array.
+
+Totals count each successful run once, including after output expiry; failed runs
+and abandoned attempts contribute nothing. Member totals sum validated
+`ensemble_completed` from engine manifests, not requested ensemble sizes; missing
+or invalid legacy counts contribute zero members, while their runs still count.
+They cover retained run records, not deleted history. Legacy successful runs with unknown device count in the null
+device group. Responses may be cached for at most five seconds per API process.
+Database failure returns `503` with `code: service_unavailable`.
+
 ### `POST /v1/runs`
 
 Submits a simulation. Creates a run in state `queued`.
@@ -104,6 +148,29 @@ A succeeded run becomes `expired` when its outputs are removed after the retenti
 Optional `device` reports the actual device from a succeeded run's manifest:
 `cpu` or `cuda:<device name>`. It is omitted for queued/failed runs and when a
 legacy or unavailable manifest does not provide it. Approved in WIL-29; see ADR-0015.
+
+`worker` is the public name captured by the worker that claimed the current attempt,
+or null when no public name was configured or the run predates public telemetry.
+It never contains the internal worker name. While queued, `queue_position` is a
+one-based position ordered by `created_at`, then `id`; it is omitted in all other
+states. Position describes queue order, not a promise of claim order: workers may
+serve different landscapes and have different claim delays. Requeued runs have
+null `worker` until claimed again.
+
+`queue_wait_ms`, `run_duration_ms`, and `total_duration_ms` are non-negative
+milliseconds, or null until the corresponding timestamps exist. Queue wait is
+from creation to the current attempt's start; run duration is from that start to
+finish; total duration is from creation to finish, including earlier attempts.
+Every terminal run (`succeeded`, `failed`, or `expired`) has all three timings when
+its timestamps are available. For a terminal run that never started, queue wait
+equals total duration and run duration is zero. Legacy rows missing timestamps
+return null timings. Run duration includes lease-expiry detection for an abandoned
+final attempt; it is elapsed time, not measured engine compute time.
+
+The existing optional `device` field keeps its manifest-based semantics: it is
+omitted when the manifest is unavailable, including after output expiry. The
+retained device summary feeds cluster statistics only; it does not change this
+field's existing presence rules.
 
 ### `GET /v1/runs/{id}/result`
 

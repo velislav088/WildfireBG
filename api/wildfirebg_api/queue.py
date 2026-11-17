@@ -10,6 +10,7 @@ import psycopg
 from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
 
+from .cluster import Cluster, manifest_summary
 from .models import ApiError, DomainError, ErrorCode
 
 logger = logging.getLogger(__name__)
@@ -20,6 +21,7 @@ RUN_ID = re.compile(r"run_[0-9a-f]{32}\Z")
 class Queue:
     def __init__(self, database_url: str) -> None:
         self.database_url = database_url
+        self.cluster = Cluster(self.connect)
 
     def connect(self) -> psycopg.Connection:
         conn = psycopg.connect(self.database_url, row_factory=dict_row, connect_timeout=3)
@@ -33,8 +35,10 @@ class Queue:
                 "0002_idempotency.sql",
                 "0003_run_outputs.sql",
                 "0004_queue_workers.sql",
+                "0005_cluster_telemetry.sql",
             ):
                 conn.execute(files("wildfirebg_api.migrations").joinpath(name).read_text())
+            self.cluster.backfill(conn)
 
     def healthy(self) -> bool:
         with self.connect() as conn:
@@ -104,7 +108,14 @@ class Queue:
         if not RUN_ID.fullmatch(run_id):
             raise DomainError(ErrorCode.run_not_found, 404)
         with self.connect() as conn:
-            run = conn.execute("SELECT * FROM runs WHERE id = %s", (run_id,)).fetchone()
+            run = conn.execute(
+                """SELECT r.*, CASE WHEN state = 'queued' THEN
+                    (SELECT count(*) FROM runs q WHERE q.state = 'queued'
+                     AND (q.created_at, q.id) <= (r.created_at, r.id))
+                    ELSE NULL END AS queue_position
+                FROM runs r WHERE r.id = %s""",
+                (run_id,),
+            ).fetchone()
         if run is None:
             raise DomainError(ErrorCode.run_not_found, 404)
         return run
@@ -115,6 +126,7 @@ class Queue:
         worker: str | None = None,
         claim_delay_s: float = 0,
         landscapes: list[str] | None = None,
+        instance_id: str | None = None,
     ) -> dict | None:
         """Claim the oldest queued run this worker may take, or return None.
 
@@ -124,17 +136,31 @@ class Queue:
         the worker (ADR-0019).
         """
         with self.connect() as conn:
+            registration = conn.execute(
+                """SELECT public_name FROM worker_registry WHERE instance_id = %s
+                AND last_seen_at > clock_timestamp() - interval '45 seconds' FOR SHARE""",
+                (instance_id,),
+            ).fetchone()
             return conn.execute(
                 """UPDATE runs SET state = 'running',
                 started_at = CURRENT_TIMESTAMP, finished_at = NULL, error = NULL,
                 lease_until = CURRENT_TIMESTAMP + %s * interval '1 second', lease_token = %s,
-                attempts = attempts + 1, worker = %s
+                attempts = attempts + 1, worker = %s, worker_instance_id = %s, public_worker = %s
                 WHERE id = (SELECT id FROM runs WHERE state = 'queued'
                     AND created_at <= CURRENT_TIMESTAMP - %s * interval '1 second'
                     AND (%s::text[] IS NULL OR request->>'landscape_id' = ANY(%s::text[]))
                     ORDER BY created_at, id FOR UPDATE SKIP LOCKED LIMIT 1)
                 RETURNING *""",
-                (lease_seconds, uuid4().hex, worker, claim_delay_s, landscapes, landscapes),
+                (
+                    lease_seconds,
+                    uuid4().hex,
+                    worker,
+                    instance_id,
+                    registration["public_name"] if registration else None,
+                    claim_delay_s,
+                    landscapes,
+                    landscapes,
+                ),
             ).fetchone()
 
     def renew(self, run: dict, lease_seconds: float) -> bool:
@@ -172,7 +198,8 @@ class Queue:
             ).fetchall()
             requeued = conn.execute(
                 """UPDATE runs SET state = 'queued', lease_token = NULL,
-                lease_until = NULL, started_at = NULL WHERE state = 'running'
+                lease_until = NULL, started_at = NULL, public_worker = NULL,
+                worker_instance_id = NULL WHERE state = 'running'
                 AND lease_until <= CURRENT_TIMESTAMP AND attempts < %s
                 RETURNING id, worker, attempts""",
                 (max_attempts,),
@@ -201,15 +228,27 @@ class Queue:
         nothing.
         """
         with self.connect() as conn:
+            device, members, runtime = (
+                manifest_summary(
+                    (outputs or {}).get("run_manifest.json"), run["request"]["ensemble_size"]
+                )
+                if error is None
+                else (None, None, None)
+            )
             accepted = (
                 conn.execute(
                     """UPDATE runs SET state = %s, error = %s,
-                finished_at = CURRENT_TIMESTAMP, lease_until = NULL
+                finished_at = CURRENT_TIMESTAMP, lease_until = NULL,
+                computed_device = %s, computed_members = %s, compute_runtime_ms = %s,
+                summary_recorded = true
                 WHERE id = %s AND state = 'running' AND lease_token = %s
                 AND lease_until > CURRENT_TIMESTAMP""",
                     (
                         "failed" if error else "succeeded",
                         Jsonb(error.model_dump()) if error else None,
+                        device,
+                        members,
+                        runtime,
                         run["id"],
                         run["lease_token"],
                     ),
@@ -217,6 +256,12 @@ class Queue:
                 == 1
             )
             if accepted and error is None:
+                conn.execute(
+                    """UPDATE worker_registry SET device = coalesce(%s, device)
+                    WHERE instance_id = %s
+                    AND public_name = %s""",
+                    (device, run["worker_instance_id"], run["public_worker"]),
+                )
                 for name, content in (outputs or {}).items():
                     conn.execute(
                         "INSERT INTO run_outputs (run_id, name, content) VALUES (%s, %s, %s)",

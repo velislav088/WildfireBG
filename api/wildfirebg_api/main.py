@@ -17,6 +17,7 @@ from .engine import Engine, SubprocessEngine
 from .limits import BodyLimitMiddleware, client_address
 from .models import (
     ARRIVAL_TIME_FILE,
+    ClusterStats,
     DomainError,
     ErrorCode,
     ErrorResponse,
@@ -26,6 +27,7 @@ from .models import (
     RunRequest,
     RunResult,
     Submission,
+    WorkersResponse,
 )
 from .queue import Queue
 from .service import Service
@@ -114,6 +116,14 @@ def create_app(
     @app.get("/v1/landscapes", response_model=LandscapesResponse)
     def landscapes() -> LandscapesResponse:
         return LandscapesResponse(items=[item.info for item in service.landscapes.all()])
+
+    @app.get("/v1/workers", response_model=WorkersResponse)
+    def workers() -> WorkersResponse:
+        return service.workers()
+
+    @app.get("/v1/stats", response_model=ClusterStats)
+    def stats() -> ClusterStats:
+        return service.stats()
 
     @app.post("/v1/runs", response_model=Submission, status_code=202)
     def submit(

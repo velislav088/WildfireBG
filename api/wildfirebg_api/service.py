@@ -1,11 +1,16 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 import json
 import secrets
+import threading
+import time
+from datetime import datetime
 
+from .cluster import CACHE_SECONDS
 from .engine import Engine
 from .landscapes import Landscapes
 from .models import (
     ARRIVAL_TIME_FILE,
+    ClusterStats,
     DomainError,
     ErrorCode,
     Health,
@@ -14,6 +19,7 @@ from .models import (
     RunRequest,
     RunResult,
     Submission,
+    WorkersResponse,
 )
 from .queue import Queue
 from .settings import Settings
@@ -25,6 +31,24 @@ class Service:
         self.queue = queue
         self.engine = engine
         self.landscapes = Landscapes(settings.landscapes_dir, settings.extra_landscapes_dirs)
+        self._cluster_cache: dict[str, tuple[float, dict]] = {}
+        self._cluster_lock = threading.Lock()
+
+    def _cluster(self, kind: str) -> dict:
+        with self._cluster_lock:
+            now = time.monotonic()
+            cached = self._cluster_cache.get(kind)
+            if cached is not None and now - cached[0] < CACHE_SECONDS:
+                return cached[1]
+            value = getattr(self.queue.cluster, kind)()
+            self._cluster_cache[kind] = (time.monotonic(), value)
+            return value
+
+    def workers(self) -> WorkersResponse:
+        return WorkersResponse.model_validate(self._cluster("workers"))
+
+    def stats(self) -> ClusterStats:
+        return ClusterStats.model_validate(self._cluster("stats"))
 
     def health(self) -> Health:
         version = self.engine.version()
@@ -81,6 +105,23 @@ class Service:
 
     def metadata(self, run_id: str) -> RunMetadata:
         run = self.queue.get(run_id)
+        # Never pass the internal runs.worker through the public model.
+        run["worker"] = run["public_worker"]
+        if run["state"] != "queued":
+            run.pop("queue_position", None)
+        created, started, finished = (
+            run[key] for key in ("created_at", "started_at", "finished_at")
+        )
+        terminal = run["state"] in ("succeeded", "failed", "expired")
+
+        def elapsed(first: datetime | None, last: datetime | None) -> float | None:
+            return max(0.0, (last - first).total_seconds() * 1000) if first and last else None
+
+        run["total_duration_ms"] = elapsed(created, finished)
+        run["queue_wait_ms"] = elapsed(created, started or (finished if terminal else None))
+        run["run_duration_ms"] = (
+            0.0 if terminal and not started and finished else elapsed(started, finished)
+        )
         if run["state"] == "succeeded":
             # Optional for legacy manifests; only the stored manifest may contribute.
             try:

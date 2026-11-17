@@ -1,11 +1,11 @@
 # T-064: Cluster API: workers, run timing and totals
 
-- **Status:** In progress; contract proposal awaiting acceptance
+- **Status:** Implementation in review; two-machine evidence blocked on tailnet access
 - **Owner:** agent:codex, api lane; reviewer: Claude Code
 - **Sprint:** 1
 - **Depends on:** T-046 (merged in #136)
 - **Linear issue:** WIL-106
-- **Related ADRs:** ADR-0019, proposed ADR-0025
+- **Related ADRs:** ADR-0019, accepted ADR-0025
 - **Branch:** `feat/T-064-cluster-api`
 
 ## Goal
@@ -27,9 +27,9 @@ its timing, and aggregate computation, without exposing private machine details.
 ## Acceptance criteria
 
 - [ ] Two workers on two machines appear with their devices. Stopping one shows it offline within about a minute.
-- [ ] A finished run names the worker that computed it.
-- [ ] A test proves that no private host detail is in any response.
-- [ ] `docs/api.md` has exactly the ADR's text. `web/e2e/mockApi.ts` has the new routes.
+- [x] A finished run names the worker that computed it (PostgreSQL/API integration test).
+- [x] A test proves that no private host detail is in any response.
+- [x] `docs/api.md` has exactly the ADR's text. `web/e2e/mockApi.ts` has the new routes.
 - [ ] Tests pass. CI is green.
 
 ## How to test

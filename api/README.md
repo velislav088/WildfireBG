@@ -24,7 +24,7 @@ Use PostgreSQL 16. Copy `api/.env.example` values into your shell's environment
 working directory. Run the following from the repository root:
 
 ```sh
-python -m wildfirebg_api.queue  # applies repeatable schema migrations (0001 to 0004)
+python -m wildfirebg_api.queue  # applies repeatable schema migrations (0001 to 0005)
 uvicorn wildfirebg_api.main:app --host 127.0.0.1 --port 8000 --no-proxy-headers
 # Separate terminal, same environment:
 python -m wildfirebg_api.worker
@@ -47,6 +47,7 @@ fails runs with `engine_error`; production never silently produces fake output.
 | `WILDFIRE_LEASE_SECONDS` | `45`; how long a claim lasts. The worker renews it every third of this while the engine runs, so a run may take longer than the lease |
 | `WILDFIRE_MAX_ATTEMPTS` | `3`; claims after which an abandoned run fails with `engine_error` instead of going back to the queue |
 | `WILDFIRE_WORKER_NAME` | the host name; stored in `runs.worker` on each claim and written in the `run_finished` log line. It is in no API response |
+| `WILDFIRE_WORKER_PUBLIC_NAME` | empty; disables public registration. Otherwise an explicit unique public label, 1–48 ASCII letters, digits, spaces or hyphens, starting with a letter (ADR-0025) |
 | `WILDFIRE_WORKER_CLAIM_DELAY_S` | `0`; a worker claims only runs queued for at least this long. A CPU worker uses a few seconds so that a GPU worker, with `0`, is first |
 | `WILDFIRE_LANDSCAPE_REFRESH_S` | `600`; how often a worker re-reads which landscapes it can serve |
 | `WILDFIRE_KEEP_RUN_FILES` | unset; `1` keeps each attempt directory on the worker disk for debugging |
@@ -233,6 +234,32 @@ For the web prototype, start Vite with
 The small synthetic tile is around 41.96810 N, 24.59810 E; zoom in before selecting
 an ignition. It is artificial terrain at an arbitrary geographical location.
 The landscape endpoint has no bounds yet, so the UI cannot highlight this extent.
+
+## Public cluster telemetry
+
+Migration 0005 adds a registry and retained successful-run summaries. Run migrations
+before upgrading APIs and workers. Set a different `WILDFIRE_WORKER_PUBLIC_NAME`
+on each worker to enable presence. Choose labels intended for public display;
+syntax validation cannot determine whether a label is a private hostname. Empty
+means no public identity, with no fallback to the internal worker name.
+
+A dedicated thread announces every 15 seconds through idle polling and blocking
+engine calls. A worker is offline at 45 seconds; responses may be cached for five
+seconds. Heartbeats disclose availability for seven days. Duplicate live labels
+are rejected with `public_worker_name_conflict`; an offline process may be
+replaced. Registry errors do not renew run leases or prevent computation.
+
+`GET /v1/workers` and `GET /v1/stats` expose only public labels and verified engine
+metrics. Device stays unknown until a successful run verifies it. Successful
+summaries survive output expiry; legacy missing metrics remain unknown and do
+not become requested-member counts or elapsed compute times. Renaming splits
+history. Run metadata snapshots the public label on each claim and reports queue
+position and elapsed timings as defined in `docs/api.md`.
+
+The existing raw manifest route still serves the engine artifact. The real engine
+manifest contains request/config/landscape hashes, version, commit, timing and
+device, with no worker hostname, connection string or scratch path. Do not add
+private diagnostics to that artifact; changing its public shape needs an ADR.
 
 ## Submission retries
 
