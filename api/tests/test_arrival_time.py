@@ -43,8 +43,10 @@ def test_a_run_with_the_file_offers_it_in_the_result_and_serves_it(
     assert response.headers["content-type"] == "image/tiff"
     with rasterio.open(io.BytesIO(response.content)) as raster:
         values = raster.read(1)
+        nodata = raster.nodata
     assert values.dtype == np.float32
     assert values.min() == -1.0  # the no-data value of ADR-0021
+    assert nodata == -1.0  # tagged as no data, as the engine writes it
     assert values[1, 1] == 0.0  # the ignition cell
 
 
@@ -111,3 +113,25 @@ def test_the_openapi_description_lists_the_route(setup: Any) -> None:
     required = schema["components"]["schemas"]["RunResult"]["required"]
     assert "arrival_time_url" in properties
     assert "arrival_time_url" not in required
+
+
+def test_an_arrival_file_larger_than_the_limit_fails_the_run(setup: Any, payload: Any) -> None:
+    client, service, engine = setup
+    engine.arrival = True
+    service.settings.max_output_bytes = 4096  # the required outputs of the fixture are far smaller
+    original = engine.run
+
+    def oversized_arrival(request: Any, landscape_dir: Any, out_dir: Any) -> Any:
+        result = original(request, landscape_dir, out_dir)
+        with (out_dir / "arrival_time_mean.tif").open("ab") as handle:
+            handle.write(b"\0" * 5000)
+        return result
+
+    engine.run = oversized_arrival
+    run_id = client.post("/v1/runs", json=payload).json()["id"]
+    run_worker(setup)
+    run = client.get(f"/v1/runs/{run_id}").json()
+    assert run["state"] == "failed"
+    assert run["error"]["code"] == "engine_error"
+    for name in (*OUTPUT_NAMES, *OPTIONAL_OUTPUT_NAMES):
+        assert not service.queue.has_output(run_id, name)

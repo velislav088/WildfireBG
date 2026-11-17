@@ -126,7 +126,8 @@ class FakeEngine:
             steps = np.full(src_shape, -1.0, dtype="float32")
             steps[1, 1] = 0.0  # the ignition cell
             steps[1, 2] = 3.5
-            with rasterio.open(out_dir / "arrival_time_mean.tif", "w", **profile) as dst:
+            arrival_profile = profile | {"nodata": -1.0}  # as the engine writes it
+            with rasterio.open(out_dir / "arrival_time_mean.tif", "w", **arrival_profile) as dst:
                 dst.write(steps, 1)
         (out_dir / "run_manifest.json").write_text(
             json.dumps(

@@ -1,8 +1,9 @@
 # ADR-0024: The arrival-time raster in the API
 
-- **Status:** Proposed. Waits for the maintainer's approval on the pull request (T-052, WIL-90).
+- **Status:** Accepted on 16 November 2026. The maintainer approved this contract change in the
+  planning session of that day (comment on the pull request of T-052).
 - **Date:** 2026-11-13
-- **Deciders:** velislav088 (to approve the contract change). Prepared by Claude Code.
+- **Deciders:** velislav088 (approved the contract change). Prepared by Claude Code.
 - **Related:** ADR-0021 (the engine writes `arrival_time_mean.tif`), ADR-0019 (outputs in PostgreSQL),
   ADR-0015 (the optional `device` field, the pattern followed here), M-16, T-052 (WIL-90), T-053 (WIL-92)
 
@@ -27,8 +28,9 @@ field or error code changes, and no migration is needed (`run_outputs` stores fi
    optional name beside the required ones. A run from an engine that did not write it still succeeds.
    The size cap of `WILDFIRE_MAX_OUTPUT_BYTES` applies to it like to the others.
 4. **`docs/api.md` repeats the units and the no-data value** of `docs/engine-interface.md` (steps,
-   ignition cell `0`, no data `-1.0`), so a client needs one document. It says that a step must not be
-   shown as minutes or hours; whether the app may show approximate minutes is ADR-0023.
+   ignition cell `0`, no data `-1.0`), so a client needs one document. It says that the unit is
+   steps, not a duration, and that any time shown is approximate and next to the step, as
+   ADR-0023 sets out.
 
 ## Consequences
 

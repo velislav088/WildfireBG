@@ -141,7 +141,8 @@ by ADR-0024.
 
 The file is a float32 raster on the same grid as `burn_probability.tif`. Each cell holds the **mean
 simulation step at which it ignited**, over the ensemble members in which it burned. Unit: simulation
-steps; a step has no calibrated duration, so a client must not present the value as minutes or hours.
+steps, not a duration. A client that shows a time must show it as approximate and next to the step,
+as ADR-0023 sets out.
 The ignition cell is `0`. A cell that burned in no member holds `-1.0` (no data). Every other value is
 `>= 0`. These are the semantics of `docs/engine-interface.md` and ADR-0021, repeated so that a client
 needs one document.
