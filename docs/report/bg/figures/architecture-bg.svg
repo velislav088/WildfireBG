@@ -4,7 +4,7 @@
      170 mm width one unit is 0.17 mm, so the 21-unit text is about 10 pt. Same parts as
      docs/report/figures/architecture.svg. Black-and-white safe: shapes and text carry the meaning. -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 330" width="1000" height="330"
-     font-family="IBM Plex Sans, Segoe UI, Helvetica, Arial, sans-serif" font-size="21" fill="#14211b">
+     font-family="Times New Roman, Liberation Serif, serif" font-size="21" fill="#14211b">
   <title>Архитектура на WildfireBG: уеб приложение, API сървър, PostgreSQL, работници и двигател</title>
   <defs>
     <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse">
