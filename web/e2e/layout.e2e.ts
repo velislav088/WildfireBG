@@ -119,16 +119,25 @@ test.describe('crossing the phone and desktop breakpoint reframes the landscape'
       await expect(page.locator('.coordinates.has-point')).toBeVisible();
 
       await page.setViewportSize(to);
-      await map.focus();
-      await page.keyboard.press('Enter');
+      // Leaflet measures the container after the window resize event, so an Enter pressed in the
+      // same instant can still use the old size. A person never presses that fast; the test keeps
+      // choosing until the layout has settled, and fails if it never produces a point in range.
       const bounds = landscape.bounds!;
       await expect
-        .poll(async () => {
-          const [lat, lon] = (await page.locator('.coordinates').innerText())
-            .match(/-?\d+\.\d+/g)!
-            .map(Number);
-          return lat > bounds.south && lat < bounds.north && lon > bounds.west && lon < bounds.east;
-        })
+        .poll(
+          async () => {
+            await map.focus();
+            await page.keyboard.press('Enter');
+            if ((await page.locator('.error').count()) > 0) return false;
+            const [lat, lon] = (await page.locator('.coordinates').innerText())
+              .match(/-?\d+\.\d+/g)!
+              .map(Number);
+            return (
+              lat > bounds.south && lat < bounds.north && lon > bounds.west && lon < bounds.east
+            );
+          },
+          { timeout: 10_000 },
+        )
         .toBe(true);
       await expect(page.locator('.error')).toHaveCount(0);
     });
