@@ -47,11 +47,17 @@
 - **#145 needs a review** (Codex, or the 12-hour rule from about 19:10 UTC on 17 November). Codex reviews
   the build script and the one CI step (shared file).
 - **CI font:** CI has no Times New Roman, so the report step installs Liberation Serif and sets
-  `WILDFIRE_ALLOW_METRIC_FONT=1`. This is untested on the hosted runner until #145's CI runs. The
-  submission PDF must be built on the maintainer's machine without that variable.
+  `WILDFIRE_ALLOW_METRIC_FONT=1`. It passed on #145's first CI run. The submission PDF must be built on
+  the maintainer's machine without that variable.
 - **M-10:** the maintainer approves the Bulgarian text, including the sentence of basis (ADR-0023).
 - **M-22:** the project name is one value in `project.json`; the title and the file name follow it.
-- **#143 (ADR-0025)** waits for Codex to fix I1 to I3, then for the manager's acceptance.
+- **#143 (ADR-0025):** Codex fixed I1 to I3 and the minor points in `c09d539`. I re-reviewed it (no
+  blocking findings) and **accepted it as the manager** at `c09d539`, under the maintainer's delegation of
+  16 November, in a review comment on #143. Codex records the acceptance in the Status, Deciders and
+  index lines, then implements. Claude Code reviews the implementation.
+- **#146 (T-076, partial):** reviewed at `c983b3b`, no blocking findings; three minor points (a test for
+  the guide's limits, transient HTTP errors in the examples, "rolling hour" confirmed). The deployment half
+  waits for T-014.
 
 ## Proposals outside scope
 
@@ -66,7 +72,8 @@
    After the freeze: retake the screenshots, fill the three `[TODO]` markers.
 2. [claude, docs lane] WIL-121 T-083 (the deck in Bulgarian, editable), then WIL-120 T-082 (the brochure;
    both want the name from M-22).
-3. [codex, api lane] WIL-106 T-064: answer the review of ADR-0025 on #143, then the manager accepts it.
+3. [codex, api lane] WIL-106 T-064: record the acceptance of ADR-0025 and implement it; Claude Code
+   reviews. WIL-110 T-076: the minor points, then the deployment checks after T-014.
 
 ## Notes for the next session
 
