@@ -79,8 +79,7 @@ Unknown fields are rejected (exit 2). This keeps the contract strict.
 | File | Content |
 |------|---------|
 | `burn_probability.tif` | float32 raster, same grid as the landscape. Value in [0, 1]: fraction of ensemble members in which the cell burned. |
-| `arrival_time_mean.tif` | float32 raster, same grid as the landscape. Mean step at which the cell ignited, over the members in which it burned. Unit: simulation steps. A step has no calibrated duration; the web app may show an approximate time next to
-the step under ADR-0023. The ignition cell is `0`. A cell that burned in no member holds `-1.0`. Optional for consumers: they may ignore it. Added by ADR-0021. |
+| `arrival_time_mean.tif` | float32 raster, same grid as the landscape. Mean step at which the cell ignited, over the members in which it burned. Unit: simulation steps. A step has no calibrated duration; the web app may show an approximate time next to the step under ADR-0023. The ignition cell is `0`. A cell that burned in no member holds `-1.0`. Optional for consumers: they may ignore it. Added by ADR-0021. |
 | `run_manifest.json` | Everything needed to reproduce the run: engine version, git commit, config checksum, landscape checksum, request echo, timing, device used (`cpu` or `cuda:<name>`) |
 
 `run_manifest.json` example:

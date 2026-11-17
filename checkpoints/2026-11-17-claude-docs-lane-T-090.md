@@ -46,7 +46,7 @@
 - `node scripts/docs/build_pdf.mjs report`: 5 pages (limit 5). It needed a `web/node_modules` that has
   Playwright and the font; the main checkout's `node_modules` is too old, so I linked the one of the
   T-058 worktree for the build and removed the link.
-- I did not run the CUDA tests locally. The GPU job runs on #144 on the laptop runner.
+- I did not run the CUDA tests locally. The GPU job does not run on pull requests (the workflow runs it only on pushes to `main`); it runs on the merge commit, with the laptop runner online.
 
 ## Blockers and open questions
 

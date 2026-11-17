@@ -121,7 +121,7 @@ Looked at after the scores, only to explain them, and not used to change any run
 - **The size is of the right order, the place is not.** The predicted area at p ≥ 0.5 is 2,700 to
   3,200 ha for the 400-step runs, against 2,175 ha observed. The 100-step run is far too small (169 ha),
   and the 1000-step run far too large (13,296 ha). This is a consequence of a step having no calibrated
-  duration (the scale of 12 s does not hold for forest), not evidence that 400 steps is "right": no step count was chosen to match the area.
+  duration (the scale of 12 s has not been checked for forest and is far too short for the Kresna demo), not evidence that 400 steps is "right": no step count was chosen to match the area.
 - Only about 10 percent of the observed scar lies in the area where the primary run has any
   appreciable probability (p ≥ 0.05).
 
