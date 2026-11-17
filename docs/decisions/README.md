@@ -30,9 +30,9 @@ Format: Status, Context, Decision, Consequences, Alternatives considered.
 | [0018](ADR-0018-deployment-topology.md) | Deployment topology: EU VM, tailnet GPU workers, manual tagged deploys | Accepted, amended by 0022 |
 | [0019](ADR-0019-run-outputs-in-postgresql.md) | Run outputs in PostgreSQL, and queue rules for remote workers | Accepted |
 | [0020](ADR-0020-bulgarian-competition-deliverables.md) | Competition deliverables are written in Bulgarian | Accepted |
-| [0021](ADR-0021-arrival-time-output.md) | Arrival-time output of the engine | Accepted |
+| [0021](ADR-0021-arrival-time-output.md) | Arrival-time output of the engine | Accepted, amended by 0023 |
 | [0022](ADR-0022-homelab-host-and-tunnel.md) | The public site runs on the homelab behind a tunnel, for now | Accepted; the domain is open (M-22) |
-| [0023](ADR-0023-approximate-time-scale.md) | May the app show approximate minutes for a simulation step? | Proposed |
+| [0023](ADR-0023-approximate-time-scale.md) | May the app show approximate minutes for a simulation step? | Accepted (option B) |
 
 ## Numbers and status lines
 
