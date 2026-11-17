@@ -4,14 +4,15 @@
 - **Session length:** continuation after the T-064 contract proposal
 - **Sprint:** 1 / 2
 - **Branch(es):** `feat/T-064-cluster-api`, `feat/T-076-public-api-docs`
-- **PR(s):** #143; #144 reviewed; T-076 draft PR on this branch
+- **PR(s):** #143; #144 reviewed and subsequently merged by the docs lane; #146 (draft)
 
 ## Done this session
 
 - Reviewed #144 at `1f938dc` and posted one P2: the arrival-time output contract
   row split across lines. Also advised narrowing the forest claim and correcting
   the statement that GPU checks run on PRs. At `7fb335d` all these were fixed;
-  posted a rereview with no blocking findings. Did not merge it.
+  posted a rereview with no blocking findings. Did not merge it. The docs lane
+  subsequently merged it as `e985b951`; main CI was still running at handoff.
 - Built the review head with MSVC Release and ran all 72 CTest tests successfully,
   including unchanged reference raster hashes and determinism. Ran the six
   standalone time-scale tests and reproduced 12 seconds. The Bulgarian PDF
@@ -64,8 +65,8 @@
 - T-064: manager acceptance of revised ADR-0025; runtime work is still pending.
 - T-076: T-014 must land before Caddy changes and public-site/QGIS evidence.
   Do not mark T-076 Done or merge this partial task as a complete feature.
-- T-090: author may merge after current-head checks and runner-online gate;
-  main GPU CI must be verified after merge.
+- T-090: merged by the docs lane; main GPU CI must still be verified. The integration
+  moved the issue to Done while main CI was running; restored In Review and commented.
 
 ## Proposals outside scope
 
@@ -76,8 +77,8 @@
 1. [manager] WIL-106 T-064: rereview and accept the revised ADR-0025 on #143.
 2. [codex, api] WIL-110 T-076: obtain Claude Code review, then finish Caddy exposure,
    public examples and QGIS evidence after deployment, in this same task PR.
-3. [claude, docs] WIL-136 T-090: use the posted rereview, current checks and runner
-   gate; verify GPU CI on main before closing the task.
+3. [claude, docs] WIL-136 T-090: verify all CI, including GPU, on main `e985b951`
+   before closing the task.
 
 ## Notes for the next session
 
