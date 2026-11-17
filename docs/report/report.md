@@ -332,6 +332,36 @@ checkpoint in [`checkpoints/`](../../checkpoints/), so the next session starts f
 alone. Commits follow Conventional Commits
 ([ADR-0006](../decisions/ADR-0006-conventional-commits-and-release-notes.md)).
 
+**Security against common attacks.** The API validates every request against a typed model and
+rejects a body above a size limit, an ensemble or a grid above its cap, and more runs per client than
+the hourly rate limit (`429` with `Retry-After`) ([`api/wildfirebg_api/limits.py`](../../api/wildfirebg_api/limits.py),
+[`settings.py`](../../api/wildfirebg_api/settings.py)). Behind a proxy, the client address is taken
+only from trusted hops of `X-Forwarded-For`, never from the caller's own claim. Output files are looked
+up by run id and a fixed file name, never by a path from user input ([API contract](../api.md)). Database
+queries are parameterised, and the engine runs as a separate process with a time limit
+([`engine.py`](../../api/wildfirebg_api/engine.py)).
+
+**Standards and interoperability.** The API is a REST API over HTTP with JSON, and FastAPI publishes its
+OpenAPI description at `/openapi.json`, which the API tests read
+([`api/tests/test_contract.py`](../../api/tests/test_contract.py)). The rasters are GeoTIFF files, so any
+GIS program can open them.
+
+**Stages.** From the commit history of `main` and the session notes in [`checkpoints/`](../../checkpoints/):
+
+| Dates (2026) | Stage |
+|--------------|-------|
+| 8 November | Licence, decision records and contracts; the CPU reference engine and its command line; the API skeleton; the synthetic landscape; the first map |
+| 9 November | Repeatable counter-based random draws; the CUDA engine, equal to the CPU reference; the Kresna landscape from Copernicus data; the real engine in the API; the Bulgarian interface; keyboard and phone access; public service limits |
+| 9 to 10 November | The observed 2017 Kresna burned area from Sentinel-2, the comparison and a sensitivity sweep; the redesigned map app; the arrival-time raster; the Bulgarian report |
+| 12 to 17 November | The check on a second GPU (GTX 1660); run outputs in PostgreSQL; queue rules for workers on several machines; the arrival-time route; the approximate time scale |
+
+**[TODO]** The stages after 17 November, at the freeze (T-015).
+
+**Roles.** The author chose the problem and the scope, decides every technical choice and contract change,
+directs and reviews the work, and tests the application. Much of the code and the text was written by two
+AI coding agents, Claude Code and OpenAI Codex, under the author's direction: each change is a pull
+request that passes the automated checks and a review before it is merged.
+
 ## 9. Future work
 
 - **Validation** against the Kresna 2017 fire (T-011), and calibration of the parameters if it shows
