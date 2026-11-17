@@ -52,7 +52,7 @@ also be able to answer "how do you know it is 10 minutes?" truthfully.
 **A. Steps only.** The slider and the chart say "step 120 of 400". The report keeps its sentence. Nothing
 can be challenged, but the jury has no scale and the maintainer's request is not met.
 
-**B. Approximate minutes, with the basis stated** (proposed). Every moment is shown as the step count and
+**B. Approximate minutes, with the basis stated** . Every moment is shown as the step count and
 an approximate time with "≈": "step 120 of 400, ≈ 24 min". One sentence in the app and the report says
 where the scale comes from and what it does not cover.
 
