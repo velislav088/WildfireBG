@@ -121,12 +121,35 @@ Available when `state` is `succeeded`. Returns:
 `grid.bounds` has the same read-only extent and semantics as the landscape listing.
 Clients cannot set origin or bounds when creating a run.
 
+Optional `arrival_time_url` (for example `"/v1/runs/run_01J9…/arrival_time.tif"`) is present only
+when the run stored an arrival-time raster. It is absent, not null, otherwise, for example for a run
+computed by an engine older than ADR-0021. Clients that do not know the field ignore it. Added by
+ADR-0024.
+
 Returns `409 {code: run_not_ready}` otherwise.
 
 ### `GET /v1/runs/{id}/burn_probability.tif` and `GET /v1/runs/{id}/manifest`
 
 Serve the stored output files of the run. They are looked up by run id and a fixed file
 name, never by a path from user input.
+
+### `GET /v1/runs/{id}/arrival_time.tif`
+
+Optional. Serves the stored arrival-time raster of a succeeded run, with media type `image/tiff`. It is
+looked up by run id and the fixed name `arrival_time_mean.tif`, never by a path from user input. Added
+by ADR-0024.
+
+The file is a float32 raster on the same grid as `burn_probability.tif`. Each cell holds the **mean
+simulation step at which it ignited**, over the ensemble members in which it burned. Unit: simulation
+steps, not a duration. A client that shows a time must show it as approximate and next to the step,
+as ADR-0023 sets out.
+The ignition cell is `0`. A cell that burned in no member holds `-1.0` (no data). Every other value is
+`>= 0`. These are the semantics of `docs/engine-interface.md` and ADR-0021, repeated so that a client
+needs one document.
+
+Returns `409 {code: run_not_ready}` when the run has not succeeded, and `404 {code: run_not_found}` when
+the run does not exist or has no arrival-time file (an older engine). The latter is not an error of the
+run: its other outputs are unaffected.
 
 ## Error codes (stable)
 

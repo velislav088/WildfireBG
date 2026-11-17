@@ -115,11 +115,17 @@ class Grid(BaseModel):
     bounds: Bounds = Field(json_schema_extra={"readOnly": True})
 
 
+# The optional third output of a run (ADR-0021, ADR-0024). The name is fixed, never user input.
+ARRIVAL_TIME_FILE = "arrival_time_mean.tif"
+
+
 class RunResult(BaseModel):
     id: str
     grid: Grid
     burn_probability_url: str
     manifest_url: str
+    # Optional (ADR-0024): present only when the run stored an arrival-time raster.
+    arrival_time_url: str | None = None
 
 
 class Health(BaseModel):

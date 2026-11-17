@@ -33,6 +33,7 @@ Format: Status, Context, Decision, Consequences, Alternatives considered.
 | [0021](ADR-0021-arrival-time-output.md) | Arrival-time output of the engine | Accepted, amended by 0023 |
 | [0022](ADR-0022-homelab-host-and-tunnel.md) | The public site runs on the homelab behind a tunnel, for now | Accepted; the domain is open (M-22) |
 | [0023](ADR-0023-approximate-time-scale.md) | May the app show approximate minutes for a simulation step? | Accepted (option B) |
+| [0024](ADR-0024-arrival-time-in-the-api.md) | The arrival-time raster in the API | Accepted |
 
 ## Numbers and status lines
 

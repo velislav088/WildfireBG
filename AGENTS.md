@@ -11,7 +11,8 @@ The full context lives in `agents/`.
    `agents/shared/definition-of-done.md`, `agents/shared/do-not-touch.md`.
 4. Your role file: `agents/codex/role.md`, and workflow: `agents/codex/workflow.md`.
 5. `agents/shared/linear-workflow.md`, then your next issue in Linear (team WIL, project
-   "WildfireBG: tournament build", your agent label, state Todo, not blocked).
+   "WildfireBG: tournament build", your agent label and the lane label of this session, state
+   Todo, not blocked).
 6. The brief for that issue in `agents/tasks/active/`.
 
 ## Hard rules
@@ -27,7 +28,9 @@ The full context lives in `agents/`.
   Commits and PRs are authored under the maintainer's account only.
 - Every source file keeps the header `SPDX-License-Identifier: GPL-3.0-or-later`.
 - Do not change a contract (`docs/engine-interface.md`, `docs/api.md`,
-  `config/spread_model.yaml` schema) without an ADR and the maintainer's approval.
+  `config/spread_model.yaml` schema) without an accepted ADR. Until the freeze of 27 November
+  the manager accepts the ADR under the maintainer's delegation of 16 November; after it, the
+  maintainer.
 - Never commit secrets or large data. Use environment variables and `.env.example`.
 - Stop and ask when a task brief is ambiguous. Do not guess.
 - End every session by writing a checkpoint (see `checkpoints/TEMPLATE.md`).
@@ -41,9 +44,10 @@ The full context lives in `agents/`.
   app in `web/` (UI, design, translations, unit tests and the Playwright flows that follow UI
   changes), and the competition deliverables (`docs/report/`, `docs/brochure/`, `docs/presentation/`).
   Changed on 9 November 2026: `web/` moved from Codex to Claude Code.
-- From 12 November 2026, at the maintainer's request, Claude Code does T-045, T-046 and T-052 in
-  `api/` as a lane takeover, and Codex reviews them. Codex's own order starts with T-014
-  (`agents/README.md`, "Assignment from 12 November").
+- From 16 November 2026 the work is in six lanes, and Codex has three: deploy, api and data
+  (`agents/README.md`, "Lanes and assignment from 16 November"). The `api/` takeover by Claude
+  Code ends when T-046 and T-052 merge. Codex writes T-066 and T-068 in `scripts/data/` as a
+  takeover, and Claude Code reviews them.
 - Shared files and the rule for each: `agents/README.md`, "Shared files".
 
 ## Before you start an issue
