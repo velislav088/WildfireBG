@@ -166,10 +166,13 @@ ADR-0023; the sentence under the chart says how rough it is). Two numbers follow
 burned area so far, and the area added in the last tenth of the run. The small chart shows the whole
 growth curve.
 
-- **Kresna, 6 m/s toward 225°, Standard length:** the curve rises steadily; the added area stays
-  positive until late in the run.
-- **Synthetic tile, wind 0:** the curve flattens early. Once it is flat, the added area is 0: the
-  fire has burned out or run out of burnable land. This is the answer to "does it keep growing?".
+- **Kresna, 6 m/s toward 225°, Standard length (measured on 17 November):** about 2,840 ha at the last
+  step, 124 ha at step 100 and 190 ha at step 120. The fire is still growing at step 400, so the curve
+  has not flattened: say so, and show that at the last step the picture is the usual result.
+- **Synthetic tile, wind 0, Standard length:** about 1,760 ha, and 231 ha were still added in the last
+  tenth of the run, so this one has not flattened either. A curve flattens when the fire has burned out
+  or has no burnable land left; the answer to "does it keep growing?" is then the added area falling
+  to 0. Within 400 steps these two examples keep growing, because a step is about 12 seconds.
 - The picture is the **typical arrival over many simulations**, not one fire. It never says when a
   real fire would reach a place.
 - From the keyboard: the slider takes the arrow keys, Play and Pause take Space or Enter. With
