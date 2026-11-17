@@ -217,6 +217,71 @@ abort when adapting a guard for the homelab. A local Worker harness checks that
 accepted main pushes continue and rejected events cannot write a follow-up marker;
 the Windows GPU job runs this regression without executing any fork workflow.
 
+### Laptop runner at logon (Windows)
+
+The existing runner installation has a `start-wildfire-runner.cmd` helper that
+loads the Visual Studio x64 environment and starts `run.cmd`. Keep CUDA, CMake and
+Ninja available through that environment. The current-user scheduled task below
+calls this helper at logon, without a password or elevation. It runs only while
+that user is logged in. It does not register another runner or change its guard.
+
+Install once in PowerShell as the user who owns the existing runner. Adjust
+`$runnerDir` to the existing installation if necessary. First stop any manually
+started listener while GitHub reports it idle; do not run both launch methods.
+
+```powershell
+$runnerDir = Join-Path $env:USERPROFILE 'actions-runner-wildfire'
+$helper = Join-Path $runnerDir 'start-wildfire-runner.cmd'
+$logFile = Join-Path $runnerDir 'runner-logon.log'
+if (-not (Test-Path -LiteralPath $helper)) { throw 'Runner helper missing' }
+$taskUser = [Security.Principal.WindowsIdentity]::GetCurrent().Name
+$taskArgs = '-NoLogo -NoProfile -NonInteractive -WindowStyle Hidden -Command "& ''{0}'' >> ''{1}'' 2>&1; exit $LASTEXITCODE"' -f $helper, $logFile
+$action = New-ScheduledTaskAction -Execute (Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe') -Argument $taskArgs -WorkingDirectory $runnerDir
+$trigger = New-ScheduledTaskTrigger -AtLogOn -User $taskUser
+$principal = New-ScheduledTaskPrincipal -UserId $taskUser -LogonType Interactive -RunLevel Limited
+$settings = New-ScheduledTaskSettingsSet -MultipleInstances IgnoreNew -ExecutionTimeLimit ([TimeSpan]::Zero) -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -StartWhenAvailable -RestartCount 3 -RestartInterval (New-TimeSpan -Minutes 1)
+Register-ScheduledTask -TaskName 'WildfireBG GPU runner' -Action $action -Trigger $trigger -Principal $principal -Settings $settings -Description 'Start the existing guarded WildfireBG runner at user logon. No credentials stored.'
+Start-ScheduledTask -TaskName 'WildfireBG GPU runner'
+```
+
+The task launches hidden, has no running-time limit, and ignores an additional
+start while already running. Battery transitions do not stop it; for CI builds,
+keep the laptop connected to mains power. Sleep, logoff and shutdown still make
+the runner unavailable. Do not use `-Force` to replace an existing task without
+inspecting it first.
+
+Check status and logs:
+
+```powershell
+Get-ScheduledTask -TaskName 'WildfireBG GPU runner'
+Get-ScheduledTaskInfo -TaskName 'WildfireBG GPU runner'
+gh api repos/velislav088/WildfireBG/actions/runners --jq '.runners[] | {name,status,busy}'
+Get-Content -LiteralPath (Join-Path $runnerDir 'runner-logon.log') -Tail 40
+```
+
+`Running` and task result `267009` mean the long-running task is active, not that
+GitHub has connected: confirm `wildfirebg-rtx5050` is `online` in the API response.
+The helper output appends to `runner-logon.log`; detailed listener and job logs
+are in `_diag/` under the runner installation. Rotate the append-only log while
+the task is stopped if it grows large.
+
+To stop, wait until `busy` is false, then run
+`Stop-ScheduledTask -TaskName 'WildfireBG GPU runner'`. Confirm the listener has
+exited and the GitHub API eventually reports offline before another launch.
+Start again with `Start-ScheduledTask` above. To disable future logon starts,
+use `Disable-ScheduledTask -TaskName 'WildfireBG GPU runner'`; to remove the
+stopped task, use `Unregister-ScheduledTask -TaskName 'WildfireBG GPU runner'`.
+None of these unregisters the runner itself.
+
+Read `ACTIONS_RUNNER_HOOK_JOB_STARTED` from the runner's local `.env` and compare
+`Get-FileHash -Algorithm SHA256` for that installed guard and the reviewed
+`scripts/ci/gpu_runner_guard.ps1`. Hashes must match before accepting the setup;
+do not print the rest of `.env` or any registration credentials.
+
+Final acceptance requires a real reboot followed by this user's logon: without
+a manual start, check the task, the new log timestamp and GitHub's online status.
+A manual `Start-ScheduledTask` check alone does not prove the logon trigger.
+
 ## GTX 1660 (sm_75) check on Linux
 
 The CUDA engine is built for `sm_75` but has only run on the RTX 5050 (`sm_120`).
