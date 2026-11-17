@@ -1,5 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 import hashlib
+import json
+import logging
 import re
 from importlib.resources import files
 from uuid import uuid4
@@ -9,6 +11,8 @@ from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
 
 from .models import ApiError, DomainError, ErrorCode
+
+logger = logging.getLogger(__name__)
 
 RUN_ID = re.compile(r"run_[0-9a-f]{32}\Z")
 
@@ -154,7 +158,8 @@ class Queue:
         """Deal with runs whose worker stopped renewing the lease.
 
         Below ``max_attempts`` claims the run goes back to the queue; at the limit it fails with
-        ``engine_error``, so no run retries for ever. Returns the number of runs touched.
+        ``engine_error``, so no run retries for ever. Each run touched leaves one log line
+        with the worker that abandoned it. Returns the number of runs touched.
         """
         failure = ApiError(code=ErrorCode.engine_error, message="Engine run failed")
         with self.connect() as conn:
@@ -162,16 +167,29 @@ class Queue:
                 """UPDATE runs SET state = 'failed', error = %s,
                 finished_at = CURRENT_TIMESTAMP, lease_until = NULL, lease_token = NULL
                 WHERE state = 'running' AND lease_until <= CURRENT_TIMESTAMP
-                AND attempts >= %s""",
+                AND attempts >= %s RETURNING id, worker, attempts""",
                 (Jsonb(failure.model_dump()), max_attempts),
-            ).rowcount
+            ).fetchall()
             requeued = conn.execute(
                 """UPDATE runs SET state = 'queued', lease_token = NULL,
                 lease_until = NULL, started_at = NULL WHERE state = 'running'
-                AND lease_until <= CURRENT_TIMESTAMP AND attempts < %s""",
+                AND lease_until <= CURRENT_TIMESTAMP AND attempts < %s
+                RETURNING id, worker, attempts""",
                 (max_attempts,),
-            ).rowcount
-        return failed + requeued
+            ).fetchall()
+        for event, rows in (("run_abandoned", failed), ("run_requeued", requeued)):
+            for row in rows:
+                logger.warning(
+                    json.dumps(
+                        {
+                            "event": event,
+                            "id": row["id"],
+                            "worker": row["worker"],
+                            "attempts": row["attempts"],
+                        }
+                    )
+                )
+        return len(failed) + len(requeued)
 
     def finish(
         self, run: dict, error: ApiError | None, outputs: dict[str, bytes] | None = None

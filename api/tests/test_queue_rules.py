@@ -11,8 +11,10 @@ from pathlib import Path
 from typing import Any
 
 import numpy as np
+import pytest
 from conftest import FakeEngine, make_tile
 
+from wildfirebg_api.settings import Settings
 from wildfirebg_api.worker import Heartbeat, Worker
 
 
@@ -279,8 +281,7 @@ def test_a_worker_with_a_damaged_landscape_does_not_claim_its_runs(
     setup: Any, payload: Any
 ) -> None:
     client, service, engine = setup
-    tile = add_checked_tile(service.settings.landscapes_dir, "damaged", corrupt=True)
-    shutil.copy(tile / "manifest.json", tile / "manifest.json.bak")
+    add_checked_tile(service.settings.landscapes_dir, "damaged", corrupt=True)
     run_id = client.post("/v1/runs", json={**payload, "landscape_id": "synthetic-01"}).json()["id"]
     with service.queue.connect() as conn:
         conn.execute(
@@ -428,3 +429,126 @@ def test_a_landscape_removed_during_the_refresh_is_left_out(setup: Any, monkeypa
 
     monkeypatch.setattr(Path, "open", vanish)
     assert service.landscapes.servable() == ["synthetic-01"]
+
+
+class SlowEngine(FakeEngine):
+    """A fake engine whose run lasts longer than the lease."""
+
+    def __init__(self, seconds: float) -> None:
+        super().__init__()
+        self.seconds = seconds
+
+    def run(self, request: Any, landscape_dir: Any, out_dir: Any) -> Any:
+        time.sleep(self.seconds)
+        return super().run(request, landscape_dir, out_dir)
+
+
+class LeaseProbe(FakeEngine):
+    """Records how much of the lease is left when the engine starts."""
+
+    def __init__(self, queue: Any) -> None:
+        super().__init__()
+        self.queue = queue
+        self.remaining: float | None = None
+
+    def run(self, request: Any, landscape_dir: Any, out_dir: Any) -> Any:
+        with self.queue.connect() as conn:
+            found = conn.execute(
+                "SELECT EXTRACT(EPOCH FROM lease_until - CURRENT_TIMESTAMP) AS left"
+                " FROM runs WHERE state = 'running'"
+            ).fetchone()
+        self.remaining = float(found["left"])
+        return super().run(request, landscape_dir, out_dir)
+
+
+def test_the_worker_renews_its_lease_while_the_engine_runs(setup: Any, payload: Any) -> None:
+    client, service, _ = setup
+    run_id = client.post("/v1/runs", json=payload).json()["id"]
+    worker = make_worker(service, SlowEngine(1.8), lease_seconds=0.6)  # three leases
+    assert worker.once()
+    finished = row(service, run_id)
+    assert finished["state"] == "succeeded"
+    assert finished["attempts"] == 1
+
+
+def test_the_worker_claims_with_its_configured_lease(setup: Any, payload: Any) -> None:
+    client, service, _ = setup
+    client.post("/v1/runs", json=payload)
+    probe = LeaseProbe(service.queue)
+    assert make_worker(service, probe, lease_seconds=120).once()
+    assert probe.remaining is not None
+    assert 100 < probe.remaining <= 120
+
+
+def test_the_worker_waits_its_configured_claim_delay(setup: Any, payload: Any) -> None:
+    client, service, engine = setup
+    run_id = client.post("/v1/runs", json=payload).json()["id"]
+    assert not make_worker(service, engine, worker_claim_delay_s=3).once()
+    assert row(service, run_id)["state"] == "queued"
+    assert make_worker(service, engine, worker_claim_delay_s=0).once()
+    assert row(service, run_id)["state"] == "succeeded"
+
+
+def test_a_requeue_and_an_abandoned_run_each_leave_a_log_line(
+    setup: Any, payload: Any, caplog: Any
+) -> None:
+    client, service, _ = setup
+    run_id = client.post("/v1/runs", json=payload).json()["id"]
+    with caplog.at_level(logging.WARNING, logger="wildfirebg_api.queue"):
+        service.queue.claim(lease_seconds=60, worker="laptop-rtx5050")
+        expire(service, run_id)
+        assert service.queue.requeue_expired(max_attempts=2) == 1
+        service.queue.claim(lease_seconds=60, worker="homelab-gtx1660")
+        expire(service, run_id)
+        assert service.queue.requeue_expired(max_attempts=2) == 1
+    events = [
+        json.loads(r.getMessage()) for r in caplog.records if r.name == "wildfirebg_api.queue"
+    ]
+    assert events == [
+        {"event": "run_requeued", "id": run_id, "worker": "laptop-rtx5050", "attempts": 1},
+        {"event": "run_abandoned", "id": run_id, "worker": "homelab-gtx1660", "attempts": 2},
+    ]
+    assert row(service, run_id)["state"] == "failed"
+
+
+def test_a_manifest_with_cyrillic_text_is_read_as_utf8(setup: Any) -> None:
+    _, service, _ = setup
+    tile = add_checked_tile(service.settings.landscapes_dir, "cyrillic")
+    manifest = json.loads((tile / "manifest.json").read_text(encoding="utf-8"))
+    manifest["name"] = "Искър"
+    (tile / "manifest.json").write_text(json.dumps(manifest, ensure_ascii=False), encoding="utf-8")
+    assert "cyrillic" in service.landscapes.servable()
+    assert service.landscapes.get("cyrillic").info.id == "cyrillic"
+
+
+def test_an_unreadable_landscape_event_names_the_error(setup: Any, caplog: Any) -> None:
+    _, service, _ = setup
+    tile = add_checked_tile(service.settings.landscapes_dir, "garbled")
+    (tile / "manifest.json").write_text("{not json", encoding="utf-8")
+    with caplog.at_level(logging.WARNING, logger="wildfirebg_api.landscapes"):
+        service.landscapes.servable()
+    events = [
+        json.loads(r.getMessage())
+        for r in caplog.records
+        if "landscape_unreadable" in r.getMessage()
+    ]
+    assert events == [
+        {"event": "landscape_unreadable", "id": "garbled", "error": "JSONDecodeError"}
+    ]
+
+
+@pytest.mark.parametrize(
+    "name",
+    [
+        "WILDFIRE_LEASE_SECONDS",
+        "WILDFIRE_WORKER_CLAIM_DELAY_S",
+        "WILDFIRE_LANDSCAPE_REFRESH_S",
+    ],
+)
+@pytest.mark.parametrize("value", ["nan", "inf"])
+def test_queue_settings_reject_values_that_are_not_finite(
+    monkeypatch: Any, name: str, value: str
+) -> None:
+    monkeypatch.setenv(name, value)
+    with pytest.raises(ValueError):
+        Settings()

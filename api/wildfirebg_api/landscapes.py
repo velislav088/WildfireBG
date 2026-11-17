@@ -95,11 +95,17 @@ class Landscapes:
                 seen.add(landscape_id)
                 try:
                     verified = self._checksums_match(path)
-                except Exception:
+                except Exception as exc:
                     # Unreadable manifest or raster, a file removed during the refresh, a
                     # permission error: log it, leave this landscape out, keep the others.
                     logger.warning(
-                        json.dumps({"event": "landscape_unreadable", "id": landscape_id})
+                        json.dumps(
+                            {
+                                "event": "landscape_unreadable",
+                                "id": landscape_id,
+                                "error": type(exc).__name__,
+                            }
+                        )
                     )
                     continue
                 if verified:
@@ -109,7 +115,7 @@ class Landscapes:
     @staticmethod
     def _checksums_match(manifest: Path) -> bool:
         landscape_id = manifest.parent.name
-        data = json.loads(manifest.read_text())
+        data = json.loads(manifest.read_text(encoding="utf-8"))
         expected = data.get("checksums") if isinstance(data, dict) else None
         if not isinstance(expected, dict) or not all(
             isinstance(expected.get(name), str) for name in RASTERS
@@ -133,7 +139,7 @@ class Landscapes:
     @staticmethod
     def _load(path: Path) -> Landscape:
         try:
-            data = json.loads(path.read_text())
+            data = json.loads(path.read_text(encoding="utf-8"))
             crs = CRS.from_user_input(data["crs"])
             with rasterio.open(path.parent / "fuel.tif") as fuel:
                 if (fuel.height, fuel.width) != (data["rows"], data["cols"]) or fuel.crs != crs:

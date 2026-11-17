@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
+import math
 import os
 import socket
 from dataclasses import dataclass, field
@@ -104,14 +105,14 @@ class Settings:
             raise ValueError("WILDFIRE_MAX_OUTPUT_BYTES must be positive")
         if self.output_retention_hours <= 0:
             raise ValueError("WILDFIRE_OUTPUT_RETENTION_HOURS must be positive")
-        if self.lease_seconds <= 0:
-            raise ValueError("WILDFIRE_LEASE_SECONDS must be positive")
+        if not (math.isfinite(self.lease_seconds) and self.lease_seconds > 0):
+            raise ValueError("WILDFIRE_LEASE_SECONDS must be a positive number")
         if self.max_attempts < 1:
             raise ValueError("WILDFIRE_MAX_ATTEMPTS must be at least 1")
-        if self.worker_claim_delay_s < 0:
-            raise ValueError("WILDFIRE_WORKER_CLAIM_DELAY_S must not be negative")
-        if self.landscape_refresh_s <= 0:
-            raise ValueError("WILDFIRE_LANDSCAPE_REFRESH_S must be positive")
+        if not (math.isfinite(self.worker_claim_delay_s) and self.worker_claim_delay_s >= 0):
+            raise ValueError("WILDFIRE_WORKER_CLAIM_DELAY_S must be a number, 0 or more")
+        if not (math.isfinite(self.landscape_refresh_s) and self.landscape_refresh_s > 0):
+            raise ValueError("WILDFIRE_LANDSCAPE_REFRESH_S must be a positive number")
         for proxy in self.trusted_proxies:
             ip_network(proxy)
         if self.engine_device not in ("cpu", "cuda", "auto"):

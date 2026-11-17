@@ -24,7 +24,7 @@ Use PostgreSQL 16. Copy `api/.env.example` values into your shell's environment
 working directory. Run the following from the repository root:
 
 ```sh
-python -m wildfirebg_api.queue  # applies repeatable schema migrations (0001 to 0003)
+python -m wildfirebg_api.queue  # applies repeatable schema migrations (0001 to 0004)
 uvicorn wildfirebg_api.main:app --host 127.0.0.1 --port 8000 --no-proxy-headers
 # Separate terminal, same environment:
 python -m wildfirebg_api.worker
