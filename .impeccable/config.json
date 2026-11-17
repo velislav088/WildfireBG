@@ -1,0 +1,26 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "oversized-h1",
+        "value": "*",
+        "files": [
+          "dist-docs/report-bg.html"
+        ],
+        "createdAt": "2026-11-17T06:43:39.425Z",
+        "reason": "claude: generated print HTML of the Bulgarian report (gitignored build output of scripts/docs/build_pdf.mjs); its h1 is the document title, not a web hero"
+      },
+      {
+        "rule": "oversized-h1",
+        "value": "*",
+        "files": [
+          "dist-docs/brochure-bg.html"
+        ],
+        "createdAt": "2026-11-17T07:11:11.329Z",
+        "reason": "claude: generated copy of docs/brochure/brochure.html (gitignored build output of scripts/docs/build_pdf.mjs); the brochure source was not changed in this session and its headline is a print title, not a web hero"
+      }
+    ]
+  }
+}

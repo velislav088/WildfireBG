@@ -30,8 +30,9 @@ uncertainty is the dNBR threshold: 0.15 gives 1,955.9 ha and 0.2 gives 1,779.3 h
   and that on 26 August it turned the fire towards firefighters (BTA, Sofia Globe). Because the
   direction is unknown, the sensitivity runs below cover all eight compass directions.
 - **Duration:** 400 steps as the primary scenario (the app default). A step has no calibrated
-  duration (`docs/model/spread-model.md`), so no step count can be matched to the five to six days the
-  real fire lasted. 100 and 1000 steps are run as sensitivity.
+  duration (`docs/model/spread-model.md`); the approximate scale of 12 s (ADR-0023) would make 400 steps
+  80 minutes, about a hundred times shorter than the five to six days the real fire lasted, so no step
+  count can be matched to it. 100 and 1000 steps are run as sensitivity.
 
 ### Runs (fixed now)
 
@@ -120,7 +121,7 @@ Looked at after the scores, only to explain them, and not used to change any run
 - **The size is of the right order, the place is not.** The predicted area at p ≥ 0.5 is 2,700 to
   3,200 ha for the 400-step runs, against 2,175 ha observed. The 100-step run is far too small (169 ha),
   and the 1000-step run far too large (13,296 ha). This is a consequence of a step having no calibrated
-  duration, not evidence that 400 steps is "right": no step count was chosen to match the area.
+  duration (the scale of 12 s has not been checked for forest and is far too short for the Kresna demo), not evidence that 400 steps is "right": no step count was chosen to match the area.
 - Only about 10 percent of the observed scar lies in the area where the primary run has any
   appreciable probability (p ≥ 0.05).
 

@@ -24,7 +24,7 @@ Use PostgreSQL 16. Copy `api/.env.example` values into your shell's environment
 working directory. Run the following from the repository root:
 
 ```sh
-python -m wildfirebg_api.queue  # applies repeatable schema migrations (0001, 0002)
+python -m wildfirebg_api.queue  # applies repeatable schema migrations (0001 to 0004)
 uvicorn wildfirebg_api.main:app --host 127.0.0.1 --port 8000 --no-proxy-headers
 # Separate terminal, same environment:
 python -m wildfirebg_api.worker
@@ -41,7 +41,15 @@ fails runs with `engine_error`; production never silently produces fake output.
 | `WILDFIRE_ENV` | `production`; only `development` accepts client seeds |
 | `WILDFIRE_LANDSCAPES_DIR` | `./data/landscapes`; one child directory per landscape |
 | `WILDFIRE_EXTRA_LANDSCAPES_DIRS` | empty; more landscape roots, separated by `;` on Windows and `:` elsewhere. The first root with a given id wins. A directory without both `fuel.tif` and `elevation.tif` is skipped |
-| `WILDFIRE_RUNS_DIR` | `./runs`; output root, not a user-supplied path |
+| `WILDFIRE_RUNS_DIR` | `./runs`; worker scratch space for engine attempts, not a user-supplied path. The API process does not read it |
+| `WILDFIRE_MAX_OUTPUT_BYTES` | `16777216`; largest single output file a worker stores. A larger file fails the run with `engine_error` |
+| `WILDFIRE_OUTPUT_RETENTION_HOURS` | `168`; a succeeded run older than this becomes `expired` and its outputs are deleted |
+| `WILDFIRE_LEASE_SECONDS` | `45`; how long a claim lasts. The worker renews it every third of this while the engine runs, so a run may take longer than the lease |
+| `WILDFIRE_MAX_ATTEMPTS` | `3`; claims after which an abandoned run fails with `engine_error` instead of going back to the queue |
+| `WILDFIRE_WORKER_NAME` | the host name; stored in `runs.worker` on each claim and written in the `run_finished` log line. It is in no API response |
+| `WILDFIRE_WORKER_CLAIM_DELAY_S` | `0`; a worker claims only runs queued for at least this long. A CPU worker uses a few seconds so that a GPU worker, with `0`, is first |
+| `WILDFIRE_LANDSCAPE_REFRESH_S` | `600`; how often a worker re-reads which landscapes it can serve |
+| `WILDFIRE_KEEP_RUN_FILES` | unset; `1` keeps each attempt directory on the worker disk for debugging |
 | `WILDFIRE_ENGINE_BIN` | `./sim/build/wildfire-sim`; real CLI executable (use `.exe` on Windows) |
 | `WILDFIRE_ENGINE_CONFIG` | `./config/spread_model.yaml`; passed through to CLI |
 | `WILDFIRE_ENGINE_TIMEOUT_S` | `120`; positive finite deadline; child is killed and waited for on timeout |
@@ -89,16 +97,65 @@ as its authoritative address. X-Real-IP and Forwarded do not establish identity.
 Disabling uvicorn's own rewriting preserves the original socket peer for this
 check. Empty proxy configuration is appropriate for direct access.
 
-Workers claim with `FOR UPDATE SKIP LOCKED`, with a lease of at least 300 seconds
-and at least 30 seconds beyond the configured engine timeout. Expired
-leases requeue on the next worker iteration. Each claim gets its own output
-directory and token; a late worker cannot publish a newer attempt's results.
-Run `python -m wildfirebg_api.worker` with one or more independent processes.
+Workers claim with `FOR UPDATE SKIP LOCKED` (ADR-0019). Run
+`python -m wildfirebg_api.worker` with one or more independent processes, on one machine or
+several that reach the same PostgreSQL. The rules for several workers:
+
+- **Heartbeat.** A claim sets a lease of `WILDFIRE_LEASE_SECONDS` (45 s). While the engine runs,
+  a background thread renews the lease every third of that time, only for its own lease token. A
+  failed renewal is logged and retried; the engine is not killed. A worker that stops renewing
+  (crashed, asleep, offline) loses its run within about a minute: the next worker iteration of any
+  worker requeues it. A lease that has run out is never revived.
+- **Attempt limit.** Each claim counts. An expired run goes back to the queue while it has had
+  fewer than `WILDFIRE_MAX_ATTEMPTS` claims (3), and after that it fails with `engine_error`, so no
+  run retries for ever.
+- **GPU first.** A worker claims only runs queued for at least `WILDFIRE_WORKER_CLAIM_DELAY_S`
+  seconds. The always-on CPU worker uses a few seconds, a GPU worker uses 0. A requeued run keeps
+  its original queue time and is not delayed again.
+- **Landscape-aware claims.** A worker claims only runs for landscapes it can serve: both rasters
+  exist and their SHA-256 match the `checksums` pinned in `manifest.json`. The list is re-read every
+  `WILDFIRE_LANDSCAPE_REFRESH_S` seconds (hashing reads the rasters, so not per claim). The check
+  **fails closed**: a mismatch (`landscape_checksum_mismatch`), a missing, null or malformed
+  `checksums` (`landscape_checksum_missing`) or an unreadable manifest or raster
+  (`landscape_unreadable`) leaves that landscape out and logs it; the others are unaffected. The first
+  root with both rasters wins an id, as in the API's listing, so the two never disagree about which
+  copy counts. A worker with nothing to serve claims nothing and logs one `no_servable_landscape`
+  warning per refresh.
+- **Names.** `runs.worker` and `runs.attempts` (migration `0004_queue_workers.sql`) are for
+  operators and the distribution test (T-038). Neither is in an API response.
+
+Each claim gets its own output directory and token; a late worker cannot publish a newer
+attempt's results.
+
+### Run outputs (ADR-0019)
+
+Outputs are stored in PostgreSQL, so a worker on any machine can finish a run and
+the API can serve it. Migration 0003 adds `run_outputs(run_id, name, content,
+stored_at)`.
+
+- When the engine succeeds, the worker reads a fixed allowlist of files from its
+  attempt directory (`burn_probability.tif`, `run_manifest.json`), never a
+  directory listing. A missing file, or one larger than
+  `WILDFIRE_MAX_OUTPUT_BYTES`, fails the run with `engine_error`.
+- One more name is optional: `arrival_time_mean.tif` (ADR-0021, ADR-0024). It is stored when the
+  engine wrote it and skipped when it did not; a run from an older engine still succeeds.
+- The rows are inserted in the same transaction that marks the run `succeeded`,
+  under the same lease condition. A worker that lost its lease stores nothing.
+- After the outcome is recorded the worker deletes the attempt directory. The
+  request file and the private engine log beside it are kept. Set
+  `WILDFIRE_KEEP_RUN_FILES=1` to keep the directory as well.
+- Each worker sweeps at most once every ten minutes: a succeeded run older than
+  `WILDFIRE_OUTPUT_RETENTION_HOURS` becomes `expired` and its outputs are deleted,
+  in one statement. The result routes of an expired run answer `409 run_not_ready`.
+- Runs that succeeded before migration 0003 have no stored output. Their download
+  routes answer `503 service_unavailable`. There is no backfill.
 
 Outputs are served only for succeeded runs. The id must match a server-generated
-run id and exist in PostgreSQL. Paths use the stored id and lease token, with a
-resolved-root containment check. Configure proxy client-address trust explicitly
-when deploying; arbitrary forwarded headers are not accepted by this service.
+run id and exist in PostgreSQL. The API looks a file up by that id and a fixed
+file name; it does not read `WILDFIRE_RUNS_DIR`. A succeeded run without a stored
+output answers `503 service_unavailable`. Configure proxy client-address trust
+explicitly when deploying; arbitrary forwarded headers are not accepted by this
+service.
 
 Engine exits 2, 3 and 5 map to `engine_error`, exit 4 to `limit_exceeded`; unknown
 exits and timeouts also map to `engine_error`. Exit 2 logs `engine_validation_bug`
@@ -154,7 +211,10 @@ are not inherited.
 The real adapter writes request JSON and a private engine log beside each attempt
 directory, so `--out` stays empty before invocation. The log captures stderr plus
 the final stdout summary, preserving engine-native error names without returning
-them to clients. The API exposes only the TIFF and run manifest for successful runs.
+them to clients. The API exposes only the stored outputs for successful runs: the probability TIFF,
+the run manifest and, when stored, the arrival-time TIFF (`GET /v1/runs/{id}/arrival_time.tif`, an
+optional `arrival_time_url` in the result; ADR-0024). The arrival-time file answers
+`404 run_not_found` when a run has none.
 
 From api/, opt into the actual binary check (unit tests otherwise skip it):
 

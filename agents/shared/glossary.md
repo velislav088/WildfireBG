@@ -16,7 +16,7 @@ Use these terms exactly. They appear in code, docs and the presentation.
 | **Wind factor** | `exp(c_w · V · cos θ)`. Greater than 1 downwind, less than 1 upwind. |
 | **Slope factor** | `exp(c_s · tan s)`. Greater than 1 uphill, less than 1 downhill. |
 | **Moisture fraction** | Scalar that scales ignition probability. 1.0 means no suppression. |
-| **Step** | One discrete time update of the simulation (`time_step_s` seconds). |
+| **Step** | One discrete time update of the simulation. About `time_step_s` seconds (12), a rough scale from one grass model (ADR-0023); not a calibrated duration. |
 | **Reference engine** | The CPU implementation, treated as ground truth for the CUDA engine. |
 | **Equivalence tolerance** | The maximum allowed difference per cell between CPU and CUDA probabilities (0.01). |
 | **Run** | One submitted simulation request, from `queued` to a terminal state. |

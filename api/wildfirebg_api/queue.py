@@ -1,5 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 import hashlib
+import json
+import logging
 import re
 from importlib.resources import files
 from uuid import uuid4
@@ -9,6 +11,8 @@ from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
 
 from .models import ApiError, DomainError, ErrorCode
+
+logger = logging.getLogger(__name__)
 
 RUN_ID = re.compile(r"run_[0-9a-f]{32}\Z")
 
@@ -24,7 +28,12 @@ class Queue:
 
     def migrate(self) -> None:
         with self.connect() as conn:
-            for name in ("0001_init.sql", "0002_idempotency.sql"):
+            for name in (
+                "0001_init.sql",
+                "0002_idempotency.sql",
+                "0003_run_outputs.sql",
+                "0004_queue_workers.sql",
+            ):
                 conn.execute(files("wildfirebg_api.migrations").joinpath(name).read_text())
 
     def healthy(self) -> bool:
@@ -100,27 +109,99 @@ class Queue:
             raise DomainError(ErrorCode.run_not_found, 404)
         return run
 
-    def claim(self, lease_seconds: int = 300) -> dict | None:
+    def claim(
+        self,
+        lease_seconds: float = 45,
+        worker: str | None = None,
+        claim_delay_s: float = 0,
+        landscapes: list[str] | None = None,
+    ) -> dict | None:
+        """Claim the oldest queued run this worker may take, or return None.
+
+        ``claim_delay_s``: only runs queued for at least this long (a CPU worker waits so that
+        a GPU worker is first). ``landscapes``: only runs for these landscape ids (None means
+        any, an empty list means none). A claim sets the lease, counts the attempt and records
+        the worker (ADR-0019).
+        """
         with self.connect() as conn:
             return conn.execute(
                 """UPDATE runs SET state = 'running',
                 started_at = CURRENT_TIMESTAMP, finished_at = NULL, error = NULL,
-                lease_until = CURRENT_TIMESTAMP + %s * interval '1 second', lease_token = %s
+                lease_until = CURRENT_TIMESTAMP + %s * interval '1 second', lease_token = %s,
+                attempts = attempts + 1, worker = %s
                 WHERE id = (SELECT id FROM runs WHERE state = 'queued'
+                    AND created_at <= CURRENT_TIMESTAMP - %s * interval '1 second'
+                    AND (%s::text[] IS NULL OR request->>'landscape_id' = ANY(%s::text[]))
                     ORDER BY created_at, id FOR UPDATE SKIP LOCKED LIMIT 1)
                 RETURNING *""",
-                (lease_seconds, uuid4().hex),
+                (lease_seconds, uuid4().hex, worker, claim_delay_s, landscapes, landscapes),
             ).fetchone()
 
-    def requeue_expired(self) -> int:
-        with self.connect() as conn:
-            return conn.execute("""UPDATE runs SET state = 'queued', lease_token = NULL,
-                lease_until = NULL, started_at = NULL WHERE state = 'running'
-                AND lease_until <= CURRENT_TIMESTAMP""").rowcount
+    def renew(self, run: dict, lease_seconds: float) -> bool:
+        """Extend the lease of a run this worker still holds (the heartbeat).
 
-    def finish(self, run: dict, error: ApiError | None) -> bool:
+        False when the lease was lost: the run was requeued, failed or finished, or the lease
+        had already run out. A lost lease is never revived.
+        """
         with self.connect() as conn:
             return (
+                conn.execute(
+                    """UPDATE runs SET lease_until = CURRENT_TIMESTAMP + %s * interval '1 second'
+                    WHERE id = %s AND lease_token = %s AND state = 'running'
+                    AND lease_until > CURRENT_TIMESTAMP""",
+                    (lease_seconds, run["id"], run["lease_token"]),
+                ).rowcount
+                == 1
+            )
+
+    def requeue_expired(self, max_attempts: int = 3) -> int:
+        """Deal with runs whose worker stopped renewing the lease.
+
+        Below ``max_attempts`` claims the run goes back to the queue; at the limit it fails with
+        ``engine_error``, so no run retries for ever. Each run touched leaves one log line
+        with the worker that abandoned it. Returns the number of runs touched.
+        """
+        failure = ApiError(code=ErrorCode.engine_error, message="Engine run failed")
+        with self.connect() as conn:
+            failed = conn.execute(
+                """UPDATE runs SET state = 'failed', error = %s,
+                finished_at = CURRENT_TIMESTAMP, lease_until = NULL, lease_token = NULL
+                WHERE state = 'running' AND lease_until <= CURRENT_TIMESTAMP
+                AND attempts >= %s RETURNING id, worker, attempts""",
+                (Jsonb(failure.model_dump()), max_attempts),
+            ).fetchall()
+            requeued = conn.execute(
+                """UPDATE runs SET state = 'queued', lease_token = NULL,
+                lease_until = NULL, started_at = NULL WHERE state = 'running'
+                AND lease_until <= CURRENT_TIMESTAMP AND attempts < %s
+                RETURNING id, worker, attempts""",
+                (max_attempts,),
+            ).fetchall()
+        for event, rows in (("run_abandoned", failed), ("run_requeued", requeued)):
+            for row in rows:
+                logger.warning(
+                    json.dumps(
+                        {
+                            "event": event,
+                            "id": row["id"],
+                            "worker": row["worker"],
+                            "attempts": row["attempts"],
+                        }
+                    )
+                )
+        return len(failed) + len(requeued)
+
+    def finish(
+        self, run: dict, error: ApiError | None, outputs: dict[str, bytes] | None = None
+    ) -> bool:
+        """Record the outcome of a run for the worker that still holds its lease.
+
+        The state change and the output rows share one transaction (ADR-0019): a run is
+        never ``succeeded`` without its outputs, and a worker that lost its lease stores
+        nothing.
+        """
+        with self.connect() as conn:
+            accepted = (
                 conn.execute(
                     """UPDATE runs SET state = %s, error = %s,
                 finished_at = CURRENT_TIMESTAMP, lease_until = NULL
@@ -135,6 +216,51 @@ class Queue:
                 ).rowcount
                 == 1
             )
+            if accepted and error is None:
+                for name, content in (outputs or {}).items():
+                    conn.execute(
+                        "INSERT INTO run_outputs (run_id, name, content) VALUES (%s, %s, %s)",
+                        (run["id"], name, content),
+                    )
+            return accepted
+
+    def output(self, run_id: str, name: str) -> bytes | None:
+        """Return one stored output file of a run, or None when it is not stored."""
+        with self.connect() as conn:
+            row = conn.execute(
+                "SELECT content FROM run_outputs WHERE run_id = %s AND name = %s",
+                (run_id, name),
+            ).fetchone()
+        return bytes(row["content"]) if row is not None else None
+
+    def has_output(self, run_id: str, name: str) -> bool:
+        """True when a stored output exists, without reading its content."""
+        with self.connect() as conn:
+            return (
+                conn.execute(
+                    "SELECT 1 FROM run_outputs WHERE run_id = %s AND name = %s", (run_id, name)
+                ).fetchone()
+                is not None
+            )
+
+    def expire_outputs(self, retention_hours: float) -> int:
+        """Move old succeeded runs to ``expired`` and delete their outputs, in one statement.
+
+        Returns the number of runs that expired. Idempotent: an expired run does not match again.
+        """
+        with self.connect() as conn:
+            return conn.execute(
+                """WITH expired AS (
+                    UPDATE runs SET state = 'expired'
+                    WHERE state = 'succeeded'
+                    AND finished_at <= CURRENT_TIMESTAMP - %s * interval '1 hour'
+                    RETURNING id
+                ), removed AS (
+                    DELETE FROM run_outputs WHERE run_id IN (SELECT id FROM expired)
+                )
+                SELECT count(*) AS n FROM expired""",
+                (retention_hours,),
+            ).fetchone()["n"]
 
 
 if __name__ == "__main__":

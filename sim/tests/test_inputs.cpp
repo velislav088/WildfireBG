@@ -142,7 +142,7 @@ TEST(Request, NotJsonIsInvalid) {
 
 TEST(Config, RepositoryConfigLoads) {
     const ModelConfig c = parse_config(repo_config());
-    EXPECT_EQ(c.model_version, "0.2-provisional");
+    EXPECT_EQ(c.model_version, "0.3-provisional");
     EXPECT_DOUBLE_EQ(c.max_ignition_probability, 0.95);
     EXPECT_DOUBLE_EQ(c.wind_coefficient, 0.07);
     EXPECT_DOUBLE_EQ(c.slope_coefficient, 1.5);
@@ -160,7 +160,7 @@ TEST(Config, InvalidConfigsAreExitTwo) {
     EXPECT_EQ(config_code(replace(base, "neighborhood: moore8", "neighborhood: vonneumann")), ExitCode::kInvalidRequest);
     EXPECT_EQ(config_code(replace(base, "max_ignition_probability: 0.95", "max_ignition_probability: 1.5")), ExitCode::kInvalidRequest);
     EXPECT_EQ(config_code(replace(base, "wind_coefficient: 0.07", "wind_coefficient: fast")), ExitCode::kInvalidRequest);
-    EXPECT_EQ(config_code(replace(base, "time_step_s: 60", "time_step_s: 60\nextra_key: 1")), ExitCode::kInvalidRequest);
+    EXPECT_EQ(config_code(replace(base, "time_step_s: 12", "time_step_s: 12\nextra_key: 1")), ExitCode::kInvalidRequest);
     EXPECT_EQ(config_code(replace(base, "base_ignition: 0.45", "base_ignition: 1.2")), ExitCode::kInvalidRequest);
     EXPECT_EQ(config_code(replace(base, "burn_steps: 3", "burn_steps: 0")), ExitCode::kInvalidRequest);
     EXPECT_EQ(config_code(replace(base, "slope_coefficient: 1.5", "")), ExitCode::kInvalidRequest);

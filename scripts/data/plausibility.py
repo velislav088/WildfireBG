@@ -12,7 +12,7 @@ within three rows of the wind axis, whose burn probability is at least 0.5. The 
 nothing from the config but the file path, and changes nothing.
 
 A step has no calibrated duration (docs/model/spread-model.md). Metres per step are therefore not a
-speed. The script reports (a) the speed under the nominal `time_step_s` and (b) the step duration
+speed. The script reports (a) the speed under the configured `time_step_s` and (b) the step duration
 each published rate would imply: if one duration does not fit all wind speeds, the model's speeds are
 not those of the published model.
 
@@ -118,7 +118,7 @@ def main() -> int:
                     cells_per_step = (fronts[1] - fronts[0]) / (STEPS[1] - STEPS[0])
                     row["cells_per_step"] = round(cells_per_step, 3)
                     row["m_per_step"] = round(cells_per_step * CELL_M, 2)
-                    row["m_per_min_at_nominal_step"] = round(cells_per_step * CELL_M * 60 / time_step_s, 2)
+                    row["m_per_min_at_time_step_s"] = round(cells_per_step * CELL_M * 60 / time_step_s, 2)
                     if name == "grass":
                         published = cheney_head_fire_m_per_min(wind)
                         row["published_m_per_min"] = round(published, 1)

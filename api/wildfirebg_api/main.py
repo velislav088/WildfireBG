@@ -9,13 +9,14 @@ import psycopg
 from fastapi import FastAPI, Header, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException
 from starlette.responses import Response
 
 from .engine import Engine, SubprocessEngine
 from .limits import BodyLimitMiddleware, client_address
 from .models import (
+    ARRIVAL_TIME_FILE,
     DomainError,
     ErrorCode,
     ErrorResponse,
@@ -132,25 +133,37 @@ def create_app(
     def run(id: str) -> RunMetadata:
         return service.metadata(id)
 
-    @app.get("/v1/runs/{id}/result", response_model=RunResult)
+    @app.get("/v1/runs/{id}/result", response_model=RunResult, response_model_exclude_unset=True)
     def result(id: str) -> RunResult:
         return service.result(id)
 
     @app.get(
         "/v1/runs/{id}/burn_probability.tif",
-        response_class=FileResponse,
+        response_class=Response,
         responses={200: {"content": {"image/tiff": {}}}},
     )
-    def probability(id: str) -> FileResponse:
-        return FileResponse(service.file(id, "burn_probability.tif"), media_type="image/tiff")
+    def probability(id: str) -> Response:
+        return Response(content=service.file(id, "burn_probability.tif"), media_type="image/tiff")
+
+    @app.get(
+        "/v1/runs/{id}/arrival_time.tif",
+        response_class=Response,
+        responses={200: {"content": {"image/tiff": {}}}},
+    )
+    def arrival_time(id: str) -> Response:
+        return Response(
+            content=service.optional_file(id, ARRIVAL_TIME_FILE), media_type="image/tiff"
+        )
 
     @app.get(
         "/v1/runs/{id}/manifest",
-        response_class=FileResponse,
+        response_class=Response,
         responses={200: {"content": {"application/json": {}}}},
     )
-    def manifest(id: str) -> FileResponse:
-        return FileResponse(service.file(id, "run_manifest.json"), media_type="application/json")
+    def manifest(id: str) -> Response:
+        return Response(
+            content=service.file(id, "run_manifest.json"), media_type="application/json"
+        )
 
     return app
 
