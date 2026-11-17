@@ -6,6 +6,8 @@ import type { Point } from '../api/types';
 import type { DecodedRaster } from './decoder';
 import type { Bounds } from './bounds';
 import { ApiError } from '../api/client';
+import CanvasOverlay from './CanvasOverlay';
+import { applyFrame } from './frame';
 
 interface Props {
   view: Bounds | null;
@@ -191,17 +193,36 @@ export default function MapView({
       if (!context) throw new ApiError('engine_error');
       const pixels = context.createImageData(raster.width, raster.height);
       pixels.data.set(raster.rgba);
-      context.putImageData(pixels, 0, 0);
-      const layer = L.imageOverlay(canvas.toDataURL('image/png'), raster.bounds, {
+      // With an arrival-time raster the picture is a frame of the run: only the alpha channel
+      // changes with the moment, so a frame costs one pass over the cells (T-053). Without one the
+      // overlay is the static result.
+      const frames = raster.frames;
+      const paint = (): void => {
+        if (frames) {
+          applyFrame(
+            raster.rgba,
+            frames.arrival,
+            raster.values,
+            frames.timeline.maxSteps,
+            frames.store.get(),
+            pixels.data,
+          );
+        }
+        context.putImageData(pixels, 0, 0);
+      };
+      paint();
+      const layer = new CanvasOverlay(canvas, raster.bounds, {
         className: 'probability-image',
         interactive: false,
         alt: '',
       }).addTo(map.current);
+      const unsubscribe = frames?.store.subscribe(paint);
       image.current = layer;
       reserved.current = freeLeft() > 0;
       target.current = { bounds: raster.bounds, maxZoom: 17 };
       map.current.fitBounds(raster.bounds, { maxZoom: 17, ...framing() });
       return () => {
+        unsubscribe?.();
         layer.remove();
         image.current = null;
         target.current = viewRef.current ? { bounds: viewRef.current, maxZoom: 15 } : null;

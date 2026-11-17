@@ -73,6 +73,11 @@ for (const [language, locale] of [
       await expect(page.getByRole('slider', { name: locale.overlay.opacity })).toBeVisible();
       await expect(page.locator('.legend-ticks')).toContainText('50');
       const slider = page.getByRole('slider', { name: locale.overlay.opacity });
+      // T-053: the time control puts two stops before the opacity slider, play and the moment.
+      await page.keyboard.press('Tab');
+      await expect(page.getByRole('button', { name: locale.time.replay })).toBeFocused();
+      await page.keyboard.press('Tab');
+      await expect(page.getByRole('slider', { name: locale.time.slider })).toBeFocused();
       await page.keyboard.press('Tab');
       await expect(slider).toBeFocused();
       await page.keyboard.press('ArrowLeft');

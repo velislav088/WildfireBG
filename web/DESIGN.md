@@ -283,3 +283,13 @@ Layout shift was also measured with the mocked API at 1280 and 360 px in both th
 gzip, home page 71.4 KiB. Lighthouse 13 mobile, three runs each: home page 100, 100, 100 (layout shift 0,
 largest contentful paint about 1.7 s); map 94, 94, 99 (layout shift 0). The map's score is higher than
 before the split because the map no longer shares its first screen with a page that does not need it.
+
+### Time control (T-053)
+
+The result shows a run in time: a play button and a slider in the `--action` tint, the moment as
+text, two readouts and a growth chart. The chart line is `--ink-2` and its marker `--action`: it is
+a readout, not data on the map, so it does not use the viridis ramp. Ember stays for the ignition
+point. Playback changes only the alpha channel of the overlay canvas, never layout, and nothing
+plays by itself, so reduced motion needs no extra rule. The control is loaded on demand, so the
+first-screen budget holds (119.8 KiB). Its tab stops are the play button, then the slider, before the
+opacity slider (T-021 order updated).

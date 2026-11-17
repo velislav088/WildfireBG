@@ -154,6 +154,28 @@ the ignition cell. The API picks its own seed, so a run in the app gives slightl
 numbers. Engine times are from `run_manifest.json` on a loaded laptop. The recorded app runs
 in `docs/demo/README.md` were faster (about 7 s for 400 steps).
 
+## Scenario 4: watch the fire grow
+
+**Question it answers:** how large is the fire after a given time, and does it calm down?
+
+After a run, the sheet shows **Spread over time** above the legend. The slider starts at the end of
+the run, where the picture equals the usual result. Press **Play**: the overlay grows from the
+ignition cell over about ten seconds, whatever the run's length. Drag the slider to stop at a
+moment. The text gives the step and, next to it, an approximate time ("step 120 of 400, ≈ 24 min",
+ADR-0023; the sentence under the chart says how rough it is). Two numbers follow: the expected
+burned area so far, and the area added in the last tenth of the run. The small chart shows the whole
+growth curve.
+
+- **Kresna, 6 m/s toward 225°, Standard length:** the curve rises steadily; the added area stays
+  positive until late in the run.
+- **Synthetic tile, wind 0:** the curve flattens early. Once it is flat, the added area is 0: the
+  fire has burned out or run out of burnable land. This is the answer to "does it keep growing?".
+- The picture is the **typical arrival over many simulations**, not one fire. It never says when a
+  real fire would reach a place.
+- From the keyboard: the slider takes the arrow keys, Play and Pause take Space or Enter. With
+  reduced motion nothing plays by itself.
+- Older runs, or an engine without the arrival-time raster, show the static result as before.
+
 ## Offline and failure fallbacks
 
 | Problem | What to do |

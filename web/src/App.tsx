@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ApiError } from './api/client';
 import { readLandscapes, writeLandscapes } from './api/landscapeCache';
@@ -25,7 +25,7 @@ interface Props {
 // Every run simulates this many fires (docs/api.md limits).
 const ENSEMBLE_SIZE = 500;
 // The only simulation lengths the app offers (T-048): a closed set inside the API limit of 1000
-// steps. A step has no calibrated duration, so lengths are named and counted in steps only.
+// steps. A step has only a rough duration (ADR-0023); formatMoment is the one place that shows it.
 const LENGTHS = [
   { id: 'Short', steps: 100 },
   { id: 'Standard', steps: 400 },
@@ -54,6 +54,8 @@ interface Snapshot {
 
 // The GeoTIFF decoder is only needed for a result, so it stays out of the first screen.
 const loadDecoder = () => import('./map/decoder');
+// So is the time control: it is drawn only for a result that has an arrival-time raster.
+const TimeControl = lazy(() => import('./map/TimeControl'));
 
 function useMedia(query: string): boolean {
   const [matches, setMatches] = useState(() => window.matchMedia?.(query).matches ?? false);
@@ -210,12 +212,27 @@ export default function App({ api, mock = false }: Props): JSX.Element {
       (value) => {
         setRun(value);
         if (value.state === 'succeeded') {
+          const maxSteps = value.request.max_steps;
           void api
             .result(runId, controller.signal)
-            .then(async (value) => {
-              const bytes = await api.probability(value, controller.signal);
-              const { decodeProbability } = await loadDecoder();
-              const decoded = await decodeProbability(bytes, value.grid, controller.signal);
+            .then(async (found) => {
+              const bytes = await api.probability(found, controller.signal);
+              const { decodeProbability, decodeArrival, makeFrames } = await loadDecoder();
+              const decoded = await decodeProbability(bytes, found.grid, controller.signal);
+              // An older engine has no arrival-time raster (ADR-0024). If it is missing or cannot
+              // be read, the result is still the static map, as before.
+              if (found.arrival_time_url) {
+                try {
+                  const arrival = await decodeArrival(
+                    await api.arrival(found, controller.signal),
+                    found.grid,
+                    controller.signal,
+                  );
+                  decoded.frames = makeFrames(decoded, arrival, maxSteps, found.grid.cell_size_m);
+                } catch (error) {
+                  if (controller.signal.aborted) throw error;
+                }
+              }
               if (!controller.signal.aborted) setRaster(decoded);
             })
             .catch((error: unknown) => {
@@ -677,6 +694,11 @@ export default function App({ api, mock = false }: Props): JSX.Element {
                         </div>
                       </dl>
                     </>
+                  )}
+                  {raster.frames && (
+                    <Suspense fallback={null}>
+                      <TimeControl timeline={raster.frames.timeline} store={raster.frames.store} />
+                    </Suspense>
                   )}
                   <OverlayControls opacity={opacity} onOpacity={setOpacity} />
                   <button type="button" className="quiet-button" onClick={clearResult}>

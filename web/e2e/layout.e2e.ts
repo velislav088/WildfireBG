@@ -14,7 +14,7 @@ test.describe('phone: the educational note stays on screen', () => {
     await expect(page.getByLabel(en.controls.landscape)).toHaveValue('synthetic-01');
     await page.getByRole('application', { name: en.map.label }).click();
     await page.getByRole('button', { name: en.controls.run }).click();
-    await expect(page.locator('img.probability-image')).toBeVisible();
+    await expect(page.locator('.probability-image')).toBeVisible();
     const note = page.locator('.map-notice');
     await expect(note).toBeVisible();
     // The phone page scrolls with the sheet; look at the map, as a person would.
