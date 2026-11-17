@@ -1,6 +1,6 @@
 # T-057: Design system for the web app, and the map app restyled on it
 
-- **Status:** Ready
+- **Status:** In Review (PR #131; QA changes required, 14 November 2026)
 - **Owner:** agent:claude
 - **Sprint:** 1
 - **Depends on:** none. T-058, T-053, T-059 and the optional T-037 come after it, in that order (same files)

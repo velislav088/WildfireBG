@@ -10,7 +10,9 @@ plan") shows how the tasks depend on each other.
 
 ## Picking the next task
 
-1. List issues in the project with your agent label (`Claude` or `Codex`) and state Todo.
+1. List issues in the project with your agent label (`Claude` or `Codex`), the lane label of
+   your session (`agents/README.md`, "Lanes and assignment from 16 November") and state Todo.
+   If the maintainer did not name a lane, ask which one before you take an issue.
 2. Take the highest priority, then the earliest due date.
 3. Skip issues that are blocked (a blocker is not Done). Say so in your checkpoint and take the
    next one that is not blocked. If none is open, stop and tell the maintainer.
@@ -32,13 +34,13 @@ do that part first.
 |-------------|--------------|
 | Another issue | The issue's "Blocked by" relations in Linear |
 | The redesign PR #79 (all `web/` work) | Merged on 10 November 2026: T-041 (WIL-74) is Done and `web/DESIGN.md` is on `main`. Nothing waits for it now |
-| The tunnel to the homelab (ADR-0022; there is no VM) | M-20 (WIL-93) is Done and its comment has the details |
-| The project's name and its domain | M-22 (WIL-101) is Done and its comment has both. Until then the site is on the tailnet only, and no domain name is written anywhere |
-| The maintainer's approval of the time scale | The ADR pull request of T-060 (WIL-100) has his approving review. Until then moments are shown in steps |
+| The tunnel to the homelab (ADR-0022; there is no VM) | The issue of T-063 has a comment that says the tunnel is healthy. The Cloudflare account exists since 16 November; Claude Code creates the tunnel through the connector |
+| The project's name and its domain | M-22 (WIL-101) is Done and its comment has both. Until then the site is on the tailnet only, and no domain name is written anywhere. The site is public only after M-23 (the nameservers) is Done too |
+| The approximate time scale | The maintainer approved option B of ADR-0023 on 16 November. Moments are shown in steps and approximate minutes once T-060 is merged |
 | The design system (every `web/` task after it) | T-057 (WIL-97) is Done and `web/DESIGN.md` on `main` is version 3 |
 | The laptop GPU (RTX 5050) | `nvidia-smi` on the laptop shows the card. For a merge that changes an engine input, `gh api repos/velislav088/WildfireBG/actions/runners` must also show `wildfirebg-rtx5050` online: the runner does not start by itself when the laptop is plugged in |
 | The homelab GPU (GTX 1660) | `tailscale ping homelab`, then `ssh velislav@homelab nvidia-smi` from the laptop. The M-19 check passed on 12 November 2026. The CUDA toolkit is in the home directory: `export PATH=$HOME/cuda-12.9/bin:$PATH` and `source ~/wf-venv/bin/activate` before a build |
-| The maintainer's approval of a contract change | An approving review on the ADR pull request |
+| The approval of a contract change | The ADR is Accepted. Until the freeze of 27 November the manager accepts it under the maintainer's delegation of 16 November, and the ADR says so |
 
 ## While working
 
@@ -76,8 +78,8 @@ only mentions, and it keeps the attachment after the id is removed from the text
 - The maintainer may delegate a decision in a session ("do what you think is best"). The agent
   then records, in a comment on the decision issue: that it was delegated, the date, the
   decision and the ADR that holds it. Only then is the issue set to Done.
-- A decision that changes a contract still needs the maintainer's approving review on the pull
-  request (CODEOWNERS).
+- A decision that changes a contract needs an accepted ADR. Until the freeze of 27 November the
+  manager accepts it under the maintainer's delegation of 16 November; after it, the maintainer.
 
 ## Working in the other agent's lane
 
