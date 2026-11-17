@@ -1300,6 +1300,223 @@ kbd {
   min-height: 68px;
 }
 
+/* ---- Home page (T-058) ----------------------------------------------------------------- */
+/* The map-shaped placeholder of index.html belongs to the map route only. */
+.route-home .prerender {
+  display: none;
+}
+.home {
+  min-height: 100vh;
+  min-height: 100dvh;
+  background: var(--paper);
+}
+.home-header,
+.home-main {
+  max-width: 1080px;
+  margin: 0 auto;
+  padding-left: max(var(--space-5), env(safe-area-inset-left));
+  padding-right: max(var(--space-5), env(safe-area-inset-right));
+}
+.home-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding-top: max(var(--space-4), env(safe-area-inset-top));
+  padding-bottom: var(--space-3);
+}
+.home .brand {
+  min-height: 0;
+}
+.home-main {
+  padding-bottom: var(--space-8);
+}
+.home-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-7);
+  padding: var(--space-7) 0;
+}
+.home-title {
+  font-size: var(--text-3xl);
+  font-weight: 650;
+  line-height: 1.08;
+  letter-spacing: var(--tracking-title);
+}
+.home-lede {
+  margin-top: var(--space-4);
+  max-width: 34em;
+  color: var(--ink-2);
+  font-size: var(--text-lg);
+  line-height: 1.5;
+}
+.home-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3) var(--space-4);
+  margin-top: var(--space-5);
+}
+.button-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: 0 var(--space-5);
+  border-radius: var(--radius-lg);
+  background: var(--action);
+  color: var(--action-ink);
+  font-size: var(--text-md);
+  font-weight: 600;
+  text-decoration: none;
+  transition:
+    background-color var(--dur-short) var(--ease-out),
+    transform var(--dur-micro) var(--ease-out);
+}
+.button-primary:hover {
+  background: var(--action-hover);
+}
+.button-primary:active {
+  transform: translateY(1px);
+}
+.home-disclaimer {
+  color: var(--ink-3);
+  font-size: var(--text-sm);
+}
+.home-figure {
+  margin: 0;
+  padding: var(--space-5);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-xl);
+  background: var(--surface);
+  box-shadow: var(--shadow-float);
+}
+.home-figure-frame {
+  /* As large as the image and no larger, so the ignition marker's percentages are the image's. */
+  position: relative;
+  width: fit-content;
+  max-width: 100%;
+  margin-inline: auto;
+}
+.home-figure-frame img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  image-rendering: pixelated;
+}
+.home-ignition {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  transform: translate(-50%, -50%);
+  border: 2px solid var(--marker-ring);
+  border-radius: var(--radius-round);
+  background: var(--ember);
+}
+.home-legend {
+  margin-top: var(--space-4);
+}
+.home-legend .legend,
+.home-legend .legend-ticks {
+  display: flex;
+}
+.home-legend .legend {
+  display: block;
+}
+.home-figure figcaption {
+  margin-top: var(--space-3);
+  color: var(--ink-3);
+  font-size: var(--text-sm);
+}
+.home-section {
+  margin-top: var(--space-7);
+  padding-top: var(--space-5);
+  border-top: 1px solid var(--rule);
+}
+.home-section h2 {
+  font-size: var(--text-xl);
+  font-weight: 650;
+  letter-spacing: var(--tracking-title);
+}
+.home-steps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-5);
+  margin: var(--space-4) 0 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+}
+.home-step {
+  counter-increment: step;
+}
+.home-step::before {
+  content: counter(step);
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  margin-bottom: var(--space-3);
+  border-radius: var(--radius-round);
+  background: var(--action);
+  color: var(--action-ink);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+.home-step h3 {
+  font-size: var(--text-lg);
+}
+.home-step p {
+  margin-top: var(--space-2);
+  color: var(--ink-2);
+}
+.home-prose p {
+  max-width: 40em;
+  margin-top: var(--space-3);
+}
+.home-prose .home-verdict {
+  padding-left: var(--space-3);
+  border-left: 2px solid var(--rule);
+  color: var(--ink-2);
+}
+.home-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-5);
+  margin: var(--space-3) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.home-links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--target);
+  color: var(--action-text);
+  font-weight: 500;
+}
+@media (max-width: 760px) {
+  .home-header,
+  .home-main {
+    padding-left: max(var(--space-4), env(safe-area-inset-left));
+    padding-right: max(var(--space-4), env(safe-area-inset-right));
+  }
+  .home-hero {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-5);
+    padding: var(--space-5) 0;
+  }
+  .home-title {
+    font-size: var(--text-2xl);
+  }
+  .home-steps {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .home-figure {
+    padding: var(--space-4);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .progress span {
     animation: none;

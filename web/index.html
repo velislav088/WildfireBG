@@ -24,6 +24,10 @@
         var theme = localStorage.getItem('wildfirebg.theme');
         if (theme === 'light' || theme === 'dark') document.documentElement.dataset.theme = theme;
       } catch (error) {}
+      // Only the map route has the map-shaped placeholder; any other page is the home page.
+      if (location.pathname.replace(/\/+$/, '') !== '/map') {
+        document.documentElement.classList.add('route-home');
+      }
     </script>
   </head>
   <body>

@@ -30,7 +30,7 @@ export async function twoLandscapes(page: Page): Promise<void> {
 }
 
 export async function open(page: Page, locale: Locale): Promise<void> {
-  await page.goto('/');
+  await page.goto('/map');
   await expect(page.getByLabel(locale.controls.landscape)).toHaveValue('synthetic-01');
 }
 

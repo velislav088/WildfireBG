@@ -18,7 +18,7 @@ for (const [language, locale] of [
     const runLabel = (id: string) => locale.status.runId.replace('{{id}}', id);
 
     async function open(page: Page): Promise<void> {
-      await page.goto('/');
+      await page.goto('/map');
       // The landscape list has loaded and the map has centred on the tile.
       await expect(page.getByLabel(locale.controls.landscape)).toHaveValue('synthetic-01');
     }

@@ -1,0 +1,34 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Every number and link on the home page, in one place. Each number is a number of
+// docs/report/report.md with the same value (src/test/home.test.tsx reads the report and
+// checks it), so a later change to the report is made here and nowhere else.
+export const FACTS = {
+  /** Members of the ensemble in the web app (report section 2). */
+  members: 500,
+  /** Speed-up of the CUDA engine over one CPU thread, RTX 5050 laptop GPU (report section 4). */
+  speedupLow: 9.8,
+  speedupHigh: 13.4,
+  /** CPU and CUDA runs compared, and the largest difference found (report section 4). */
+  equivalenceRuns: 15,
+  equivalenceDifference: 0,
+  /** The hero figure: a real run on the Kresna tile (report section 3, Figure 2). */
+  figureWindSpeed: 6,
+  figureWindToward: 225,
+  /** The comparison with the Kresna fire of 2017 (report section 6). */
+  predictedLowHa: 2700,
+  predictedHighHa: 3200,
+  observedHa: 2175,
+  overlapPrimary: 0,
+  overlapBest: 0.11,
+} as const;
+
+/** Where the ignition of the hero figure lies in the image, as fractions of its width and height. */
+export const FIGURE_IGNITION = { x: 199 / 312, y: 123 / 305 } as const;
+
+const REPOSITORY = 'https://github.com/velislav088/WildfireBG';
+export const LINKS = {
+  source: REPOSITORY,
+  report: `${REPOSITORY}/blob/main/docs/report/report.md`,
+  data: `${REPOSITORY}/blob/main/docs/data/ATTRIBUTION.md`,
+  licence: `${REPOSITORY}/blob/main/LICENSE`,
+} as const;

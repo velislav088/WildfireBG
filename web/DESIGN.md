@@ -183,6 +183,33 @@ SHOTS_PREFIX=v3 SHOTS_DIR=design-v3 npx playwright test -c playwright.screens.co
 The capture spec (`e2e/screens/capture.screens.ts`) reuses the end-to-end mock API but loads real
 map tiles. It is not part of CI. Images were reduced to 256 colours to keep them small.
 
+## Pages and the home page (T-058)
+
+The site has two pages. **`/` is the home page** and **`/map` is the map app**. A small router
+(`src/router.tsx`, no dependency) reads the path; anything that is not `/map` is the home page. A
+page loads on demand (`src/Root.tsx`), so the home page never loads Leaflet, map tiles or the GeoTIFF
+decoder, and the map never loads the home page. The home page's text is its own locale file
+(`home.json`), loaded with the page. A web server must answer `/map` with `index.html`: Vite's
+server does, and Caddy needs `try_files {path} /index.html` (T-014).
+
+The home page answers four questions in order: what is this (a headline, one sentence, one button
+and the disclaimer, with a real result next to them), how does it work (three steps, which are a
+real sequence), why a graphics card, and how far to trust it. Then four links. It reuses the tokens
+and the components of the map (the language select, the theme button, the legend bar). The only new
+tokens are two larger spaces and one larger title size.
+
+- **The figure is a real run:** the Kresna tile, 500 members, wind 6 m/s toward 225°, ignition at
+  row 247, column 262, CPU engine, coloured with the same ramp as the app (`src/assets/home-result.png`,
+  16 KiB). The ember dot is the ignition point, which is what ember is for.
+- **Every number is in the report with the same value.** The numbers live in `src/home/content.ts`;
+  `src/test/home.test.tsx` reads `docs/report/report.md` and fails if one is not there.
+- **It says what the model got wrong.** The comparison with the 2017 fire is stated as the report
+  states it: a poor match, not a validation.
+- **The product name is the locale key `app.title`,** and the page has no other literal of it, so a
+  new name (M-22) is a one-line change.
+
+Screenshots: `docs/demo/screenshots/home-v1/`, English and Bulgarian, light and dark, 1280 and 360 px.
+
 ## Redesign v2: interaction and performance
 
 Version 2 added the interaction layer and a performance
@@ -226,12 +253,12 @@ and the map is unchanged. The menu is rendered only while it is open.
 
 ### Performance budget
 
-| Measure                                  | Budget    | How it is checked                         |
-| ---------------------------------------- | --------- | ----------------------------------------- |
-| First-screen JavaScript (entry, gzip)    | ≤ 120 KiB | `npm run build && npm run check:budget`   |
-| Lighthouse mobile performance, demo page | ≥ 90      | Lighthouse 13, mobile preset, median of 5 |
-| Cumulative layout shift on load          | 0         | Lighthouse                                |
-| Frame rate of any animation (laptop)     | ≥ 50 fps  | rAF frame timing during each animation    |
+| Measure                                   | Budget    | How it is checked                         |
+| ----------------------------------------- | --------- | ----------------------------------------- |
+| First-screen JavaScript, each page (gzip) | ≤ 120 KiB | `npm run build && npm run check:budget`   |
+| Lighthouse mobile performance, demo page  | ≥ 90      | Lighthouse 13, mobile preset, median of 5 |
+| Cumulative layout shift on load           | 0         | Lighthouse                                |
+| Frame rate of any animation (laptop)      | ≥ 50 fps  | rAF frame timing during each animation    |
 
 **How the budget is met:**
 
@@ -251,3 +278,8 @@ gzip. Lighthouse 13 mobile performance 90 in each of five runs (median 90), cumu
 total blocking time about 30 ms, largest contentful paint about 3.6 s on the throttled profile. The
 score has little headroom: a change that adds first-screen JavaScript should be checked against it.
 Layout shift was also measured with the mocked API at 1280 and 360 px in both themes: 0.
+
+**Measured on 13 November 2026, with the home page (T-058).** First-screen JavaScript: map 118.1 KiB
+gzip, home page 71.4 KiB. Lighthouse 13 mobile, three runs each: home page 100, 100, 100 (layout shift 0,
+largest contentful paint about 1.7 s); map 94, 94, 99 (layout shift 0). The map's score is higher than
+before the split because the map no longer shares its first screen with a page that does not need it.

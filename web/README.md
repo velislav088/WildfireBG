@@ -5,6 +5,13 @@ Owner: Claude Code (since 9 November 2026; Codex owns the e2e infrastructure). C
 `docs/api.md`. Design system (Apple's Human Interface Guidelines, Radix Colors, the tokens, the layout and the
 reasons for them): [`DESIGN.md`](DESIGN.md).
 
+## Pages
+
+`/` is the home page and `/map` is the map app (T-058). The router is `src/router.tsx`; each page
+loads on demand (`src/Root.tsx`). A web server must answer `/map` with `index.html`. The home page's
+text is `src/i18n/locales/*/home.json`, its numbers are `src/home/content.ts`, and a test checks each
+number against `docs/report/report.md`.
+
 ## Run
 
 ```sh
@@ -13,7 +20,7 @@ npm ci
 npm run dev
 ```
 
-Open http://127.0.0.1:5173. With `VITE_API_BASE_URL` unset, the app uses an in-memory
+Open http://127.0.0.1:5173 (the home page; the map is at /map). With `VITE_API_BASE_URL` unset, the app uses an in-memory
 mock adapter. Click the map (or focus it, pan with the arrow keys and press Enter/Space
 to choose its centre), set wind speed and the direction it blows toward,
 then select Run simulation. The mocked run moves through queued, running and

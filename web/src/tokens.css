@@ -146,6 +146,7 @@
   --text-lg: 17px;
   --text-xl: 22px;
   --text-2xl: 28px;
+  --text-3xl: 44px;
   --tracking-title: -0.02em; /* large titles are set a little tighter, as SF Display is */
 
   /* ---- Space: an 8-point grid with half steps ------------------------------------------- */
@@ -156,6 +157,8 @@
   --space-4: 16px;
   --space-5: 24px;
   --space-6: 32px;
+  --space-7: 48px;
+  --space-8: 72px;
   --hairline: 1px;
   --hit-slop: 6px; /* extra touch area around a small control */
 

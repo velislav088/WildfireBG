@@ -10,7 +10,7 @@ test.describe('phone: the educational note stays on screen', () => {
 
   test('after a result, with the sheet open and with it collapsed', async ({ page }) => {
     await mockApi(page);
-    await page.goto('/');
+    await page.goto('/map');
     await expect(page.getByLabel(en.controls.landscape)).toHaveValue('synthetic-01');
     await page.getByRole('application', { name: en.map.label }).click();
     await page.getByRole('button', { name: en.controls.run }).click();
@@ -36,7 +36,7 @@ for (const width of [780, 900, 1280]) {
 
     test('Enter chooses a point inside the landscape, at the crosshair', async ({ page }) => {
       await mockApi(page);
-      await page.goto('/');
+      await page.goto('/map');
       await expect(page.getByLabel(en.controls.landscape)).toHaveValue('synthetic-01');
       const map = page.getByRole('application', { name: en.map.label });
       await expect(page.locator('.leaflet-tile-pane')).toBeAttached();
@@ -72,7 +72,7 @@ test.describe('phone: the keyboard crosshair is on the map', () => {
 
   test('it lies fully inside the map and Enter chooses the point under it', async ({ page }) => {
     await mockApi(page);
-    await page.goto('/');
+    await page.goto('/map');
     await expect(page.getByLabel(en.controls.landscape)).toHaveValue('synthetic-01');
     const map = page.getByRole('application', { name: en.map.label });
     await expect(page.locator('.leaflet-tile-pane')).toBeAttached();
@@ -110,7 +110,7 @@ test.describe('crossing the phone and desktop breakpoint reframes the landscape'
     }) => {
       await page.setViewportSize(from);
       await mockApi(page);
-      await page.goto('/');
+      await page.goto('/map');
       await expect(page.getByLabel(en.controls.landscape)).toHaveValue('synthetic-01');
       const map = page.getByRole('application', { name: en.map.label });
       await expect(page.locator('.leaflet-tile-pane')).toBeAttached();
