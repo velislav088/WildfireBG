@@ -26,18 +26,31 @@ at startup. The operator must choose a label without private machine details.
 Validation restricts syntax; it cannot determine whether an operator's chosen
 label is a private hostname. Document this responsibility in the worker setup.
 
-Add an additive worker registry keyed internally by the worker identity. It stores
-the explicit public name, last heartbeat and last verified device. Announce every
-15 seconds while idle or executing. Use PostgreSQL time for freshness. Keep lease
+Add an additive worker registry keyed internally by a random per-process instance
+id generated at worker startup, independent of the hostname-based internal name.
+Claims snapshot that instance id in a separate internal run column; busy state
+joins by that id, never by `runs.worker`. It stores the explicit public name,
+last heartbeat and last verified device. A dedicated always-on thread announces
+every 15 seconds while idle or executing, including during a blocking engine call.
+Use PostgreSQL time for freshness. Keep lease
 renewal separate: telemetry failure must never grant or extend a run lease.
 Concurrent live registrations with the same public name must not silently merge
-machines; reject the conflicting public registration and log a configuration error.
+machines. The existing holder keeps the name while its heartbeat is under 45 s old;
+reject the later registration and log a configuration error. Once the holder is
+offline, a new instance may atomically replace its registration. A stale instance
+cannot update the replacement's heartbeat or steal a name from a live holder.
+Without a successful registration a process may still compute, but its run's
+public name is null. Duplicate internal names do not merge instances or busy state.
 
 Capture the public name in run columns when claiming an attempt. Copy verified
 device and terminal summary under the same lease-fenced completion transaction
 as outputs. Clear the public name on requeue. Never look up historical run
-identity through a mutable registry label. Store successful ensemble size and
-timings independently of output blobs, so retention preserves totals. Retries
+identity through a mutable registry label. Store validated `ensemble_completed`
+and `runtime_ms` from a successful engine manifest independently of output blobs,
+so retention preserves verified member totals and engine compute medians. Require
+a non-negative integer completed count no greater than requested members and a
+finite non-negative runtime. Missing or invalid metrics remain unknown, rather
+than using requested members or elapsed wall time as measured computation. Retries
 count only once on final successful completion. An expired successful run still
 counts. Failed runs do not count as computed members.
 
@@ -61,9 +74,12 @@ Otherwise each item has `name` (the explicitly configured public name), `device`
 or `offline`), `last_seen_at` (UTC timestamp), `heartbeat_age_s` (non-negative
 seconds), `offline_since` (UTC timestamp or null), `completed_runs` (non-negative
 integer), and `median_run_ms` (non-negative milliseconds or null without successful
-runs). Items are ordered by public name. Only workers seen in the last seven days
+runs with a verified runtime). The median uses the engine manifest's `runtime_ms`,
+not elapsed run duration; unknown runtimes are excluded. Items are ordered by public name. Only workers seen in the last seven days
 are listed. Completion metrics cover retained run records, including successful
 runs whose outputs have expired, and exclude failures and abandoned attempts.
+Metrics group by the public name captured on each run; renaming a worker starts
+a separate public history and does not relabel its earlier runs.
 
 A worker is offline when its heartbeat is at least 45 seconds old;
 `offline_since` is `last_seen_at` plus 45 seconds. Otherwise it is busy if it holds
@@ -87,8 +103,10 @@ computed runs, or zero when there are none). An empty database returns zero coun
 and an empty devices array.
 
 Totals count each successful run once, including after output expiry; failed runs
-and abandoned attempts contribute nothing. They cover retained run records, not
-deleted history. Legacy successful runs with unknown device count in the null
+and abandoned attempts contribute nothing. Member totals sum validated
+`ensemble_completed` from engine manifests, not requested ensemble sizes; missing
+or invalid legacy counts contribute zero members, while their runs still count.
+They cover retained run records, not deleted history. Legacy successful runs with unknown device count in the null
 device group. Responses may be cached for at most five seconds per API process.
 Database failure returns `503` with `code: service_unavailable`.
 <!-- END CLUSTER ENDPOINT CONTRACT -->
@@ -114,6 +132,11 @@ its timestamps are available. For a terminal run that never started, queue wait
 equals total duration and run duration is zero. Legacy rows missing timestamps
 return null timings. Run duration includes lease-expiry detection for an abandoned
 final attempt; it is elapsed time, not measured engine compute time.
+
+The existing optional `device` field keeps its manifest-based semantics: it is
+omitted when the manifest is unavailable, including after output expiry. The
+retained device summary feeds cluster statistics only; it does not change this
+field's existing presence rules.
 <!-- END RUN TELEMETRY CONTRACT -->
 
 No other contract, error code, engine output or scheduling rule changes.
@@ -125,6 +148,9 @@ No other contract, error code, engine output or scheduling rule changes.
 - Clients can show idle machines and total work without private topology details.
 - Device is initially unknown until a real run verifies it. Two-machine acceptance
   evidence must include one completed run on each machine.
+- Heartbeat timestamps expose when a publicly named machine is available, including
+  laptop availability for up to seven days. Acceptance includes this public
+  presence disclosure; no private network identity is needed to expose presence.
 - A five-second cache bounds polling load but is not a lifetime aggregation strategy.
   Index summary queries and test that retention does not change aggregate counts.
 - Structured response allowlists and adversarial privacy tests must cover metadata,
@@ -150,7 +176,8 @@ Implementation remains in the same task branch and pull request.
 
 Prove heartbeat/offline/cache boundaries with controlled timestamps, idle and busy
 states with database integration tests, and lease fencing under retry and stale
-completion. Test duplicate public labels, unset names, legacy rows, retention,
+completion. Test duplicate public labels and duplicate internal names with distinct
+instance ids, stale-instance takeover, unset names, legacy rows, retention,
 queue ties, aggregate device shares and failure timing. Assert that deliberate
 private identity sentinels appear in none of the public responses. Update mocked
 routes and run the API module checks and Playwright. Finally record two-machine
