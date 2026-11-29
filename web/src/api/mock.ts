@@ -2,6 +2,7 @@
 import { ApiError } from './client';
 import type { Api, Landscape, Result, Run, RunRequest, Submission } from './types';
 import fixtureUrl from '../test/fixtures/burn_probability.tif?url';
+import arrivalUrl from '../test/fixtures/arrival_time.tif?url';
 
 // The fixture's fixed north-west grid corner (ADR-0014), independent of the ignition.
 const origin = { lat: 42.75, lon: 25.45 };
@@ -69,11 +70,18 @@ export class MockApi implements Api {
       grid: { ...grid },
       burn_probability_url: '/mock/burn_probability.tif',
       manifest_url: '/mock/manifest',
+      arrival_time_url: '/mock/arrival_time.tif',
     };
   }
 
   async probability(_result: Result, signal?: AbortSignal): Promise<ArrayBuffer> {
     const response = await fetch(fixtureUrl, { signal });
+    if (!response.ok) throw new ApiError('engine_error');
+    return response.arrayBuffer();
+  }
+
+  async arrival(_result: Result, signal?: AbortSignal): Promise<ArrayBuffer> {
+    const response = await fetch(arrivalUrl, { signal });
     if (!response.ok) throw new ApiError('engine_error');
     return response.arrayBuffer();
   }
