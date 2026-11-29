@@ -51,7 +51,7 @@ READMEs, operational docs, task criteria, checkpoints and Linear reflect complet
 only. The required watch-removal Backlog item is WIL-102. No other task was marked Done.
 Earlier cleanup was followed by this additional queue integration test; the isolated test
 project is stopped again after the check. Its named evidence/data volumes and archive remain.
-The ten original unrelated containers remain running. No sudo, account creation, domain,
+The original unrelated containers remain running. No sudo, account creation, domain,
 public deployment, force push or original uncommitted-file modification was performed.
 Review-only Vite port 4283 and this session's SSH forwarding helper are stopped.
 
