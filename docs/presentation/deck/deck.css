@@ -275,3 +275,8 @@ body {
   width: 100%;
   height: 100%;
 }
+
+.honest {
+  color: var(--ink);
+  font-weight: 600;
+}
