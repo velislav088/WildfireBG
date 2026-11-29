@@ -13,7 +13,7 @@ full stop in the English one.
 | 4.5 | tolerance 0.01; five scenarios; seeds 11, 22, 33; 500 members; 15 runs, maximum difference 0; the same on a GTX 1660 under Linux | report §4 "Equivalence result" |
 | 4.5 | 5 % wind change gives differences 0.16 to 0.23 | report §4 |
 | 4.5 | 512 × 512 cells of 30 m, 500 members, 400 steps, median of 5; AMD Ryzen 7 260; 4.61 s / 0.347 s / 13.3×; 2.01 s / 0.205 s / 9.8×; "9.8 to 13.4 times" is the range of the four rows of the report's speed table (13.4× is the `synthetic-01` row at 6 m/s) | report §4 "Speed" |
-| 4.5 | five automated checks, a sixth for the GPU; 69 / 53 / 24 / 7 / 46 test cases | report §8 "Every change is tested" |
+| 4.5 | five automated checks, a sixth for the GPU; 90 / 216 / 97 / 58 test results (run of 29 November) | report §8 "Every change is tested" |
 | 4.5 | hourly rate limit and `429`; size and grid caps; trusted `X-Forwarded-For` hops | report §8 "Security against common attacks" |
 | 4.5 | Copernicus DEM GLO-30; land cover 100 m, 2019; CC BY 4.0 | report §5 |
 | 4.6 | 500 members, wind 6 m/s toward 225° (Figure 2) | report §3 Figure 2 caption |
