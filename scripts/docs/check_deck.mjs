@@ -1,0 +1,196 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Offline walk of the motion deck (T-091): opens dist-docs/deck.html from disk with every network
+// request blocked, runs the named cases below, walks every build in light and dark at each size,
+// saves screenshots to dist-docs/deck-shots/<size>/<theme>/<slide>.<build>.png, and exits 1 on any
+// failure (a console error, a page error, a blocked request, a stage outside the window, clipped text).
+//
+//   node scripts/docs/check_deck.mjs [--slide <id>] [--sizes 1920x1080,1280x720] [--reduced] [--perf]
+//                                    [--no-shots] [--headed]
+//
+// Needs the web/ dependencies and Playwright's Chromium (npm ci in web/).
+import { createRequire } from 'node:module';
+import { existsSync, mkdirSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+
+const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
+const require = createRequire(resolve(root, 'web/package.json'));
+const { chromium } = require('playwright');
+
+const args = process.argv.slice(2);
+const flag = (name) => args.includes(name);
+const option = (name, fallback) => {
+  const i = args.indexOf(name);
+  return i >= 0 ? args[i + 1] : fallback;
+};
+const DECK = resolve(root, option('--deck', 'dist-docs/deck.html'));
+const SIZES = option('--sizes', '1920x1080,1280x720,1280x800,1024x768')
+  .split(',')
+  .map((s) => s.split('x').map(Number));
+const ONLY = option('--slide', null);
+const SHOTS = !flag('--no-shots');
+const url = pathToFileURL(DECK).href;
+
+const results = [];
+const record = (name, ok, detail = '') => {
+  results.push({ name, ok, detail });
+  console.log(`${ok ? 'PASS' : 'FAIL'} ${name}${detail ? `: ${detail}` : ''}`);
+};
+
+async function openDeck(browser, { width = 1920, height = 1080, reduced = false, init = null, hash = '' } = {}) {
+  const context = await browser.newContext({
+    viewport: { width, height },
+    reducedMotion: reduced ? 'reduce' : 'no-preference',
+  });
+  const problems = [];
+  await context.route('**/*', (route) => {
+    const u = route.request().url();
+    if (/^(file|data|blob):/.test(u)) return route.continue();
+    problems.push(`request blocked: ${u}`);
+    return route.abort();
+  });
+  if (init) await context.addInitScript(init);
+  const page = await context.newPage();
+  page.on('console', (m) => m.type() === 'error' && problems.push(`console: ${m.text()}`));
+  page.on('pageerror', (e) => problems.push(`page error: ${e.message}`));
+  await page.goto(url + hash);
+  await page.waitForFunction(() => window.Deck && window.Deck.isReady === true, null, { timeout: 30000 });
+  return { context, page, problems };
+}
+
+const state = (page) => page.evaluate(() => window.Deck.state());
+// Settled: no animation loop of the deck and no CSS transition or animation still running.
+const settle = (page) =>
+  page
+    .waitForFunction(
+      () => window.Deck.state().loops === 0 && document.getAnimations().every((a) => a.playState !== 'running'),
+      null,
+      { timeout: 30000 },
+    )
+    .catch(() => {});
+
+async function layoutProblems(page) {
+  return page.evaluate(() => {
+    const out = [];
+    const stage = document.getElementById('stage').getBoundingClientRect();
+    if (stage.left < -1 || stage.top < -1 || stage.right > innerWidth + 1 || stage.bottom > innerHeight + 1) {
+      out.push(`stage outside the window: ${JSON.stringify(stage)}`);
+    }
+    for (const el of document.querySelectorAll('.slide.is-current :is(h1, h2, h3, p, li, dt, dd, .fit)')) {
+      if (el.clientWidth > 0 && el.scrollWidth > el.clientWidth + 1) {
+        out.push(`clipped text: "${el.textContent.trim().slice(0, 40)}"`);
+      }
+    }
+    return out;
+  });
+}
+
+async function caseNavigation(browser) {
+  const { context, page, problems } = await openDeck(browser);
+  const builds = await page.evaluate(() => window.Deck.slides[0].builds);
+  for (let i = 0; i < builds; i++) await page.keyboard.press('Space');
+  const s = await state(page);
+  record('navigation', s.slide === 1 && s.build === 0 && !problems.length, JSON.stringify({ s, problems }));
+  await context.close();
+}
+
+async function caseRapid(browser) {
+  const { context, page, problems } = await openDeck(browser);
+  for (let i = 0; i < 5; i++) await page.keyboard.press('ArrowRight', { delay: 5 });
+  for (let i = 0; i < 5; i++) await page.keyboard.press('ArrowLeft', { delay: 5 });
+  const s = await state(page);
+  record('rapid navigation', s.slide === 0 && s.build === 0 && s.loops <= 1 && !problems.length,
+    JSON.stringify({ s, problems }));
+  await context.close();
+}
+
+async function caseTheme(browser) {
+  const { context, page, problems } = await openDeck(browser);
+  const before = await state(page);
+  await page.keyboard.press('t');
+  const after = await state(page);
+  const attr = await page.evaluate(() => document.documentElement.dataset.theme);
+  await page.reload();
+  await page.waitForFunction(() => window.Deck && window.Deck.isReady === true);
+  const reloaded = await state(page);
+  const ok = before.theme !== after.theme && attr === after.theme && reloaded.theme === after.theme && !problems.length;
+  record('theme key', ok, JSON.stringify({ before: before.theme, after: after.theme, attr, reloaded: reloaded.theme, problems }));
+  await context.close();
+}
+
+async function caseReduced(browser) {
+  const { context, page, problems } = await openDeck(browser, { reduced: true });
+  const total = await page.evaluate(() => window.Deck.slides.reduce((n, s) => n + s.builds, 0));
+  let maxLoops = 0;
+  for (let i = 0; i < total; i++) {
+    await page.keyboard.press('ArrowRight');
+    maxLoops = Math.max(maxLoops, (await state(page)).loops);
+  }
+  record('reduced motion', maxLoops === 0 && !problems.length, JSON.stringify({ maxLoops, problems }));
+  await context.close();
+}
+
+async function caseRestricted(browser) {
+  const init = () => {
+    Object.defineProperty(window, 'localStorage', { get() { throw new Error('storage denied'); } });
+    window.open = () => { throw new Error('popup denied'); };
+    Element.prototype.requestFullscreen = () => Promise.reject(new Error('fullscreen denied'));
+  };
+  const { context, page, problems } = await openDeck(browser, { init });
+  for (const key of ['f', 't', 's', 'ArrowRight']) await page.keyboard.press(key);
+  await page.waitForTimeout(300);
+  record('restricted environment', !problems.length, problems.join('; '));
+  await context.close();
+}
+
+async function walk(browser, [width, height], theme, reduced) {
+  const name = `walk ${width}x${height} ${theme}${reduced ? ' reduced' : ''}`;
+  const { context, page, problems } = await openDeck(browser, { width, height, reduced });
+  await page.evaluate((t) => window.Deck.setTheme(t), theme);
+  const slides = await page.evaluate(() => window.Deck.slides.map((s) => ({ id: s.id, builds: s.builds })));
+  const dir = resolve(root, `dist-docs/deck-shots/${width}x${height}/${theme}`);
+  if (SHOTS) mkdirSync(dir, { recursive: true });
+  const issues = [];
+  const fps = [];
+  for (const [index, slide] of slides.entries()) {
+    if (ONLY && slide.id !== ONLY) continue;
+    for (let build = 0; build < slide.builds; build++) {
+      if (flag('--perf')) await page.evaluate(() => window.Deck.perf.start());
+      await page.evaluate(([s, b]) => window.Deck.go(s, b, { instant: false, from: b - 1 }), [index, build]);
+      await settle(page);
+      if (flag('--perf')) {
+        const p = await page.evaluate(() => window.Deck.perf.stop());
+        if (p.ms > 300) fps.push({ at: `${slide.id}.${build}`, fps: Math.round(p.fps) });
+      }
+      for (const issue of await layoutProblems(page)) issues.push(`${slide.id}.${build}: ${issue}`);
+      if (SHOTS) await page.screenshot({ path: resolve(dir, `${String(index).padStart(2, '0')}-${slide.id}.${build}.png`) });
+    }
+  }
+  const slow = fps.filter((f) => f.fps < 50);
+  record(name, !issues.length && !problems.length && !slow.length,
+    [...issues, ...problems, ...slow.map((f) => `${f.at} at ${f.fps} fps`)].join('; '));
+  await context.close();
+}
+
+if (!existsSync(DECK)) {
+  console.error(`missing ${DECK}: run scripts/docs/build_deck.py first`);
+  process.exit(1);
+}
+const browser = await chromium.launch({ headless: !flag('--headed') && !flag('--perf'), args: ['--enable-gpu'] });
+try {
+  if (!ONLY) {
+    await caseNavigation(browser);
+    await caseRapid(browser);
+    await caseTheme(browser);
+    await caseReduced(browser);
+    await caseRestricted(browser);
+  }
+  for (const size of SIZES) {
+    for (const theme of ['light', 'dark']) await walk(browser, size, theme, flag('--reduced'));
+  }
+} finally {
+  await browser.close();
+}
+const failed = results.filter((r) => !r.ok);
+console.log(`${results.length - failed.length}/${results.length} passed`);
+process.exit(failed.length ? 1 : 0);

@@ -1,0 +1,221 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+/*
+ * The motion deck's styles (T-091). The colours, radii, shadows, motion curves and the font are the
+ * app's tokens (web/src/tokens.css, inlined before this file). The deck adds only slide-scale sizes:
+ * the stage is 1920 x 1080, about twice the app's density, so deck sizes are the app's doubled.
+ */
+:root {
+  --deck-w: 1920px;
+  --deck-h: 1080px;
+  --deck-margin: 72px; /* --space-8 */
+  --deck-gap: 48px; /* --space-7 */
+
+  --deck-hero: 120px;
+  --deck-title: 64px;
+  --deck-lead: 40px;
+  --deck-body: 32px;
+  --deck-caption: 22px;
+
+  --deck-radius-panel: calc(var(--radius-xl) * 2);
+  --deck-radius-card: calc(var(--radius-lg) * 2);
+  --deck-panel-w: 760px;
+
+  --deck-dur-beat: 720ms; /* one beat of chrome */
+  --deck-dur-slide: var(--dur-long);
+
+  /* Fire on the terrain. Burning is ember; burned is a neutral char; the front glows. */
+  --deck-char: light-dark(rgb(26 33 30 / 0.62), rgb(6 8 7 / 0.72));
+  --deck-front: var(--orange-9);
+  --deck-terrain-low: light-dark(var(--sage-2), var(--sage-1));
+  --deck-terrain-high: light-dark(var(--sage-8), var(--sage-7));
+  --deck-scar: var(--ink);
+  --deck-blank: #000;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font);
+  font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
+}
+
+#viewport {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+}
+
+#stage {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: var(--deck-w);
+  height: var(--deck-h);
+  transform-origin: 0 0;
+  overflow: hidden;
+  background: var(--paper);
+}
+
+#blank {
+  position: fixed;
+  inset: 0;
+  background: var(--deck-blank);
+  z-index: 10;
+}
+
+/* ---- Slides ----------------------------------------------------------------------------- */
+.slide {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity var(--deck-dur-slide) var(--ease-out),
+    visibility 0s linear var(--deck-dur-slide);
+}
+.slide.is-current {
+  opacity: 1;
+  visibility: visible;
+  transition:
+    opacity var(--deck-dur-slide) var(--ease-out),
+    visibility 0s;
+}
+
+.slide canvas.layer,
+.slide svg.layer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+/* The floating panel: the app's material, at slide scale. */
+.panel {
+  position: absolute;
+  left: var(--deck-margin);
+  top: var(--deck-margin);
+  width: var(--deck-panel-w);
+  padding: var(--deck-gap);
+  border-radius: var(--deck-radius-panel);
+  background: var(--material);
+  backdrop-filter: blur(var(--blur)) saturate(180%);
+  -webkit-backdrop-filter: blur(var(--blur)) saturate(180%);
+  box-shadow: var(--shadow-panel);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+.panel.is-right {
+  left: auto;
+  right: var(--deck-margin);
+}
+.panel.is-wide {
+  width: calc(var(--deck-w) - 2 * var(--deck-margin));
+}
+@media (prefers-reduced-transparency: reduce) {
+  .panel {
+    background: var(--surface);
+    backdrop-filter: none;
+  }
+}
+
+.title {
+  margin: 0;
+  font-size: var(--deck-title);
+  line-height: 1.08;
+  font-weight: 700;
+  letter-spacing: var(--tracking-title);
+  text-wrap: balance;
+}
+.hero {
+  margin: 0;
+  font-size: var(--deck-hero);
+  line-height: 1;
+  font-weight: 700;
+  letter-spacing: var(--tracking-title);
+}
+.lead {
+  margin: 0;
+  font-size: var(--deck-lead);
+  line-height: 1.25;
+  color: var(--ink-2);
+  text-wrap: pretty;
+}
+.body {
+  margin: 0;
+  font-size: var(--deck-body);
+  line-height: 1.35;
+  color: var(--ink-2);
+  text-wrap: pretty;
+}
+.caption {
+  margin: 0;
+  font-size: var(--deck-caption);
+  line-height: 1.35;
+  color: var(--ink-3);
+}
+.number {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.ember {
+  color: var(--ember-text);
+}
+.tint {
+  color: var(--action-text);
+}
+.error {
+  color: var(--error);
+}
+
+/* Beats: an element with data-beat="n" appears from build n on. */
+[data-beat] {
+  transition:
+    opacity var(--deck-dur-beat) var(--ease-out),
+    transform var(--deck-dur-beat) var(--ease-out);
+}
+[data-beat].is-hidden {
+  opacity: 0;
+  transform: translateY(16px);
+}
+
+/* The slide number, quiet, for the speaker. */
+.folio {
+  position: absolute;
+  right: var(--deck-margin);
+  bottom: calc(var(--deck-margin) / 2);
+  font-size: var(--deck-caption);
+  color: var(--ink-3);
+}
+
+/* The legend of burn probability, as in the app: never colour alone. */
+.legend {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: var(--space-4);
+  font-size: var(--deck-caption);
+  color: var(--ink-2);
+}
+.legend .bar {
+  height: 20px;
+  border-radius: var(--radius-sm);
+  box-shadow: inset 0 0 0 var(--hairline) var(--legend-edge);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .slide,
+  .slide.is-current,
+  [data-beat] {
+    transition: none;
+  }
+}
