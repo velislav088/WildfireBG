@@ -65,6 +65,28 @@ describe('timeline', () => {
     expect(path.endsWith('L100.0 0.0')).toBe(true);
   });
 
+  it('keeps at most one chart point per pixel column, plus the closing point', () => {
+    const long = buildTimeline(probability, arrival, 400, cellHa);
+    const points = chartPath(long, 240, 64)
+      .split(' ')
+      .filter((part) => /^[ML]/.test(part));
+    expect(points.length).toBeLessThanOrEqual(240 + 1);
+    expect(chartPath(long, 240, 64).endsWith('L240.0 0.0')).toBe(true);
+  });
+
+  it('places a corrupt arrival value (NaN, infinite) at the end, so the last step still equals the static area', () => {
+    const odd = Float32Array.from([0, Number.NaN, Number.POSITIVE_INFINITY, -1]);
+    const chance = Float32Array.from([1, 0.5, 0.25, 0]);
+    const built = buildTimeline(chance, odd, 10, cellHa);
+    expect(built.cumulative[9]).toBeCloseTo(1);
+    expect(built.cumulative[10]).toBeCloseTo(1.75);
+    expect(Number.isFinite(areaAt(built, 10))).toBe(true);
+    const base = new Uint8ClampedArray(4 * 4).fill(255);
+    const frame = new Uint8ClampedArray(base);
+    applyFrame(base, odd, chance, 10, 9, frame);
+    expect(Array.from(frame).filter((_, index) => index % 4 === 3)).toEqual([255, 0, 0, 0]);
+  });
+
   it('refuses rasters of different sizes', () => {
     expect(() => buildTimeline(new Float32Array(2), new Float32Array(3), 5, cellHa)).toThrow();
   });

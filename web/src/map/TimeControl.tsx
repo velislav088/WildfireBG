@@ -29,6 +29,8 @@ export default function TimeControl({
   }, []);
 
   const play = useCallback(() => {
+    // Never run two playback loops: drop any frame a previous start left scheduled.
+    cancelAnimationFrame(frame.current);
     // From the end, play again from the start. Otherwise carry on from where the slider is.
     const from = store.get() >= maxSteps ? 0 : store.get();
     const startedAt = performance.now();

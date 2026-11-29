@@ -60,7 +60,7 @@ export function chartPath(timeline: Timeline, width: number, height: number): st
   const total = timeline.cumulative[timeline.maxSteps];
   const points: string[] = [];
   // At most one point per pixel column is enough for a line; keep the path short for long runs.
-  const stride = Math.max(1, Math.floor(timeline.maxSteps / width));
+  const stride = Math.max(1, Math.ceil(timeline.maxSteps / width));
   for (let step = 0; step <= timeline.maxSteps; step += stride) {
     const x = (step / timeline.maxSteps) * width;
     const y = total > 0 ? height - (timeline.cumulative[step] / total) * height : height;
