@@ -67,6 +67,20 @@ what to do when a step fails are in [`docs/runbook.md`](docs/runbook.md#run-the-
 The demo scenarios are in [`docs/demo.md`](docs/demo.md). Each module also runs on its own: see
 `sim/README.md`, `api/README.md` and `web/README.md`.
 
+**What a fresh checkout shows, and what needs the internet:**
+
+- **The Kresna Gorge tile is not in git.** Only the synthetic hills landscape is
+  offered at first. Build the real tile once with the two commands in the
+  [runbook](docs/runbook.md#add-the-kresna-tile-optional) (about 45 MB of downloads); the
+  Landscape menu then lists the Kresna Gorge.
+- **The first engine build needs the internet once**, because CMake downloads one library
+  (`nlohmann_json`). After that, the setup and the demo work offline.
+- **The map background needs the internet.** The street map is loaded from OpenStreetMap while
+  you use the app. With no connection everything else still works (the run, the overlay and
+  the time slider), but the map is a plain grey square. For a demo, open the map once online
+  and pan around the area first: the browser usually keeps the tiles it loaded, so they
+  can still show when the connection drops (not tested).
+
 A second way to start it, with Docker alone and nothing else to install, comes with the
 deployment files ([`docs/plan.md`](docs/plan.md), T-014).
 
