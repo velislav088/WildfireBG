@@ -198,7 +198,7 @@ and the deck are never cut.
 
 | Machine | Role | State on 16 November |
 |---------|------|----------------------|
-| Homelab, GTX 1660 (`sm_75`), Ubuntu 24.04 | **Public site** (web, API, PostgreSQL, CPU worker, tunnel) and GPU worker | On for four days, and on the tailnet. The GPU is idle; 175 GB of disk and about 9 GB of memory are free. Nothing of WildfireBG runs there yet, and no tunnel connector. It has no backup power and does not update or restart itself. The maintainer allowed `sudo` on 16 November; agents do not hold the password, so M-24 has the one command they need run. About ten unrelated containers run there: leave them alone |
+| Homelab, GTX 1660 (`sm_75`), Ubuntu 24.04 | **Public site** (web, API, PostgreSQL, CPU worker, tunnel) and GPU worker | On for four days, and on the tailnet. The GPU is idle; 175 GB of disk and about 9 GB of memory are free. Nothing of WildfireBG runs there yet, and no tunnel connector. It has no backup power and does not update or restart itself. The maintainer allowed `sudo` on 16 November; agents do not hold the password, so M-24 has the one command they need run. Other services run there: leave them alone |
 | Laptop, RTX 5050 (`sm_120`), Windows 11 | GPU worker, GPU CI runner, presentation, offline fallback | The CI runner `wildfirebg-rtx5050` is offline; it stops with every restart until T-056 is done. The maintainer allowed agents to start it and to set it to start at logon |
 | VM | None, for now | Not rented (ADR-0022). The maintainer said on 16 November that its cost is not a problem. Rented on 22 November if the site is not public from home, or after the host review of 24 November |
 
