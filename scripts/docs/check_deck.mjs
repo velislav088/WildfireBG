@@ -143,6 +143,46 @@ async function caseRestricted(browser) {
   await context.close();
 }
 
+async function caseWebgl(browser) {
+  const init = () => {
+    window.__webgl = 0;
+    const get = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (kind, ...rest) {
+      if (/^webgl/.test(kind)) window.__webgl++;
+      return get.call(this, kind, ...rest);
+    };
+  };
+  const { context, page, problems } = await openDeck(browser, { init });
+  const n = await page.evaluate(() => window.Deck.slides.length);
+  for (let round = 0; round < 2; round++) {
+    for (let s = 0; s < n; s++) await page.evaluate((i) => window.Deck.go(i, 0, { instant: true }), s);
+  }
+  const count = await page.evaluate(() => window.__webgl);
+  record('one webgl context', count <= 1 && !problems.length, JSON.stringify({ count, problems }));
+  await context.close();
+}
+
+async function caseThemeRedraw(browser) {
+  const { context, page, problems } = await openDeck(browser);
+  const index = await page.evaluate(() => window.Deck.slides.findIndex((s) => s.el.querySelector('canvas.layer')));
+  if (index < 0) {
+    record('theme change redraws', true, 'skipped: no slide draws a canvas yet');
+    return context.close();
+  }
+  const pixel = () =>
+    page.evaluate((i) => {
+      const c = window.Deck.slides[i].el.querySelector('canvas.layer');
+      return Array.from(c.getContext('2d').getImageData(c.width - 40, c.height - 40, 1, 1).data);
+    }, index);
+  await page.evaluate((i) => window.Deck.go(i, 0, { instant: true }), index);
+  await page.evaluate(() => window.Deck.setTheme('light'));
+  const light = await pixel();
+  await page.keyboard.press('t');
+  const dark = await pixel();
+  record('theme change redraws', light.join() !== dark.join() && !problems.length, JSON.stringify({ light, dark, problems }));
+  await context.close();
+}
+
 async function walk(browser, [width, height], theme, reduced) {
   const name = `walk ${width}x${height} ${theme}${reduced ? ' reduced' : ''}`;
   const { context, page, problems } = await openDeck(browser, { width, height, reduced });
@@ -184,6 +224,8 @@ try {
     await caseTheme(browser);
     await caseReduced(browser);
     await caseRestricted(browser);
+    await caseWebgl(browser);
+    await caseThemeRedraw(browser);
   }
   for (const size of SIZES) {
     for (const theme of ['light', 'dark']) await walk(browser, size, theme, flag('--reduced'));

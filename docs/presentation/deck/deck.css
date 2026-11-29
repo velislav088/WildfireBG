@@ -28,6 +28,7 @@
   --deck-front: var(--orange-9);
   --deck-terrain-low: light-dark(var(--sage-2), var(--sage-1));
   --deck-terrain-high: light-dark(var(--sage-8), var(--sage-7));
+  --deck-terrain-shadow: light-dark(var(--sage-9), var(--sage-1));
   --deck-scar: var(--ink);
   --deck-blank: #000;
 }
