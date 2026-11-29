@@ -1,0 +1,73 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""Tests for bake_deck_data.py (T-091). The engine tests skip when an engine or the Kresna tile is absent."""
+
+import json
+import sys
+from pathlib import Path
+
+import numpy as np
+import pytest
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import bake_deck_data as bake  # noqa: E402
+
+ROOT = Path(__file__).resolve().parents[2]
+KRESNA = ROOT / "data/landscapes/kresna"
+CPU = ROOT / "sim/build/Release/wildfire-sim.exe"
+CUDA = ROOT / "sim/build-cuda/wildfire-sim.exe"
+
+have_tile = (KRESNA / "elevation.tif").exists() and (KRESNA / "fuel.tif").exists()
+needs_engine = pytest.mark.skipif(not (CPU.exists() and have_tile), reason="CPU engine or Kresna tile absent")
+needs_cuda_engine = pytest.mark.skipif(not (CUDA.exists() and have_tile), reason="CUDA engine or Kresna tile absent")
+
+
+def load_geojson():
+    return json.loads((ROOT / "docs/data/kresna-2017-observed-scar.geojson").read_text(encoding="utf-8"))
+
+
+def load_manifest():
+    return json.loads((KRESNA / "manifest.json").read_text(encoding="utf-8"))
+
+
+def test_member_seed_matches_derive_seed_rule():
+    assert bake.member_seed(42, 0) == 42
+    assert bake.member_seed(42, 1) == 42 + 0x9E3779B97F4A7C15
+    assert bake.member_seed(2**64 - 1, 1) == (2**64 - 1 + 0x9E3779B97F4A7C15) % 2**64
+
+
+def test_scar_rings_fall_on_the_grid_and_match_the_reported_area():
+    rings = bake.scar_rings_to_grid(load_geojson(), load_manifest())
+    assert rings
+    assert all(0 <= r < 512 and 0 <= c < 512 for ring in rings for r, c in ring)
+    area_ha = bake.polygon_area_cells(rings) * 0.09  # a 30 m cell is 0.09 ha
+    assert abs(area_ha - 2175.6) / 2175.6 < 0.03
+
+
+def test_max_pool_keeps_any_burned_cell():
+    m = np.zeros((8, 8), np.uint8)
+    m[5, 6] = 1
+    assert bake.max_pool(m, 4).tolist() == [[0, 0], [0, 1]]
+
+
+def test_counts_from_probability_round_trips():
+    counts = np.array([[0, 1, 350, 500]], np.uint16)
+    p = (counts / 500).astype(np.float32)
+    assert bake.counts_from_probability(p, 500).tolist() == counts.tolist()
+
+
+@needs_engine
+def test_single_member_runs_reproduce_the_ensemble(tmp_path):
+    request = {"ignition": {"row": 247, "col": 262}, "wind": {"speed_ms": 6.0, "toward_deg": 225.0}, "max_steps": 400}
+    total = np.zeros((512, 512), np.uint16)
+    for k in range(8):
+        arrival = bake.run_member(CPU, KRESNA, request, seed=42, k=k, work=tmp_path)
+        total += (arrival >= 0).astype(np.uint16)
+    counts, _ = bake.run_ensemble(CPU, KRESNA, request, seed=42, size=8, work=tmp_path)
+    assert (total == counts).all()
+
+
+@needs_cuda_engine
+def test_equivalence_case_is_the_reported_one(tmp_path):
+    eq = bake.bake_equivalence(CPU, CUDA, KRESNA, work=tmp_path)
+    assert eq["meta"]["burned"] == [58210, 59165, 58392]
+    assert eq["meta"]["max_diff"] == [0, 0, 0]

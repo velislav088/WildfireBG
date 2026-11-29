@@ -1,0 +1,198 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""Bake the data of the motion deck (T-091) from the real engine on the Kresna tile.
+
+Every map that moves on a slide is engine output for settings the report names: the demo run (also
+the primary Kresna 2017 run: row 247, column 262, 6 m/s toward 225 degrees, seed 42, 500 members,
+400 steps), single members of that ensemble, and the report's Kresna CPU/GPU equivalence case.
+Nothing here is committed; the output goes to dist-docs/deck-data/.
+
+    python scripts/docs/bake_deck_data.py --engine sim/build/Release/wildfire-sim.exe \
+        --cuda-engine sim/build-cuda/wildfire-sim.exe --landscape data/landscapes/kresna \
+        --out dist-docs/deck-data
+"""
+
+import argparse
+import json
+import shutil
+import subprocess
+import tempfile
+from pathlib import Path
+
+import numpy as np
+import rasterio
+import yaml
+from rasterio.warp import transform as warp_transform
+
+ROOT = Path(__file__).resolve().parents[2]
+CONFIG = ROOT / "config/spread_model.yaml"
+SCAR = ROOT / "docs/data/kresna-2017-observed-scar.geojson"
+GAMMA = 0x9E3779B97F4A7C15
+MASK64 = 2**64 - 1
+
+DEMO = {"ignition": {"row": 247, "col": 262}, "wind": {"speed_ms": 6.0, "toward_deg": 225.0}, "max_steps": 400}
+DEMO_SEED, DEMO_SIZE = 42, 500
+EQUIVALENCE = {"ignition": {"row": 256, "col": 256}, "wind": {"speed_ms": 6.0, "toward_deg": 45.0}, "max_steps": 400}
+EQUIVALENCE_SEEDS = [11, 22, 33]
+SINGLE_MEMBERS = [0, 1, 2]
+THUMBS, THUMB_FACTOR = 48, 4
+
+
+def member_seed(seed: int, k: int) -> int:
+    """The request seed whose member 0 is member k of `seed` (derive_seed uses (k + 1) * gamma)."""
+    return (seed + k * GAMMA) & MASK64
+
+
+def max_pool(mask: np.ndarray, factor: int) -> np.ndarray:
+    rows, cols = mask.shape
+    return mask.reshape(rows // factor, factor, cols // factor, factor).max(axis=(1, 3)).astype(np.uint8)
+
+
+def counts_from_probability(p: np.ndarray, n: int) -> np.ndarray:
+    return np.rint(np.asarray(p, np.float64) * n).astype(np.uint16)
+
+
+def scar_rings_to_grid(geojson: dict, manifest: dict) -> list:
+    """Every ring of the scar as (row, col) points in continuous grid coordinates."""
+    xmin, _ymin, _xmax, ymax = manifest["bounds"]["utm"]
+    size = manifest["cell_size_m"]
+    rings = []
+    for feature in geojson["features"]:
+        geometry = feature["geometry"]
+        polygons = geometry["coordinates"] if geometry["type"] == "MultiPolygon" else [geometry["coordinates"]]
+        for polygon in polygons:
+            for ring in polygon:
+                lons, lats = zip(*ring)
+                xs, ys = warp_transform("EPSG:4326", manifest["crs"], list(lons), list(lats))
+                rings.append([((ymax - y) / size, (x - xmin) / size) for x, y in zip(xs, ys)])
+    return rings
+
+
+def _signed_area(ring: list) -> float:
+    return 0.5 * sum(r0 * c1 - r1 * c0 for (r0, c0), (r1, c1) in zip(ring, ring[1:] + ring[:1]))
+
+
+def polygon_area_cells(rings: list) -> float:
+    """Area in cells; holes are wound against their outer ring, so the signed sum subtracts them."""
+    return abs(sum(_signed_area(ring) for ring in rings))
+
+
+def _engine(exe: Path, landscape: Path, request: dict, work: Path, device: str = "cpu") -> tuple:
+    run = Path(tempfile.mkdtemp(dir=work))
+    (run / "request.json").write_text(json.dumps({"schema_version": 1, **request}), encoding="utf-8")
+    out = run / "out"
+    out.mkdir()
+    cmd = [str(exe), "run", "--config", str(CONFIG), "--request", str(run / "request.json"),
+           "--landscape", str(landscape), "--out", str(out), "--device", device]
+    done = subprocess.run(cmd, capture_output=True, text=True)
+    if done.returncode != 0:
+        raise RuntimeError(f"engine failed ({done.returncode}): {done.stdout}{done.stderr}")
+    with rasterio.open(out / "burn_probability.tif") as f:
+        p = f.read(1)
+    with rasterio.open(out / "arrival_time_mean.tif") as f:
+        arrival = f.read(1)
+    manifest = json.loads((out / "run_manifest.json").read_text(encoding="utf-8"))
+    shutil.rmtree(run, ignore_errors=True)
+    return p, arrival, manifest
+
+
+def run_member(exe: Path, landscape: Path, request: dict, seed: int, k: int, work: Path) -> np.ndarray:
+    """Arrival step of every cell in member k of the `seed` ensemble; -1 where it did not burn."""
+    req = {**request, "ensemble": {"size": 1, "seed": member_seed(seed, k)}}
+    _p, arrival, _m = _engine(exe, landscape, req, work)
+    return np.where(arrival >= 0, np.rint(arrival), -1).astype(np.int16)
+
+
+def run_ensemble(exe: Path, landscape: Path, request: dict, seed: int, size: int, work: Path,
+                 device: str = "cpu") -> tuple:
+    req = {**request, "ensemble": {"size": size, "seed": seed}}
+    p, arrival, manifest = _engine(exe, landscape, req, work, device)
+    info = {"arrival": arrival.astype(np.float32), "runtime_ms": manifest.get("runtime_ms"),
+            "device": manifest.get("device")}
+    return counts_from_probability(p, size), info
+
+
+def bake_equivalence(cpu: Path, cuda: Path, landscape: Path, work: Path) -> dict:
+    """The report's Kresna equivalence case: CPU against CUDA for seeds 11, 22 and 33."""
+    meta = {**EQUIVALENCE, "size": DEMO_SIZE, "seeds": EQUIVALENCE_SEEDS, "burned": [], "max_diff": [],
+            "cpu_ms": [], "gpu_ms": [], "gpu_name": None}
+    first = None
+    for seed in EQUIVALENCE_SEEDS:
+        c, ci = run_ensemble(cpu, landscape, EQUIVALENCE, seed, DEMO_SIZE, work, "cpu")
+        g, gi = run_ensemble(cuda, landscape, EQUIVALENCE, seed, DEMO_SIZE, work, "cuda")
+        meta["burned"].append(int((c > 0).sum()))
+        diff = np.abs(c.astype(np.int32) - g.astype(np.int32)).max() / DEMO_SIZE
+        meta["max_diff"].append(int(diff) if diff == 0 else float(diff))
+        meta["cpu_ms"].append(ci["runtime_ms"])
+        meta["gpu_ms"].append(gi["runtime_ms"])
+        meta["gpu_name"] = gi["device"]
+        if first is None:
+            first = (c, g)
+    return {"meta": meta, "cpu": first[0], "gpu": first[1]}
+
+
+def _fuel_classes() -> dict:
+    config = yaml.safe_load(CONFIG.read_text(encoding="utf-8"))
+    classes = {str(code): {"name": f["name"], "burn_steps": f["burn_steps"]}
+               for code, f in config["fuel_classes"].items()}
+    return {"fuel": classes, "time_step_s": config["time_step_s"]}
+
+
+def bake(engine: Path, cuda_engine: Path | None, landscape: Path, out: Path) -> dict:
+    out.mkdir(parents=True, exist_ok=True)
+    work = Path(tempfile.mkdtemp())
+    manifest = json.loads((landscape / "manifest.json").read_text(encoding="utf-8"))
+    with rasterio.open(landscape / "elevation.tif") as f:
+        f.read(1).astype("<f4").tofile(out / "elevation.f32")
+    with rasterio.open(landscape / "fuel.tif") as f:
+        f.read(1).astype(np.uint8).tofile(out / "fuel.u8")
+
+    counts, info = run_ensemble(engine, landscape, DEMO, DEMO_SEED, DEMO_SIZE, work)
+    counts.astype("<u2").tofile(out / "demo_counts.u16")
+    info["arrival"].astype("<f4").tofile(out / "demo_arrival.f32")
+
+    thumbs = []
+    for k in range(THUMBS):
+        arrival = run_member(engine, landscape, DEMO, DEMO_SEED, k, work)
+        if k in SINGLE_MEMBERS:
+            arrival.astype("<i2").tofile(out / f"member_{k}.i16")
+        thumbs.append(max_pool((arrival >= 0).astype(np.uint8), THUMB_FACTOR))
+    np.stack(thumbs).tofile(out / "thumbs.u8")
+
+    check, _ = run_ensemble(engine, landscape, DEMO, DEMO_SEED, 20, work)
+    check.astype("<u2").tofile(out / "check20_counts.u16")
+
+    equivalence = None
+    if cuda_engine:
+        eq = bake_equivalence(engine, cuda_engine, landscape, work)
+        eq["cpu"].astype("<u2").tofile(out / "equiv_cpu.u16")
+        eq["gpu"].astype("<u2").tofile(out / "equiv_gpu.u16")
+        equivalence = eq["meta"]
+
+    rings = scar_rings_to_grid(json.loads(SCAR.read_text(encoding="utf-8")), manifest)
+    meta = {
+        "rows": manifest["rows"], "cols": manifest["cols"], "cell_size_m": manifest["cell_size_m"],
+        "bounds_utm": manifest["bounds"]["utm"], "ignition": DEMO["ignition"], "wind": DEMO["wind"],
+        "demo": {"seed": DEMO_SEED, "size": DEMO_SIZE, "max_steps": DEMO["max_steps"],
+                 "device": info["device"], "runtime_ms": info["runtime_ms"]},
+        **_fuel_classes(),
+        "members": SINGLE_MEMBERS, "thumbs": {"n": THUMBS, "size": manifest["rows"] // THUMB_FACTOR},
+        "equivalence": equivalence,
+        "scar": {"rings": [[[round(r, 2), round(c, 2)] for r, c in ring] for ring in rings],
+                 "area_ha": round(polygon_area_cells(rings) * manifest["cell_size_m"] ** 2 / 10_000, 1)},
+        "sources": {"landscape": manifest.get("checksums"), "scar": SCAR.name, "config": CONFIG.name},
+    }
+    (out / "meta.json").write_text(json.dumps(meta, ensure_ascii=False), encoding="utf-8")
+    shutil.rmtree(work, ignore_errors=True)
+    return meta
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    parser.add_argument("--engine", type=Path, default=ROOT / "sim/build/Release/wildfire-sim.exe")
+    parser.add_argument("--cuda-engine", type=Path, default=ROOT / "sim/build-cuda/wildfire-sim.exe")
+    parser.add_argument("--landscape", type=Path, default=ROOT / "data/landscapes/kresna")
+    parser.add_argument("--out", type=Path, default=ROOT / "dist-docs/deck-data")
+    args = parser.parse_args()
+    cuda = args.cuda_engine if args.cuda_engine.exists() else None
+    result = bake(args.engine, cuda, args.landscape, args.out)
+    print(json.dumps({"out": str(args.out), "equivalence": result["equivalence"], "scar_ha": result["scar"]["area_ha"]}))
