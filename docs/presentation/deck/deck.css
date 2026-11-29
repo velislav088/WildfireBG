@@ -27,10 +27,11 @@
   --deck-char: light-dark(rgb(26 33 30 / 0.62), rgb(6 8 7 / 0.72));
   --deck-front: var(--orange-9);
   --deck-terrain-low: light-dark(var(--sage-2), var(--sage-1));
-  --deck-terrain-high: light-dark(var(--sage-8), var(--sage-7));
+  --deck-terrain-high: light-dark(var(--sage-8), var(--sage-9));
   --deck-terrain-shadow: light-dark(var(--sage-9), var(--sage-1));
   --deck-scar: var(--ink);
   --deck-blank: #000;
+  --deck-qr-bg: #fbfdfc; /* sage 1 of the light theme: a QR code needs dark on light in both themes */
 }
 
 * {
@@ -219,4 +220,58 @@ body {
   [data-beat] {
     transition: none;
   }
+}
+
+/* ---- Notes laid on the map ---------------------------------------------------------------- */
+.map-note {
+  position: absolute;
+  right: var(--deck-margin);
+  top: var(--deck-margin);
+  max-width: 720px;
+  padding: var(--space-3) var(--space-5);
+  border-radius: var(--deck-radius-card);
+  background: var(--scrim);
+  box-shadow: var(--shadow-float);
+}
+
+/* ---- Slide 0 and slide 10 ------------------------------------------------------------------- */
+.open-panel {
+  top: auto;
+  bottom: var(--deck-margin);
+  width: 780px;
+}
+.slide[data-id='open'] .map-note {
+  right: auto;
+  left: var(--deck-margin);
+}
+.close-panel {
+  top: 50%;
+  translate: 0 -50%;
+  width: 860px;
+}
+.close-panel .qr-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-6);
+}
+.close-panel .qr-row > div {
+  min-width: 0;
+}
+.close-panel .url {
+  font-size: var(--deck-body);
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.qr {
+  flex: none;
+  width: 220px;
+  height: 220px;
+  padding: var(--space-4);
+  border-radius: var(--deck-radius-card);
+  background: var(--deck-qr-bg);
+}
+.qr svg {
+  display: block;
+  width: 100%;
+  height: 100%;
 }

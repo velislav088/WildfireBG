@@ -80,6 +80,17 @@ async function layoutProblems(page) {
       if (el.clientWidth > 0 && el.scrollWidth > el.clientWidth + 1) {
         out.push(`clipped text: "${el.textContent.trim().slice(0, 40)}"`);
       }
+      // Text that escapes its panel or card is clipped for the audience even if its own box grew.
+      const box = el.closest('.panel, .card, .map-note');
+      if (box && el.getClientRects().length) {
+        const r = document.createRange();
+        r.selectNodeContents(el);
+        const t = r.getBoundingClientRect();
+        const b = box.getBoundingClientRect();
+        if (t.right > b.right + 1 || t.bottom > b.bottom + 1) {
+          out.push(`text outside its panel: "${el.textContent.trim().slice(0, 40)}"`);
+        }
+      }
     }
     return out;
   });

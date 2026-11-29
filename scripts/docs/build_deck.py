@@ -37,7 +37,7 @@ def script_files() -> list:
 
 def build(data: Path, out: Path) -> Path:
     name = project_name()
-    html = (SRC / "index.html").read_text(encoding="utf-8")
+    html = (SRC / "index.html").read_text(encoding="utf-8").replace("{name}", name)
     tokens = (ROOT / "web/src/tokens.css").read_text(encoding="utf-8")
     css = (SRC / "deck.css").read_text(encoding="utf-8")
     copy = json.loads((SRC / "copy.bg.json").read_text(encoding="utf-8").replace("{name}", name))
@@ -52,6 +52,8 @@ def build(data: Path, out: Path) -> Path:
         scripts.append(f"<script>/* {path.relative_to(ROOT).as_posix()} */\n{_script_safe(path.read_text(encoding='utf-8'))}</script>")
     for path in sorted(SRC.glob("*.worker.js")):
         scripts.append(f'<script type="text/plain" id="worker:{path.stem}">{_script_safe(path.read_text(encoding="utf-8"))}</script>')
+    qr = (ROOT / "docs/brochure/qr-github.svg").read_text(encoding="utf-8")
+    scripts.append(f'<template id="asset:qr-github">{qr}</template>')
     scripts.append("<script>Deck.start();</script>")
 
     replacements = {
@@ -63,7 +65,6 @@ def build(data: Path, out: Path) -> Path:
     }
     for marker, value in replacements.items():
         html = html.replace(marker, value)
-    html = html.replace("{name}", name)
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(html, encoding="utf-8")
     return out

@@ -57,7 +57,8 @@
   function cssColor(name) {
     if (!probe) {
       probe = document.createElement('span');
-      probe.style.display = 'none';
+      probe.setAttribute('aria-hidden', 'true');
+      probe.style.cssText = 'position:absolute;width:0;height:0;overflow:hidden;visibility:hidden;pointer-events:none';
       document.body.appendChild(probe);
     }
     probe.style.color = `var(${name})`;

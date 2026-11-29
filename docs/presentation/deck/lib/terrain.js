@@ -126,11 +126,37 @@ void main() {
     };
   }
 
+  // Rendered relief, cached per light, exaggeration and theme as 2D canvases. Copying the WebGL
+  // picture costs a GPU read-back, so it happens once per key, never once per frame.
+  const cache = new Map();
+  const CACHE_MAX = 16;
+  function bitmap(opts = {}) {
+    const o = { azimuthDeg: 315, altitudeDeg: 40, exaggeration: 1.6, ...opts };
+    const key = `${root.Deck.theme()}|${o.azimuthDeg.toFixed(1)}|${o.altitudeDeg}|${o.exaggeration}`;
+    let c = cache.get(key);
+    if (!c) {
+      const t = terrain.get();
+      t.render(o);
+      c = document.createElement('canvas');
+      c.width = t.size;
+      c.height = t.size;
+      c.getContext('2d').drawImage(t.canvas, 0, 0);
+      cache.set(key, c);
+      if (cache.size > CACHE_MAX) cache.delete(cache.keys().next().value);
+    } else {
+      cache.delete(key);
+      cache.set(key, c);
+    }
+    return c;
+  }
+
   const terrain = {
     get() {
       if (!instance) instance = create();
       return instance;
     },
+    bitmap,
+    STEP_DEG: 15, // the light moves between cached angles this far apart
   };
   root.Deck = root.Deck || {};
   root.Deck.lib = root.Deck.lib || {};

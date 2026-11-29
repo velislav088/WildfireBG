@@ -44,11 +44,22 @@ def test_every_baked_file_is_inlined(built):
 def test_copy_is_inlined_with_the_project_name(built):
     html, _out = built
     name = json.loads((ROOT / "docs/report/bg/project.json").read_text(encoding="utf-8"))["name"]
-    assert "{name}" not in html
-    assert name in html
+    copy = re.search(r'<script type="application/json" id="copy">(.*?)</script>', html, re.S).group(1)
+    assert "{name}" not in copy
+    assert f"<title>{name}" in html
 
 
 def test_tokens_and_placeholders_are_replaced(built):
     html, _out = built
     assert "--sage-1:" in html
     assert "<!-- @" not in html
+
+
+def test_the_qr_code_is_inlined(built):
+    html, _out = built
+    assert 'id="asset:qr-github"' in html
+
+
+def test_scripts_keep_their_template_literals(built):
+    html, _out = built
+    assert "var(${name})" in html  # lib/raster.js; only the copy and the template get the project name
