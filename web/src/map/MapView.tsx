@@ -204,7 +204,8 @@ export default function MapView({
             frames.arrival,
             raster.values,
             frames.timeline.maxSteps,
-            frames.store.get(),
+            // The readouts show the rounded step; the picture shows the same one.
+            Math.round(frames.store.get()),
             pixels.data,
           );
         }

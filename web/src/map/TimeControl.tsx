@@ -20,6 +20,8 @@ export default function TimeControl({
   const { t, i18n } = useTranslation();
   const step = useSyncExternalStore(store.subscribe, store.get);
   const [playing, setPlaying] = useState(false);
+  // Until something has played, the button offers Play, even though the slider starts at the end.
+  const [played, setPlayed] = useState(false);
   const frame = useRef(0);
   const { maxSteps } = timeline;
 
@@ -36,6 +38,7 @@ export default function TimeControl({
     const startedAt = performance.now();
     store.set(from);
     setPlaying(true);
+    setPlayed(true);
     const tick = (now: number): void => {
       const next = from + ((now - startedAt) / PLAY_MS) * maxSteps;
       if (next >= maxSteps) {
@@ -85,7 +88,11 @@ export default function TimeControl({
     });
   const area = areaAt(timeline, step);
   const added = addedRecently(timeline, step);
-  const label = playing ? t('time.pause') : step >= maxSteps ? t('time.replay') : t('time.play');
+  const label = playing
+    ? t('time.pause')
+    : played && step >= maxSteps
+      ? t('time.replay')
+      : t('time.play');
   const x = markerX(timeline, step, CHART_W);
 
   return (
@@ -116,7 +123,9 @@ export default function TimeControl({
           }}
         />
       </div>
-      <output className="time-moment">{moment}</output>
+      {/* Plain text, not <output>: that is a live region, and it would announce every frame of
+          playback. The slider's value text and the throttled region below speak the moment. */}
+      <p className="time-moment">{moment}</p>
       <dl className="time-readouts">
         <div>
           <dt>{t('time.burnedSoFar')}</dt>

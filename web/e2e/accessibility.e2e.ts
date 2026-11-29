@@ -75,7 +75,7 @@ for (const [language, locale] of [
       const slider = page.getByRole('slider', { name: locale.overlay.opacity });
       // T-053: the time control puts two stops before the opacity slider, play and the moment.
       await page.keyboard.press('Tab');
-      await expect(page.getByRole('button', { name: locale.time.replay })).toBeFocused();
+      await expect(page.getByRole('button', { name: locale.time.play, exact: true })).toBeFocused();
       await page.keyboard.press('Tab');
       await expect(page.getByRole('slider', { name: locale.time.slider })).toBeFocused();
       await page.keyboard.press('Tab');

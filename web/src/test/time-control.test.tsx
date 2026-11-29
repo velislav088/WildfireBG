@@ -83,12 +83,25 @@ describe('the time control', () => {
 
   it('offers play, then pause, and plays again from the end', () => {
     const store = setup();
-    expect(screen.getByRole('button', { name: 'Play again' })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Play again' }));
+    // Nothing has played yet, so the button says Play although the slider starts at the end.
+    expect(screen.getByRole('button', { name: 'Play' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Play' }));
     expect(store.get()).toBe(0);
     expect(screen.getByRole('button', { name: 'Pause' })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Pause' }));
     expect(screen.getByRole('button', { name: 'Play' })).toBeInTheDocument();
+    // Once it has played, the end of the run offers to play it again.
+    fireEvent.change(screen.getByRole('slider'), { target: { value: '40' } });
+    expect(screen.getByRole('button', { name: 'Play again' })).toBeInTheDocument();
+  });
+
+  it('shows the moment as plain text: the throttled region is the only live one', () => {
+    setup();
+    const moment = document.querySelector('.time-moment')!;
+    expect(moment.tagName).toBe('P');
+    expect(moment.closest('[aria-live]')).toBeNull();
+    const live = document.querySelectorAll('.time-control [aria-live], .time-control output');
+    expect(live).toHaveLength(1);
   });
 
   it('states the basis of the time scale in the interface language', async () => {

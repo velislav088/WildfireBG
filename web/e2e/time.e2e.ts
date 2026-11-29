@@ -51,7 +51,7 @@ test.describe('time control', () => {
   test('plays, can be paused, and plays again from the end', async ({ page }) => {
     await mockApi(page);
     await runToResult(page, en);
-    await page.getByRole('button', { name: en.time.replay }).click();
+    await page.getByRole('button', { name: en.time.play, exact: true }).click();
     const pause = page.getByRole('button', { name: en.time.pause });
     await expect(pause).toBeVisible();
     await expect.poll(() => shown(page)).toBeLessThan(200);
@@ -67,7 +67,7 @@ test.describe('time control', () => {
     await expect(page.getByRole('button', { name: en.time.play })).toBeVisible();
   });
 
-  test('the area readout grows with the slider and equals the static area at the end', async ({
+  test('the area readout grows with the slider and returns to its full value at the end', async ({
     page,
   }) => {
     await mockApi(page);
@@ -103,6 +103,26 @@ test.describe('time control', () => {
     await expect(page.getByRole('button', { name: en.time.play })).toBeVisible();
   });
 
+  test('undoing a new run while it plays restores the earlier result at rest', async ({ page }) => {
+    await mockApi(page);
+    await runToResult(page, en);
+    await page.getByRole('button', { name: en.controls.run }).click();
+    const replaced = page.getByRole('status').filter({ hasText: en.undo.replaced });
+    await expect(replaced).toBeVisible();
+    const slider = page.getByRole('slider', { name: en.time.slider });
+    await slider.fill('5');
+    await page.getByRole('button', { name: en.time.play, exact: true }).click();
+    await expect(page.getByRole('button', { name: en.time.pause })).toBeVisible();
+
+    await replaced.getByRole('button', { name: en.undo.action }).click();
+    await expect(page.getByRole('button', { name: en.time.play, exact: true })).toBeVisible();
+    const last = (await slider.getAttribute('max'))!;
+    await expect(slider).toHaveValue(last);
+    // The replaced result's playback does not carry over and move the restored slider.
+    await page.waitForTimeout(800);
+    await expect(slider).toHaveValue(last);
+  });
+
   test('without an arrival-time raster the app behaves as before', async ({ page }) => {
     await mockApi(page, { noArrival: true });
     await runToResult(page, en);
@@ -121,7 +141,7 @@ test.describe('reduced motion', () => {
     const value = await slider.inputValue();
     await page.waitForTimeout(1200);
     await expect(slider).toHaveValue(value);
-    await expect(page.getByRole('button', { name: en.time.replay })).toBeVisible();
+    await expect(page.getByRole('button', { name: en.time.play, exact: true })).toBeVisible();
     await slider.fill('3');
     await expect(slider).toHaveValue('3');
   });

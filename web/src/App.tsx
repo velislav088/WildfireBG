@@ -697,7 +697,13 @@ export default function App({ api, mock = false }: Props): JSX.Element {
                   )}
                   {raster.frames && (
                     <Suspense fallback={null}>
-                      <TimeControl timeline={raster.frames.timeline} store={raster.frames.store} />
+                      {/* Keyed to the result's own store, so a result restored by Undo gets a
+                          fresh control and no playback of the replaced result carries over. */}
+                      <TimeControl
+                        key={run?.id ?? 'result'}
+                        timeline={raster.frames.timeline}
+                        store={raster.frames.store}
+                      />
                     </Suspense>
                   )}
                   <OverlayControls opacity={opacity} onOpacity={setOpacity} />
