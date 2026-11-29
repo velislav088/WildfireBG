@@ -1621,6 +1621,9 @@ kbd {
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   text-align: right;
+  /* The number and its unit stay on one line; only the label wraps. */
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 .time-chart {
   display: block;

@@ -173,6 +173,9 @@ growth curve.
   tenth of the run, so this one has not flattened either. A curve flattens when the fire has burned out
   or has no burnable land left; the answer to "does it keep growing?" is then the added area falling
   to 0. Within 400 steps these two examples keep growing, because a step is about 12 seconds.
+- **Start the fire near the middle of the dashed rectangle.** The landscape ends at the rectangle,
+  so a start near its western edge with wind toward 225° runs into the edge within the run, and the
+  overlay looks cut off (checked on 29 November).
 - The picture is the **typical arrival over many simulations**, not one fire. It never says when a
   real fire would reach a place.
 - From the keyboard: the slider takes the arrow keys, Play and Pause take Space or Enter. With
