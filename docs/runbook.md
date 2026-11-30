@@ -8,7 +8,8 @@ The Docker-only localhost quick start is
 `docker compose -f deploy/docker-compose.yml up -d --build` (open
 <http://127.0.0.1:8180>). For hosting, copy `deploy/.env.example` to `deploy/.env`,
 set a random database password and the HTTPS Tailscale Funnel URL as the public origin,
-then use `bash deploy/compose.sh up -d --build`. On the homelab, run
+then use `bash deploy/compose.sh up -d --build`. On the homelab, load the host firewall rules
+of the operations guide first (they keep local users away from the trusted backend port), then run
 `tailscale funnel --bg <port>` with the configured `WILDFIRE_FUNNEL_PORT`. Tailscale supplies
 the public hostname and terminates HTTPS, and Caddy listens on a port published only to
 loopback. Cloudflare Tunnel remains available as an alternative for an existing tunnel.

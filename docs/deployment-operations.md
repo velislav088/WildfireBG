@@ -147,13 +147,17 @@ bash deploy/compose.sh exec -T postgres psql -U wildfire -d wildfire_restore -c 
 Compare the saved run count with the source count. Outputs should be zero. For a live restore,
 stop API and **all** workers (including remote ones), restore into `wildfire_restore` as
 above, then swap the names. The services always connect to the database called `wildfire`, so
-no configuration changes. Use two `-c` options: `ALTER DATABASE ... RENAME` cannot run inside
-one transaction block, and it needs a database with no open connections.
+no configuration changes. Close every other `psql` session on both databases first (a rename
+needs a database with no open connections) and make sure no one-shot `migrate` is running.
+Both renames run in one transaction, so a failure leaves the old name in place:
 
 ```sh
 bash deploy/compose.sh stop api worker-cpu
-bash deploy/compose.sh exec -T postgres psql -U wildfire -d postgres   -c 'ALTER DATABASE wildfire RENAME TO wildfire_old'   -c 'ALTER DATABASE wildfire_restore RENAME TO wildfire'
+bash deploy/compose.sh exec -T postgres psql -U wildfire -d postgres -v ON_ERROR_STOP=1   --single-transaction   -c 'ALTER DATABASE wildfire RENAME TO wildfire_old'   -c 'ALTER DATABASE wildfire_restore RENAME TO wildfire'
+bash deploy/compose.sh run --rm migrate
 ```
+
+Start the API and workers only after the migration succeeded.
 
 Mark restored succeeded runs `expired` (their output data was deliberately excluded):
 

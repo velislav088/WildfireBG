@@ -88,7 +88,7 @@ def validate(env: dict[str, str]) -> list[str]:
     token = env.get("CLOUDFLARE_TUNNEL_TOKEN", "")
     if public or token or tailnet or not bind.is_loopback:
         password = env.get("POSTGRES_PASSWORD", DEMO_PASSWORD)
-        if not re.fullmatch(r"[A-Za-z0-9_-]{24,}", password) or is_placeholder(
+        if not re.fullmatch(r"[A-Za-z0-9._~-]{24,}", password) or is_placeholder(
             password
         ):
             raise ValueError(
