@@ -92,6 +92,16 @@ async function layoutProblems(page) {
         }
       }
     }
+    // SVG labels must stay inside the box they label.
+    for (const g of document.querySelectorAll('.slide.is-current svg g.node')) {
+      const box = g.querySelector('rect').getBoundingClientRect();
+      for (const t of g.querySelectorAll('text')) {
+        const r = t.getBoundingClientRect();
+        if (r.width && (r.left < box.left - 1 || r.right > box.right + 1)) {
+          out.push(`label outside its box: "${t.textContent.trim().slice(0, 40)}"`);
+        }
+      }
+    }
     return out;
   });
 }

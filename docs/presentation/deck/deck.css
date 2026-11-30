@@ -511,3 +511,57 @@ body {
 .sim .map {
   cursor: crosshair;
 }
+
+/* ---- Slide 5, the distributed system ---------------------------------------------------------- */
+.system-panel {
+  width: 760px;
+}
+svg.system .edges line {
+  stroke: var(--rule);
+  stroke-width: 4;
+  transition: stroke var(--dur-long) var(--ease-out);
+}
+svg.system .edges line.is-reaching {
+  stroke: var(--action);
+  stroke-dasharray: 14 10;
+}
+svg.system .node rect {
+  fill: var(--surface);
+  stroke: var(--field-border);
+  stroke-width: 2;
+  filter: drop-shadow(0 6px 18px var(--shadow-ink));
+}
+svg.system .label {
+  font: 700 30px var(--font);
+  fill: var(--ink);
+}
+svg.system .sub {
+  font: 400 21px var(--font);
+  fill: var(--ink-3);
+}
+svg.system .job rect {
+  fill: var(--action);
+}
+svg.system .node rect.track {
+  fill: var(--fill);
+  stroke: none;
+  filter: none;
+}
+svg.system .node rect.run {
+  fill: var(--ember);
+  stroke: none;
+  filter: none;
+}
+svg.system .lock,
+svg.system .gone {
+  font: 600 24px var(--font);
+  fill: var(--ink-2);
+}
+svg.system .deadline {
+  fill: none;
+  stroke: var(--ember);
+  stroke-width: 6;
+  transform-box: fill-box;
+  transform-origin: center;
+  transform: rotate(-90deg);
+}
