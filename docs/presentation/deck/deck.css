@@ -194,10 +194,16 @@ body {
 }
 
 /* Beats: an element with data-beat="n" appears from build n on. */
-[data-beat] {
+[data-beat],
+[data-only] {
   transition:
     opacity var(--deck-dur-beat) var(--ease-out),
     transform var(--deck-dur-beat) var(--ease-out);
+}
+[data-only].is-hidden {
+  opacity: 0;
+  transform: translateY(16px);
+  pointer-events: none;
 }
 [data-beat].is-hidden {
   opacity: 0;
@@ -564,4 +570,112 @@ svg.system .deadline {
   transform-box: fill-box;
   transform-origin: center;
   transform: rotate(-90deg);
+}
+
+/* ---- Slide 6, CPU first, then GPU ------------------------------------------------------------- */
+.gpu-panel {
+  width: 740px;
+}
+.engines {
+  position: absolute;
+  left: 880px;
+  top: var(--deck-margin);
+  width: 968px;
+  display: grid;
+  grid-template-columns: 460px 460px;
+  gap: var(--space-3) var(--deck-gap);
+}
+.engine {
+  margin: 0;
+  display: grid;
+  gap: var(--space-3);
+}
+.engine .tile {
+  position: relative;
+  width: 460px;
+  height: 460px;
+  overflow: hidden;
+  border-radius: var(--deck-radius-card);
+  background: var(--paper);
+  box-shadow: var(--shadow-panel);
+}
+.engine .tile canvas {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-origin: 0 0;
+}
+.engine .tile canvas:last-child {
+  image-rendering: pixelated;
+}
+.g-case {
+  grid-column: 1 / -1;
+}
+.gpu-facts {
+  position: absolute;
+  left: 880px;
+  top: 720px;
+  width: 968px;
+  height: 300px;
+}
+.gpu-facts .fact {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  align-content: start;
+  gap: var(--space-2);
+}
+.bars {
+  display: grid;
+  grid-template-columns: 160px 1fr 120px;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+}
+.bars .bar {
+  height: 22px;
+  border-radius: var(--radius-sm);
+  background: var(--action);
+  transform-origin: 0 50%;
+  transform: scaleX(0);
+}
+.bars .b-cpu {
+  background: var(--ink-3);
+}
+
+/* ---- Slide 7, Kresna 2017 ----------------------------------------------------------------------- */
+.kresna-panel {
+  width: 760px;
+  gap: var(--space-4);
+}
+.gap-label {
+  right: auto;
+  max-width: 420px;
+}
+.jaccard {
+  display: grid;
+  gap: var(--space-2);
+}
+.jrow {
+  display: grid;
+  grid-template-columns: 1fr 200px 90px;
+  align-items: center;
+  gap: var(--space-4);
+}
+.jbar {
+  height: 20px;
+  border-radius: var(--radius-sm);
+  background: var(--fill);
+  overflow: hidden;
+}
+.jbar span {
+  display: block;
+  height: 100%;
+  background: var(--ink-2);
+  transform-origin: 0 50%;
+  transform: scaleX(0);
+}
+.jrow .number {
+  text-align: right;
+  color: var(--ink);
+  font-weight: 700;
 }

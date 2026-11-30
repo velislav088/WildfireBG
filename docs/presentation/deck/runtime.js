@@ -153,6 +153,10 @@
     for (const b of el.querySelectorAll('[data-beat]')) {
       b.classList.toggle('is-hidden', Number(b.dataset.beat) > build);
     }
+    // data-only="n": visible during build n only (one block replaces another in the same place).
+    for (const b of el.querySelectorAll('[data-only]')) {
+      b.classList.toggle('is-hidden', Number(b.dataset.only) !== build);
+    }
   };
 
   function fit() {
