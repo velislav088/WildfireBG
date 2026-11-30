@@ -156,6 +156,7 @@ void main() {
       return instance;
     },
     bitmap,
+    SIZE,
     STEP_DEG: 15, // the light moves between cached angles this far apart
   };
   root.Deck = root.Deck || {};

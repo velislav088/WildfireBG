@@ -11,19 +11,44 @@
 
   function create(el, opts = {}) {
     const D = root.Deck;
+    // Grid layers are canvas elements placed by a CSS transform: the compositor scales and blends
+    // them on the GPU. Vector marks (markers, outlines, thumbnails) go on one overlay canvas on top.
+    const map = document.createElement('div');
+    map.className = 'map';
+    el.prepend(map);
     const canvas = document.createElement('canvas');
     canvas.className = 'layer';
     canvas.width = W;
     canvas.height = H;
-    el.prepend(canvas);
+    map.appendChild(canvas);
     const ctx = canvas.getContext('2d');
 
+    // The map's own copies of the cached relief, so two slides never fight over one element.
+    const relief = [0, 1].map(() => {
+      const c = document.createElement('canvas');
+      c.width = c.height = D.lib.terrain.SIZE;
+      return { canvas: c, key: null };
+    });
+    function showRelief(slot, light) {
+      const r = relief[slot];
+      const key = `${D.theme()}|${light.azimuthDeg}|${light.altitudeDeg}|${light.exaggeration}`;
+      if (r.key !== key) {
+        const g = r.canvas.getContext('2d');
+        g.clearRect(0, 0, r.canvas.width, r.canvas.height);
+        g.drawImage(D.lib.terrain.bitmap(light), 0, 0);
+        r.key = key;
+      }
+      return r.canvas;
+    }
+
+    let claimed = [];
     const mv = {
       canvas,
       ctx,
+      map,
       view: { cx: 256, cy: 256, zoom: 1, ...(opts.view || {}) },
       focus: { x: W / 2, y: H / 2, ...(opts.focus || {}) },
-      light: { azimuthDeg: 315, altitudeDeg: 40, ...(opts.light || {}) },
+      light: { azimuthDeg: 315, altitudeDeg: 40, exaggeration: 1.6, ...(opts.light || {}) },
       terrainAlpha: opts.terrainAlpha ?? 1,
       layers: [],
 
@@ -34,18 +59,20 @@
         const s = this.scale();
         return [this.focus.x + (c - this.view.cx) * s, this.focus.y + (r - this.view.cy) * s];
       },
-      // Draws a grid-sized canvas (rows x cols cells) onto the map.
-      drawGrid(source, { smooth = true, alpha = 1, composite = 'source-over', filter = 'none' } = {}) {
+      // Shows a grid-sized canvas (rows x cols cells, any pixel size) on the map, in call order.
+      drawGrid(source, { smooth = true, alpha = 1, composite = 'source-over' } = {}) {
         const s = this.scale();
         const [x, y] = this.toPx(0, 0);
-        ctx.save();
-        ctx.globalAlpha = alpha;
-        ctx.globalCompositeOperation = composite;
-        ctx.filter = filter;
-        ctx.imageSmoothingEnabled = smooth;
-        ctx.imageSmoothingQuality = 'high';
-        ctx.drawImage(source, x, y, D.meta.cols * s, D.meta.rows * s);
-        ctx.restore();
+        if (!source.classList.contains('grid')) source.classList.add('grid');
+        const st = source.style;
+        st.width = `${D.meta.cols}px`;
+        st.height = `${D.meta.rows}px`;
+        st.transform = `translate(${x}px, ${y}px) scale(${s})`;
+        st.opacity = String(alpha);
+        st.mixBlendMode = composite === 'lighter' ? 'plus-lighter' : 'normal';
+        st.imageRendering = smooth ? 'auto' : 'pixelated';
+        st.visibility = 'visible';
+        claimed.push(source);
       },
       // Keeps the grid covering the whole stage, so its edge never shows.
       clamp() {
@@ -59,21 +86,30 @@
       },
       draw() {
         if (opts.cover !== false) this.clamp();
-        const [r, g, b] = D.lib.raster.cssColor('--paper');
-        ctx.fillStyle = `rgb(${r} ${g} ${b})`;
-        ctx.fillRect(0, 0, W, H);
+        const before = claimed;
+        claimed = [];
+        ctx.clearRect(0, 0, W, H);
         if (this.terrainAlpha > 0) {
           // A light between two cached angles is a cross-fade of the two.
           const T = D.lib.terrain;
           const az = this.light.azimuthDeg;
           const a0 = Math.floor(az / T.STEP_DEG) * T.STEP_DEG;
           const k = (az - a0) / T.STEP_DEG;
-          this.drawGrid(T.bitmap({ ...this.light, azimuthDeg: a0 }), { alpha: this.terrainAlpha });
+          this.drawGrid(showRelief(0, { ...this.light, azimuthDeg: a0 }), { alpha: this.terrainAlpha });
           if (k > 0.001) {
-            this.drawGrid(T.bitmap({ ...this.light, azimuthDeg: a0 + T.STEP_DEG }), { alpha: this.terrainAlpha * k });
+            this.drawGrid(showRelief(1, { ...this.light, azimuthDeg: a0 + T.STEP_DEG }), { alpha: this.terrainAlpha * k });
           }
         }
         for (const layer of this.layers) layer(ctx, this);
+        for (const c of before) if (!claimed.includes(c)) c.style.visibility = 'hidden';
+        // Keep the DOM in the order the layers drew, under the overlay.
+        let node = map.firstChild;
+        for (const c of claimed) {
+          if (node !== c) map.insertBefore(c, node);
+          else node = node.nextSibling;
+          if (node === c) node = c.nextSibling;
+        }
+        if (map.lastChild !== canvas) map.appendChild(canvas);
       },
       // Moves the view (and, if given, the focus point) over ms; resolves false if cancelled.
       moveTo(view, ms = 1400, focus = null) {
@@ -170,14 +206,22 @@
     const f = {
       t: 0,
       end: lastArrival(arrival) + Math.max(...steps.filter(Number.isFinite)) + 1,
+      drawn: null,
       layer: (ctx, mv) => {
         if (f.t <= 0) return;
-        D.lib.raster.drawFire(l, arrival, fuel, steps, f.t, fireColours());
+        const key = `${D.theme()}|${f.t}`;
+        if (f.drawn !== key) {
+          D.lib.raster.drawFire(l, arrival, fuel, steps, f.t, fireColours());
+          f.drawn = key;
+        }
         mv.drawGrid(l.canvas, { smooth: true });
         if (f.t < f.end) {
-          gctx.clearRect(0, 0, glow.width, glow.height);
-          gctx.imageSmoothingQuality = 'high';
-          gctx.drawImage(l.canvas, 0, 0, glow.width, glow.height);
+          if (f.glowKey !== key) {
+            gctx.clearRect(0, 0, glow.width, glow.height);
+            gctx.imageSmoothingQuality = 'high';
+            gctx.drawImage(l.canvas, 0, 0, glow.width, glow.height);
+            f.glowKey = key;
+          }
           mv.drawGrid(glow, { smooth: true, composite: 'lighter', alpha: 0.45 });
         }
       },

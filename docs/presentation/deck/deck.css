@@ -92,6 +92,19 @@ body {
     visibility 0s;
 }
 
+.map {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: var(--paper);
+}
+.map canvas.grid {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-origin: 0 0;
+  will-change: transform, opacity;
+}
 .slide canvas.layer,
 .slide svg.layer {
   position: absolute;
@@ -279,4 +292,99 @@ body {
 .honest {
   color: var(--ink);
   font-weight: 600;
+}
+
+/* ---- Slide 3, the model --------------------------------------------------------------------- */
+.model-panel {
+  width: 860px;
+}
+.formula {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-2) var(--space-3);
+  font-size: var(--deck-body);
+  font-weight: 600;
+}
+.formula .term {
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--fill);
+}
+.formula .op {
+  color: var(--ink-3);
+}
+.formula .term:nth-child(3) { transition-delay: 0ms; }
+.formula:not(.is-hidden) .term,
+.formula:not(.is-hidden) .op {
+  animation: deck-rise var(--deck-dur-beat) var(--ease-out) both;
+}
+.formula > :nth-child(2) { animation-delay: 80ms; }
+.formula > :nth-child(3) { animation-delay: 160ms; }
+.formula > :nth-child(4) { animation-delay: 240ms; }
+.formula > :nth-child(5) { animation-delay: 320ms; }
+.formula > :nth-child(6) { animation-delay: 400ms; }
+.formula > :nth-child(7) { animation-delay: 480ms; }
+.formula > :nth-child(8) { animation-delay: 560ms; }
+.formula > :nth-child(9) { animation-delay: 640ms; }
+@keyframes deck-rise {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: none; }
+}
+.model-grid .cell rect {
+  fill: var(--fill);
+  stroke: var(--rule);
+  stroke-width: 2;
+  transition: fill var(--dur-long) var(--ease-out), stroke var(--dur-long) var(--ease-out);
+}
+.model-grid .cell.uphill rect {
+  fill: var(--fill-hover);
+  stroke: var(--ink-3);
+  stroke-width: 4;
+}
+.model-grid .cell.downhill rect {
+  stroke-dasharray: 10 8;
+}
+.model-grid .cell.burning rect {
+  fill: var(--ember);
+  stroke: none;
+}
+.model-grid .cell text {
+  font-family: var(--font);
+  font-size: 52px;
+  font-weight: 700;
+  fill: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.model-grid .attempt {
+  stroke: var(--ember);
+  stroke-linecap: round;
+  opacity: 0.85;
+}
+.model-grid .tip {
+  fill: var(--ember);
+}
+.model-grid .wind line {
+  stroke: var(--action);
+  stroke-width: 8;
+  stroke-linecap: round;
+}
+.model-grid .wind path {
+  fill: var(--action);
+}
+.wind-label {
+  position: absolute;
+  left: 1050px;
+  top: 100px;
+  width: 660px;
+  text-align: center;
+  font-size: var(--deck-lead);
+  color: var(--action-text);
+}
+@media (prefers-reduced-motion: reduce) {
+  .formula:not(.is-hidden) .term,
+  .formula:not(.is-hidden) .op {
+    animation: none;
+  }
 }

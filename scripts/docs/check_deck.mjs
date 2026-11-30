@@ -175,22 +175,21 @@ async function caseWebgl(browser) {
 
 async function caseThemeRedraw(browser) {
   const { context, page, problems } = await openDeck(browser);
-  const index = await page.evaluate(() => window.Deck.slides.findIndex((s) => s.el.querySelector('canvas.layer')));
+  const index = await page.evaluate(() => window.Deck.slides.findIndex((s) => s.el.querySelector('.map')));
   if (index < 0) {
-    record('theme change redraws', true, 'skipped: no slide draws a canvas yet');
+    record('theme change redraws', true, 'skipped: no slide draws a map yet');
     return context.close();
   }
-  const pixel = () =>
-    page.evaluate((i) => {
-      const c = window.Deck.slides[i].el.querySelector('canvas.layer');
-      return Array.from(c.getContext('2d').getImageData(c.width - 40, c.height - 40, 1, 1).data);
-    }, index);
+  // What the audience sees: a patch of the map in the stage's lower right corner.
+  const pixel = async () => (await page.screenshot({ clip: { x: 1700, y: 900, width: 40, height: 40 } })).toString('base64');
   await page.evaluate((i) => window.Deck.go(i, 0, { instant: true }), index);
   await page.evaluate(() => window.Deck.setTheme('light'));
+  await settle(page);
   const light = await pixel();
   await page.keyboard.press('t');
+  await settle(page);
   const dark = await pixel();
-  record('theme change redraws', light.join() !== dark.join() && !problems.length, JSON.stringify({ light, dark, problems }));
+  record('theme change redraws', light !== dark && !problems.length, problems.join('; '));
   await context.close();
 }
 
@@ -198,6 +197,7 @@ async function walk(browser, [width, height], theme, reduced) {
   const name = `walk ${width}x${height} ${theme}${reduced ? ' reduced' : ''}`;
   const { context, page, problems } = await openDeck(browser, { width, height, reduced });
   await page.evaluate((t) => window.Deck.setTheme(t), theme);
+  await page.waitForTimeout(400); // the deck warms the relief of the theme while idle, as on stage
   const slides = await page.evaluate(() => window.Deck.slides.map((s) => ({ id: s.id, builds: s.builds })));
   const dir = resolve(root, `dist-docs/deck-shots/${width}x${height}/${theme}`);
   if (SHOTS) mkdirSync(dir, { recursive: true });
@@ -205,6 +205,15 @@ async function walk(browser, [width, height], theme, reduced) {
   const fps = [];
   for (const [index, slide] of slides.entries()) {
     if (ONLY && slide.id !== ONLY) continue;
+    if (flag('--perf')) {
+      // Warm-up: a talk reaches each slide in a warm browser; the first frames of a fresh one are not the talk.
+      for (let build = 0; build < slide.builds; build++) {
+        await page.evaluate(([s, b]) => window.Deck.go(s, b, { instant: true }), [index, build]);
+        await page.waitForTimeout(100);
+      }
+      await page.evaluate((s) => window.Deck.go(Math.max(0, s - 1), 0, { instant: true }), index);
+      await page.waitForTimeout(200);
+    }
     for (let build = 0; build < slide.builds; build++) {
       if (flag('--perf')) await page.evaluate(() => window.Deck.perf.start());
       await page.evaluate(([s, b]) => window.Deck.go(s, b, { instant: false, from: b - 1 }), [index, build]);

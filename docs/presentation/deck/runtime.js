@@ -59,9 +59,18 @@
     return root.matchMedia && root.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
   };
 
+  // The first relief of a theme costs a WebGL set-up and a read-back: pay it while nothing moves.
+  function warmTerrain() {
+    const idle = root.requestIdleCallback || ((fn) => setTimeout(fn, 0));
+    idle(() => {
+      if (Deck.lib.terrain && Deck.meta && Deck.data['elevation.f32']) Deck.lib.terrain.bitmap({});
+    });
+  }
+
   Deck.setTheme = function (theme) {
     document.documentElement.dataset.theme = theme;
     storage('set', theme);
+    warmTerrain();
     for (const s of Deck.slides) if (s.instance && s.instance.onTheme) s.instance.onTheme();
   };
 
@@ -276,6 +285,7 @@
     const first = m ? { slide: Number(m[1]) - 1, build: Number(m[2]) - 1 } : { slide: 0, build: 0 };
     current = { slide: Math.min(first.slide, Deck.slides.length - 1), build: 0 };
     Deck.go(current.slide, first.build, { instant: !!m });
+    warmTerrain();
     Deck.isReady = true;
   }
 
