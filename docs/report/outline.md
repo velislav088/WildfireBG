@@ -11,5 +11,5 @@ original outline.
 5. Implementation: CPU reference and CUDA engine, with the equivalence test.
 6. Results: performance measurements and, if completed, validation.
 7. Limitations and ethical use: educational estimate, not an operational forecast.
-8. Development process: decision records, tests, CI.
+8. Development process: decision records and [testing and CI evidence](../testing.md).
 9. Sources and attribution (`docs/data/ATTRIBUTION.md`).
