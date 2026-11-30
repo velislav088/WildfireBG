@@ -84,6 +84,7 @@
         status(t.simNotBurnable);
         return false;
       }
+      clearResult();
       state.cell = { row, col };
       const m = lib.mapview.marker(state.cell);
       m.alpha = 1;
@@ -91,6 +92,15 @@
       status(t.simHint);
       mv.draw();
       return true;
+    }
+
+    // A result belongs to the inputs it was run with: a new point or wind stops the run and clears it.
+    function clearResult() {
+      stop();
+      counts.fill(0);
+      state.done = 0;
+      q('.sim-progress span').style.transform = 'scaleX(0)';
+      mv.draw();
     }
 
     // Stops a run, finished or not: workers ended, Run usable again, a pending run() resolved.
@@ -132,8 +142,23 @@
       return new Promise((resolve) => {
         state.resolve = resolve;
         let finished = 0;
+        const fail = () => {
+          state.resolve = null; // this run reports a failure, not a cancellation
+          stop();
+          state.done = 0;
+          mv.draw();
+          status(t.simFailed);
+          resolve({ done: 0, burned: 0, failed: true });
+        };
         for (let w = 0; w < n; w++) {
-          const worker = new Worker(url);
+          let worker;
+          try {
+            worker = new Worker(url);
+          } catch {
+            return fail();
+          }
+          worker.onerror = fail;
+          worker.onmessageerror = fail;
           const mine = [];
           for (let k = w; k < members; k += n) mine.push(k);
           worker.onmessage = (e) => {
@@ -170,10 +195,12 @@
       const row = Math.floor(mv.view.cy + (y - mv.focus.y) / s);
       if (row >= 0 && row < rows && col >= 0 && col < cols) pick(row, col);
     });
+    q('.sim-speed').addEventListener('change', clearResult);
+    q('.sim-toward').addEventListener('change', clearResult);
     q('.sim-run').addEventListener('click', () => run());
     q('.sim-close').addEventListener('click', () => Deck.closeOverlays());
 
-    return { el, mv, pick, run, stop, status };
+    return { el, mv, pick, run, stop, status, state: () => ({ running: state.running, done: state.done }) };
   }
 
   Deck.sim = {
@@ -200,6 +227,9 @@
     run(opts) {
       if (!ui) this.open();
       return ui.run(opts);
+    },
+    state() {
+      return ui ? ui.state() : { running: false, done: 0 };
     },
   };
 

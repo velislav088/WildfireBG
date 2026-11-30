@@ -13,7 +13,7 @@ data/landscapes/kresna`), Python with `scripts/docs/requirements.txt`, and `npm 
 
 ```
 python scripts/docs/bake_deck_data.py      # engine runs -> dist-docs/deck-data/ (about 30 s)
-python scripts/docs/build_deck.py --pdf    # dist-docs/deck.html and dist-docs/deck.pdf
+python scripts/docs/build_deck.py --pdf --frames   # deck.html, deck.pdf, deck-frames/ for the .pptx
 python scripts/docs/build_pptx.py          # dist-docs/presentation.pptx (editable)
 ```
 

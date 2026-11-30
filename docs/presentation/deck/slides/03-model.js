@@ -24,6 +24,7 @@ Deck.slide({
          <p class="body m-calm" data-beat="2"></p>
          <p class="body m-windy" data-beat="2"></p>
          <p class="body m-uphill" data-beat="3"></p>
+         <p class="caption m-computed" data-beat="2"></p>
        </div>
        <svg class="layer model-grid" viewBox="0 0 1920 1080" aria-hidden="true"></svg>
        <p class="caption wind-label number"></p>`,
@@ -39,6 +40,7 @@ Deck.slide({
     q('.m-calm').textContent = t.calm;
     q('.m-windy').textContent = t.windy;
     q('.m-uphill').textContent = t.uphill;
+    q('.m-computed').textContent = t.computed;
 
     const NS = 'http://www.w3.org/2000/svg';
     const svg = q('.model-grid');

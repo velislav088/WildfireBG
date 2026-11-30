@@ -94,3 +94,14 @@ def test_equivalence_is_reused_when_cuda_cannot_run(tmp_path):
     assert eq["burned"] == [58210, 59165, 58392] and eq["reused"] is True
     (tmp_path / "equiv_gpu.u16").unlink()
     assert bake.reuse_equivalence(tmp_path) is None
+
+
+def test_a_bake_without_equivalence_maps_fails_clearly(tmp_path):
+    with pytest.raises(RuntimeError, match="CUDA"):
+        bake.require_equivalence(None)
+
+
+def test_a_nonzero_cpu_gpu_difference_fails_the_bake():
+    with pytest.raises(RuntimeError, match="differ"):
+        bake.require_equivalence({"max_diff": [0, 0.004, 0], "burned": [1, 2, 3]})
+    assert bake.require_equivalence({"max_diff": [0, 0, 0], "burned": [1, 2, 3]})["max_diff"] == [0, 0, 0]

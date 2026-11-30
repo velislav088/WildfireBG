@@ -143,6 +143,16 @@ def model_parameters() -> dict:
     }
 
 
+def require_equivalence(eq: dict | None) -> dict:
+    """The CPU/GPU slide needs the maps and shows a difference of 0: fail the bake otherwise."""
+    if eq is None:
+        raise RuntimeError("the CPU/GPU slide needs the equivalence maps: run the bake once with a working "
+                           "CUDA engine (--cuda-engine); later bakes can reuse them")
+    if any(d != 0 for d in eq["max_diff"]):
+        raise RuntimeError(f"the CPU and GPU maps differ (max_diff {eq['max_diff']}); the slide says 0")
+    return eq
+
+
 def reuse_equivalence(out: Path) -> dict | None:
     """The equivalence block of an earlier bake, if its two rasters are still in `out`.
 
@@ -198,6 +208,7 @@ def bake(engine: Path, cuda_engine: Path | None, landscape: Path, out: Path) -> 
             print(f"CUDA run failed ({error.args[0].splitlines()[0][:80]}); reusing the earlier equivalence")
     if equivalence is None:
         equivalence = reuse_equivalence(out)
+    equivalence = require_equivalence(equivalence)
 
     rings = scar_rings_to_grid(json.loads(SCAR.read_text(encoding="utf-8")), manifest)
     meta = {

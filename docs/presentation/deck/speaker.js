@@ -153,6 +153,11 @@
     w.__deck = Deck;
     w.__deckKey = (e) => {
       const k = e.key;
+      if (document.querySelector('.overlay.is-open')) {
+        if (k === 'Escape' && Deck.closeOverlays) Deck.closeOverlays();
+        e.preventDefault();
+        return;
+      }
       if (['ArrowRight', 'ArrowDown', ' ', 'PageDown'].includes(k)) Deck.next();
       else if (['ArrowLeft', 'ArrowUp', 'PageUp'].includes(k)) Deck.prev();
       else if (k === 't' || k === 'T') Deck.setTheme(Deck.theme() === 'dark' ? 'light' : 'dark');

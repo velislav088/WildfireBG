@@ -102,9 +102,13 @@ def add_slide(deck, c: dict, frame: Path | None) -> None:
 
 
 def build(out: Path, frames: Path) -> Path:
+    slides = load_copy()
+    missing = [f"{i:02d}-{c['id']}.png" for i, c in enumerate(slides) if not (frames / f"{i:02d}-{c['id']}.png").exists()]
+    if missing:
+        raise FileNotFoundError(f"missing frames in {frames}: {', '.join(missing)}; run build_deck.py --frames first")
     deck = Presentation()
     deck.slide_width, deck.slide_height = W, H
-    for i, c in enumerate(load_copy()):
+    for i, c in enumerate(slides):
         add_slide(deck, c, frames / f"{i:02d}-{c['id']}.png")
     out.parent.mkdir(parents=True, exist_ok=True)
     deck.save(out)

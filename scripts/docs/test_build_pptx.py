@@ -49,3 +49,8 @@ def test_no_open_markers(deck):
         for s in slide.shapes:
             if s.has_text_frame:
                 assert "[TODO]" not in s.text_frame.text
+
+
+def test_missing_frames_fail_the_build(tmp_path):
+    with pytest.raises(FileNotFoundError):
+        build_pptx.build(tmp_path / "x.pptx", tmp_path / "no-frames")

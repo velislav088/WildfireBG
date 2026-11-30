@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Slide 6, CPU first, then GPU (T-091). Two maps of the report's Kresna equivalence case (seed 11),
-// one from each engine, fill side by side; the GPU's at the reported lower speed-up (9.8x), so the
-// motion never claims more than the report. Then the equality (15 / 15, difference 0), the planted
+// one from each engine, fill side by side at the report's Kresna engine times (6.95 s and 1.26 s), so
+// the motion never claims more than the report. Then the equality (15 / 15, difference 0), the planted
 // error that the test catches, and the speed with the Kresna fit's engine time as two bars.
 Deck.slide({
   id: 'gpu',
@@ -123,8 +123,10 @@ Deck.slide({
           fill[0] = fill[1] = 0;
           setBars(0);
           render();
-          const CPU_MS = 5200;
-          const RATIO = 9.8; // the report's lower speed-up
+          // The fill follows the report's engine times on the Kresna tile (section 4): 6.95 s on the
+          // CPU, 1.26 s on the GPU, shown at 0.75 of real time.
+          const CPU_MS = 6950 * 0.75;
+          const RATIO = 6.95 / 1.26;
           a.tween({ ms: CPU_MS / RATIO, ease: a.ease.linear, onUpdate: (v) => { fill[1] = v; render(); } });
           a.tween({ ms: CPU_MS, ease: a.ease.linear, onUpdate: (v) => { fill[0] = v; render(); } });
         } else {

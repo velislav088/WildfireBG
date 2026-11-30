@@ -337,6 +337,46 @@ async function caseMinors(browser) {
   }
 }
 
+async function caseCodex(browser) {
+  // A new ignition point while a run is going stops the run and clears its result.
+  {
+    const { context, page, problems } = await openDeck(browser);
+    await page.keyboard.press('d');
+    await page.evaluate(() => { window.Deck.sim.run({ members: 200 }); });
+    await page.waitForTimeout(600);
+    await page.evaluate(() => window.Deck.sim.pick(200, 200));
+    await page.waitForTimeout(600);
+    const st = await page.evaluate(() => window.Deck.sim.state());
+    record('new inputs clear a running result', !st.running && st.done === 0 && !problems.length, JSON.stringify({ st, problems }));
+    await context.close();
+  }
+  // A worker that cannot start leaves the simulation usable, with a message.
+  {
+    const init = () => { window.Worker = function () { throw new Error('worker blocked'); }; };
+    const { context, page, problems } = await openDeck(browser, { init });
+    await page.keyboard.press('d');
+    const r = await page.evaluate(() => window.Deck.sim.run({ members: 8 }));
+    const enabled = await page.evaluate(() => !document.querySelector('.sim-run').disabled);
+    record('a blocked worker fails cleanly', r.failed === true && enabled && !problems.length, JSON.stringify({ r, enabled, problems }));
+    await context.close();
+  }
+  // Keys in the speaker window do not move the deck behind an open simulation; Esc there closes it.
+  {
+    const { context, page, problems } = await openDeck(browser);
+    const [pop] = await Promise.all([page.waitForEvent('popup'), page.keyboard.press('s')]);
+    await pop.waitForSelector('[data-speaker]');
+    await page.keyboard.press('d');
+    const before = await state(page);
+    await pop.keyboard.press('PageDown');
+    const after = await state(page);
+    await pop.keyboard.press('Escape');
+    const closed = await page.evaluate(() => !document.querySelector('.sim.is-open'));
+    record('speaker keys respect the simulation', before.slide === after.slide && before.build === after.build && closed && !problems.length,
+      JSON.stringify({ before, after, closed, problems }));
+    await context.close();
+  }
+}
+
 async function walk(browser, [width, height], theme, reduced) {
   const name = `walk ${width}x${height} ${theme}${reduced ? ' reduced' : ''}`;
   const { context, page, problems } = await openDeck(browser, { width, height, reduced });
@@ -396,6 +436,7 @@ try {
     await guarded('simulation edges', caseSimulationEdges);
     await guarded('context loss', caseContextLoss);
     await guarded('minors', caseMinors);
+    await guarded('codex', caseCodex);
     await caseNavigation(headless);
     await caseRapid(headless);
     await caseTheme(headless);

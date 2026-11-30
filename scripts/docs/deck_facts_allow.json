@@ -1,6 +1,7 @@
 {
   "about": "Numbers that may appear on the slides although the report does not state them. Each has its reason. Checked by scripts/docs/deck_facts.py (T-091).",
   "numbers": {
-    "48": "slide 2 shows 48 real members of the demo ensemble as small multiples (bake_deck_data.THUMBS)"
+    "48": "slide 2 shows 48 real members of the demo ensemble as small multiples (bake_deck_data.THUMBS)",
+    "0,25": "the model slide's illustrative uphill slope (tan s), stated on the slide as an example input, not a report figure"
   }
 }
