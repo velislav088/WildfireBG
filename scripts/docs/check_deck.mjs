@@ -216,6 +216,33 @@ async function caseSimulation(browser) {
   await context.close();
 }
 
+async function caseSpeaker(browser) {
+  const { context, page, problems } = await openDeck(browser);
+  const speakerState = (pop) => pop.evaluate(() => {
+    const el = document.querySelector('[data-speaker]');
+    return el ? { slide: Number(el.dataset.slide), build: Number(el.dataset.build) } : null;
+  });
+  let [pop] = await Promise.all([page.waitForEvent('popup'), page.keyboard.press('s')]);
+  await pop.waitForSelector('[data-speaker]');
+  await page.keyboard.press('ArrowRight');
+  const d = await state(page);
+  const follows = JSON.stringify(await speakerState(pop)) === JSON.stringify({ slide: d.slide, build: d.build });
+  record('speaker follows', follows && !problems.length, JSON.stringify({ deck: d, speaker: await speakerState(pop), problems }));
+  await pop.keyboard.press('ArrowRight');
+  await pop.keyboard.press('ArrowRight');
+  const after = await state(page);
+  const drives = after.slide * 10 + after.build > d.slide * 10 + d.build;
+  record('speaker drives', drives && !problems.length, JSON.stringify({ before: d, after, problems }));
+  await pop.close();
+  [pop] = await Promise.all([page.waitForEvent('popup'), page.keyboard.press('s')]);
+  await pop.waitForSelector('[data-speaker]');
+  await page.keyboard.press('ArrowRight');
+  const again = await state(page);
+  const reopens = JSON.stringify(await speakerState(pop)) === JSON.stringify({ slide: again.slide, build: again.build });
+  record('speaker reopens', reopens && !problems.length, JSON.stringify({ deck: again, speaker: await speakerState(pop), problems }));
+  await context.close();
+}
+
 async function walk(browser, [width, height], theme, reduced) {
   const name = `walk ${width}x${height} ${theme}${reduced ? ' reduced' : ''}`;
   const { context, page, problems } = await openDeck(browser, { width, height, reduced });
@@ -270,6 +297,7 @@ try {
     await caseWebgl(browser);
     await caseThemeRedraw(browser);
     await caseSimulation(browser);
+    await caseSpeaker(browser);
   }
   for (const size of SIZES) {
     for (const theme of ['light', 'dark']) await walk(browser, size, theme, flag('--reduced'));
