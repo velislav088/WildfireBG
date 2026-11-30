@@ -137,6 +137,32 @@ def test_an_unusable_gpu_reuses_the_cached_maps(tmp_path):
     _cached(tmp_path)
 
     def no_device():
-        raise RuntimeError("engine failed (5): cuda: no CUDA device found")
+        raise bake.CudaUnavailable("engine failed (5): cuda: no CUDA device found")
 
     assert bake.equivalence_or_reuse(tmp_path, no_device)["reused"] is True
+
+
+def _fake_runs(monkeypatch, plan):
+    """plan: (seed, device) -> counts array or an exception to raise."""
+    def run(exe, landscape, request, seed, size, work, device="cpu"):
+        r = plan[(seed, device)]
+        if isinstance(r, Exception):
+            raise r
+        return r, {"runtime_ms": 1, "device": device}
+    monkeypatch.setattr(bake, "run_ensemble", run)
+
+
+def test_a_mismatch_on_one_seed_fails_before_a_later_cuda_failure(monkeypatch, tmp_path):
+    _cached(tmp_path)
+    same, other = np.zeros(4, np.uint16), np.ones(4, np.uint16)
+    _fake_runs(monkeypatch, {(11, "cpu"): same, (11, "cuda"): other,
+                             (22, "cpu"): same, (22, "cuda"): RuntimeError("cuda: no CUDA device found")})
+    with pytest.raises(bake.EquivalenceError):
+        bake.equivalence_or_reuse(tmp_path, lambda: bake.bake_equivalence("cpu", "cuda", tmp_path, tmp_path))
+
+
+def test_a_cpu_engine_failure_is_not_covered_by_the_cache(monkeypatch, tmp_path):
+    _cached(tmp_path)
+    _fake_runs(monkeypatch, {(11, "cpu"): RuntimeError("engine failed (3): landscape_error")})
+    with pytest.raises(RuntimeError, match="landscape_error"):
+        bake.equivalence_or_reuse(tmp_path, lambda: bake.bake_equivalence("cpu", "cuda", tmp_path, tmp_path))

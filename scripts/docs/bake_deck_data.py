@@ -111,17 +111,31 @@ def run_ensemble(exe: Path, landscape: Path, request: dict, seed: int, size: int
     return counts_from_probability(p, size), info
 
 
+class EquivalenceError(RuntimeError):
+    """The CPU and GPU maps differ: never covered by reusing an earlier bake."""
+
+
+class CudaUnavailable(RuntimeError):
+    """The CUDA engine could not run (no device, a driver error): the only case an earlier bake covers."""
+
+
 def bake_equivalence(cpu: Path, cuda: Path, landscape: Path, work: Path) -> dict:
-    """The report's Kresna equivalence case: CPU against CUDA for seeds 11, 22 and 33."""
+    """The report's Kresna equivalence case: CPU against CUDA for seeds 11, 22 and 33.
+    Stops at the first seed whose maps differ; a CUDA engine that cannot run is CudaUnavailable,
+    any other failure (the CPU engine, the landscape) propagates as it is."""
     meta = {**EQUIVALENCE, "size": DEMO_SIZE, "seeds": EQUIVALENCE_SEEDS, "burned": [], "max_diff": [],
             "cpu_ms": [], "gpu_ms": [], "gpu_name": None}
     first = None
     for seed in EQUIVALENCE_SEEDS:
         c, ci = run_ensemble(cpu, landscape, EQUIVALENCE, seed, DEMO_SIZE, work, "cpu")
-        g, gi = run_ensemble(cuda, landscape, EQUIVALENCE, seed, DEMO_SIZE, work, "cuda")
+        try:
+            g, gi = run_ensemble(cuda, landscape, EQUIVALENCE, seed, DEMO_SIZE, work, "cuda")
+        except RuntimeError as error:
+            raise CudaUnavailable(str(error)) from error
         meta["burned"].append(int((c > 0).sum()))
         diff = np.abs(c.astype(np.int32) - g.astype(np.int32)).max() / DEMO_SIZE
         meta["max_diff"].append(int(diff) if diff == 0 else float(diff))
+        require_equivalence(meta)  # the first differing seed fails at once
         meta["cpu_ms"].append(ci["runtime_ms"])
         meta["gpu_ms"].append(gi["runtime_ms"])
         meta["gpu_name"] = gi["device"]
@@ -162,19 +176,13 @@ def write_equivalence(out: Path, eq: dict) -> dict:
     return eq["meta"]
 
 
-class EquivalenceError(RuntimeError):
-    """The CPU and GPU maps differ: never covered by reusing an earlier bake."""
-
-
 def equivalence_or_reuse(out: Path, compute) -> dict:
     """A new CPU/GPU pair when the CUDA engine runs; the cached pair only when it cannot run at all.
     A pair that runs but differs fails the bake."""
     if compute is not None:
         try:
             eq = compute()
-        except EquivalenceError:
-            raise
-        except RuntimeError as error:
+        except CudaUnavailable as error:
             print(f"CUDA run failed ({error.args[0].splitlines()[0][:80]}); reusing the earlier equivalence")
         else:
             return write_equivalence(out, eq)
