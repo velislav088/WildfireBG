@@ -100,6 +100,7 @@
       counts.fill(0);
       state.done = 0;
       q('.sim-progress span').style.transform = 'scaleX(0)';
+      status(t.simHint);
       mv.draw();
     }
 
@@ -144,9 +145,7 @@
         let finished = 0;
         const fail = () => {
           state.resolve = null; // this run reports a failure, not a cancellation
-          stop();
-          state.done = 0;
-          mv.draw();
+          clearResult();
           status(t.simFailed);
           resolve({ done: 0, burned: 0, failed: true });
         };
@@ -195,7 +194,7 @@
       const row = Math.floor(mv.view.cy + (y - mv.focus.y) / s);
       if (row >= 0 && row < rows && col >= 0 && col < cols) pick(row, col);
     });
-    q('.sim-speed').addEventListener('change', clearResult);
+    q('.sim-speed').addEventListener('input', clearResult); // while dragging, not only on release
     q('.sim-toward').addEventListener('change', clearResult);
     q('.sim-run').addEventListener('click', () => run());
     q('.sim-close').addEventListener('click', () => Deck.closeOverlays());

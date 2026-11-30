@@ -33,7 +33,7 @@ LAYOUT = {
     "open": (RIGHT, ["lead", "byline"]),
     "problem": (LEFT, ["lead", "body", "hero", "caption", "honest"]),
     "ensemble": (RIGHT, ["one", "two", "many", "count", "note"]),
-    "model": (LEFT, ["lead", "formula", "calm", "windy", "uphill"]),
+    "model": (LEFT, ["lead", "formula", "calm", "windy", "uphill", "computed"]),
     "demo": (LEFT, ["lead", ("s1", "s1d"), ("s2", "s2d"), ("s3", "s3d"), "cue", "fallback"]),
     "system": (LEFT, ["lead", "b0", "b1", "b2", "b3"]),
     "gpu": (LEFT, ["lead", ("b1hero", "b1"), ("b2hero", "b2"), ("b3hero", "b3"), "fit", "honest"]),

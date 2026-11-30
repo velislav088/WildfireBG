@@ -153,6 +153,15 @@ def require_equivalence(eq: dict | None) -> dict:
     return eq
 
 
+def write_equivalence(out: Path, eq: dict) -> dict:
+    """Checks a new CPU/GPU pair before it replaces the cached maps, so a rejected run never
+    poisons a later bake that reuses them."""
+    require_equivalence(eq["meta"])
+    eq["cpu"].astype("<u2").tofile(out / "equiv_cpu.u16")
+    eq["gpu"].astype("<u2").tofile(out / "equiv_gpu.u16")
+    return eq["meta"]
+
+
 def reuse_equivalence(out: Path) -> dict | None:
     """The equivalence block of an earlier bake, if its two rasters are still in `out`.
 
@@ -201,9 +210,7 @@ def bake(engine: Path, cuda_engine: Path | None, landscape: Path, out: Path) -> 
     if cuda_engine:
         try:
             eq = bake_equivalence(engine, cuda_engine, landscape, work)
-            eq["cpu"].astype("<u2").tofile(out / "equiv_cpu.u16")
-            eq["gpu"].astype("<u2").tofile(out / "equiv_gpu.u16")
-            equivalence = eq["meta"]
+            equivalence = write_equivalence(out, eq)
         except RuntimeError as error:
             print(f"CUDA run failed ({error.args[0].splitlines()[0][:80]}); reusing the earlier equivalence")
     if equivalence is None:

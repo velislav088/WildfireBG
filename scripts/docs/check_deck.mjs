@@ -377,6 +377,55 @@ async function caseCodex(browser) {
   }
 }
 
+async function caseCodex2(browser) {
+  // Dragging the wind slider clears a running result at once, and the status stops saying "calculating".
+  {
+    const { context, page, problems } = await openDeck(browser);
+    await page.keyboard.press('d');
+    await page.evaluate(() => { window.Deck.sim.run({ members: 200 }); });
+    await page.waitForTimeout(600);
+    await page.evaluate(() => {
+      const s = document.querySelector('.sim-speed');
+      s.value = '12';
+      s.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    const st = await page.evaluate(() => ({ ...window.Deck.sim.state(), status: document.querySelector('.sim-status').textContent }));
+    const running = window => window;
+    const calculating = await page.evaluate(() => {
+      const t = window.Deck.copy.slides.find((s) => s.id === 'demo').text.simRunning;
+      return document.querySelector('.sim-status').textContent.includes(t);
+    });
+    record('dragging the wind clears the result', !st.running && st.done === 0 && !calculating && !problems.length,
+      JSON.stringify({ st, calculating, problems }));
+    await context.close();
+  }
+  // A worker that fails after some members leaves an empty progress bar and a usable Run.
+  {
+    const init = () => {
+      window.Worker = class {
+        constructor() {
+          setTimeout(() => {
+            this.onmessage({ data: { type: 'member', member: 0, burned: new Uint8Array(512 * 512) } });
+            this.onerror(new Event('error'));
+          }, 50);
+        }
+        postMessage() {}
+        terminate() {}
+      };
+    };
+    const { context, page, problems } = await openDeck(browser, { init });
+    await page.keyboard.press('d');
+    const r = await page.evaluate(() => window.Deck.sim.run({ members: 8 }));
+    const ui = await page.evaluate(() => ({
+      enabled: !document.querySelector('.sim-run').disabled,
+      bar: document.querySelector('.sim-progress span').style.transform,
+    }));
+    record('a worker failing mid-run resets the progress', r.failed === true && ui.enabled && ui.bar === 'scaleX(0)' && !problems.length,
+      JSON.stringify({ r, ui, problems }));
+    await context.close();
+  }
+}
+
 async function walk(browser, [width, height], theme, reduced) {
   const name = `walk ${width}x${height} ${theme}${reduced ? ' reduced' : ''}`;
   const { context, page, problems } = await openDeck(browser, { width, height, reduced });
@@ -437,6 +486,7 @@ try {
     await guarded('context loss', caseContextLoss);
     await guarded('minors', caseMinors);
     await guarded('codex', caseCodex);
+    await guarded('codex 2', caseCodex2);
     await caseNavigation(headless);
     await caseRapid(headless);
     await caseTheme(headless);

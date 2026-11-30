@@ -105,3 +105,14 @@ def test_a_nonzero_cpu_gpu_difference_fails_the_bake():
     with pytest.raises(RuntimeError, match="differ"):
         bake.require_equivalence({"max_diff": [0, 0.004, 0], "burned": [1, 2, 3]})
     assert bake.require_equivalence({"max_diff": [0, 0, 0], "burned": [1, 2, 3]})["max_diff"] == [0, 0, 0]
+
+
+def test_a_rejected_equivalence_does_not_replace_the_cached_maps(tmp_path):
+    (tmp_path / "equiv_cpu.u16").write_bytes(b"old")
+    (tmp_path / "equiv_gpu.u16").write_bytes(b"old")
+    bad = {"meta": {"max_diff": [0, 0.01, 0], "burned": [1, 2, 3]},
+           "cpu": np.zeros(4, np.uint16), "gpu": np.ones(4, np.uint16)}
+    with pytest.raises(RuntimeError):
+        bake.write_equivalence(tmp_path, bad)
+    assert (tmp_path / "equiv_cpu.u16").read_bytes() == b"old"
+    assert (tmp_path / "equiv_gpu.u16").read_bytes() == b"old"
