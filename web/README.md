@@ -2,7 +2,15 @@
 
 React 18, Vite, TypeScript, Leaflet, react-i18next (ADR-0005).
 Owner: Claude Code (since 9 November 2026; Codex owns the e2e infrastructure). Contract:
-`docs/api.md`. Design tokens, layout and the reasons for them: [`DESIGN.md`](DESIGN.md).
+`docs/api.md`. Design system (Apple's Human Interface Guidelines, Radix Colors, the tokens, the layout and the
+reasons for them): [`DESIGN.md`](DESIGN.md).
+
+## Pages
+
+`/` is the home page and `/map` is the map app (T-058). The router is `src/router.tsx`; each page
+loads on demand (`src/Root.tsx`). A web server must answer `/map` with `index.html`. The home page's
+text is `src/i18n/locales/*/home.json`, its numbers are `src/home/content.ts`, and a test checks each
+number against `docs/report/report.md`.
 
 ## Run
 
@@ -12,7 +20,7 @@ npm ci
 npm run dev
 ```
 
-Open http://127.0.0.1:5173. With `VITE_API_BASE_URL` unset, the app uses an in-memory
+Open http://127.0.0.1:5173 (the home page; the map is at /map). With `VITE_API_BASE_URL` unset, the app uses an in-memory
 mock adapter. Click the map (or focus it, pan with the arrow keys and press Enter/Space
 to choose its centre), set wind speed and the direction it blows toward,
 then select Run simulation. The mocked run moves through queued, running and
@@ -20,7 +28,9 @@ succeeded, then decodes the bundled float32 GeoTIFF into a coloured probability
 overlay. Demo mode uses canned fixture data; the real adapter follows in T-006.
 
 For the HTTP service, set `VITE_API_BASE_URL=http://localhost:8000` before starting
-Vite (or use web/.env.local). The T-002 service validates requests and queues jobs;
+Vite (or use web/.env.local). The value `/` (that is, `VITE_API_BASE_URL=/`) means
+the site's own origin: one build then works on every address it is served from, which is what
+the Docker image and any reverse proxy in front of it need. The T-002 service validates requests and queues jobs;
 real engine execution requires T-006. All requests stay in src/api/.
 
 The map starts at 42.7 N, 25.5 E, zoom 7. Numbers use Intl for the active locale.
@@ -42,10 +52,14 @@ or when a new run replaces the current one. Runs/results remain in memory only.
 ```sh
 npm run lint
 npm run check:locales
+npm run check:tokens
 npm run typecheck
 npm test -- --run
 npm run build
 ```
+
+`check:tokens` fails when `src/styles.css` holds a raw colour, font size, space or radius: those live
+only in `src/tokens.css` (T-057). The theme (system, light, dark) is `src/ui/theme.ts`.
 
 Vitest and Testing Library cover payloads, mock lifecycle, backoff/abort, input
 validation, status and translated errors. A TypeScript AST test rejects raw JSX
@@ -65,8 +79,7 @@ Playwright end-to-end tests below.
    view, and a run still works.
 
 No API server, database or engine is needed. Playwright builds the app with
-`VITE_API_BASE_URL` set to its own origin and serves it with `vite preview` on port
-4173. `e2e/mockApi.ts` then answers every `/v1` request as `docs/api.md` describes,
+`VITE_API_BASE_URL` set to its own origin and serves it with `vite preview` on port 4173. `e2e/mockApi.ts` then answers every `/v1` request as `docs/api.md` describes,
 using the same queued, running, succeeded lifecycle as the in-app mock. The overlay
 is the T-007 fixture `src/test/fixtures/burn_probability.tif`. OpenStreetMap tiles
 are replaced by a blank image. Selectors use roles and labels, and expected text

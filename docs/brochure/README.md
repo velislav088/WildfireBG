@@ -24,9 +24,10 @@ with the report as the artifact `competition-pdfs`. The native map image comes f
 
 ## Open placeholders
 
-Two `[TODO]` markers on side 2: the public address and its QR code (after T-014). The QR code must be
-generated from the real address and checked with a phone; a wrong code on a printed brochure cannot be
-fixed. The full 600 × 520 px map prints at 100 × 86.7 mm, **152.4 dpi** in both directions,
+There are no open markers. Side 2 shows the repository address and its QR code (`qr-github.svg`, made
+with the `segno` Python package from `https://github.com/velislav088/WildfireBG`); there is no public
+deployment. Scan the printed code with a phone before printing; a wrong code on a printed brochure cannot
+be fixed. The full 600 × 520 px map prints at 100 × 86.7 mm, **152.4 dpi** in both directions,
 without enlarging or cropping the source. Keep at least 150 dpi if it is replaced after deployment.
 
 ## Numbers and their sources

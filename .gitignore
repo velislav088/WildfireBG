@@ -62,3 +62,6 @@ gpu-check-sm75-result.md
 
 # Built competition PDFs (T-049)
 dist-docs/
+
+# Phone numbers and e-mail addresses for the documentation build (T-081). Never committed.
+docs/report/bg/contacts.local.json

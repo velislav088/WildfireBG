@@ -82,7 +82,7 @@ real ignition point or the wind, we have one fire, and we changed no parameter t
 as an accuracy.**
 
 **11. Limits (report 2).** Parameters are provisional, not fitted to real fires. One constant wind, no
-weather data. A step is not a calibrated amount of time. No embers jumping ahead and no crown fire.
+weather data. A step is about 12 seconds, a rough scale from one grass model, not a calibrated amount of time. No embers jumping ahead and no crown fire.
 The fuel map comes from a land-cover map through an assumed table. Small parameter changes can switch a
 fire from dying out to filling the map. These are scenarios, not forecasts.
 

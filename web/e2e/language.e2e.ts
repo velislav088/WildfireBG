@@ -10,20 +10,21 @@ test('switches a completed result without losing map state and remembers the cho
   page,
 }) => {
   const api = await mockApi(page);
-  await page.goto('/');
+  await page.goto('/map');
   await expect(page.locator('html')).toHaveAttribute('lang', 'bg');
   await expect(page.getByLabel(bg.controls.landscape)).toHaveValue('synthetic-01');
   await page.getByRole('application', { name: bg.map.label }).click();
   await page.getByRole('button', { name: bg.controls.run }).click();
-  await expect(page.locator('img.probability-image')).toBeVisible();
-  const image = page.locator('img.probability-image');
+  await expect(page.locator('.probability-image')).toBeVisible();
+  const image = page.locator('.probability-image');
   const width = await image.evaluate((element) => element.getBoundingClientRect().width);
   await page.getByRole('button', { name: bg.map.zoomIn, exact: true }).click();
   await expect
     .poll(() => image.evaluate((element) => Number.parseFloat(element.style.width)))
     .toBeGreaterThan(width * 1.5);
   await expect(page.locator('.map')).not.toHaveClass(/leaflet-zoom-anim/);
-  const source = await image.getAttribute('src');
+  const pixels = () => image.evaluate((element) => (element as HTMLCanvasElement).toDataURL());
+  const source = await pixels();
   const marker = await page.locator('.leaflet-interactive').getAttribute('d');
   await page.getByLabel(bg.overlay.opacity).fill('0.25');
   await expect(image).toHaveCSS('opacity', '0.25');
@@ -31,7 +32,7 @@ test('switches a completed result without losing map state and remembers the cho
   await page.getByLabel(bg.language.label).selectOption('en');
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
   await expect(page.getByRole('img', { name: en.overlay.legend })).toBeVisible();
-  await expect(image).toHaveAttribute('src', source!);
+  expect(await pixels()).toBe(source);
   await expect(image).toHaveAttribute('style', bounds!);
   await expect(page.locator('.leaflet-interactive')).toHaveAttribute('d', marker!);
   await expect(image).toHaveCSS('opacity', '0.25');
@@ -53,7 +54,7 @@ test('switches and submits when localStorage is blocked', async ({ page }) => {
     });
   });
   await mockApi(page, { submitError: 'invalid_request' });
-  await page.goto('/');
+  await page.goto('/map');
   await expect(page.getByLabel(bg.controls.landscape)).toHaveValue('synthetic-01');
   await page.getByLabel(bg.language.label).selectOption('en');
   await page.getByRole('application', { name: en.map.label }).click();

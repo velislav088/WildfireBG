@@ -22,7 +22,7 @@ is in brackets. If a question goes beyond this list, "we have not measured that"
 5. **What does "probability 0.70" mean?** The cell burned in 70 % of the 500 simulated fires, under
    this model and these assumptions. It is not the real-world chance of burning. (Report 2.)
 6. **Where do the parameters come from?** One file, `config/spread_model.yaml`, model version
-   0.2-provisional. They were chosen to give a readable demonstration and are not fitted to real fires.
+   0.3-provisional. They were chosen to give a readable demonstration and are not fitted to real fires.
    (Report 2.)
 7. **How does wind work in the model?** The chance of igniting a neighbour is multiplied by
    exp(0.07 × wind speed × cos angle): higher toward the neighbour the wind blows to, lower against
@@ -30,8 +30,14 @@ is in brackets. If a question goes beyond this list, "we have not measured that"
    (Report 2, appendix A.)
 8. **And slope?** Multiplied by exp(1.5 × tan slope): uphill raises the chance, downhill lowers it.
    Slopes above 60° count as 60°. (Appendix A.)
-9. **How long is one step in real time?** Not defined. The config names 60 seconds, but the parameters
-   are not calibrated, so "400 steps" is not a number of hours. (Appendix A.)
+9. **How long is one step in real time?** About 12 seconds, as a rough estimate. It comes from the
+   published grass model of Cheney, Gould and Catchpole (1998) at wind of 3 to 12 m/s: at 12 s per step the
+   model's head-fire speed differs from the published one by 0, +18 and -14 % at 3, 6 and 12 m/s. That
+   assumes 30 °C and 30 % humidity, flat ground and 30 m cells; under other weather the implied step runs
+   from about 8 to 25 s, so the scale is good to about a factor of two. It does not hold in calm air
+   (340 s) and is not checked for shrub or forest: for Kresna Gorge the 400 steps show 80 minutes for a
+   fire that really lasted days. The app always shows the time with "≈" and next to the step, and never
+   as a forecast. The parameters are still not calibrated. (Appendix A, ADR-0023.)
 10. **What does the model leave out?** Embers jumping ahead (spotting), crown fire, wind over
     terrain, weather that changes over time, fuel moisture per cell. (Report 2.)
 
@@ -97,7 +103,8 @@ is in brackets. If a question goes beyond this list, "we have not measured that"
     test needs a surveyed ignition point and a wind record for 24 to 29 August 2017. (Report 6.)
 27. **Does the simulated fire move at a realistic speed?** Only roughly, and only for grass. Against
     the published Cheney et al. (1998) grassland model, the speed is plausible at moderate and strong
-    wind if one step lasted about 12 s; the nominal 60 s would be 4 to 6 times too slow. In calm air
+    wind if one step lasted about 12 s (the scale the model now uses); the earlier 60 s was 4 to 6 times
+    too slow. In calm air
     the simulated fire is fast, and its speed grows weakly with wind. Shrub and forest could not be
     checked, because no published rates could be verified. No parameter was changed. (Report 6.)
 28. **Why is the overlay slightly off at the edges?** The overlay is placed from the tile's north-west

@@ -30,10 +30,10 @@ ADR-0022 before you write anything. What changes for this task:
 - **Public entry.** A `cloudflared` service in the Compose project runs a Cloudflare Tunnel
   (`tunnel run`, token from `CLOUDFLARE_TUNNEL_TOKEN`). The tunnel's public hostname points at
   `http://caddy:80`. Caddy serves plain HTTP and requests no certificate; Cloudflare ends HTTPS.
-- **No published ports.** About ten unrelated containers on that machine publish ports on every
-  interface, common web ports among them. The WildfireBG services publish nothing on the LAN or
-  the public interface, so nothing can collide. Only PostgreSQL is published, and only on the tailnet
-  address. Docker publishes past `ufw`, so do not rely on the firewall to hide a port.
+- **No published ports.** Other services run on that machine and use common web ports. The
+  WildfireBG services publish nothing on the LAN or the public interface, so nothing can collide.
+  Only PostgreSQL is published, and only on the tailnet address. Docker publishes past the host
+  firewall, so do not rely on the firewall to hide a port.
 - **Its own project.** Give the Compose project the name `wildfirebg` and a fixed subnet that the
   Docker networks already on that machine do not use (`docker network inspect` shows them). The
   subnet is a variable with a default, not a literal.

@@ -1,0 +1,76 @@
+{
+  "seed": 2017,
+  "final_seed": 62580374,
+  "device_requested": "cuda",
+  "devices_used": [
+    "cuda:NVIDIA GeForce RTX 5050 Laptop GPU"
+  ],
+  "runs": {
+    "screen": 1500,
+    "final": 12,
+    "total": 1512
+  },
+  "screen_ensemble": 50,
+  "final_ensemble": 500,
+  "ignition_candidates": 86629,
+  "buffer_m": 1500.0,
+  "engine_time_s": 241.2,
+  "wall_time_s": 367.7,
+  "observed_ha": 2174.8,
+  "screen_jaccard_at_0.5": {
+    "n": 1500,
+    "min": 0.0,
+    "median": 0.0447,
+    "max": 0.2355
+  },
+  "final_jaccard_at_0.5": {
+    "n": 12,
+    "min": 0.1868,
+    "median": 0.2074,
+    "max": 0.2296
+  },
+  "screen_score_of_the_finalists": {
+    "n": 12,
+    "min": 0.191,
+    "median": 0.2086,
+    "max": 0.2355
+  },
+  "best": {
+    "run": 1500,
+    "stage": "final",
+    "settings": {
+      "ignition": {
+        "row": 411,
+        "col": 374
+      },
+      "wind": {
+        "speed_ms": 11.7,
+        "toward_deg": 32.6
+      },
+      "max_steps": 478
+    },
+    "ensemble": 500,
+    "seed": 62580374,
+    "device": "cuda:NVIDIA GeForce RTX 5050 Laptop GPU",
+    "engine_runtime_ms": 575,
+    "wall_ms": 648,
+    "expected_burned_ha": 3919.7,
+    "thresholds": [
+      {
+        "threshold": 0.3,
+        "predicted_ha": 4565.7,
+        "jaccard": 0.2404
+      },
+      {
+        "threshold": 0.5,
+        "predicted_ha": 4053.8,
+        "jaccard": 0.2296
+      },
+      {
+        "threshold": 0.7,
+        "predicted_ha": 3476.5,
+        "jaccard": 0.2102
+      }
+    ]
+  }
+}

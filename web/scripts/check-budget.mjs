@@ -1,28 +1,50 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // First-screen JavaScript budget (web/DESIGN.md). Run after `npm run build`:
 //   npm run check:budget
-// It reads dist/index.html, follows the entry script and its static imports (modulepreload),
-// and compares their gzip size with the budget. Lazily loaded chunks (the GeoTIFF decoder)
-// are not part of the first screen.
+// There are two first screens, one per page (T-058). Each is the entry script and its static
+// imports plus the page's own chunk and the chunks that chunk imports statically. Chunks that
+// are loaded later (the GeoTIFF decoder, which the map imports on demand) are not counted.
+// Sizes are gzip, level 9. Uses Vite's manifest (dist/.vite/manifest.json).
 import { readFileSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
 
 const BUDGET_KB = 120;
+// Each page's chunk is found by its file name: Vite names a shared chunk by its first member.
+const PAGES = { map: /^assets\/App-.*\.js$/, home: /^assets\/Home-.*\.js$/ };
 const dist = new URL('../dist/', import.meta.url);
-const html = readFileSync(new URL('index.html', dist), 'utf8');
-const files = [
-  ...html.matchAll(/<script[^>]+src="\/([^"]+\.js)"/g),
-  ...html.matchAll(/<link[^>]+rel="modulepreload"[^>]+href="\/([^"]+\.js)"/g),
-].map((match) => match[1]);
-let total = 0;
-for (const file of new Set(files)) {
-  const size = gzipSync(readFileSync(new URL(file, dist)), { level: 9 }).length;
-  total += size;
-  console.log(`${file}: ${(size / 1024).toFixed(1)} KiB gzip`);
+const manifest = JSON.parse(readFileSync(new URL('.vite/manifest.json', dist), 'utf8'));
+
+function closure(key, seen = new Set()) {
+  if (seen.has(key)) return seen;
+  seen.add(key);
+  for (const next of manifest[key]?.imports ?? []) closure(next, seen);
+  return seen;
 }
-const kb = total / 1024;
-console.log(`First-screen JavaScript: ${kb.toFixed(1)} KiB gzip (budget ${BUDGET_KB} KiB)`);
-if (kb > BUDGET_KB) {
+const entry = Object.keys(manifest).find((key) => manifest[key].isEntry);
+const chunkOf = (pattern) => Object.keys(manifest).find((key) => pattern.test(manifest[key].file));
+if (!entry) throw new Error('No entry in the Vite manifest.');
+
+const size = (key) =>
+  gzipSync(readFileSync(new URL(manifest[key].file, dist)), { level: 9 }).length;
+
+let failed = false;
+for (const [page, pattern] of Object.entries(PAGES)) {
+  const source = chunkOf(pattern);
+  if (!source) throw new Error(`No chunk matches ${pattern} in the build.`);
+  const keys = new Set([...closure(entry), ...closure(source)]);
+  let total = 0;
+  for (const key of keys) {
+    const bytes = size(key);
+    total += bytes;
+    console.log(`  ${page}: ${manifest[key].file}: ${(bytes / 1024).toFixed(1)} KiB gzip`);
+  }
+  const kb = total / 1024;
+  console.log(
+    `First-screen JavaScript, ${page}: ${kb.toFixed(1)} KiB gzip (budget ${BUDGET_KB} KiB)`,
+  );
+  if (kb > BUDGET_KB) failed = true;
+}
+if (failed) {
   console.error('Over budget.');
   process.exit(1);
 }

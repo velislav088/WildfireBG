@@ -17,7 +17,7 @@ for (const [language, locale] of [
       const api = await mockApi(page);
       await open(page, locale);
       await runToResult(page, locale);
-      const overlay = page.locator('img.probability-image');
+      const overlay = page.locator('.probability-image');
 
       await page.getByRole('button', { name: locale.controls.clear }).click();
       const status = page.getByRole('status').filter({ hasText: locale.undo.cleared });
@@ -40,12 +40,12 @@ for (const [language, locale] of [
 
       await select.selectOption('kresna');
       await expect(page.getByText(locale.undo.landscapeCleared)).toBeVisible();
-      await expect(page.locator('img.probability-image')).toHaveCount(0);
+      await expect(page.locator('.probability-image')).toHaveCount(0);
 
       await page.locator('body').click({ position: { x: 5, y: 790 } });
       await page.keyboard.press('ControlOrMeta+z');
       await expect(select).toHaveValue('synthetic-01');
-      await expect(page.locator('img.probability-image')).toBeVisible();
+      await expect(page.locator('.probability-image')).toBeVisible();
       await expect(page.getByText(locale.undo.landscapeCleared)).toHaveCount(0);
     });
 

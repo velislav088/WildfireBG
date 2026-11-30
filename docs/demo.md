@@ -84,8 +84,8 @@ below 30 m/s, the API limit.
 In the app, choose the **Simulation length** under the wind fields: Short (100 steps), Standard
 (400 steps, the default) or Long (1000 steps). Run the same ignition and wind three times, once for
 each length, and compare how far the overlay reaches. The summary under the result shows the steps
-used. Lengths are counted in steps only: a step has no calibrated duration, so the app never
-presents them as minutes or hours. Long takes noticeably longer on the CPU (about 50 s), so run it
+used. Lengths are counted in steps. A step has no calibrated duration; from T-053 the app also shows an
+approximate time next to the step (12 s per step, ADR-0023), never alone and never as a forecast. Long takes noticeably longer on the CPU (about 50 s), so run it
 on a GPU worker during the demo or show it from a screenshot.
 
 The same runs can be made against the API (`max_steps` 100, 400 or 1000):
@@ -153,6 +153,34 @@ times the cell area (0.09 ha). The centroid is the probability-weighted centre, 
 the ignition cell. The API picks its own seed, so a run in the app gives slightly different
 numbers. Engine times are from `run_manifest.json` on a loaded laptop. The recorded app runs
 in `docs/demo/README.md` were faster (about 7 s for 400 steps).
+
+## Scenario 4: watch the fire grow
+
+**Question it answers:** how large is the fire after a given time, and does it calm down?
+
+After a run, the sheet shows **Spread over time** above the legend. The slider starts at the end of
+the run, where the picture equals the usual result. Press **Play**: the overlay grows from the
+ignition cell over about ten seconds, whatever the run's length. Drag the slider to stop at a
+moment. The text gives the step and, next to it, an approximate time ("step 120 of 400, ≈ 24 min",
+ADR-0023; the sentence under the chart says how rough it is). Two numbers follow: the expected
+burned area so far, and the area added in the last tenth of the run. The small chart shows the whole
+growth curve.
+
+- **Kresna, 6 m/s toward 225°, Standard length (measured on 17 November):** about 2,840 ha at the last
+  step, 124 ha at step 100 and 190 ha at step 120. The fire is still growing at step 400, so the curve
+  has not flattened: say so, and show that at the last step the picture is the usual result.
+- **Synthetic tile, wind 0, Standard length:** about 1,760 ha, and 231 ha were still added in the last
+  tenth of the run, so this one has not flattened either. A curve flattens when the fire has burned out
+  or has no burnable land left; the answer to "does it keep growing?" is then the added area falling
+  to 0. Within 400 steps these two examples keep growing, because a step is about 12 seconds.
+- **Start the fire near the middle of the dashed rectangle.** The landscape ends at the rectangle,
+  so a start near its western edge with wind toward 225° runs into the edge within the run, and the
+  overlay looks cut off (checked on 29 November).
+- The picture is the **typical arrival over many simulations**, not one fire. It never says when a
+  real fire would reach a place.
+- From the keyboard: the slider takes the arrow keys, Play and Pause take Space or Enter. With
+  reduced motion nothing plays by itself.
+- Older runs, or an engine without the arrival-time raster, show the static result as before.
 
 ## Offline and failure fallbacks
 

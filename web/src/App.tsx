@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ApiError } from './api/client';
 import { readLandscapes, writeLandscapes } from './api/landscapeCache';
@@ -10,6 +10,8 @@ import OverlayControls from './map/OverlayControls';
 import { gridBounds, insideBounds, type Bounds } from './map/bounds';
 import type { DecodedRaster } from './map/decoder';
 import CommandMenu, { type Command } from './ui/CommandMenu';
+import LanguageSelect from './ui/LanguageSelect';
+import ThemeButton from './ui/ThemeButton';
 import UndoToast, { type UndoState } from './ui/UndoToast';
 import { prefersReducedMotion, withViewTransition } from './ui/motion';
 import { ariaShortcut, isMod, Keys, shortcutKeys } from './ui/shortcuts';
@@ -23,7 +25,7 @@ interface Props {
 // Every run simulates this many fires (docs/api.md limits).
 const ENSEMBLE_SIZE = 500;
 // The only simulation lengths the app offers (T-048): a closed set inside the API limit of 1000
-// steps. A step has no calibrated duration, so lengths are named and counted in steps only.
+// steps. A step has only a rough duration (ADR-0023); formatMoment is the one place that shows it.
 const LENGTHS = [
   { id: 'Short', steps: 100 },
   { id: 'Standard', steps: 400 },
@@ -52,6 +54,8 @@ interface Snapshot {
 
 // The GeoTIFF decoder is only needed for a result, so it stays out of the first screen.
 const loadDecoder = () => import('./map/decoder');
+// So is the time control: it is drawn only for a result that has an arrival-time raster.
+const TimeControl = lazy(() => import('./map/TimeControl'));
 
 function useMedia(query: string): boolean {
   const [matches, setMatches] = useState(() => window.matchMedia?.(query).matches ?? false);
@@ -112,7 +116,6 @@ export default function App({ api, mock = false }: Props): JSX.Element {
   }, []);
   useEffect(() => {
     document.title = t('app.title');
-    document.documentElement.lang = i18n.resolvedLanguage ?? 'en';
   }, [i18n.resolvedLanguage, t]);
   useEffect(() => {
     const controller = new AbortController();
@@ -209,12 +212,27 @@ export default function App({ api, mock = false }: Props): JSX.Element {
       (value) => {
         setRun(value);
         if (value.state === 'succeeded') {
+          const maxSteps = value.request.max_steps;
           void api
             .result(runId, controller.signal)
-            .then(async (value) => {
-              const bytes = await api.probability(value, controller.signal);
-              const { decodeProbability } = await loadDecoder();
-              const decoded = await decodeProbability(bytes, value.grid, controller.signal);
+            .then(async (found) => {
+              const bytes = await api.probability(found, controller.signal);
+              const { decodeProbability, decodeArrival, makeFrames } = await loadDecoder();
+              const decoded = await decodeProbability(bytes, found.grid, controller.signal);
+              // An older engine has no arrival-time raster (ADR-0024). If it is missing or cannot
+              // be read, the result is still the static map, as before.
+              if (found.arrival_time_url) {
+                try {
+                  const arrival = await decodeArrival(
+                    await api.arrival(found, controller.signal),
+                    found.grid,
+                    controller.signal,
+                  );
+                  decoded.frames = makeFrames(decoded, arrival, maxSteps, found.grid.cell_size_m);
+                } catch (error) {
+                  if (controller.signal.aborted) throw error;
+                }
+              }
               if (!controller.signal.aborted) setRaster(decoded);
             })
             .catch((error: unknown) => {
@@ -445,258 +463,260 @@ export default function App({ api, mock = false }: Props): JSX.Element {
 
   return (
     <div className={`app-shell${sheetHidden ? ' is-sheet-hidden' : ''}`}>
-      <header className="masthead">
-        <div className="brand">
-          <svg className="brand-mark" viewBox="0 0 40 40" aria-hidden="true" focusable="false">
-            <ellipse cx="20" cy="21" rx="17" ry="13" />
-            <ellipse cx="19" cy="21" rx="11.5" ry="8.5" />
-            <ellipse cx="18" cy="21" rx="6" ry="4.5" />
-            <circle className="brand-ember" cx="17" cy="21" r="2.6" />
-          </svg>
-          <div>
-            <h1 className="wordmark">{t('app.title')}</h1>
-            <p className="tagline">{t('app.subtitle')}</p>
+      <div className="panel">
+        <header className="masthead">
+          <div className="brand">
+            <svg className="brand-mark" viewBox="0 0 40 40" aria-hidden="true" focusable="false">
+              <ellipse cx="20" cy="21" rx="17" ry="13" />
+              <ellipse cx="19" cy="21" rx="11.5" ry="8.5" />
+              <ellipse cx="18" cy="21" rx="6" ry="4.5" />
+              <circle className="brand-ember" cx="17" cy="21" r="2.6" />
+            </svg>
+            <div>
+              <h1 className="wordmark">{t('app.title')}</h1>
+              <p className="tagline">{t('app.subtitle')}</p>
+            </div>
           </div>
-        </div>
-        <div className="masthead-tools">
-          <div className="language-switcher">
-            <label htmlFor="language" className="visually-hidden">
-              {t('language.label')}
-            </label>
-            <select
-              id="language"
-              value={i18n.resolvedLanguage}
-              onChange={(event) => {
-                void i18n.changeLanguage(event.target.value);
-              }}
-            >
-              <option value="en" lang="en">
-                {t('language.en')}
-              </option>
-              <option value="bg" lang="bg">
-                {t('language.bg')}
-              </option>
-            </select>
+          <div className="masthead-tools">
+            <LanguageSelect />
+            <ThemeButton />
           </div>
-        </div>
-      </header>
-      <aside id="sheet" ref={sheet} className="sheet" aria-labelledby="sheet-title">
-        <div className="sheet-handle" {...swipe} onPointerCancel={swipe.onPointerUp}>
-          <span className="sheet-grabber" aria-hidden="true" />
-          <div className="sheet-head">
-            <h2 id="sheet-title" className="sheet-title">
-              {t('controls.title')}
-            </h2>
-            <span className={`mode${mock ? ' is-mock' : ''}`}>
-              {t(mock ? 'app.mock' : 'app.live')}
-            </span>
+        </header>
+        <aside id="sheet" ref={sheet} className="sheet" aria-labelledby="sheet-title">
+          <div className="sheet-handle" {...swipe} onPointerCancel={swipe.onPointerUp}>
+            <span className="sheet-grabber" aria-hidden="true" />
+            <div className="sheet-head">
+              <h2 id="sheet-title" className="sheet-title">
+                {t('controls.title')}
+              </h2>
+              <span className={`mode${mock ? ' is-mock' : ''}`}>
+                {t(mock ? 'app.mock' : 'app.live')}
+              </span>
+            </div>
           </div>
-        </div>
-        <div ref={sheetBody} className="sheet-body">
-          <div className="sheet-body-inner">
-            <p className="instructions">{t('app.instructions')}</p>
-            <form
-              ref={form}
-              className="steps"
-              onSubmit={(event) => {
-                void submit(event);
-              }}
-            >
-              <ol className="step-list" aria-label={t('controls.stepsLabel')}>
-                <li className={stepClass(0)}>
-                  <span className="step-marker" aria-hidden="true">
-                    {number(1)}
-                  </span>
-                  <div className="step-body" aria-busy={landscapes.length === 0 && !errorCode}>
-                    <label htmlFor="landscape" className="step-title">
-                      {t('controls.landscape')}
-                    </label>
-                    {landscapes.length > 0 ? (
-                      <select
-                        id="landscape"
-                        value={landscape}
-                        onChange={(event) => chooseLandscape(event.target.value)}
-                        disabled={busy}
+          <div ref={sheetBody} className="sheet-body">
+            <div className="sheet-body-inner">
+              <p className="instructions">{t('app.instructions')}</p>
+              <form
+                ref={form}
+                className="steps"
+                onSubmit={(event) => {
+                  void submit(event);
+                }}
+              >
+                <ol className="step-list" aria-label={t('controls.stepsLabel')}>
+                  <li className={stepClass(0)}>
+                    <span className="step-marker" aria-hidden="true">
+                      {number(1)}
+                    </span>
+                    <div className="step-body" aria-busy={landscapes.length === 0 && !errorCode}>
+                      <label htmlFor="landscape" className="step-title">
+                        {t('controls.landscape')}
+                      </label>
+                      {landscapes.length > 0 ? (
+                        <select
+                          id="landscape"
+                          value={landscape}
+                          onChange={(event) => chooseLandscape(event.target.value)}
+                          disabled={busy}
+                        >
+                          {landscapes.map((item) => (
+                            <option key={item.id} value={item.id}>
+                              {landscapeName(item.id)}
+                            </option>
+                          ))}
+                        </select>
+                      ) : (
+                        <div className={`skeleton skeleton-field${errorCode ? ' is-still' : ''}`}>
+                          <span className="visually-hidden">{t('controls.loadingLandscapes')}</span>
+                        </div>
+                      )}
+                    </div>
+                  </li>
+                  <li className={stepClass(1)}>
+                    <span className="step-marker" aria-hidden="true">
+                      {number(2)}
+                    </span>
+                    <div className="step-body">
+                      <h3 className="step-title">{t('controls.ignition')}</h3>
+                      <p className={`coordinates${point ? ' has-point' : ''}`} aria-live="polite">
+                        {point
+                          ? t('controls.coordinates', {
+                              lat: number(point.lat),
+                              lon: number(point.lon),
+                            })
+                          : t('controls.selectPoint')}
+                      </p>
+                    </div>
+                  </li>
+                  <li className={stepClass(2)}>
+                    <span className="step-marker" aria-hidden="true">
+                      {number(3)}
+                    </span>
+                    <div className="step-body">
+                      <h3 className="step-title">{t('controls.wind')}</h3>
+                      <div className="wind-fields">
+                        <div className="field">
+                          <label htmlFor="speed">{t('controls.speed')}</label>
+                          <input
+                            id="speed"
+                            type="number"
+                            inputMode="decimal"
+                            min="0"
+                            max="30"
+                            step="0.1"
+                            value={speed}
+                            onChange={(event) => setSpeed(event.target.value)}
+                            disabled={busy}
+                          />
+                          <output htmlFor="speed" className="field-note">
+                            {t('controls.speedValue', { value: number(Number(speed)) })}
+                          </output>
+                        </div>
+                        <div className="field">
+                          <label htmlFor="direction">{t('controls.direction')}</label>
+                          <input
+                            id="direction"
+                            type="number"
+                            inputMode="numeric"
+                            min="0"
+                            max="360"
+                            step="1"
+                            value={direction}
+                            onChange={(event) => setDirection(event.target.value)}
+                            disabled={busy}
+                          />
+                          <p className="field-note">
+                            {t('controls.directionValue', { value: number(Number(direction)) })}
+                          </p>
+                        </div>
+                      </div>
+                      <p className="hint">{t('controls.windHelp')}</p>
+                      {!validWind && <p className="validation">{t('controls.invalidWind')}</p>}
+                      <fieldset className="length" disabled={busy}>
+                        <legend>{t('controls.length')}</legend>
+                        <div className="length-options">
+                          {LENGTHS.map((length) => (
+                            <label key={length.id} className="length-option">
+                              <input
+                                type="radio"
+                                name="length"
+                                value={length.steps}
+                                checked={simSteps === length.steps}
+                                onChange={() => setSimSteps(length.steps)}
+                              />
+                              <span className="length-name">
+                                {t(`controls.length${length.id}`)}
+                              </span>
+                              <span className="length-steps">
+                                {t('controls.lengthSteps', { value: number(length.steps) })}
+                              </span>
+                            </label>
+                          ))}
+                        </div>
+                        {simSteps === LENGTHS[2].steps && (
+                          <p className="field-note">{t('controls.lengthLongNote')}</p>
+                        )}
+                      </fieldset>
+                    </div>
+                  </li>
+                </ol>
+                <button
+                  className="run-button"
+                  type="submit"
+                  disabled={!canRun}
+                  aria-keyshortcuts={ariaShortcut('Enter')}
+                  title={t('controls.runHint', { keys: shortcutKeys('Enter').join('+') })}
+                >
+                  <span>{t(submitting ? 'controls.submitting' : 'controls.run')}</span>
+                  <Keys keys={shortcutKeys('Enter')} />
+                </button>
+              </form>
+              <section className="run-status" aria-live="polite" aria-atomic="true">
+                {submitting && <p className="state">{t('controls.submitting')}</p>}
+                {run && (
+                  <>
+                    <h3>{t('status.title')}</h3>
+                    <p className={`state is-${run.state}`}>{t(`status.${run.state}`)}</p>
+                    {!isTerminal(run.state) && (
+                      <div
+                        className="progress"
+                        role="progressbar"
+                        aria-label={t('status.progress')}
                       >
-                        {landscapes.map((item) => (
-                          <option key={item.id} value={item.id}>
-                            {landscapeName(item.id)}
-                          </option>
-                        ))}
-                      </select>
-                    ) : (
-                      <div className={`skeleton skeleton-field${errorCode ? ' is-still' : ''}`}>
-                        <span className="visually-hidden">{t('controls.loadingLandscapes')}</span>
+                        <span />
                       </div>
                     )}
-                  </div>
-                </li>
-                <li className={stepClass(1)}>
-                  <span className="step-marker" aria-hidden="true">
-                    {number(2)}
-                  </span>
-                  <div className="step-body">
-                    <h3 className="step-title">{t('controls.ignition')}</h3>
-                    <p className={`coordinates${point ? ' has-point' : ''}`} aria-live="polite">
-                      {point
-                        ? t('controls.coordinates', {
-                            lat: number(point.lat),
-                            lon: number(point.lon),
-                          })
-                        : t('controls.selectPoint')}
-                    </p>
-                  </div>
-                </li>
-                <li className={stepClass(2)}>
-                  <span className="step-marker" aria-hidden="true">
-                    {number(3)}
-                  </span>
-                  <div className="step-body">
-                    <h3 className="step-title">{t('controls.wind')}</h3>
-                    <div className="wind-fields">
-                      <div className="field">
-                        <label htmlFor="speed">{t('controls.speed')}</label>
-                        <input
-                          id="speed"
-                          type="number"
-                          inputMode="decimal"
-                          min="0"
-                          max="30"
-                          step="0.1"
-                          value={speed}
-                          onChange={(event) => setSpeed(event.target.value)}
-                          disabled={busy}
-                        />
-                        <output htmlFor="speed" className="field-note">
-                          {t('controls.speedValue', { value: number(Number(speed)) })}
-                        </output>
-                      </div>
-                      <div className="field">
-                        <label htmlFor="direction">{t('controls.direction')}</label>
-                        <input
-                          id="direction"
-                          type="number"
-                          inputMode="numeric"
-                          min="0"
-                          max="360"
-                          step="1"
-                          value={direction}
-                          onChange={(event) => setDirection(event.target.value)}
-                          disabled={busy}
-                        />
-                        <p className="field-note">
-                          {t('controls.directionValue', { value: number(Number(direction)) })}
-                        </p>
-                      </div>
-                    </div>
-                    <p className="hint">{t('controls.windHelp')}</p>
-                    {!validWind && <p className="validation">{t('controls.invalidWind')}</p>}
-                    <fieldset className="length" disabled={busy}>
-                      <legend>{t('controls.length')}</legend>
-                      <div className="length-options">
-                        {LENGTHS.map((length) => (
-                          <label key={length.id} className="length-option">
-                            <input
-                              type="radio"
-                              name="length"
-                              value={length.steps}
-                              checked={simSteps === length.steps}
-                              onChange={() => setSimSteps(length.steps)}
-                            />
-                            <span className="length-name">{t(`controls.length${length.id}`)}</span>
-                            <span className="length-steps">
-                              {t('controls.lengthSteps', { value: number(length.steps) })}
-                            </span>
-                          </label>
-                        ))}
-                      </div>
-                      {simSteps === LENGTHS[2].steps && (
-                        <p className="field-note">{t('controls.lengthLongNote')}</p>
-                      )}
-                    </fieldset>
-                  </div>
-                </li>
-              </ol>
-              <button
-                className="run-button"
-                type="submit"
-                disabled={!canRun}
-                aria-keyshortcuts={ariaShortcut('Enter')}
-                title={t('controls.runHint', { keys: shortcutKeys('Enter').join('+') })}
-              >
-                <span>{t(submitting ? 'controls.submitting' : 'controls.run')}</span>
-                <Keys keys={shortcutKeys('Enter')} />
-              </button>
-            </form>
-            <section className="run-status" aria-live="polite" aria-atomic="true">
-              {submitting && <p className="state">{t('controls.submitting')}</p>}
-              {run && (
-                <>
-                  <h3>{t('status.title')}</h3>
-                  <p className={`state is-${run.state}`}>{t(`status.${run.state}`)}</p>
-                  {!isTerminal(run.state) && (
-                    <div className="progress" role="progressbar" aria-label={t('status.progress')}>
-                      <span />
-                    </div>
-                  )}
-                  <p className="run-id">{t('status.runId', { id: run.id })}</p>
-                </>
-              )}
-            </section>
-            {errorCode && (
-              <p className="error" role="alert">
-                {t(i18n.exists(`errors.${errorCode}`) ? `errors.${errorCode}` : 'errors.generic')}
-              </p>
-            )}
-            {pending && !raster && (
-              <div className="result result-skeleton" aria-hidden="true">
-                <span className="skeleton skeleton-line is-short" />
-                <span className="skeleton skeleton-row" />
-                <span className="skeleton skeleton-row" />
-                <span className="skeleton skeleton-row" />
-                <span className="skeleton skeleton-legend" />
-              </div>
-            )}
-            {raster && (
-              <section className="result" ref={result}>
-                {submitted && (
-                  <>
-                    <h3>{t('summary.title')}</h3>
-                    <dl className="summary">
-                      <div>
-                        <dt>{t('summary.landscape')}</dt>
-                        <dd>{landscapeName(submitted.landscape)}</dd>
-                      </div>
-                      <div>
-                        <dt>{t('summary.wind')}</dt>
-                        <dd>
-                          {t('summary.windValue', {
-                            speed: number(submitted.speed),
-                            direction: number(submitted.direction),
-                          })}
-                        </dd>
-                      </div>
-                      <div>
-                        <dt>{t('summary.members')}</dt>
-                        <dd>{number(ENSEMBLE_SIZE)}</dd>
-                      </div>
-                      <div>
-                        <dt>{t('summary.steps')}</dt>
-                        <dd>{number(submitted.steps)}</dd>
-                      </div>
-                    </dl>
+                    <p className="run-id">{t('status.runId', { id: run.id })}</p>
                   </>
                 )}
-                <OverlayControls opacity={opacity} onOpacity={setOpacity} />
-                <button type="button" className="quiet-button" onClick={clearResult}>
-                  {t('controls.clear')}
-                </button>
               </section>
-            )}
-            <p className="notice">{t('app.notice')}</p>
+              {errorCode && (
+                <p className="error" role="alert">
+                  {t(i18n.exists(`errors.${errorCode}`) ? `errors.${errorCode}` : 'errors.generic')}
+                </p>
+              )}
+              {pending && !raster && (
+                <div className="result result-skeleton" aria-hidden="true">
+                  <span className="skeleton skeleton-line is-short" />
+                  <span className="skeleton skeleton-row" />
+                  <span className="skeleton skeleton-row" />
+                  <span className="skeleton skeleton-row" />
+                  <span className="skeleton skeleton-legend" />
+                </div>
+              )}
+              {raster && (
+                <section className="result" ref={result}>
+                  {submitted && (
+                    <>
+                      <h3>{t('summary.title')}</h3>
+                      <dl className="summary">
+                        <div>
+                          <dt>{t('summary.landscape')}</dt>
+                          <dd>{landscapeName(submitted.landscape)}</dd>
+                        </div>
+                        <div>
+                          <dt>{t('summary.wind')}</dt>
+                          <dd>
+                            {t('summary.windValue', {
+                              speed: number(submitted.speed),
+                              direction: number(submitted.direction),
+                            })}
+                          </dd>
+                        </div>
+                        <div>
+                          <dt>{t('summary.members')}</dt>
+                          <dd>{number(ENSEMBLE_SIZE)}</dd>
+                        </div>
+                        <div>
+                          <dt>{t('summary.steps')}</dt>
+                          <dd>{number(submitted.steps)}</dd>
+                        </div>
+                      </dl>
+                    </>
+                  )}
+                  {raster.frames && (
+                    <Suspense fallback={null}>
+                      {/* Keyed to the result's own store, so a result restored by Undo gets a
+                          fresh control and no playback of the replaced result carries over. */}
+                      <TimeControl
+                        key={run?.id ?? 'result'}
+                        timeline={raster.frames.timeline}
+                        store={raster.frames.store}
+                      />
+                    </Suspense>
+                  )}
+                  <OverlayControls opacity={opacity} onOpacity={setOpacity} />
+                  <button type="button" className="quiet-button" onClick={clearResult}>
+                    {t('controls.clear')}
+                  </button>
+                </section>
+              )}
+              <p className="notice">{t('app.notice')}</p>
+            </div>
           </div>
-        </div>
-      </aside>
+        </aside>
+      </div>
       <main className="map-panel">
         <MapView
           view={view}

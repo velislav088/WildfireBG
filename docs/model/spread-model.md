@@ -1,4 +1,4 @@
-# Spread model specification (model 0.2-provisional)
+# Spread model specification (model 0.3-provisional)
 
 Status: **provisional and uncalibrated.** The parameters are in
 `config/spread_model.yaml`. This document specifies the model exactly so the CPU and CUDA
@@ -43,9 +43,13 @@ Consequences of this order:
   in *b* − 1 steps. A class with `burn_steps` = 1 would burn out without spreading. The ignition
   cell follows the same rule. Tested by `StepRule.CountdownRunsBeforeSpread` in
   `sim/tests/test_engine.cpp`.
-- A step has no calibrated duration. `time_step_s` in `config/spread_model.yaml` is read and
-  validated (it must be > 0) by `sim/src/config.cpp`, but no formula uses it, and the probabilities
-  are not fitted to observed spread rates. A number of steps must not be presented as clock time.
+- A step has no calibrated duration. `time_step_s` in `config/spread_model.yaml` (12 since model
+  0.3-provisional, ADR-0023) is an approximate scale: the median step that one published grass-fire
+  model implies at wind of 3 to 12 m/s, good to about a factor of two. `sim/src/config.cpp` reads and
+  validates it (it must be > 0), but no formula uses it, and the probabilities are not fitted to
+  observed spread rates. The web app may show an approximate time, always with "≈" and next to the
+  step; the engine and the API stay in steps. It is not checked for shrub or forest, and for the
+  Kresna demo it is far too short (`plausibility.md`, ADR-0023).
 
 ## Ignition probability
 
@@ -105,7 +109,8 @@ over only the members in which the cell burned. Initial ignition has step 0; a t
 in step t ignites at the end of that step and contributes t even if the run stops at that
 cutoff. Multiple successful parents contribute once per cell and member. Never-burned cells
 have value -1 (also GDAL_NODATA metadata), never a physical arrival time. The grid and
-georeferencing match the landscape. Steps have no calibrated duration.
+georeferencing match the landscape. Steps have no calibrated duration; see "Step rule" for the
+approximate scale.
 
 Both engines accumulate uint64 ignition-step sums next to burn counts. Conversion uses
 `float32(double(sum) / double(count))`, or -1 when count is zero. Probability bytes and the
@@ -139,7 +144,8 @@ unvalidated.
 ## Known limitations
 
 - Fuel moisture is one constant, not per cell or per time.
-- A step is not a calibrated unit of time (see "Step rule"). The 60 s `time_step_s` is nominal.
+- A step is not a calibrated unit of time (see "Step rule"). `time_step_s` (12 s, ADR-0023) is a rough
+  display scale from one grass model, not a calibration.
 - No terrain-driven wind, no spotting, no crown fire, no weather time series.
 - Land cover is mapped to fuel classes by a simple table. The mapping is itself uncertain.
 - Parameters are not calibrated. Changing them changes the results. The config file is the
@@ -157,6 +163,7 @@ unvalidated.
 |---------------|--------|--------|
 | 0.1-provisional | Initial values. `fuel_moisture_fraction` 0.10. | Placeholders so the engine could run. |
 | 0.2-provisional | `fuel_moisture_fraction` 0.10 to 0.30. No other value changed. | The 0.10 value was a mistake: it was meant as a moisture content but acts as a multiplier, so it cut every ignition probability by 90 percent. Grass ignited at about 0.045 per neighbour per step and fires died within a few cells. |
+| 0.3-provisional | `time_step_s` 60 to 12. No other value changed; no formula reads it, so no result changes (both rasters of the reference run are byte-identical; `config_sha256` and the model version change in `run_manifest.json`). | ADR-0023: the median step that the grass model of Cheney et al. (1998) implies at wind of 3 to 12 m/s (`plausibility.md`). The old 60 s was four to six times off against it. |
 
 How 0.30 was chosen (8 November 2026, CPU engine, 512 × 512 synthetic landscape, 30 m cells,
 400 steps, 100 members, wind 6 m/s toward the east):

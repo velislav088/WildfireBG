@@ -6,10 +6,12 @@
 # Each parameter says what it means, its unit, and what changing it does.
 
 schema_version: 1
-model_version: "0.2-provisional"
+model_version: "0.3-provisional"
 
 # Ignition and spread stepping
-time_step_s: 60               # One simulation step represents this many seconds. Unit: s.
+# Approximate scale, ADR-0023: the median step implied by one grass-fire model at wind of 3 to 12 m/s.
+# No formula reads it; it is used only to display an approximate time next to the step. It was 60 until 0.3-provisional.
+time_step_s: 12               # One simulation step represents about this many seconds. Unit: s. Rough to a factor of two.
 neighborhood: moore8          # Each burning cell tries its 8 neighbours. Options: moore8.
 max_ignition_probability: 0.95  # Hard cap on any single-step ignition probability. Keeps the model from becoming deterministic.
 

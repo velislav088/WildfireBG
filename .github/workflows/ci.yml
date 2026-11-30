@@ -129,6 +129,7 @@ jobs:
       - run: npm ci
       - run: npm run lint
       - run: npm run check:locales
+      - run: npm run check:tokens
       - run: npm run typecheck
       - run: npm test -- --run
       - run: npm run build
@@ -154,9 +155,13 @@ jobs:
         run: npx playwright install --with-deps chromium
       - name: End-to-end flows against a mocked API
         run: npm run test:e2e
-      - name: Build the Bulgarian report PDF (at most 5 pages)
+      - name: Build the Bulgarian report PDF (at most 5 pages, Times New Roman metrics)
         working-directory: .
-        run: node scripts/docs/build_pdf.mjs report
+        env:
+          WILDFIRE_ALLOW_METRIC_FONT: "1"
+        run: |
+          sudo apt-get install -y --no-install-recommends fonts-liberation
+          node scripts/docs/build_pdf.mjs report
       - name: Build the Bulgarian brochure PDF (exactly 2 pages)
         working-directory: .
         run: node scripts/docs/build_pdf.mjs brochure
@@ -165,8 +170,7 @@ jobs:
         with:
           name: competition-pdfs
           path: |
-            dist-docs/report-bg.pdf
-            dist-docs/brochure-bg.pdf
+            dist-docs/*.pdf
           retention-days: 14
       - name: Upload mobile locale screenshots
         uses: actions/upload-artifact@v7
