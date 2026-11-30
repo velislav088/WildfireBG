@@ -199,6 +199,83 @@ Health's optional `engine_device` shows the configured policy. A succeeded run's
 optional `device` shows its actual manifest value (`cpu` or `cuda:<name>`), so
 an auto fallback is visible without exposing private engine diagnostics.
 
+## Remote laptop worker
+
+1. Sign in to Tailscale on the Windows laptop and join the home server's tailnet.
+   Confirm the server responds to `tailscale ping tailnet-host.example.invalid`,
+   substituting its private Tailscale hostname. Allow this laptop to reach port 5432
+   in the tailnet policy. Publish PostgreSQL on the server's tailnet interface using
+   the [deployment operations guide](deployment-operations.md#optional-postgresql-publish-for-remote-workers).
+2. After the deployed stack's migrations succeed, provision the worker login from
+   the server's checkout as the Compose database owner. Enter a new strong worker
+   password at the hidden Bash prompt.
+
+   ```bash
+   read -rs -p 'Worker password: ' worker_password
+   printf '\n'
+   if [ -n "$worker_password" ]; then
+     bash deploy/compose.sh exec -T postgres psql -X -U wildfire -d wildfire \
+       -v "worker_password=$worker_password" -f - < deploy/sql/worker_role.sql
+   fi
+   unset worker_password
+   ```
+
+3. In the laptop checkout, use Python 3.12+ to create the API environment and build
+   the [CUDA engine](#choose-the-engine-device) in `sim/build-cuda`.
+
+   ```powershell
+   python -m venv api/.venv
+   api/.venv/Scripts/python.exe -m pip install -e "api[dev]"
+   Copy-Item .env.worker.example .env.worker
+   ```
+
+   Edit the ignored `.env.worker` file. Use the `wildfire_worker` role, the private
+   hostname and the worker password. Percent-encode any reserved characters in the
+   URI password. Set `WILDFIRE_ENGINE_BIN` only if you need to point to a specific
+   CUDA build. Keep the file private to the Windows account that launches the worker.
+
+4. Place the verified `synthetic-01` and `kresna` directories from the deployed
+   release under `data/landscapes` or set `WILDFIRE_LANDSCAPES_DIR` in `.env.worker`.
+   Include `manifest.json`, `elevation.tif` and `fuel.tif` in each directory.
+   The launcher checks the images against the checkout's pinned checksums. Follow
+   [landscape build and recovery](deployment-operations.md#first-deploy) if a tile fails.
+5. Plug in the laptop. In Windows power settings set sleep on mains power to
+   **Never** for the demo. Keep the lid open or set its plugged-in action to **Do
+   nothing**. Run `nvidia-smi` and confirm the RTX 5050 is visible.
+
+From Windows PowerShell, run these commands in the checkout:
+
+```powershell
+.\scripts\dev\remote_worker.ps1 start -WhatIf
+.\scripts\dev\remote_worker.ps1 start
+.\scripts\dev\remote_worker.ps1 status
+.\scripts\dev\remote_worker.ps1 stop
+```
+
+If the default Windows PowerShell execution policy blocks local scripts, run the
+checkout launcher with `powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File`
+followed by the script path and command.
+
+`-WhatIf` checks local startup prerequisites. `start` also verifies PostgreSQL
+access, then starts one worker named `laptop-rtx5050` with device policy `auto`
+and zero claim delay. Check a completed public run's `device` for
+`cuda:NVIDIA GeForce RTX 5050 Laptop GPU`. An `engine_cpu_fallback` log entry
+means the laptop used its CPU. `status` checks the saved process identity, probes
+the queue with the worker login and tails `runs/remote-worker/worker.log`.
+Per-attempt engine logs are in `runs/remote-worker/outputs/`. Use `stop` before
+deployed migrations or when you are finished. If Wi-Fi drops, the host can reclaim
+the run after its lease expires. After reconnecting, check `status` and rerun
+`start` if the worker exited.
+
+To rotate the password, stop workers using this login, rerun the same provisioning
+command with a new password and update each worker's private configuration. Start
+them again and confirm PostgreSQL is reachable with `status`.
+
+The self-hosted runner `wildfirebg-rtx5050` shares the laptop GPU. Check GitHub
+Actions for an active GPU job before a heavy demo, and keep GPU jobs out of the
+demo window. Let active runs finish and stop the remote worker before a GPU CI job
+if the public queue could submit more work to the laptop. Start it again after CI.
+
 ## GPU tests in CI
 
 The `gpu` job in `.github/workflows/ci.yml` builds the CUDA target and runs the
@@ -367,6 +444,5 @@ No homelab runner is registered until access and the real hardware check succeed
 
 ## Sections to complete
 
-- Start the worker on the maintainer's laptop (ADR-0010).
 - Verify the deployed T-046 heartbeat/attempt-limit recovery and add operator evidence.
 - Public smoke/uptime failure diagnosis (T-023).
