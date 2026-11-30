@@ -246,6 +246,7 @@
   // The app's ignition marker: an ember dot in a light ring, with an optional pulse.
   function marker(cell) {
     const D = root.Deck;
+    let colours = { theme: null };
     const m = {
       alpha: 0,
       scale: 1,
@@ -253,9 +254,10 @@
       layer: (ctx, mv) => {
         if (m.alpha <= 0) return;
         const [x, y] = mv.toPx(cell.row + 0.5, cell.col + 0.5);
-        const c = D.lib.raster.cssColor;
-        const ember = c('--ember');
-        const ring = c('--marker-ring');
+        if (colours.theme !== D.theme()) {
+          colours = { theme: D.theme(), ember: D.lib.raster.cssColor('--ember'), ring: D.lib.raster.cssColor('--marker-ring') };
+        }
+        const { ember, ring } = colours;
         ctx.save();
         ctx.globalAlpha = m.alpha;
         if (m.pulse > 0 && m.pulse < 1) {

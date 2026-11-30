@@ -306,7 +306,7 @@
     }
     const m = /^#\/(\d+)\.(\d+)$/.exec(root.location.hash);
     const first = m ? { slide: Number(m[1]) - 1, build: Number(m[2]) - 1 } : { slide: 0, build: 0 };
-    current = { slide: Math.min(first.slide, Deck.slides.length - 1), build: 0 };
+    current = { slide: Math.max(0, Math.min(first.slide, Deck.slides.length - 1)), build: 0 };
     Deck.go(current.slide, first.build, { instant: !!m });
     warmTerrain();
     Deck.isReady = true;

@@ -70,3 +70,13 @@ def test_negated_banned_word_passes():
 
 def test_real_deck_copy_passes():
     assert check(load_copy(), REPORT_EN, REPORT_BG, load_allow()) == []
+
+
+def test_a_hedged_negation_does_not_pass():
+    assert check(copy_with("limits", "Това е не само прогноза."), "", "", {})
+    assert check(copy_with("limits", "Не просто прогноза, а повече."), "", "", {})
+
+
+def test_plain_negations_pass():
+    for text in ("Сценарии, не прогнози.", "Това не е прогноза.", "Образователен модел, не оперативна прогноза."):
+        assert check(copy_with("limits", text), "", "", {}) == [], text

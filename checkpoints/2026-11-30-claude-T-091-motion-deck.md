@@ -4,7 +4,7 @@
 - **Session length:** two sessions, 29 and 30 November
 - **Sprint:** 2
 - **Branch(es):** `docs/T-091-motion-deck`
-- **PR(s):** not opened yet (waits for the maintainer)
+- **PR(s):** #163
 
 ## Done this session
 
@@ -48,10 +48,9 @@
 
 - On 30 November the session could not see the GPU (`nvidia-smi`: insufficient permissions); the bake
   reused the CUDA maps of 29 November, marked `"reused": true`.
-- Deferred minor findings of the review: the speaker window does not reconnect after F5 (the README says to
-  press S again); a hand-typed hash `#/0.x` throws; the model slide reads its parameters from code; the
-  facts check accepts "не само прогноза"; the simulation overlay ignores a theme change made from the
-  speaker window; the speaker clock's interval outlives its window; the marker reads theme colours every frame.
+- The seven minor findings of the review were fixed later the same day at the maintainer's request, each
+  with a test that failed first. After a reload of a deck opened from a file, S opens a new speaker
+  window: the browser gives the reloaded page a new origin, so it cannot reach the old one.
 
 ## Proposals outside scope
 
@@ -61,5 +60,5 @@
 
 1. [maintainer] Open `dist-docs/deck.html` on the presentation laptop with the projector, and the Artifact
    link, and say what to change.
-2. [claude] Push the branch and open the PR (WIL-137) when the maintainer agrees.
+2. [claude] Answer CI and review on #163 (Auto-fix is on).
 3. [maintainer] Rehearse twice with the speaker view (M-12) and copy the three files to the USB stick.

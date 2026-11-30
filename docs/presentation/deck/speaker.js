@@ -58,7 +58,11 @@
   }
 
   function tick() {
-    if (!win || win.closed) return;
+    if (!win || win.closed) {
+      clearInterval(timer);
+      timer = null;
+      return;
+    }
     const d = win.document;
     const now = Date.now();
     const total = now - started;
@@ -84,6 +88,26 @@
       win = null;
     }
     if (!win) return;
+    try {
+      void win.document.body;
+    } catch {
+      // The window belongs to an earlier load of the deck: a page opened from a file gets a new
+      // origin on every reload, so this one cannot reach it. Close it and open a fresh one
+      // (S is a key press, so the browser allows the new window).
+      try {
+        win.close();
+        win = root.open('', `deck-speaker-${Date.now()}`, 'popup,width=1280,height=800');
+        void win.document.body;
+      } catch {
+        win = null;
+      }
+      if (!win) return;
+    }
+    fill(win);
+  }
+
+  function fill(w) {
+    win = w;
     // An about:blank window already has its document; it is filled in place.
     const d = win.document;
     d.documentElement.lang = 'bg';
@@ -109,7 +133,25 @@
       started = slideStarted = Date.now();
       tick();
     });
-    win.addEventListener('keydown', (e) => {
+    attach(win);
+    win.eval(WATCH);
+    if (!started) started = slideStarted = Date.now();
+    clearInterval(timer);
+    timer = setInterval(tick, 500);
+    render();
+  }
+
+  // The window outlives a reload of the deck. A small watcher inside it notices the new deck and asks
+  // it to take the window over; the key listener of the old page is replaced, not stacked.
+  const WATCH = `setInterval(() => {
+    const D = window.opener && !window.opener.closed && window.opener.Deck;
+    if (D && D.isReady && D.speaker && D !== window.__deck) { window.__deck = D; D.speaker.adopt(window); }
+  }, 500);`;
+
+  function attach(w) {
+    if (w.__deckKey) w.removeEventListener('keydown', w.__deckKey);
+    w.__deck = Deck;
+    w.__deckKey = (e) => {
       const k = e.key;
       if (['ArrowRight', 'ArrowDown', ' ', 'PageDown'].includes(k)) Deck.next();
       else if (['ArrowLeft', 'ArrowUp', 'PageUp'].includes(k)) Deck.prev();
@@ -119,8 +161,15 @@
         blank.hidden = !blank.hidden;
       } else return;
       e.preventDefault();
-    });
-    if (!started) started = slideStarted = Date.now();
+    };
+    w.addEventListener('keydown', w.__deckKey);
+  }
+
+  function adopt(w) {
+    if (!w || w.closed || !w.document.querySelector('[data-speaker]')) return;
+    win = w;
+    attach(w);
+    started = slideStarted = Date.now();
     clearInterval(timer);
     timer = setInterval(tick, 500);
     render();
@@ -140,5 +189,5 @@
     render();
   };
 
-  Deck.speaker = { open, render };
+  Deck.speaker = { open, render, adopt, ticking: () => timer !== null };
 })(globalThis);

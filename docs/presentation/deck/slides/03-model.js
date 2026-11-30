@@ -82,12 +82,24 @@ Deck.slide({
     const windLabel = q('.wind-label');
 
     const state = { speed: 0, slope: 0 };
-    const base = { base: 0.45, moisture: 0.3, towardDeg: 90, cap: 0.95 };
+    // Grass on flat ground, from the engine's own parameters (meta.model, baked from spread_model.yaml).
+    const base = () => {
+      const m = Deck.meta.model;
+      return {
+        base: m.fuel['1'].base_ignition,
+        moisture: m.fuel_moisture_fraction,
+        cap: m.max_ignition_probability,
+        windCoefficient: m.wind_coefficient,
+        slopeCoefficient: m.slope_coefficient,
+        towardDeg: 90,
+      };
+    };
     function render() {
+      const b = base();
       for (let n = 0; n < 8; n++) {
         const dr = lib.model.DR[n];
         const tanS = -dr * state.slope; // northern neighbours uphill, southern downhill
-        const p = lib.model.ignitionP({ ...base, speed: state.speed, n, tanS });
+        const p = lib.model.ignitionP({ ...b, speed: state.speed, n, tanS });
         const c = cells.find((x) => x.dr === dr && x.dc === lib.model.DC[n]);
         c.label.textContent = lib.format.bg(p, 3);
         c.g.classList.toggle('uphill', tanS > 0);

@@ -58,6 +58,7 @@ second screen. Press **F** for full screen on the projector and **S** for the sp
 - [ ] On the real projector, try both themes and keep the one that reads better (T).
 - [ ] Plug in the projector first, then open the deck and step through every slide once (Home, then →
       to the end, then Home): the first visit of a slide prepares its pictures, so the talk runs warm.
-- [ ] After a reload (F5), press S again: the speaker window does not reconnect by itself.
+- [ ] After a reload (F5), press S: a deck opened from a file cannot reach its old speaker window, so S
+      closes it and opens a new one.
 - [ ] Rehearse twice with the speaker view (M-12).
 - [ ] Copy `deck.html`, `deck.pdf` and `presentation.pptx` to the USB stick and the package folder.

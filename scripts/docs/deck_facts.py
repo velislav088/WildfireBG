@@ -48,8 +48,13 @@ def _fields(slide: dict) -> list:
         (f"text.{k}", v) for k, v in slide.get("text", {}).items()]
 
 
+HEDGES = {"само", "просто", "точно", "съвсем", "непременно"}
+
+
 def _negated(text: str, start: int) -> bool:
-    return re.search(r"(?:^|\W)не(?:\s+\w+){0,2}\s*$", text[max(0, start - 30):start]) is not None
+    """True for "не прогноза", "не е прогноза", "не оперативна прогноза"; false for "не само прогноза"."""
+    m = re.search(r"(?:^|\W)не((?:\s+\w+){0,2})\s*$", text[max(0, start - 30):start], re.IGNORECASE)
+    return m is not None and not (set(m.group(1).lower().split()) & HEDGES)
 
 
 def check(copy: dict, report_en: str, report_bg: str, allow: dict) -> list:

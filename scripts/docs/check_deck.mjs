@@ -276,6 +276,67 @@ async function caseContextLoss(browser) {
   await context.close();
 }
 
+async function caseMinors(browser) {
+  // A hand-typed hash before the first slide.
+  {
+    const { context, page, problems } = await openDeck(browser, { hash: '#/0.3' });
+    const s = await state(page);
+    record('hash before the first slide', s.slide === 0 && !problems.length, JSON.stringify({ s, problems }));
+    await context.close();
+  }
+  // The model slide takes its parameters from the bake (meta.model), not from code.
+  {
+    const { context, page, problems } = await openDeck(browser);
+    const label = await page.evaluate(() => {
+      const D = window.Deck;
+      D.meta.model.fuel_moisture_fraction = 0.6;
+      const i = D.slides.findIndex((s) => s.id === 'model');
+      D.go(i, 0, { instant: true });
+      return Array.from(D.slides[i].el.querySelectorAll('svg text')).map((t) => t.textContent);
+    });
+    record('model slide reads meta.model', label.includes('0,270') && !problems.length, JSON.stringify({ label, problems }));
+    await context.close();
+  }
+  // The simulation overlay follows a theme change made while it is open.
+  {
+    const { context, page, problems } = await openDeck(browser);
+    await page.evaluate(() => window.Deck.setTheme('light'));
+    await page.keyboard.press('d');
+    await page.waitForTimeout(300);
+    const patch = async () => (await page.screenshot({ clip: { x: 1700, y: 300, width: 40, height: 40 } })).toString('base64');
+    const before = await patch();
+    await page.evaluate(() => window.Deck.setTheme('dark'));
+    await page.waitForTimeout(300);
+    const after = await patch();
+    record('simulation follows the theme', before !== after && !problems.length, problems.join('; '));
+    await context.close();
+  }
+  // The speaker clock stops when its window closes, and the speaker reconnects after a reload.
+  {
+    const { context, page, problems } = await openDeck(browser);
+    let [pop] = await Promise.all([page.waitForEvent('popup'), page.keyboard.press('s')]);
+    await pop.waitForSelector('[data-speaker]');
+    await page.reload();
+    await page.waitForFunction(() => window.Deck && window.Deck.isReady === true);
+    // From a file the reloaded deck has a new origin, so S replaces the old window with a new one.
+    [pop] = await Promise.all([page.waitForEvent('popup'), page.keyboard.press('s')]);
+    await pop.waitForSelector('[data-speaker]');
+    await page.keyboard.press('ArrowRight');
+    const d = await state(page);
+    const sp = await pop.evaluate(() => {
+      const el = document.querySelector('[data-speaker]');
+      return { slide: Number(el.dataset.slide), build: Number(el.dataset.build) };
+    });
+    record('speaker reconnects after a reload', sp.slide === d.slide && sp.build === d.build && !problems.length,
+      JSON.stringify({ deck: d, speaker: sp, problems }));
+    await pop.close();
+    await page.waitForTimeout(1200);
+    const ticking = await page.evaluate(() => window.Deck.speaker.ticking());
+    record('speaker clock stops with its window', ticking === false, JSON.stringify({ ticking }));
+    await context.close();
+  }
+}
+
 async function walk(browser, [width, height], theme, reduced) {
   const name = `walk ${width}x${height} ${theme}${reduced ? ' reduced' : ''}`;
   const { context, page, problems } = await openDeck(browser, { width, height, reduced });
@@ -334,6 +395,7 @@ try {
   if (!ONLY) {
     await guarded('simulation edges', caseSimulationEdges);
     await guarded('context loss', caseContextLoss);
+    await guarded('minors', caseMinors);
     await caseNavigation(headless);
     await caseRapid(headless);
     await caseTheme(headless);

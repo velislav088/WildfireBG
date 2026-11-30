@@ -203,6 +203,12 @@
     },
   };
 
+  const setTheme = Deck.setTheme;
+  Deck.setTheme = function (theme) {
+    setTheme(theme);
+    if (ui && ui.el.classList.contains('is-open')) ui.mv.draw();
+  };
+
   Deck.closeOverlays = function () {
     Deck.sim.close();
     if (Deck.speaker && Deck.speaker.closeOverlay) Deck.speaker.closeOverlay();
