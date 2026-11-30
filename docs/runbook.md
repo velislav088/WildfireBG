@@ -4,15 +4,20 @@ Operational steps for the demo and the hosted service.
 
 ## Docker hosting
 
-The Docker-only localhost quick start is
-`docker compose -f deploy/docker-compose.yml up -d --build` (open
-<http://127.0.0.1:8180>). For hosting, copy `deploy/.env.example` to `deploy/.env`,
-set a random database password and the HTTPS Tailscale Funnel URL as the public origin,
-then use `bash deploy/compose.sh up -d --build`. On the homelab, load the host firewall rules
-of the operations guide first (they keep local users away from the trusted backend port), then run
-`tailscale funnel --bg <port>` with the configured `WILDFIRE_FUNNEL_PORT`. Tailscale supplies
-the public hostname and terminates HTTPS, and Caddy listens on a port published only to
-loopback. Cloudflare Tunnel remains available as an alternative for an existing tunnel.
+For the local Compose stack, run `docker compose -f deploy/docker-compose.yml up -d --build`
+from the repository root and open <http://127.0.0.1:8180>.
+
+The hosted stack runs on the Linux homelab with Docker Engine 28 or later.
+Copy [`deploy/.env.example`](../deploy/.env.example) to `deploy/.env`. Set
+`POSTGRES_PASSWORD` to a random URL-safe password of at least 24 characters,
+and set `WILDFIRE_PUBLIC_ORIGIN` to the HTTPS Tailscale Funnel URL with no
+trailing slash. Keep `WILDFIRE_HTTP_BIND` on loopback and leave
+`CLOUDFLARE_TUNNEL_TOKEN` empty for Funnel. Run `bash deploy/compose.sh up -d --build`.
+Apply the [host firewall rules](deployment-operations.md#tailscale-funnel)
+before enabling Funnel. Pass the configured `WILDFIRE_FUNNEL_PORT` to
+`tailscale funnel --bg` (default 8181). Tailscale terminates HTTPS and forwards
+requests to Caddy's loopback publish. The web build uses the page origin for
+API requests. The operations guide also covers Cloudflare Tunnel.
 
 Follow [deployment operations](deployment-operations.md) for the complete **first deploy**,
 verified synthetic/Kresna landscape build and checksum recovery, Funnel setup,
@@ -29,33 +34,34 @@ rate-limit, reboot and first-deploy acceptance results in the checkpoint.
 
 ## Run the demo locally
 
-The demo uses a private, loopback-only PostgreSQL 16 cluster and the CPU engine.
-Docker Desktop is installed on the verified laptop but its daemon is unavailable,
-so the verified route is portable PostgreSQL. No existing database is reused.
+The native demo starts a private, loopback-only PostgreSQL 16 cluster, the API,
+a worker and Vite. It uses the CPU engine by default.
 
 ### Prerequisites, once per clean checkout
 
-Windows 11: Git, Python 3.12+, Node 20+, Visual Studio's C++ build tools and Windows
-SDK. Run the build commands in Developer PowerShell. PostgreSQL's official
+Use Git, Python 3.12 or later, Node 20 or later, Visual Studio 2026 C++ build tools
+and the Windows SDK. Run the build commands in Developer PowerShell. PostgreSQL's official
 [Windows download page](https://www.postgresql.org/download/windows/) links to
 the binary ZIP archive; extract version 16 and note the directory containing
 `pg_ctl.exe`, `initdb.exe` and `postgres.exe`. No Windows database service is needed.
 
-From the repository root:
+From the repository root, select the installed Python version in the launcher
+command below. The example uses Python 3.12.
 
 ```powershell
-python -m venv api/.venv
+py -3.12 -m venv api/.venv
 api/.venv/Scripts/python.exe -m pip install -e "api[dev]" cmake
 Push-Location web
-npm ci
+npm.cmd ci
 Pop-Location
 api/.venv/Scripts/cmake.exe -S sim -B sim/build -A x64 -DWILDFIRE_ENABLE_CUDA=OFF -DWILDFIRE_BUILD_TESTS=OFF '-DCMAKE_POLICY_VERSION_MINIMUM=3.5'
 api/.venv/Scripts/cmake.exe --build sim/build --config Release --parallel
 ```
 
-Create an uncommitted `.env` at the repository root with your extracted PostgreSQL
-path. Use plain `KEY=value` assignments; quotes around paths with spaces are allowed.
-This file is parsed as data, never executed. Its values override the ambient shell.
+Create an uncommitted `.env` at the repository root with the directory of the
+extracted PostgreSQL programs in `PG_BIN`. You can omit it if `pg_ctl` is on
+PATH. Use plain `KEY=value` assignments. You can quote paths with spaces.
+The launcher reads the file as data and uses its values before shell values.
 
 ```dotenv
 PG_BIN=C:/tools/pgsql/bin
@@ -75,13 +81,20 @@ WILDFIRE_DEMO_DB_PORT=5433
 
 ### Start, check, stop and reset
 
+From the repository root:
+
 ```powershell
 ./scripts/dev/demo.ps1 start
 ./scripts/dev/demo.ps1 status
 Invoke-RestMethod http://127.0.0.1:8000/v1/health  # use the printed Health URL if the API port changed
 ```
 
-Open the printed URL (default http://127.0.0.1:5173). Health must report
+If Windows PowerShell blocks the launcher, use
+`powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File scripts/dev/demo.ps1 start`.
+Use the same form with `status` or `stop` as needed.
+
+Open the printed web URL (default <http://127.0.0.1:5173>) and choose **Open the map**.
+Health must report
 `status: ok`, `database: ok` and the built engine's version. Start generates the
 seed-7 512x512 `synthetic-01` landscape unless an existing landscape root is configured, initializes PostgreSQL, applies migrations
 and starts the API, worker and Vite. It uses the API virtual environment and
@@ -89,25 +102,42 @@ sets the web API URL and CORS origin to the printed addresses automatically.
 `WILDFIRE_DATABASE_URL` is deliberately replaced for these owned processes so
 the launcher cannot migrate or reset an existing external database.
 
-The synthetic tile is artificial terrain near 41.91 N, 24.68 E. The map centres
-on the selected landscape; click a burnable cell, set wind and run. The CPU result appears as
-burn probability with legend and opacity control. This is an educational,
-unvalidated estimate. Landscape bounds in the interface are a separate task.
+The map frames the selected landscape and outlines its bounds. Choose a burnable
+cell, set the wind and select **Run simulation**. The result shows burn probability
+with a legend and opacity control. A run with an arrival-time raster also shows
+the time control. OpenStreetMap base tiles require internet access.
+
+```powershell
+./scripts/dev/demo.ps1 stop -KeepData  # retain the private database, outputs and logs
+./scripts/dev/demo.ps1 start          # resume with retained data
+./scripts/dev/demo.ps1 stop           # stop owned processes and remove runtime data
+./scripts/dev/demo.ps1 reset          # stop and remove runtime data even if retained earlier
+```
+
+Runtime files live under the ignored `runs/local-demo/` directory. The owner
+marker and recorded process creation times guard stop and reset. The launcher
+preserves externally configured landscapes and the engine build.
+
+Missing prerequisites, busy ports and unreachable services produce a nonzero
+exit. Startup logs go under `runs/local-demo/logs/`. On failed startup the
+launcher prints the last log lines with secrets redacted, then removes the
+owned runtime data. Use `status` to check a running stack.
 
 ### Add the Kresna tile (optional)
 
 The real Kresna Gorge tile (512x512, 30 m, EPSG:32634) is built locally. Only its
-`manifest.json` is in git. Build the rasters once into the repository, about 45 MB
-of downloads, cached in `data/cache/`:
+`manifest.json` is in git. Build the rasters once from the repository root.
+The downloads are cached in `data/cache/`:
 
 ```powershell
-api/.venv/Scripts/python -m pip install -r scripts/data/requirements.txt
-api/.venv/Scripts/python scripts/data/make_bulgaria_landscape.py --tile kresna --out data/landscapes/kresna
+api/.venv/Scripts/python.exe -m pip install -r scripts/data/requirements.txt
+api/.venv/Scripts/python.exe scripts/data/make_bulgaria_landscape.py --tile kresna --out data/landscapes/kresna
 ```
 
-`start` passes the repository's `data/landscapes` to the API and worker as an extra
+On Linux, use `api/.venv/bin/python` for both commands. `start` passes the
+repository's `data/landscapes` to the API and worker as an extra
 landscape root (`WILDFIRE_EXTRA_LANDSCAPES_DIRS`), so after a restart the Landscape
-menu lists "Kresna Gorge" after the synthetic tile. Choosing it recentres the map
+menu includes "Kresna Gorge". Choosing it recentres the map
 on the tile. A tile without both `fuel.tif` and `elevation.tif` is skipped, so
 without the build the API starts as before and lists only `synthetic-01`. To serve
 tiles from elsewhere, set `WILDFIRE_EXTRA_LANDSCAPES_DIRS` in `.env`, with roots
@@ -115,31 +145,11 @@ separated by `;` on Windows and `:` on Linux.
 
 ### Record demo evidence (optional)
 
-`scripts/dev/demo_evidence.py` drives a running stack with Playwright and records
-run ids, timings and screenshots. Install its tools in a separate environment, not
-the API one: `pip install playwright rasterio pyproj` and
-`python -m playwright install chromium`. Usage is in the script's docstring.
-The recorded M-07 results are in `docs/demo/README.md`.
-
-```powershell
-./scripts/dev/demo.ps1 stop             # stop owned processes and remove their data
-./scripts/dev/demo.ps1 start
-./scripts/dev/demo.ps1 stop -KeepData   # retain the private database, outputs and logs
-./scripts/dev/demo.ps1 start            # resume retained data
-./scripts/dev/demo.ps1 reset            # stop, then remove all owned runtime data
-```
-
-Runtime files live only under ignored `runs/local-demo/`, with an owner marker.
-Stop/reset check process creation times to avoid killing a reused PID, recover
-owned orphan children, and refuse unmarked directories or paths outside the
-checkout. An explicitly configured external landscape and the engine build are
-prerequisites, so they are never deleted. `reset` ignores `-KeepData`.
-
-Missing engine/dependencies, busy ports and unreachable services produce a nonzero
-exit and a clear error. During startup, logs are under `runs/local-demo/logs/`.
-On failed startup the error includes their last lines before owned runtime data
-is removed. Secrets are redacted from this diagnostic output. Use `status` to
-check a running stack; reset is safe to repeat when it is already stopped.
+The [recorded local demo](demo/README.md) contains screenshots, run IDs and
+timings collected with `scripts/dev/demo_evidence.py`. That script expects the
+older image overlay. The current map at `/map` draws the result on a canvas.
+For new evidence, follow the [manual smoke test](../web/README.md#manual-smoke-test-against-the-local-stack)
+and save a screenshot and run ID.
 
 ### Linux entry point
 
@@ -160,9 +170,8 @@ bash scripts/dev/demo.sh stop --keep-data
 bash scripts/dev/demo.sh reset
 ```
 
-Both entry points use the same runner and ownership checks. Full-stack acceptance
-is verified on Windows; Linux shell syntax and shared runner tests are checked
-separately. Production deployment is T-014 and is not part of these commands.
+Both entry points use `scripts/dev/local_stack.py` and the same ownership checks.
+On Linux, `stop` removes local runtime data unless you pass `--keep-data`.
 
 ### Choose the engine device
 
@@ -171,9 +180,9 @@ then stop/start the stack. For manually launched API/worker processes, export th
 same policy to both. CPU is the default. Strict `cuda` never falls back: on a
 machine or build without CUDA every run fails with `engine_error`.
 
-`cuda` and `auto` need an engine built with CUDA (Toolkit 13.x; see `sim/README.md`).
-On the Windows laptop the Visual Studio generator cannot enable CUDA, so build with
-Ninja inside the MSVC environment, from `cmd`:
+For GPU runs, [build the engine with CUDA](../sim/README.md#cuda-build-optional).
+On the Windows laptop, use CUDA Toolkit 13.x and build with Ninja
+inside the MSVC environment, from `cmd`:
 
 ```bat
 call "C:\Program Files\Microsoft Visual Studio\18\Community\VC\Auxiliary\Build\vcvars64.bat"
@@ -202,8 +211,8 @@ an auto fallback is visible without exposing private engine diagnostics.
 ## Remote laptop worker
 
 1. Sign in to Tailscale on the Windows laptop and join the home server's tailnet.
-   Confirm the server responds to `tailscale ping tailnet-host.example.invalid`,
-   substituting its private Tailscale hostname. Allow this laptop to reach port 5432
+   Run `tailscale ping` with the server's private Tailscale hostname to check
+   connectivity. Allow this laptop to reach port 5432
    in the tailnet policy. Publish PostgreSQL on the server's tailnet interface using
    the [deployment operations guide](deployment-operations.md#optional-postgresql-publish-for-remote-workers).
 2. After the deployed stack's migrations succeed, provision the worker login from
@@ -229,10 +238,11 @@ an auto fallback is visible without exposing private engine diagnostics.
    Copy-Item .env.worker.example .env.worker
    ```
 
-   Edit the ignored `.env.worker` file. Use the `wildfire_worker` role, the private
-   hostname and the worker password. Percent-encode any reserved characters in the
-   URI password. Set `WILDFIRE_ENGINE_BIN` only if you need to point to a specific
-   CUDA build. Keep the file private to the Windows account that launches the worker.
+   Set `WILDFIRE_DATABASE_URL` in the ignored `.env.worker` file. Use the
+   `wildfire_worker` role, the private hostname and the worker password.
+   Percent-encode reserved characters in the URI password. Set
+   `WILDFIRE_ENGINE_BIN` if you need to point to a specific CUDA build.
+   Keep the file private to the Windows account that launches the worker.
 
 4. Place the verified `synthetic-01` and `kresna` directories from the deployed
    release under `data/landscapes` or set `WILDFIRE_LANDSCAPES_DIR` in `.env.worker`.
@@ -278,7 +288,7 @@ if the public queue could submit more work to the laptop. Start it again after C
 
 ## Homelab GTX 1660 worker
 
-The native worker runs as a systemd user service under the homelab login `velislav`.
+The native worker runs as a systemd user service under the homelab operator's login.
 Install it from the checkout at `~/WildfireBG`. It needs Python 3.12+ with `venv`,
 CMake, a C++ compiler supported by the CUDA toolkit, and Ninja or Make. The NVIDIA
 driver must see the GTX 1660 and the CUDA toolkit must be at `~/cuda-12.9`. The unit
@@ -310,7 +320,7 @@ scp '<source-user>@<source-host>:<verified-kresna-dir>/elevation.tif' \
     '<source-user>@<source-host>:<verified-kresna-dir>/fuel.tif' "$tile/"
 ```
 
-The installer enables the unit for boot and creates
+The installer enables the user unit and creates
 `~/.config/wildfirebg/worker.env` with mode 600 if it is missing. Edit that
 private file in place. Replace the address with the IPv4 used for
 `WILDFIRE_TAILNET_IP` and the password with the worker password. Percent-encode
@@ -339,6 +349,8 @@ Stop the laptop worker and submit a public-site run. Check the run's
 Record the run ID and device. Check that
 `loginctl show-user "$(id -un)" -p Linger` reports `Linger=yes` and
 `systemctl --user is-enabled wildfirebg-worker.service` reports `enabled`.
+For startup before login, the maintainer can enable lingering with
+`loginctl enable-linger` for the homelab worker account.
 The maintainer reboots the homelab. From another machine, wait for the public
 site and submit another run before anyone logs in to the homelab. Verify the GPU
 result again. After logging in, use `--status` and
@@ -488,9 +500,8 @@ A manual `Start-ScheduledTask` check alone does not prove the logon trigger.
 
 ## GTX 1660 (sm_75) check on Linux
 
-The CUDA engine is built for `sm_75` but has only run on the RTX 5050 (`sm_120`).
 `scripts/dev/gpu_check_sm75.sh` builds it for the GTX 1660, runs the GPU tests and the
-CPU-versus-CUDA benchmark, and writes one file to paste back. It needs no sudo.
+CPU-versus-CUDA benchmark, and writes one result file. It needs no sudo.
 
 Prerequisites on the Linux machine:
 
@@ -503,13 +514,11 @@ Prerequisites on the Linux machine:
 - Network for the clone and, on the first configure, for CMake to download the three pinned build
   dependencies (nlohmann/json, yaml-cpp, GoogleTest) from GitHub.
 
-Run it from a fresh clone. Clone while the repository is public, or with credentials after it is
-private:
+Run it from the repository root:
 
 ```sh
-git clone https://github.com/velislav088/WildfireBG.git && cd WildfireBG
 bash scripts/dev/gpu_check_sm75.sh --check-only   # prerequisites only, a few seconds
-bash scripts/dev/gpu_check_sm75.sh                # build, GPU tests, benchmark: about 10-20 min
+bash scripts/dev/gpu_check_sm75.sh                # build, GPU tests and benchmark
 ```
 
 Missing prerequisites stop the script with a `MISSING:` line that says what to install. A failed
@@ -527,7 +536,7 @@ investigated first.
 From the laptop, check `tailscale status`, `tailscale ping <existing-host>` and
 `ssh -o BatchMode=yes <existing-ssh-host> true`. `NoState` or an absent peer means
 the tailnet is not ready; restore the existing login/host configuration first.
-Use the clone and check-only/full commands above; retain `gpu-check-sm75-result.md`.
+Run the check-only and full commands above. Retain `gpu-check-sm75-result.md`.
 
 On the homelab, follow GitHub's Linux x64 self-hosted runner registration commands
 for this repository, in a dedicated directory outside the clone. Verify the release
@@ -544,7 +553,8 @@ event and ref in both default variables and event payload, like the laptop guard
 Require actual GPU tests (`ctest -L gpu --no-tests=error`), and upload the sm75 result.
 No homelab runner is registered until access and the real hardware check succeed.
 
-## Sections to complete
+## Deployment checks to record
 
-- Verify the deployed T-046 heartbeat/attempt-limit recovery and add operator evidence.
-- Public smoke/uptime failure diagnosis (T-023).
+- Record lease and attempt-limit recovery using the [power-loss check](#verify-the-gpu-and-boot-recovery).
+- Use the [deployment health and logs checks](deployment-operations.md#health-logs-disk-and-secrets)
+  to diagnose a public smoke check or outage.
