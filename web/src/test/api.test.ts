@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { ApiError, HttpApi, resolveApiBase } from '../api/client';
+import { ApiError, HttpApi } from '../api/client';
+import { createApi } from '../api/create';
 import { MockApi } from '../api/mock';
 import { pollRun } from '../api/poll';
 import type { RunRequest } from '../api/types';
@@ -152,29 +153,39 @@ describe('mock and polling', () => {
   });
 });
 
-describe('API base address', () => {
-  it('keeps an absolute address and drops a trailing slash', () => {
-    expect(resolveApiBase('http://localhost:8000/', 'https://site.example')).toBe(
-      'http://localhost:8000',
-    );
+describe('API adapter choice', () => {
+  const origin = 'https://a.example:8443';
+
+  it('uses the mock when the base is unset or blank', () => {
+    expect(createApi(undefined, origin)).toBeInstanceOf(MockApi);
+    expect(createApi('', origin)).toBeInstanceOf(MockApi);
+    expect(createApi('   ', origin)).toBeInstanceOf(MockApi);
+  });
+
+  it('keeps an absolute address as given', () => {
+    const api = createApi('http://localhost:8000', origin);
+    expect(api).toBeInstanceOf(HttpApi);
+    expect((api as HttpApi).base).toBe('http://localhost:8000');
   });
 
   it('resolves "/" to the origin the page was opened on', () => {
-    expect(resolveApiBase('/', 'https://a.example')).toBe('https://a.example');
-    expect(resolveApiBase('/', 'https://b.example:8443')).toBe('https://b.example:8443');
+    expect((createApi('/', origin) as HttpApi).base).toBe('https://a.example:8443');
+    expect((createApi('/', 'https://b.example') as HttpApi).base).toBe('https://b.example');
   });
 
-  it('resolves a same-origin path prefix', () => {
-    expect(resolveApiBase('/api/', 'https://a.example')).toBe('https://a.example/api');
+  it('rejects values that could send requests elsewhere', () => {
+    for (const bad of ['//evil.example', '//', '/api', 'evil.example', 'ftp://x.example']) {
+      expect(() => createApi(bad, origin), bad).toThrow(/VITE_API_BASE_URL/);
+    }
   });
 
-  it('still downloads rasters from the origin when the base was "/"', async () => {
+  it('downloads rasters from the origin when the base was "/"', async () => {
     const fetcher = vi.fn().mockResolvedValue(new Response(new ArrayBuffer(4)));
     vi.stubGlobal('fetch', fetcher);
-    const api = new HttpApi(resolveApiBase('/', 'https://a.example'));
+    const api = createApi('/', origin);
     await api.probability({ burn_probability_url: '/v1/runs/run_1/burn_probability.tif' } as never);
     expect(String(fetcher.mock.calls[0][0])).toBe(
-      'https://a.example/v1/runs/run_1/burn_probability.tif',
+      'https://a.example:8443/v1/runs/run_1/burn_probability.tif',
     );
   });
 });

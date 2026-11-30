@@ -7,18 +7,6 @@ export class ApiError extends Error {
   }
 }
 
-/**
- * Turns the build-time `VITE_API_BASE_URL` into an absolute base.
- * An absolute URL is used as given. A value that starts with "/" (for example "/") means
- * "this site's own origin", so one build serves every address the site is opened on and a
- * proxy in front of it can rewrite `/v1/*`. Raster downloads need the absolute form.
- */
-export function resolveApiBase(raw: string, origin: string): string {
-  const value = raw.trim();
-  const absolute = value.startsWith('/') ? new URL(value, origin).toString() : value;
-  return absolute.replace(/\/$/, '');
-}
-
 export class HttpApi implements Api {
   readonly base: string;
   constructor(base: string) {

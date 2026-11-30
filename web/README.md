@@ -28,7 +28,7 @@ succeeded, then decodes the bundled float32 GeoTIFF into a coloured probability
 overlay. Demo mode uses canned fixture data; the real adapter follows in T-006.
 
 For the HTTP service, set `VITE_API_BASE_URL=http://localhost:8000` before starting
-Vite (or use web/.env.local). A value that starts with `/` (for example `VITE_API_BASE_URL=/`) means
+Vite (or use web/.env.local). The value `/` (that is, `VITE_API_BASE_URL=/`) means
 the site's own origin: one build then works on every address it is served from, which is what
 the Docker image and any reverse proxy in front of it need. The T-002 service validates requests and queues jobs;
 real engine execution requires T-006. All requests stay in src/api/.
