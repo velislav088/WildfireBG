@@ -49,3 +49,14 @@ test('a cancelled timeline stops before its next step', async () => {
   await t.done;
   assert.deepEqual(seen, ['a']);
 });
+
+test('cancelAll stops a timeline whose step waits on several tweens', async () => {
+  const seen = [];
+  const t = anim.timeline([
+    () => Promise.all([anim.wait(50), anim.wait(50)]).then(() => true),
+    () => { seen.push('b'); return Promise.resolve(true); },
+  ]);
+  anim.cancelAll();
+  await t.done;
+  assert.deepEqual(seen, []);
+});

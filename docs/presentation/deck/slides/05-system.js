@@ -138,7 +138,7 @@ Deck.slide({
           frame(1);
           a.timeline([
             () => a.tween({ ms: 500, onUpdate: (k) => { S.reach = k; render(); } }),
-            () => Promise.all([move('j1', slot(0), inW('w1'), 800), move('j2', slot(1), inW('w2'), 800)]).then(() => true),
+            () => Promise.all([move('j1', slot(0), inW('w1'), 800), move('j2', slot(1), inW('w2'), 800)]).then((r) => r.every(Boolean)),
             () => { S.reach = 0; return a.tween({ ms: 300, onUpdate: (k) => { S.lock = k; render(); } }); },
             () => a.tween({ ms: 1600, ease: a.ease.out, onUpdate: (k) => { S.run1 = 0.55 * k; S.run2 = 0.4 * k; render(); } }),
           ]);

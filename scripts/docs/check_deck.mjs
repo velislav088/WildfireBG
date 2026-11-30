@@ -234,12 +234,45 @@ async function caseSpeaker(browser) {
   const drives = after.slide * 10 + after.build > d.slide * 10 + d.build;
   record('speaker drives', drives && !problems.length, JSON.stringify({ before: d, after, problems }));
   await pop.close();
+  await page.waitForFunction(() => !window.open || true);
+  await page.waitForTimeout(300);
   [pop] = await Promise.all([page.waitForEvent('popup'), page.keyboard.press('s')]);
   await pop.waitForSelector('[data-speaker]');
   await page.keyboard.press('ArrowRight');
   const again = await state(page);
   const reopens = JSON.stringify(await speakerState(pop)) === JSON.stringify({ slide: again.slide, build: again.build });
   record('speaker reopens', reopens && !problems.length, JSON.stringify({ deck: again, speaker: await speakerState(pop), problems }));
+  await context.close();
+}
+
+async function caseSimulationEdges(browser) {
+  const { context, page, problems } = await openDeck(browser);
+  await page.keyboard.press('d');
+  await page.evaluate(() => { window.__run = window.Deck.sim.run({ members: 200 }); });
+  await page.waitForTimeout(300);
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('d');
+  const runEnabled = await page.evaluate(() => !document.querySelector('.sim-run').disabled);
+  await page.focus('.sim-speed');
+  await page.keyboard.press('Escape');
+  const closedFromSlider = await page.evaluate(() => !document.querySelector('.sim.is-open'));
+  record('simulation closes mid-run and from a control', runEnabled && closedFromSlider && !problems.length,
+    JSON.stringify({ runEnabled, closedFromSlider, problems }));
+  await context.close();
+}
+
+async function caseContextLoss(browser) {
+  const { context, page, problems } = await openDeck(browser);
+  const lit = await page.evaluate(() => {
+    const T = window.Deck.lib.terrain;
+    const gl = T.get().canvas.getContext('webgl2');
+    gl.getExtension('WEBGL_lose_context').loseContext();
+    const c = T.bitmap({ azimuthDeg: 200 });
+    const d = c.getContext('2d').getImageData(c.width / 2, c.height / 2, 1, 1).data;
+    return d[3] > 0 && d[0] + d[1] + d[2] > 0;
+  });
+  record('relief survives a lost GPU context', lit && !problems.filter((p) => !/CONTEXT_LOST|context lost/i.test(p)).length,
+    JSON.stringify({ lit, problems }));
   await context.close();
 }
 
@@ -291,7 +324,16 @@ if (!existsSync(DECK)) {
 const headless = await chromium.launch({ args: ['--enable-gpu'] });
 const browser = flag('--perf') || flag('--headed') ? await chromium.launch({ headless: false, args: ['--enable-gpu'] }) : headless;
 try {
+  const guarded = async (name, fn) => {
+    try {
+      await fn(headless);
+    } catch (e) {
+      record(name, false, `crashed: ${e.message.split('\n')[0]}`);
+    }
+  };
   if (!ONLY) {
+    await guarded('simulation edges', caseSimulationEdges);
+    await guarded('context loss', caseContextLoss);
     await caseNavigation(headless);
     await caseRapid(headless);
     await caseTheme(headless);
@@ -300,7 +342,7 @@ try {
     await caseWebgl(headless);
     await caseThemeRedraw(headless);
     await caseSimulation(headless);
-    await caseSpeaker(headless);
+    await guarded('speaker', caseSpeaker);
   }
   for (const size of SIZES) {
     for (const theme of ['light', 'dark']) await walk(browser, size, theme, flag('--reduced'));

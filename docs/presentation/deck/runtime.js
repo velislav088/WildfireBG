@@ -185,8 +185,13 @@
 
   function onKey(e) {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
-    if (e.target && e.target.closest && e.target.closest('input, select, textarea')) return;
     const k = e.key;
+    // Esc closes an overlay even while one of its controls has focus.
+    if (k === 'Escape' && overlayOpen() && Deck.closeOverlays) {
+      Deck.closeOverlays();
+      return;
+    }
+    if (e.target && e.target.closest && e.target.closest('input, select, textarea')) return;
     if (overlayOpen()) {
       if (k === 'Escape' && Deck.closeOverlays) Deck.closeOverlays();
       return;

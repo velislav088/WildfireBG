@@ -93,10 +93,19 @@
       return true;
     }
 
+    // Stops a run, finished or not: workers ended, Run usable again, a pending run() resolved.
     function stop() {
       for (const w of state.workers) w.terminate();
       state.workers = [];
       state.running = false;
+      q('.sim-run').disabled = false;
+      if (state.url) URL.revokeObjectURL(state.url);
+      state.url = null;
+      if (state.resolve) {
+        const resolve = state.resolve;
+        state.resolve = null;
+        resolve({ done: state.done, burned: 0, cancelled: true });
+      }
     }
 
     function run({ members = MEMBERS } = {}) {
@@ -108,6 +117,7 @@
       state.running = true;
       const src = document.getElementById('worker:sim.worker').textContent;
       const url = URL.createObjectURL(new Blob([src], { type: 'text/javascript' }));
+      state.url = url;
       const n = Math.max(1, Math.min(4, root.navigator.hardwareConcurrency || 2, members));
       const land = { elevation: Deck.data['elevation.f32'], fuel: Deck.data['fuel.u8'], rows, cols, cellSize: Deck.meta.cell_size_m };
       const request = {
@@ -120,6 +130,7 @@
       const bar = q('.sim-progress span');
       q('.sim-run').disabled = true;
       return new Promise((resolve) => {
+        state.resolve = resolve;
         let finished = 0;
         for (let w = 0; w < n; w++) {
           const worker = new Worker(url);
@@ -135,9 +146,8 @@
               status(`${t.simRunning}: ${state.done} ${t.simOf} ${members} ${t.simDone}`);
               mv.draw();
             } else if (++finished === n) {
+              state.resolve = null;
               stop();
-              URL.revokeObjectURL(url);
-              q('.sim-run').disabled = false;
               status(`${members} ${t.simDone}`);
               let burned = 0;
               for (const c of counts) if (c) burned++;

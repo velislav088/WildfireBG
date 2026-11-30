@@ -7,6 +7,7 @@
   'use strict';
 
   const running = new Set();
+  let generation = 0; // cancelAll moves it on; a timeline started before stops at its next step
   const raf =
     typeof root.requestAnimationFrame === 'function'
       ? (cb) => root.requestAnimationFrame(cb)
@@ -65,11 +66,13 @@
   // Runs steps in order; each returns a promise of true (go on) or false (stop).
   function timeline(steps) {
     let cancelled = false;
+    const born = generation;
+    const stale = () => cancelled || generation !== born;
     const done = (async () => {
       for (const step of steps) {
-        if (cancelled) return false;
+        if (stale()) return false;
         const ok = await step();
-        if (ok === false || cancelled) return false;
+        if (ok === false || stale()) return false;
       }
       return true;
     })();
@@ -77,6 +80,7 @@
   }
 
   function cancelAll() {
+    generation++;
     for (const item of Array.from(running)) item.stop();
   }
 

@@ -108,7 +108,7 @@ void main() {
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
       return canvas;
     }
-    return { canvas, render, size: SIZE };
+    return { canvas, render, size: SIZE, lost: () => gl.isContextLost() };
   }
 
   // Without WebGL 2 the relief is flat sage; the deck still works.
@@ -152,6 +152,9 @@ void main() {
 
   const terrain = {
     get() {
+      // A GPU reset (plugging in a projector can cause one on Windows) loses the context: make a new
+      // one. The cached pictures are 2D canvases and survive.
+      if (instance && instance.lost && instance.lost()) instance = null;
       if (!instance) instance = create();
       return instance;
     },
