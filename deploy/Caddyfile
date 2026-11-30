@@ -31,7 +31,7 @@ http://:81 {
     # The host's loopback publish is the only ingress to trust on this listener.
     @outside_funnel not remote_ip {$WILDFIRE_COMPOSE_GATEWAY:172.30.84.1}/32
     route {
-        respond @outside_funnel 403
+        respond @outside_funnel "peer={remote_host} port={remote_port}" 403
         import app
     }
 }
