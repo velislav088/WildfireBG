@@ -111,7 +111,9 @@ assignment. To recover after a bind failure, wait for the address and run
 `bash deploy/compose.sh up -d` again.
 
 Use [Remote laptop worker](runbook.md#remote-laptop-worker) to provision the limited
-PostgreSQL login and connect the Windows GPU worker.
+PostgreSQL login and connect the Windows GPU worker. The
+[Homelab GTX 1660 worker](runbook.md#homelab-gtx-1660-worker) uses the same login and
+tailnet address from its systemd user service.
 
 ## Update and rollback
 
