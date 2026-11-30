@@ -38,7 +38,9 @@ Leave `WILDFIRE_TAILNET_IP` empty for unattended startup. If a remote worker nee
 set it to the host's Tailscale IPv4 once the OS has assigned that address. The optional bind
 can prevent PostgreSQL from restarting if Docker starts first after a power cut.
 See [Remote laptop worker](../docs/runbook.md#remote-laptop-worker) for the PostgreSQL
-role, Windows launcher and GPU CI coordination.
+role, Windows launcher and GPU CI coordination. See
+[Homelab GTX 1660 worker](../docs/runbook.md#homelab-gtx-1660-worker) for the native
+CUDA worker and its systemd user service.
 
 The runtime API user is unprivileged; landscapes are mounted read-only for API/worker. The
 initialization container owns only this project's volumes. `runs` is worker scratch storage

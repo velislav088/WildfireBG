@@ -276,6 +276,108 @@ Actions for an active GPU job before a heavy demo, and keep GPU jobs out of the
 demo window. Let active runs finish and stop the remote worker before a GPU CI job
 if the public queue could submit more work to the laptop. Start it again after CI.
 
+## Homelab GTX 1660 worker
+
+The native worker runs as a systemd user service under the homelab login `velislav`.
+Install it from the checkout at `~/WildfireBG`. It needs Python 3.12+ with `venv`,
+CMake, a C++ compiler supported by the CUDA toolkit, and Ninja or Make. The NVIDIA
+driver must see the GTX 1660 and the CUDA toolkit must be at `~/cuda-12.9`. The unit
+sets its own CUDA `PATH` and `LD_LIBRARY_PATH`. The first install downloads Python
+and CMake dependencies.
+
+After migrating the Compose stack, [publish PostgreSQL on the homelab's tailnet
+IPv4](deployment-operations.md#optional-postgresql-publish-for-remote-workers) and
+[provision the `wildfire_worker` login](#remote-laptop-worker) using step 2.
+The homelab worker connects to that same IPv4 on port 5432.
+
+```bash
+cd ~/WildfireBG
+bash deploy/worker/install.sh
+```
+
+The installer creates the venv and builds the Release engine for `sm_75`. It
+generates the synthetic rasters on first install and checks both landscapes
+against the release manifests. It reuses Kresna rasters already in the checkout
+under `data/landscapes/kresna`. If Kresna is missing or a checksum fails, copy
+the two verified rasters from a host with the same release into the named
+directory under `~/.local/state/wildfirebg/landscapes/`, then rerun. For Kresna,
+substitute the source login, host and verified Kresna directory below.
+
+```bash
+tile="$HOME/.local/state/wildfirebg/landscapes/kresna"
+mkdir -p "$tile"
+scp '<source-user>@<source-host>:<verified-kresna-dir>/elevation.tif' \
+    '<source-user>@<source-host>:<verified-kresna-dir>/fuel.tif' "$tile/"
+```
+
+The installer enables the unit for boot and creates
+`~/.config/wildfirebg/worker.env` with mode 600 if it is missing. Edit that
+private file in place. Replace the address with the IPv4 used for
+`WILDFIRE_TAILNET_IP` and the password with the worker password. Percent-encode
+any reserved characters in the URI password and keep the assignment on one line.
+
+```bash
+bash deploy/worker/install.sh --start
+bash deploy/worker/install.sh --status
+```
+
+Check both statuses. The service should be `active (running)`, and the database
+probe should say that PostgreSQL accepts the `wildfire_worker` login. The same
+command shows the last 15 journal lines. Follow the journal live with
+`journalctl --user -u wildfirebg-worker.service -f`. The worker may be quiet
+when the queue is empty. On completion, look for `run_finished` with the run ID,
+`worker: homelab-gtx1660`, `accepted: true`, and `code: null`. An
+`engine_cpu_fallback` warning means the engine used the CPU. If PostgreSQL is
+unavailable on startup, the worker exits on the first queue call. Systemd retries
+after five seconds and keeps retrying as the tailnet and PostgreSQL come up.
+
+### Verify the GPU and boot recovery
+
+Stop the laptop worker and submit a public-site run. Check the run's
+`GET /v1/runs/{id}` response for a `device` of
+`cuda:NVIDIA GeForce GTX 1660` (the suffix is the device name reported by CUDA).
+Record the run ID and device. Check that
+`loginctl show-user "$(id -un)" -p Linger` reports `Linger=yes` and
+`systemctl --user is-enabled wildfirebg-worker.service` reports `enabled`.
+The maintainer reboots the homelab. From another machine, wait for the public
+site and submit another run before anyone logs in to the homelab. Verify the GPU
+result again. After logging in, use `--status` and
+`journalctl --user -b -u wildfirebg-worker.service` to check this boot. If
+PostgreSQL stays unavailable, use the
+[tailnet bind recovery procedure](deployment-operations.md#optional-postgresql-publish-for-remote-workers).
+
+For the power-loss check, interrupt the homelab after confirming it has claimed a
+long run. Once the stack is back and the lease expires, a polling worker should
+requeue the run for another attempt or record `engine_error` at the attempt
+limit. Check the run state and the `run_requeued` or `run_abandoned` log entry
+on the worker that handled the expired lease. Record what happened.
+
+### Update, rotate credentials, or remove the service
+
+Let current runs finish and stop the native worker before deployed migrations
+or an update. Pull the matching release in the worker checkout, rerun the
+installer to refresh the package, engine, landscapes and unit, and restart
+after the database migration succeeds.
+
+```bash
+systemctl --user stop wildfirebg-worker.service
+git pull --ff-only
+bash deploy/worker/install.sh
+systemctl --user restart wildfirebg-worker.service
+bash deploy/worker/install.sh --status
+```
+
+To rotate the shared worker password, stop both GPU workers. Repeat step 2 of
+[Remote laptop worker](#remote-laptop-worker) with a new password. Edit the
+private `worker.env` and the laptop's `.env.worker` if installed. Start the
+workers again, then check both logins with their status commands.
+
+To stop the homelab worker until its next start or boot, use
+`systemctl --user stop wildfirebg-worker.service`. To stop it and remove its
+boot registration, run `bash deploy/worker/install.sh --uninstall`. The
+configuration, venv, engine build and landscape and run data stay in the
+home directory for reuse.
+
 ## GPU tests in CI
 
 The `gpu` job in `.github/workflows/ci.yml` builds the CUDA target and runs the
