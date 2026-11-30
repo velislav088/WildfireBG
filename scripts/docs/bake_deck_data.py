@@ -76,6 +76,31 @@ def polygon_area_cells(rings: list) -> float:
     return abs(sum(_signed_area(ring) for ring in rings))
 
 
+class EngineError(RuntimeError):
+    """wildfire-sim exited non-zero. exit_code, error and message come from its JSON summary line
+    (sim/README.md, docs/engine-interface.md "Exit codes")."""
+
+    def __init__(self, exit_code: int, error: str, message: str, output: str):
+        super().__init__(f"engine failed ({exit_code}, {error}): {message}\n{output}")
+        self.exit_code, self.error, self.message = exit_code, error, message
+
+
+def cuda_unavailable(error: EngineError) -> bool:
+    """The engine's documented failure when CUDA cannot run: exit 5, engine_error, a message "cuda: ..."."""
+    return error.exit_code == 5 and error.error == "engine_error" and error.message.startswith("cuda:")
+
+
+def _summary(stdout: str) -> dict:
+    for line in reversed(stdout.splitlines()):
+        try:
+            data = json.loads(line)
+        except ValueError:
+            continue
+        if isinstance(data, dict) and "exit_code" in data:
+            return data
+    return {}
+
+
 def _engine(exe: Path, landscape: Path, request: dict, work: Path, device: str = "cpu") -> tuple:
     run = Path(tempfile.mkdtemp(dir=work))
     (run / "request.json").write_text(json.dumps({"schema_version": 1, **request}), encoding="utf-8")
@@ -85,7 +110,8 @@ def _engine(exe: Path, landscape: Path, request: dict, work: Path, device: str =
            "--landscape", str(landscape), "--out", str(out), "--device", device]
     done = subprocess.run(cmd, capture_output=True, text=True)
     if done.returncode != 0:
-        raise RuntimeError(f"engine failed ({done.returncode}): {done.stdout}{done.stderr}")
+        summary = _summary(done.stdout)
+        raise EngineError(done.returncode, summary.get("error", ""), summary.get("message", ""), done.stdout + done.stderr)
     with rasterio.open(out / "burn_probability.tif") as f:
         p = f.read(1)
     with rasterio.open(out / "arrival_time_mean.tif") as f:
@@ -130,8 +156,10 @@ def bake_equivalence(cpu: Path, cuda: Path, landscape: Path, work: Path) -> dict
         c, ci = run_ensemble(cpu, landscape, EQUIVALENCE, seed, DEMO_SIZE, work, "cpu")
         try:
             g, gi = run_ensemble(cuda, landscape, EQUIVALENCE, seed, DEMO_SIZE, work, "cuda")
-        except RuntimeError as error:
-            raise CudaUnavailable(str(error)) from error
+        except EngineError as error:
+            if cuda_unavailable(error):
+                raise CudaUnavailable(str(error)) from error
+            raise
         meta["burned"].append(int((c > 0).sum()))
         diff = np.abs(c.astype(np.int32) - g.astype(np.int32)).max() / DEMO_SIZE
         meta["max_diff"].append(int(diff) if diff == 0 else float(diff))

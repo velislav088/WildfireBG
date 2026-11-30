@@ -156,13 +156,35 @@ def test_a_mismatch_on_one_seed_fails_before_a_later_cuda_failure(monkeypatch, t
     _cached(tmp_path)
     same, other = np.zeros(4, np.uint16), np.ones(4, np.uint16)
     _fake_runs(monkeypatch, {(11, "cpu"): same, (11, "cuda"): other,
-                             (22, "cpu"): same, (22, "cuda"): RuntimeError("cuda: no CUDA device found")})
+                             (22, "cpu"): same, (22, "cuda"): bake.EngineError(5, "engine_error", "cuda: no CUDA device found", "")})
     with pytest.raises(bake.EquivalenceError):
         bake.equivalence_or_reuse(tmp_path, lambda: bake.bake_equivalence("cpu", "cuda", tmp_path, tmp_path))
 
 
 def test_a_cpu_engine_failure_is_not_covered_by_the_cache(monkeypatch, tmp_path):
     _cached(tmp_path)
-    _fake_runs(monkeypatch, {(11, "cpu"): RuntimeError("engine failed (3): landscape_error")})
+    _fake_runs(monkeypatch, {(11, "cpu"): bake.EngineError(3, "landscape_error", "fuel.tif missing", "")})
     with pytest.raises(RuntimeError, match="landscape_error"):
         bake.equivalence_or_reuse(tmp_path, lambda: bake.bake_equivalence("cpu", "cuda", tmp_path, tmp_path))
+
+
+def _engine_exits(monkeypatch, code, error, message):
+    import subprocess
+
+    line = json.dumps({"status": "failed", "exit_code": code, "error": error, "message": message})
+    monkeypatch.setattr(bake.subprocess, "run",
+                        lambda *a, **k: subprocess.CompletedProcess(a, code, stdout=line + "\n", stderr=""))
+
+
+@pytest.mark.parametrize("code,error,message,unavailable", [
+    (5, "engine_error", "cuda: no CUDA device found", True),
+    (5, "engine_error", "out of memory in the CPU engine", False),
+    (3, "landscape_error", "fuel.tif missing", False),
+    (2, "invalid_request", "unknown field", False),
+])
+def test_only_the_engines_cuda_failure_counts_as_unavailable(monkeypatch, tmp_path, code, error, message, unavailable):
+    _engine_exits(monkeypatch, code, error, message)
+    with pytest.raises(bake.EngineError) as caught:
+        bake._engine(Path("wildfire-sim"), tmp_path, {"ignition": {"row": 1, "col": 1}}, tmp_path, "cuda")
+    assert caught.value.exit_code == code
+    assert bake.cuda_unavailable(caught.value) is unavailable
