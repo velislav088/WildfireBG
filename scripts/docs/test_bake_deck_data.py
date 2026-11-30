@@ -116,3 +116,27 @@ def test_a_rejected_equivalence_does_not_replace_the_cached_maps(tmp_path):
         bake.write_equivalence(tmp_path, bad)
     assert (tmp_path / "equiv_cpu.u16").read_bytes() == b"old"
     assert (tmp_path / "equiv_gpu.u16").read_bytes() == b"old"
+
+
+def _cached(tmp_path):
+    (tmp_path / "equiv_cpu.u16").write_bytes(b"\0\0")
+    (tmp_path / "equiv_gpu.u16").write_bytes(b"\0\0")
+    (tmp_path / "meta.json").write_text(json.dumps({"equivalence": {"burned": [1, 2, 3], "max_diff": [0, 0, 0]}}),
+                                        encoding="utf-8")
+
+
+def test_a_fresh_cpu_gpu_mismatch_fails_even_with_cached_maps(tmp_path):
+    _cached(tmp_path)
+    bad = {"meta": {"max_diff": [0, 0.01, 0], "burned": [1, 2, 3]}, "cpu": np.zeros(1, np.uint16),
+           "gpu": np.ones(1, np.uint16)}
+    with pytest.raises(RuntimeError, match="differ"):
+        bake.equivalence_or_reuse(tmp_path, lambda: bad)
+
+
+def test_an_unusable_gpu_reuses_the_cached_maps(tmp_path):
+    _cached(tmp_path)
+
+    def no_device():
+        raise RuntimeError("engine failed (5): cuda: no CUDA device found")
+
+    assert bake.equivalence_or_reuse(tmp_path, no_device)["reused"] is True

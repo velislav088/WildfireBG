@@ -149,7 +149,7 @@ def require_equivalence(eq: dict | None) -> dict:
         raise RuntimeError("the CPU/GPU slide needs the equivalence maps: run the bake once with a working "
                            "CUDA engine (--cuda-engine); later bakes can reuse them")
     if any(d != 0 for d in eq["max_diff"]):
-        raise RuntimeError(f"the CPU and GPU maps differ (max_diff {eq['max_diff']}); the slide says 0")
+        raise EquivalenceError(f"the CPU and GPU maps differ (max_diff {eq['max_diff']}); the slide says 0")
     return eq
 
 
@@ -160,6 +160,25 @@ def write_equivalence(out: Path, eq: dict) -> dict:
     eq["cpu"].astype("<u2").tofile(out / "equiv_cpu.u16")
     eq["gpu"].astype("<u2").tofile(out / "equiv_gpu.u16")
     return eq["meta"]
+
+
+class EquivalenceError(RuntimeError):
+    """The CPU and GPU maps differ: never covered by reusing an earlier bake."""
+
+
+def equivalence_or_reuse(out: Path, compute) -> dict:
+    """A new CPU/GPU pair when the CUDA engine runs; the cached pair only when it cannot run at all.
+    A pair that runs but differs fails the bake."""
+    if compute is not None:
+        try:
+            eq = compute()
+        except EquivalenceError:
+            raise
+        except RuntimeError as error:
+            print(f"CUDA run failed ({error.args[0].splitlines()[0][:80]}); reusing the earlier equivalence")
+        else:
+            return write_equivalence(out, eq)
+    return require_equivalence(reuse_equivalence(out))
 
 
 def reuse_equivalence(out: Path) -> dict | None:
@@ -206,16 +225,8 @@ def bake(engine: Path, cuda_engine: Path | None, landscape: Path, out: Path) -> 
     check, _ = run_ensemble(engine, landscape, DEMO, DEMO_SEED, 20, work)
     check.astype("<u2").tofile(out / "check20_counts.u16")
 
-    equivalence = None
-    if cuda_engine:
-        try:
-            eq = bake_equivalence(engine, cuda_engine, landscape, work)
-            equivalence = write_equivalence(out, eq)
-        except RuntimeError as error:
-            print(f"CUDA run failed ({error.args[0].splitlines()[0][:80]}); reusing the earlier equivalence")
-    if equivalence is None:
-        equivalence = reuse_equivalence(out)
-    equivalence = require_equivalence(equivalence)
+    compute = (lambda: bake_equivalence(engine, cuda_engine, landscape, work)) if cuda_engine else None
+    equivalence = equivalence_or_reuse(out, compute)
 
     rings = scar_rings_to_grid(json.loads(SCAR.read_text(encoding="utf-8")), manifest)
     meta = {
