@@ -84,6 +84,17 @@ class OperationTests(unittest.TestCase):
             self.assertEqual(len(list(backups.glob("*.dump"))), 8 if fail else 7)
             self.assertEqual(list(backups.glob(".backup-*")), [])
 
+    def test_update_builds_before_it_stops_the_site(self):
+        text = (ROOT / "update.sh").read_text(encoding="utf-8")
+        self.assertLess(
+            text.index('compose.sh" build'), text.index("stop api worker-cpu")
+        )
+        self.assertIn("deploy/docker-compose.yml", text)
+
+    def test_postgres_health_check_uses_tcp(self):
+        compose = (ROOT / "docker-compose.yml").read_text(encoding="utf-8")
+        self.assertIn("pg_isready -h 127.0.0.1", compose)
+
     def test_update_refuses_non_tag_input_without_running_docker(self):
         for ref in ("main", "HEAD", "v../main", "vtag:evil"):
             result = subprocess.run(

@@ -114,11 +114,12 @@ assignment. To recover after a bind failure, wait for the address and run
 
 The maintainer creates a `v*` release tag on main through the existing release process.
 Use a clean checkout and `bash deploy/update.sh <v-tag>`. The script fetches tags/main, refuses
-non-tags and tags not reachable from main, stops API/CPU consumers, checks out the exact tagged
-commit, builds images, runs migration and recreates services. It never runs `down -v`.
-Rollback uses the same script with the previous tag; additive migrations stay installed.
-Take a backup before updating. If a build/migration fails, consumers remain stopped; fix the
-cause or rerun the previous known-good deployment tag. A native remote worker must be stopped
+non-tags, tags not reachable from main and tags without the deployment files, checks out the
+exact tagged commit and builds the images **while the site keeps running** (a failed build puts
+the previous checkout back), then stops API/CPU consumers, runs the migration and recreates
+services. It never runs `down -v`. Rollback uses the same script with the previous tag;
+additive migrations stay installed. Take a backup before updating. If the migration fails,
+consumers remain stopped; fix the cause or rerun the previous known-good deployment tag. A native remote worker must be stopped
 separately before a migration (T-024/T-047). Only tags containing these deployment files can
 be deployed with this script. Test rollback on a scratch project before relying on a release.
 
@@ -132,7 +133,7 @@ its schema and all request metadata remain. Keep a copy off the host. On a dedic
 add this user's cron entry (absolute checkout path, no secrets in the entry):
 
 ```cron
-15 3 * * * cd /path/to/checkout && bash deploy/backup.sh >> deploy/backups/cron.log 2>&1
+15 3 * * * cd /path/to/checkout && umask 077 && mkdir -p deploy/backups && bash deploy/backup.sh >> deploy/backups/cron.log 2>&1
 ```
 
 Restore into a scratch database before touching the live one:
@@ -144,13 +145,24 @@ bash deploy/compose.sh exec -T postgres psql -U wildfire -d wildfire_restore -c 
 ```
 
 Compare the saved run count with the source count. Outputs should be zero. For a live restore,
-stop API and **all** workers, preserve the old database, restore into a new database, then
-switch the connection under operator control. Mark restored succeeded runs `expired` (their
-output data was deliberately excluded):
+stop API and **all** workers (including remote ones), restore into `wildfire_restore` as
+above, then swap the names. The services always connect to the database called `wildfire`, so
+no configuration changes. Use two `-c` options: `ALTER DATABASE ... RENAME` cannot run inside
+one transaction block, and it needs a database with no open connections.
+
+```sh
+bash deploy/compose.sh stop api worker-cpu
+bash deploy/compose.sh exec -T postgres psql -U wildfire -d postgres   -c 'ALTER DATABASE wildfire RENAME TO wildfire_old'   -c 'ALTER DATABASE wildfire_restore RENAME TO wildfire'
+```
+
+Mark restored succeeded runs `expired` (their output data was deliberately excluded):
 
 ```sql
 UPDATE runs SET state = 'expired' WHERE state = 'succeeded';
 ```
+
+To go back, stop the services and swap the two names again. Drop `wildfire_old` only after
+the restored stack was verified.
 
 Do not promise old downloads after a metadata-only restore. Run migrations before restarting.
 The original production database/volume is retained until the restored stack is verified.
