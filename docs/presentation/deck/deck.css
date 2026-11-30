@@ -105,6 +105,7 @@ body {
   transform-origin: 0 0;
   will-change: transform, opacity;
 }
+.map > canvas.layer,
 .slide canvas.layer,
 .slide svg.layer {
   position: absolute;
@@ -387,4 +388,126 @@ body {
   .formula:not(.is-hidden) .op {
     animation: none;
   }
+}
+
+/* ---- Slide 4, the demo cue: the app's three steps --------------------------------------------- */
+.demo-panel {
+  top: 50%;
+  translate: 0 -50%;
+  width: 860px;
+}
+.steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-4);
+}
+.step {
+  display: flex;
+  align-items: center;
+  gap: var(--space-5);
+  font-size: var(--deck-lead);
+}
+.step strong {
+  display: block;
+}
+.step .dot {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 72px;
+  height: 72px;
+  border-radius: var(--radius-round);
+  border: 3px solid var(--field-border);
+  color: var(--ink-2);
+  font-weight: 700;
+  transition:
+    background var(--dur-long) var(--ease-out),
+    border-color var(--dur-long) var(--ease-out),
+    box-shadow var(--dur-long) var(--ease-out);
+}
+.step.is-next .dot {
+  border-color: var(--ember);
+  box-shadow: 0 0 0 6px var(--ember-soft);
+}
+.step.is-done .dot {
+  background: var(--action);
+  border-color: var(--action);
+  color: var(--action-ink);
+}
+
+/* ---- The in-deck simulation (key D) ------------------------------------------------------------ */
+.overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: none;
+}
+.overlay.is-open {
+  display: block;
+}
+.sim-panel {
+  width: 640px;
+  gap: var(--space-4);
+}
+.sim-field {
+  display: grid;
+  gap: var(--space-2);
+}
+.sim-field input[type='range'] {
+  width: 100%;
+  height: var(--target);
+  accent-color: var(--action);
+}
+.sim-field select,
+.sim button {
+  min-height: 64px;
+  font: inherit;
+  font-size: var(--deck-body);
+  border-radius: var(--deck-radius-card);
+}
+.sim-field select {
+  padding: 0 var(--space-4);
+  background: var(--field);
+  color: var(--ink);
+  border: 2px solid var(--field-border);
+}
+.sim-run {
+  background: var(--action);
+  color: var(--action-ink);
+  border: 0;
+  font-weight: 700;
+}
+.sim-run:hover {
+  background: var(--action-hover);
+}
+.sim-run:disabled {
+  background: var(--disabled-bg);
+  color: var(--disabled-ink);
+}
+.sim-close {
+  background: var(--fill);
+  color: var(--ink);
+  border: 0;
+}
+.sim :focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+.sim-progress {
+  height: 10px;
+  border-radius: var(--radius-full);
+  background: var(--fill);
+  overflow: hidden;
+}
+.sim-progress span {
+  display: block;
+  height: 100%;
+  background: var(--ember);
+  transform-origin: 0 50%;
+  transform: scaleX(0);
+}
+.sim .map {
+  cursor: crosshair;
 }

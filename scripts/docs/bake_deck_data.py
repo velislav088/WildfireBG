@@ -130,11 +130,37 @@ def bake_equivalence(cpu: Path, cuda: Path, landscape: Path, work: Path) -> dict
     return {"meta": meta, "cpu": first[0], "gpu": first[1]}
 
 
+def model_parameters() -> dict:
+    """The parameters the deck's browser copy of the model needs, read from the engine's config."""
+    config = yaml.safe_load(CONFIG.read_text(encoding="utf-8"))
+    return {
+        "wind_coefficient": config["wind_coefficient"],
+        "slope_coefficient": config["slope_coefficient"],
+        "fuel_moisture_fraction": config["fuel_moisture_fraction"],
+        "max_ignition_probability": config["max_ignition_probability"],
+        "fuel": {str(code): {"name": f["name"], "base_ignition": f["base_ignition"], "burn_steps": f["burn_steps"]}
+                 for code, f in config["fuel_classes"].items()},
+    }
+
+
+def reuse_equivalence(out: Path) -> dict | None:
+    """The equivalence block of an earlier bake, if its two rasters are still in `out`.
+
+    Used when the CUDA engine cannot run in this session (no device visible); the rasters were made
+    by a CUDA run that matched the report's burned-cell counts.
+    """
+    meta = out / "meta.json"
+    if not (meta.exists() and (out / "equiv_cpu.u16").exists() and (out / "equiv_gpu.u16").exists()):
+        return None
+    eq = json.loads(meta.read_text(encoding="utf-8")).get("equivalence")
+    return {**eq, "reused": True} if eq else None
+
+
 def _fuel_classes() -> dict:
     config = yaml.safe_load(CONFIG.read_text(encoding="utf-8"))
     classes = {str(code): {"name": f["name"], "burn_steps": f["burn_steps"]}
                for code, f in config["fuel_classes"].items()}
-    return {"fuel": classes, "time_step_s": config["time_step_s"]}
+    return {"fuel": classes, "time_step_s": config["time_step_s"], "model": model_parameters()}
 
 
 def bake(engine: Path, cuda_engine: Path | None, landscape: Path, out: Path) -> dict:
@@ -163,10 +189,15 @@ def bake(engine: Path, cuda_engine: Path | None, landscape: Path, out: Path) -> 
 
     equivalence = None
     if cuda_engine:
-        eq = bake_equivalence(engine, cuda_engine, landscape, work)
-        eq["cpu"].astype("<u2").tofile(out / "equiv_cpu.u16")
-        eq["gpu"].astype("<u2").tofile(out / "equiv_gpu.u16")
-        equivalence = eq["meta"]
+        try:
+            eq = bake_equivalence(engine, cuda_engine, landscape, work)
+            eq["cpu"].astype("<u2").tofile(out / "equiv_cpu.u16")
+            eq["gpu"].astype("<u2").tofile(out / "equiv_gpu.u16")
+            equivalence = eq["meta"]
+        except RuntimeError as error:
+            print(f"CUDA run failed ({error.args[0].splitlines()[0][:80]}); reusing the earlier equivalence")
+    if equivalence is None:
+        equivalence = reuse_equivalence(out)
 
     rings = scar_rings_to_grid(json.loads(SCAR.read_text(encoding="utf-8")), manifest)
     meta = {

@@ -50,8 +50,10 @@ def build(data: Path, out: Path) -> Path:
     scripts = []
     for path in script_files():
         scripts.append(f"<script>/* {path.relative_to(ROOT).as_posix()} */\n{_script_safe(path.read_text(encoding='utf-8'))}</script>")
+    model = (SRC / "lib/model.js").read_text(encoding="utf-8")  # workers run the browser copy of the model
     for path in sorted(SRC.glob("*.worker.js")):
-        scripts.append(f'<script type="text/plain" id="worker:{path.stem}">{_script_safe(path.read_text(encoding="utf-8"))}</script>')
+        source = model + "\n" + path.read_text(encoding="utf-8")
+        scripts.append(f'<script type="text/plain" id="worker:{path.stem}">{_script_safe(source)}</script>')
     qr = (ROOT / "docs/brochure/qr-github.svg").read_text(encoding="utf-8")
     scripts.append(f'<template id="asset:qr-github">{qr}</template>')
     scripts.append("<script>Deck.start();</script>")

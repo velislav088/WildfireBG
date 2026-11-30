@@ -68,6 +68,29 @@ def test_single_member_runs_reproduce_the_ensemble(tmp_path):
 
 @needs_cuda_engine
 def test_equivalence_case_is_the_reported_one(tmp_path):
-    eq = bake.bake_equivalence(CPU, CUDA, KRESNA, work=tmp_path)
+    try:
+        eq = bake.bake_equivalence(CPU, CUDA, KRESNA, work=tmp_path)
+    except RuntimeError as error:
+        if "no CUDA device" in str(error):
+            pytest.skip("the CUDA engine is built but no GPU is visible to this process")
+        raise
     assert eq["meta"]["burned"] == [58210, 59165, 58392]
     assert eq["meta"]["max_diff"] == [0, 0, 0]
+
+
+def test_model_parameters_come_from_the_config():
+    m = bake.model_parameters()
+    assert m["wind_coefficient"] == 0.07 and m["slope_coefficient"] == 1.5
+    assert m["fuel_moisture_fraction"] == 0.30 and m["max_ignition_probability"] == 0.95
+    assert m["fuel"]["1"] == {"name": "grass", "base_ignition": 0.45, "burn_steps": 3}
+
+
+def test_equivalence_is_reused_when_cuda_cannot_run(tmp_path):
+    (tmp_path / "equiv_cpu.u16").write_bytes(b"\0\0")
+    (tmp_path / "equiv_gpu.u16").write_bytes(b"\0\0")
+    old = {"equivalence": {"burned": [58210, 59165, 58392], "max_diff": [0, 0, 0]}}
+    (tmp_path / "meta.json").write_text(json.dumps(old), encoding="utf-8")
+    eq = bake.reuse_equivalence(tmp_path)
+    assert eq["burned"] == [58210, 59165, 58392] and eq["reused"] is True
+    (tmp_path / "equiv_gpu.u16").unlink()
+    assert bake.reuse_equivalence(tmp_path) is None

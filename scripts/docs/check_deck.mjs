@@ -193,6 +193,19 @@ async function caseThemeRedraw(browser) {
   await context.close();
 }
 
+async function caseSimulation(browser) {
+  const { context, page, problems } = await openDeck(browser);
+  await page.keyboard.press('d');
+  const open = await page.evaluate(() => !!document.querySelector('.sim.is-open'));
+  await page.evaluate(() => window.Deck.sim.pick(247, 262));
+  const result = await page.evaluate(() => window.Deck.sim.run({ members: 8 }));
+  await page.keyboard.press('Escape');
+  const closed = await page.evaluate(() => !document.querySelector('.sim.is-open'));
+  const ok = open && closed && result.done === 8 && result.burned > 100 && !problems.length;
+  record('simulation', ok, JSON.stringify({ open, closed, result, problems }));
+  await context.close();
+}
+
 async function walk(browser, [width, height], theme, reduced) {
   const name = `walk ${width}x${height} ${theme}${reduced ? ' reduced' : ''}`;
   const { context, page, problems } = await openDeck(browser, { width, height, reduced });
@@ -246,6 +259,7 @@ try {
     await caseRestricted(browser);
     await caseWebgl(browser);
     await caseThemeRedraw(browser);
+    await caseSimulation(browser);
   }
   for (const size of SIZES) {
     for (const theme of ['light', 'dark']) await walk(browser, size, theme, flag('--reduced'));
