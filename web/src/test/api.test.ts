@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { ApiError, HttpApi } from '../api/client';
+import { ApiError, HttpApi, resolveApiBase } from '../api/client';
 import { MockApi } from '../api/mock';
 import { pollRun } from '../api/poll';
 import type { RunRequest } from '../api/types';
@@ -149,5 +149,32 @@ describe('mock and polling', () => {
     expect(times).toEqual([0, 500, 1500, 3500]);
     await vi.advanceTimersByTimeAsync(10000);
     expect(api.calls).toBe(4);
+  });
+});
+
+describe('API base address', () => {
+  it('keeps an absolute address and drops a trailing slash', () => {
+    expect(resolveApiBase('http://localhost:8000/', 'https://site.example')).toBe(
+      'http://localhost:8000',
+    );
+  });
+
+  it('resolves "/" to the origin the page was opened on', () => {
+    expect(resolveApiBase('/', 'https://a.example')).toBe('https://a.example');
+    expect(resolveApiBase('/', 'https://b.example:8443')).toBe('https://b.example:8443');
+  });
+
+  it('resolves a same-origin path prefix', () => {
+    expect(resolveApiBase('/api/', 'https://a.example')).toBe('https://a.example/api');
+  });
+
+  it('still downloads rasters from the origin when the base was "/"', async () => {
+    const fetcher = vi.fn().mockResolvedValue(new Response(new ArrayBuffer(4)));
+    vi.stubGlobal('fetch', fetcher);
+    const api = new HttpApi(resolveApiBase('/', 'https://a.example'));
+    await api.probability({ burn_probability_url: '/v1/runs/run_1/burn_probability.tif' } as never);
+    expect(String(fetcher.mock.calls[0][0])).toBe(
+      'https://a.example/v1/runs/run_1/burn_probability.tif',
+    );
   });
 });
