@@ -65,6 +65,7 @@ See the [deployment guide](deploy/README.md) for hosting and backups and the
 - [Simulation engine](sim/README.md) and [engine interface](docs/engine-interface.md)
 - [API and worker](api/README.md) and [HTTP API](docs/api.md)
 - [English and Bulgarian web app](web/README.md)
+- [Testing evidence](docs/testing.md)
 - [Project plan](docs/plan.md), [contributing](CONTRIBUTING.md) and
   [security reports](SECURITY.md)
 
