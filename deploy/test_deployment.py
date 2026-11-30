@@ -106,10 +106,25 @@ class DeploymentTests(unittest.TestCase):
             validate(
                 {
                     **config,
+                    "WILDFIRE_COMPOSE_GATEWAY": "172.30.85.1",
                     "CLOUDFLARE_TUNNEL_TOKEN": "dGhpcy1pcy1hLXRlc3QtZml4dHVyZQ==",
                 }
             ),
             ["public"],
+        )
+
+    def test_custom_subnet_needs_its_own_gateway_in_every_mode(self):
+        # Compose pins the bridge gateway; the default only fits the default subnet.
+        config = {
+            "WILDFIRE_COMPOSE_SUBNET": "172.30.85.0/24",
+            "WILDFIRE_COMPOSE_DYNAMIC_RANGE": "172.30.85.128/25",
+            "WILDFIRE_CADDY_ADDRESS": "172.30.85.2",
+            "WILDFIRE_TUNNEL_ADDRESS": "172.30.85.3",
+        }
+        with self.assertRaisesRegex(ValueError, "WILDFIRE_COMPOSE_GATEWAY"):
+            validate(config)
+        self.assertEqual(
+            validate({**config, "WILDFIRE_COMPOSE_GATEWAY": "172.30.85.1"}), []
         )
 
     def test_reject_public_and_loopback_tailnet_database_bindings(self):

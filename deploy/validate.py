@@ -51,6 +51,12 @@ def validate(env: dict[str, str]) -> list[str]:
         if gateway_setting
         else subnet.network_address + 1
     )
+    if not gateway_setting and str(subnet) != "172.30.84.0/24":
+        # Compose pins the bridge gateway (Docker would otherwise pick a different address when an
+        # ip_range is set), so a custom subnet needs its own gateway.
+        raise ValueError(
+            "Set WILDFIRE_COMPOSE_GATEWAY when WILDFIRE_COMPOSE_SUBNET is changed"
+        )
     caddy = ipaddress.IPv4Address(env.get("WILDFIRE_CADDY_ADDRESS", "172.30.84.2"))
     tunnel = ipaddress.IPv4Address(env.get("WILDFIRE_TUNNEL_ADDRESS", "172.30.84.3"))
     if not dynamic.subnet_of(subnet) or len({gateway, caddy, tunnel}) != 3:
