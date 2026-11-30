@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Real-engine deployment integration check; run inside the API image."""
 
+import argparse
 import json
 import os
 import subprocess
@@ -13,7 +14,11 @@ from pathlib import Path
 import rasterio
 from pyproj import Transformer
 
-origin = sys.argv[1] if len(sys.argv) > 1 else "http://caddy"
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument("origin", nargs="?", default="http://caddy")
+parser.add_argument("--web-only", action="store_true")
+args = parser.parse_args()
+origin = args.origin
 
 
 def request(path: str, body: dict | None = None) -> bytes:
@@ -28,8 +33,24 @@ def request(path: str, body: dict | None = None) -> bytes:
         raise RuntimeError(f"HTTP {exc.code}: {exc.read().decode()}") from None
 
 
-assert json.loads(request("/v1/health"))["status"] == "ok"
 assert b"<html" in request("/map").lower()
+health_url = origin + "/v1/health"
+health_request = urllib.request.Request(
+    health_url,
+    headers={
+        "Accept": "application/json",
+        "Referer": origin + "/map",
+        "Sec-Fetch-Site": "same-origin",
+    },
+)
+with urllib.request.urlopen(health_request, timeout=15) as response:
+    assert response.geturl() == health_url, response.geturl()
+    assert response.headers.get_content_type() == "application/json", response.headers
+    assert json.load(response)["status"] == "ok"
+print("same-origin web and JSON API health passed")
+if args.web_only:
+    sys.exit(0)
+
 landscapes = json.loads(request("/v1/landscapes"))["items"]
 for landscape in landscapes:
     name = landscape["id"]

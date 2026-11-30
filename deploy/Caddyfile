@@ -1,12 +1,17 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 {
     auto_https off
-    servers {
+    servers :80 {
         trusted_proxies static {$WILDFIRE_TUNNEL_ADDRESS:172.30.84.3}/32
         client_ip_headers CF-Connecting-IP
     }
+    servers {$WILDFIRE_FUNNEL_LISTEN:127.0.0.1}:81 {
+        trusted_proxies static {$WILDFIRE_COMPOSE_GATEWAY:172.30.84.1}/32
+        trusted_proxies_strict
+        client_ip_headers X-Forwarded-For
+    }
 }
-:80 {
+(app) {
     root * /srv
     handle /v1/* {
         reverse_proxy api:8000 {
@@ -16,5 +21,17 @@
     handle {
         try_files {path} /index.html
         file_server
+    }
+}
+:80 {
+    import app
+}
+http://:81 {
+    bind {$WILDFIRE_FUNNEL_LISTEN:127.0.0.1}
+    # The host's loopback publish is the only ingress to trust on this listener.
+    @outside_funnel not remote_ip {$WILDFIRE_COMPOSE_GATEWAY:172.30.84.1}/32
+    route {
+        respond @outside_funnel 403
+        import app
     }
 }

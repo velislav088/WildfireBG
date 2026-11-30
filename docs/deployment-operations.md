@@ -1,19 +1,21 @@
 # Deployment operations (T-014)
 
 This page supplements [the runbook](runbook.md#docker-hosting). Run commands from the repository
-root on Linux with Docker/Compose v2.24+, Bash, GNU coreutils and Git. Never use sudo or change
-unrelated containers on the homelab. Public launch waits for the maintainer's domain and tunnel.
+root on Linux with Docker Engine 28+, Compose v2.24+, Bash, GNU coreutils and Git. The
+maintainer performs system administration steps. Leave unrelated containers alone.
 
 ## First deploy
 
 1. Inventory `docker ps` and `docker network inspect $(docker network ls -q)` locally on the
    host. Keep the private output on the host; never commit its addresses. Select an unused
-   Compose subnet and host HTTP port. The defaults are placeholders/configuration, not
-   allocations for another machine.
+   Compose subnet and two unused loopback ports. If you change the subnet, set its dynamic
+   pool, gateway, Caddy and tunnel addresses together in `deploy/.env`.
 2. Clone into a dedicated directory. Copy `deploy/.env.example` to `deploy/.env`, restrict it
    with `chmod 600 deploy/.env`, and set a random URL-safe database password (24+ characters).
-   Set the HTTP bind to the host's tailnet IPv4 and the origin to its HTTP URL with port.
-   Set the tailnet database address only if a remote worker needs it. Keep domain/token empty.
+   Keep `WILDFIRE_HTTP_BIND=127.0.0.1` and the Cloudflare token empty. Set
+   `WILDFIRE_PUBLIC_ORIGIN` to the HTTPS URL for this node's Tailscale DNS name, without
+   a trailing slash. Get the name from the Tailscale admin console. Leave
+   `WILDFIRE_TAILNET_IP` empty for unattended startup.
 3. Run `bash deploy/compose.sh up -d --build`. Inspect
    `bash deploy/compose.sh ps` and `bash deploy/compose.sh logs --tail 100`.
 4. Run `bash deploy/build-landscapes.sh` for both synthetic and Kresna. It downloads about
@@ -26,24 +28,87 @@ unrelated containers on the homelab. Public launch waits for the maintainer's do
    Run `bash deploy/build-landscapes.sh --verify-only` before restarting consumers. Reuse the
    same project name/environment for direct Compose commands; use `--env-file deploy/.env`
    if your working directory differs. Containers need no source data cache to serve results.
-5. Restart API/worker after adding Kresna: `bash deploy/compose.sh restart api worker-cpu`.
-   Open the configured URL, submit one run per landscape, verify the overlay and record IDs.
+5. Restart API/worker after adding Kresna with `bash deploy/compose.sh restart api worker-cpu`.
+   Enable Funnel as described below. Open its URL, submit one run per landscape, verify the
+   overlay and record IDs.
    `bash deploy/compose.sh exec -T api python deploy/check_stack.py` independently checks
    health, SPA fallback, real runs and both downloads for every installed landscape.
 6. Compare the original unrelated container IDs/start times/ports with `docker ps` afterwards.
    Ask the maintainer to repeat these instructions from scratch. Record failures and fixes.
 
-### Public access later
+### Tailscale Funnel
 
-After the name/domain decision and tunnel setup, set `WILDFIRE_DOMAIN`,
-`CLOUDFLARE_TUNNEL_TOKEN` and `WILDFIRE_PUBLIC_ORIGIN=https://` plus the configured domain in
-`deploy/.env`. Configure the tunnel hostname's service URL as `http://caddy:80`.
-Run `bash deploy/compose.sh up -d --build`. The wrapper validates the pair and enables the
-public profile. Caddy stays HTTP inside the project. Check the browser's certificate and run
-both landscapes again from the public origin. A real check from two independent clients must
-confirm separate rate-limit budgets. To disable public access, first run
-`bash deploy/compose.sh stop cloudflared`, then clear **both** domain and token, restore the
-tailnet web origin, and rebuild. Clearing a token alone does not stop an existing container.
+Enroll the homelab as a persistent Tailscale node. Enable MagicDNS and HTTPS for the tailnet
+and allow Funnel on this node through the tailnet policy. Keep the node authorized across
+reboots and account for device key expiry in the Tailscale admin console. The Funnel URL
+stays the same while the node and tailnet DNS names stay the same. The maintainer enables
+both system services on the Linux host.
+
+```sh
+sudo systemctl enable --now docker.service tailscaled.service
+systemctl is-enabled docker.service tailscaled.service
+```
+
+Set the shell variable below to the same unused port you configured as `WILDFIRE_FUNNEL_PORT`
+in `deploy/.env` (8181 by default). `compose.sh` has already published that port to host
+loopback for the dedicated Caddy listener. The ordinary HTTP listener still uses
+`WILDFIRE_HTTP_PORT` (8180 by default). Apply the host restrictions below before enabling
+Funnel.
+
+```sh
+WILDFIRE_FUNNEL_PORT=8181
+tailscale funnel --bg "$WILDFIRE_FUNNEL_PORT"
+tailscale funnel status
+```
+
+Compare the HTTPS URL printed by Funnel with `WILDFIRE_PUBLIC_ORIGIN`. From a network outside
+the tailnet, check `curl --fail --show-error 'https://<funnel-host>/v1/health'` for JSON with
+`"status":"ok"`, then check the site and the two-client rate limit. To turn this Funnel off,
+run `tailscale funnel --https=443 off` for the default public HTTPS port.
+
+Tailscale's HTTP proxy overwrites `X-Forwarded-For` with the connection source. Caddy accepts
+that header via the Docker bridge gateway's `/32` on container port 81 and rejects other
+peers on that port. Port 80 trusts `CF-Connecting-IP` only from the Cloudflare container.
+Keep the Funnel publish on `127.0.0.1` and the bridge in Docker's default NAT mode. Reserve
+this backend port for `tailscaled` and keep untrusted workloads off the host network and the
+project bridge. The gateway identifies the host hop, so use the host firewall to limit who
+can reach it locally.
+
+With root-running `tailscaled` on Linux, the maintainer can add the following table to the
+host's persistent nftables rules. Substitute the configured host Funnel port and Caddy
+Compose address. The two rules cover the loopback publish and direct host traffic to the
+Caddy container, including destination NAT. Verify that the rules load at boot and that an
+unprivileged request to either backend address fails while public Funnel health succeeds.
+
+```nft
+table inet wildfirebg_funnel {
+    chain local_output {
+        type filter hook output priority filter; policy accept;
+        ip daddr 127.0.0.1 tcp dport <funnel-port> meta skuid != 0 reject with tcp reset
+        ip daddr <caddy-compose-ip> tcp dport 81 meta skuid != 0 reject with tcp reset
+    }
+}
+```
+
+### Optional Cloudflare Tunnel
+
+For an existing Cloudflare tunnel, set `CLOUDFLARE_TUNNEL_TOKEN` and use its HTTPS URL as
+`WILDFIRE_PUBLIC_ORIGIN`. Configure its dashboard service URL as `http://caddy:80`.
+The wrapper enables the Cloudflare service when the token is set. An existing
+`WILDFIRE_DOMAIN` setting can be kept if it matches the HTTPS URL. When switching paths,
+turn off the old ingress first. For Cloudflare, run `bash deploy/compose.sh stop cloudflared`
+before clearing its token and any legacy `WILDFIRE_DOMAIN` setting. Apply the new configuration
+with `bash deploy/compose.sh up -d`.
+
+### Optional PostgreSQL publish for remote workers
+
+Before setting `WILDFIRE_TAILNET_IP`, check `ip -4 -o address show dev tailscale0` for the
+exact address. Docker can fail to start PostgreSQL if it restores the published port before
+Linux assigns the address. Keep the variable empty for unattended recovery, or have the
+maintainer guard Docker startup with a systemd dependency that waits for that exact IPv4
+address on `tailscale0`. Service ordering after `tailscaled.service` alone can race address
+assignment. To recover after a bind failure, wait for the address and run
+`bash deploy/compose.sh up -d` again.
 
 ## Update and rollback
 
@@ -92,8 +157,9 @@ The original production database/volume is retained until the restored stack is 
 
 ## Health, logs, disk and secrets
 
-Use `bash deploy/compose.sh ps`, `logs --tail 100 api worker-cpu caddy cloudflared`, and
+Use `bash deploy/compose.sh ps`, `logs --tail 100 api worker-cpu caddy`, and
 `exec -T postgres psql -U wildfire -d wildfire -c 'SELECT state,count(*) FROM runs GROUP BY state;'`.
+Include `cloudflared` in the log command when using Cloudflare.
 Check `df -h` and `docker system df`. Never prune other projects or remove arbitrary volumes.
 The retention sweep removes stored outputs after 168 hours once T-045 is deployed. Private
 request files and engine logs in the scratch volume also need a deliberate retention policy;
@@ -107,6 +173,9 @@ change an existing PostgreSQL role. Rotate the tunnel token in Cloudflare's dash
 only the host environment and recreate `cloudflared`. Never print Compose's expanded config,
 container environment or secrets into shared logs. Remote worker credentials are T-024.
 
-Only the maintainer runs the reboot check. After reboot, check health from another machine,
-confirm the tunnel and worker recover and compare unrelated containers. Restart policies
-handle exited services, but Docker itself must already be configured to start on host boot.
+Only the maintainer runs the reboot check. From another machine outside the tailnet, confirm
+the public `/v1/health` returns JSON before anyone logs in to the homelab. On the host, check
+`tailscale funnel status` for the persisted HTTPS URL and loopback target, check
+`bash deploy/compose.sh ps` for the worker and other services, and compare unrelated containers.
+Docker's `unless-stopped` policy restores services that were running before the reboot, and
+the Funnel `--bg` setting persists in `tailscaled`.

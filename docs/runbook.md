@@ -7,20 +7,24 @@ Operational steps for the demo and the hosted service.
 The Docker-only localhost quick start is
 `docker compose -f deploy/docker-compose.yml up -d --build` (open
 <http://127.0.0.1:8180>). For hosting, copy `deploy/.env.example` to `deploy/.env`,
-set a random database password, a private HTTP bind and the matching web origin,
-then use `bash deploy/compose.sh up -d --build`. The host is the homelab behind
-an optional Cloudflare Tunnel, with tailnet access first (ADR-0022). No domain
-or token is needed for that first stage. Never use sudo or change unrelated containers.
+set a random database password and the HTTPS Tailscale Funnel URL as the public origin,
+then use `bash deploy/compose.sh up -d --build`. On the homelab, run
+`tailscale funnel --bg <port>` with the configured `WILDFIRE_FUNNEL_PORT`. Tailscale supplies
+the public hostname and terminates HTTPS, and Caddy listens on a port published only to
+loopback. Cloudflare Tunnel remains available as an alternative for an existing tunnel.
 
 Follow [deployment operations](deployment-operations.md) for the complete **first deploy**,
-verified synthetic/Kresna landscape build and checksum recovery, two-stage public launch,
+verified synthetic/Kresna landscape build and checksum recovery, Funnel setup,
 **update and rollback** (`bash deploy/update.sh <v-tag>`), **backup and restore**
 (`bash deploy/backup.sh`, seven compressed metadata dumps and a scratch restore),
 **logs, queue depth and disk checks**, and **secret rotation**. The supported environment
 and service boundaries are in [`deploy/README.md`](../deploy/README.md).
 
-Public TLS, two-client limits, reboot recovery and the maintainer's from-scratch runbook
-exercise are acceptance checks, not assumptions. Record their evidence in the checkpoint.
+The maintainer enables Docker and `tailscaled` at boot. After reboot, run
+`tailscale funnel status` and check `/v1/health` on the public HTTPS URL from outside the
+tailnet. Leave the optional tailnet PostgreSQL bind disabled for unattended startup unless
+the boot order is guarded as described in the operations guide. Record the TLS, two-client
+rate-limit, reboot and first-deploy acceptance results in the checkpoint.
 
 ## Run the demo locally
 

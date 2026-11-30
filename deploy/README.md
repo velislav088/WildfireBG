@@ -13,23 +13,30 @@ The default database password is for this loopback-only demo. PostgreSQL has no 
 Stop with `docker compose -f deploy/docker-compose.yml down`; named volumes retain data.
 Deleting volumes destroys that project's database and generated landscapes.
 
-For hosting, copy `.env.example` to `.env` **inside `deploy/`**, set a random URL-safe database
-password and use `bash deploy/compose.sh up -d --build`. The wrapper validates private address
-bindings and tunnel settings before enabling optional services. Do not enable profiles or
-the tailnet override manually. No configuration file is sourced as shell code.
+For public hosting on Linux, use Tailscale Funnel and Docker Engine 28 or later. Copy
+`.env.example` to `.env` **inside `deploy/`**, set a random URL-safe database password and set
+`WILDFIRE_PUBLIC_ORIGIN` to the HTTPS Funnel URL. Keep `WILDFIRE_HTTP_BIND=127.0.0.1` and
+leave the Cloudflare token empty. Run `bash deploy/compose.sh up -d --build`, then publish
+the dedicated loopback port with `tailscale funnel --bg <port>` using `WILDFIRE_FUNNEL_PORT`.
+Enable both Docker and `tailscaled` at boot as shown in the operations guide. The wrapper
+validates settings and selects the Compose files and profiles for the mode.
 
-`WILDFIRE_PUBLIC_ORIGIN` is both the API CORS origin and the web's **build-time absolute API
-origin**. Set it to the URL you will open. Rebuild `caddy` whenever that URL or port changes;
-using an empty Vite API URL would select the app's mock backend. For a tailnet-only launch,
-set the HTTP bind to the host's Tailscale IPv4, choose an unused port, and use that HTTP URL
-as the origin. Keep the domain and tunnel token empty.
+The web image always uses `VITE_API_BASE_URL=/`, so the browser reaches `/v1/*` on the origin
+that served the page. `WILDFIRE_PUBLIC_ORIGIN` configures API CORS. Changing it needs an API
+container recreation through `bash deploy/compose.sh up -d`, with the same web image.
+For private HTTP access on the tailnet, use an HTTP origin with the host's Tailscale IPv4 and
+set `WILDFIRE_HTTP_BIND` to that address.
 
-The wrapper publishes PostgreSQL on the Tailscale IPv4 only when `WILDFIRE_TAILNET_IP` is set.
-It starts `cloudflared` only when the domain **and** token are set and the origin is the matching
-HTTPS URL. The tunnel's dashboard route must point to `http://caddy:80`; Cloudflare handles TLS.
-No certificate is requested by Caddy. A fixed dedicated subnet isolates proxy trust: Caddy trusts
-the tunnel address's `CF-Connecting-IP` only, and overwrites the API's `X-Forwarded-For` with the
-parsed client IP. The API trusts only Caddy's fixed address. Run uvicorn with proxy headers off.
+Cloudflare is an optional alternative. Set `CLOUDFLARE_TUNNEL_TOKEN` and use the Cloudflare
+HTTPS URL as the public origin. The dashboard service URL remains `http://caddy:80`.
+Caddy accepts `CF-Connecting-IP` only from the fixed `cloudflared` address on port 80, and
+accepts the `X-Forwarded-For` written by `tailscaled` only via the host's gateway on the
+dedicated Funnel listener. Caddy sends one client IP to the API. The API trusts only Caddy's
+fixed `/32` with uvicorn proxy handling disabled. See the operations guide for host isolation.
+
+Leave `WILDFIRE_TAILNET_IP` empty for unattended startup. If a remote worker needs PostgreSQL,
+set it to the host's Tailscale IPv4 once the OS has assigned that address. The optional bind
+can prevent PostgreSQL from restarting if Docker starts first after a power cut.
 
 The runtime API user is unprivileged; landscapes are mounted read-only for API/worker. The
 initialization container owns only this project's volumes. `runs` is worker scratch storage
@@ -46,5 +53,5 @@ the engine's generated version header; updates stamp the newly checked-out tag. 
 its commit explicitly. The Docker-only local demo reports `unknown` unless you supply the
 `WILDFIRE_ENGINE_COMMIT` build argument; `.git` is never sent to the builder.
 
-T-014 is not complete until T-046 is merged, a rebased Compose run passes, and the outstanding
-public/browser/reboot/operator checks are recorded. See the task brief and latest checkpoint.
+See the task brief and latest checkpoint for the public browser, rate-limit, reboot and
+operator acceptance checks.

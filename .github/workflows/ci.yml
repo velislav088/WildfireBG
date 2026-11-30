@@ -206,15 +206,33 @@ jobs:
           export WILDFIRE_ENGINE_COMMIT=$(git rev-parse --short=7 HEAD)
           echo "WILDFIRE_ENGINE_COMMIT=$WILDFIRE_ENGINE_COMMIT" >> "$GITHUB_ENV"
           docker compose -f deploy/docker-compose.yml config --quiet
+          docker compose -f deploy/docker-compose.yml -f deploy/docker-compose.funnel.yml config --quiet
           docker compose -f deploy/docker-compose.yml --profile public build
       - name: Start isolated stack and check real outputs
         run: |
-          docker compose -f deploy/docker-compose.yml up -d --wait --wait-timeout 180
-          docker compose -f deploy/docker-compose.yml exec -T api python deploy/check_stack.py
-          docker compose -f deploy/docker-compose.yml exec -T api python deploy/check_proxy.py untrusted
+          compose=(docker compose -f deploy/docker-compose.yml -f deploy/docker-compose.funnel.yml)
+          "${compose[@]}" up -d --wait --wait-timeout 180
+          "${compose[@]}" exec -T caddy caddy validate --config /etc/caddy/Caddyfile
+          "${compose[@]}" exec -T caddy sh -c '
+            result=0
+            grep -lE "https?://127[.]0[.]0[.]1" /srv/assets/*.js || result=$?
+            test "$result" -eq 1
+          '
+          "${compose[@]}" exec -T api python deploy/check_stack.py
+          "${compose[@]}" exec -T api python deploy/check_proxy.py untrusted http://caddy \
+            --untrusted-funnel-origin http://caddy:81
           docker run --rm --network wildfirebg-ci_default --ip 172.30.84.3 \
             -e WILDFIRE_DATABASE_URL=postgresql://wildfire:local-only-change-me@postgres:5432/wildfire \
-            wildfirebg-ci-api:local python deploy/check_proxy.py trusted
+            wildfirebg-ci-api:local python deploy/check_proxy.py cloudflare http://caddy
+          postgres_ip=$(docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' \
+            "$("${compose[@]}" ps -q postgres)")
+          host_check=(docker run --rm --network host --add-host "postgres:$postgres_ip"
+            -e WILDFIRE_DATABASE_URL=postgresql://wildfire:local-only-change-me@postgres:5432/wildfire
+            wildfirebg-ci-api:local python)
+          "${host_check[@]}" deploy/check_stack.py --web-only http://127.0.0.1:8180
+          "${host_check[@]}" deploy/check_stack.py --web-only http://127.0.0.1:8181
+          "${host_check[@]}" deploy/check_proxy.py untrusted http://127.0.0.1:8180
+          "${host_check[@]}" deploy/check_proxy.py funnel http://127.0.0.1:8181
       - name: Container logs
         if: always()
         run: docker compose -f deploy/docker-compose.yml logs --no-color --tail 80

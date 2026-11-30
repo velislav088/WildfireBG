@@ -4,7 +4,7 @@ WORKDIR /app
 COPY web/package*.json ./
 RUN npm ci
 COPY web/ ./
-ARG VITE_API_BASE_URL=http://127.0.0.1:8180
+ARG VITE_API_BASE_URL=/
 RUN test -n "$VITE_API_BASE_URL" && VITE_API_BASE_URL="$VITE_API_BASE_URL" npm run build
 
 FROM caddy:2

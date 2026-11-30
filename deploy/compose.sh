@@ -14,6 +14,9 @@ compose=("${base[@]}")
 if [[ " $profiles " == *" tailnet "* ]]; then
     compose+=(-f "$deploy/docker-compose.tailnet.yml")
 fi
+if [[ " $profiles " == *" funnel "* ]]; then
+    compose+=(-f "$deploy/docker-compose.funnel.yml")
+fi
 if [[ " $profiles " == *" public "* ]]; then
     compose+=(--profile public)
 fi

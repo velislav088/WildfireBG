@@ -10,6 +10,9 @@ from pathlib import Path
 from landscapes import verify
 from validate import validate
 
+PUBLIC_ORIGIN = "https://funnel.example.invalid"
+PASSWORD = "example-only-nondefault_A7Yq92"
+
 
 class DeploymentTests(unittest.TestCase):
     def test_proxy_addresses_must_be_outside_dynamic_pool(self):
@@ -25,6 +28,90 @@ class DeploymentTests(unittest.TestCase):
     def test_empty_configuration_is_private(self):
         self.assertEqual(validate({}), [])
 
+    def test_https_origin_selects_funnel_without_token(self):
+        self.assertEqual(
+            validate(
+                {"WILDFIRE_PUBLIC_ORIGIN": PUBLIC_ORIGIN, "POSTGRES_PASSWORD": PASSWORD}
+            ),
+            ["funnel"],
+        )
+
+    def test_https_origin_rejects_placeholder_password_for_either_bind(self):
+        for bind in ("127.0.0.1", "100.64.0.10"):
+            for password in (
+                "local-only-change-me",
+                "change-me-to-a-random-password",
+                "YOUR_POSTGRES_PASSWORD_HERE",
+                "x" * 24,
+            ):
+                with (
+                    self.subTest(bind=bind, password=password),
+                    self.assertRaisesRegex(ValueError, "POSTGRES_PASSWORD"),
+                ):
+                    validate(
+                        {
+                            "WILDFIRE_HTTP_BIND": bind,
+                            "WILDFIRE_PUBLIC_ORIGIN": PUBLIC_ORIGIN,
+                            "POSTGRES_PASSWORD": password,
+                        }
+                    )
+
+    def test_funnel_requires_loopback_web_bind_and_distinct_ports(self):
+        for overrides in (
+            {"WILDFIRE_HTTP_BIND": "100.64.0.10"},
+            {"WILDFIRE_FUNNEL_PORT": "8180"},
+            {"WILDFIRE_FUNNEL_PORT": "65536"},
+        ):
+            with self.subTest(overrides=overrides), self.assertRaises(ValueError):
+                validate(
+                    {
+                        "WILDFIRE_PUBLIC_ORIGIN": PUBLIC_ORIGIN,
+                        "POSTGRES_PASSWORD": PASSWORD,
+                        **overrides,
+                    }
+                )
+
+    def test_public_origin_cannot_contain_credentials_or_a_path(self):
+        for origin in (
+            "https://",
+            "https://user@funnel.example.invalid",
+            PUBLIC_ORIGIN + "/map",
+        ):
+            with (
+                self.subTest(origin=origin),
+                self.assertRaisesRegex(ValueError, "WILDFIRE_PUBLIC_ORIGIN"),
+            ):
+                validate(
+                    {"WILDFIRE_PUBLIC_ORIGIN": origin, "POSTGRES_PASSWORD": PASSWORD}
+                )
+
+    def test_funnel_trust_uses_usable_gateway_outside_dynamic_pool(self):
+        config = {
+            "WILDFIRE_COMPOSE_SUBNET": "172.30.85.0/24",
+            "WILDFIRE_COMPOSE_DYNAMIC_RANGE": "172.30.85.128/25",
+            "WILDFIRE_CADDY_ADDRESS": "172.30.85.2",
+            "WILDFIRE_TUNNEL_ADDRESS": "172.30.85.3",
+            "WILDFIRE_PUBLIC_ORIGIN": PUBLIC_ORIGIN,
+            "POSTGRES_PASSWORD": PASSWORD,
+        }
+        for gateway in ("172.30.84.1", "172.30.85.2", "172.30.85.140"):
+            with self.subTest(gateway=gateway), self.assertRaises(ValueError):
+                validate({**config, "WILDFIRE_COMPOSE_GATEWAY": gateway})
+        self.assertEqual(
+            validate({**config, "WILDFIRE_COMPOSE_GATEWAY": "172.30.85.1"}), ["funnel"]
+        )
+        with self.assertRaisesRegex(ValueError, "WILDFIRE_COMPOSE_GATEWAY"):
+            validate(config)
+        self.assertEqual(
+            validate(
+                {
+                    **config,
+                    "CLOUDFLARE_TUNNEL_TOKEN": "dGhpcy1pcy1hLXRlc3QtZml4dHVyZQ==",
+                }
+            ),
+            ["public"],
+        )
+
     def test_reject_public_and_loopback_tailnet_database_bindings(self):
         for address in ("0.0.0.0", "::", "", "192.168.1.2", "127.0.0.1"):
             if address:
@@ -34,30 +121,39 @@ class DeploymentTests(unittest.TestCase):
     def test_tailnet_binding_enables_only_database_override(self):
         self.assertEqual(
             validate(
-                {"WILDFIRE_TAILNET_IP": "100.64.0.10", "POSTGRES_PASSWORD": "a" * 40}
+                {"WILDFIRE_TAILNET_IP": "100.64.0.10", "POSTGRES_PASSWORD": PASSWORD}
             ),
             ["tailnet"],
         )
 
-    def test_tunnel_needs_domain_origin_and_nondefault_password(self):
+    def test_cloudflare_token_selects_public_profile_with_https_origin(self):
+        token = "dGhpcy1pcy1hLXRlc3QtZml4dHVyZQ=="
         for env in (
-            {"CLOUDFLARE_TUNNEL_TOKEN": "test"},
-            {"WILDFIRE_DOMAIN": "example.org"},
-            {"WILDFIRE_DOMAIN": "example.org", "CLOUDFLARE_TUNNEL_TOKEN": "test"},
+            {"CLOUDFLARE_TUNNEL_TOKEN": token},
+            {"WILDFIRE_DOMAIN": "cloudflare.example.invalid"},
+            {
+                "WILDFIRE_DOMAIN": "cloudflare.example.invalid",
+                "CLOUDFLARE_TUNNEL_TOKEN": token,
+            },
+            {
+                "CLOUDFLARE_TUNNEL_TOKEN": "replace-with-your-tunnel-token",
+                "WILDFIRE_PUBLIC_ORIGIN": PUBLIC_ORIGIN,
+            },
         ):
             with self.subTest(keys=list(env)), self.assertRaises(ValueError):
-                validate(env)
-        self.assertEqual(
-            validate(
-                {
-                    "WILDFIRE_DOMAIN": "example.org",
-                    "CLOUDFLARE_TUNNEL_TOKEN": "test",
-                    "WILDFIRE_PUBLIC_ORIGIN": "https://example.org",
-                    "POSTGRES_PASSWORD": "a" * 40,
-                }
-            ),
-            ["public"],
-        )
+                validate({"POSTGRES_PASSWORD": PASSWORD, **env})
+        for domain in ({}, {"WILDFIRE_DOMAIN": "cloudflare.example.invalid"}):
+            self.assertEqual(
+                validate(
+                    {
+                        **domain,
+                        "CLOUDFLARE_TUNNEL_TOKEN": token,
+                        "WILDFIRE_PUBLIC_ORIGIN": "https://cloudflare.example.invalid",
+                        "POSTGRES_PASSWORD": PASSWORD,
+                    }
+                ),
+                ["public"],
+            )
 
     def test_never_publish_web_on_unspecified_or_lan_address(self):
         for address in ("0.0.0.0", "::", "192.168.1.2"):
