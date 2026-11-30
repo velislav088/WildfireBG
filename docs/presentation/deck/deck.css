@@ -679,3 +679,66 @@ svg.system .deadline {
   color: var(--ink);
   font-weight: 700;
 }
+
+/* ---- Text slides: engineering, limits, backups ------------------------------------------------- */
+.text-slide {
+  position: absolute;
+  inset: var(--deck-margin);
+  display: flex;
+  flex-direction: column;
+  gap: var(--deck-gap);
+}
+.text-slide h2 {
+  margin: 0 0 var(--space-4);
+  color: var(--ink);
+  font-weight: 700;
+}
+.counts {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: var(--deck-gap);
+}
+.count .hero {
+  color: var(--action-text);
+}
+.columns {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: calc(var(--deck-gap) * 2);
+}
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: var(--space-4);
+}
+.list li {
+  padding-left: var(--space-6);
+  position: relative;
+}
+.list li::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0.55em;
+  width: 12px;
+  height: 12px;
+  border-radius: var(--radius-round);
+  background: var(--rule);
+}
+.chips {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+.chips li {
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-full);
+  background: var(--fill);
+  font-size: var(--deck-body);
+  color: var(--ink);
+}
