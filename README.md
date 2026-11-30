@@ -34,6 +34,20 @@ The modules talk through documented contracts only:
 
 ## Quick start
 
+With Docker Engine/Desktop and Compose v2.24+ installed, from a fresh clone:
+
+```sh
+docker compose -f deploy/docker-compose.yml up -d --build
+```
+
+Open <http://127.0.0.1:8180>. The stack includes PostgreSQL, migrations, the real CPU engine,
+the API, a worker, a verified synthetic landscape and the web app. It needs no domain or
+tunnel token. The first build downloads dependencies. Stop it with
+`docker compose -f deploy/docker-compose.yml down` (data is retained).
+For tailnet/public hosting, configuration and backups, see [`deploy/README.md`](deploy/README.md).
+
+### Native development
+
 One command starts the whole project on your machine: PostgreSQL, the API, a worker and the
 web app.
 
@@ -66,6 +80,22 @@ The Linux commands, the other `.env` settings (ports, the GPU, the real Kresna G
 what to do when a step fails are in [`docs/runbook.md`](docs/runbook.md#run-the-demo-locally).
 The demo scenarios are in [`docs/demo.md`](docs/demo.md). Each module also runs on its own: see
 `sim/README.md`, `api/README.md` and `web/README.md`.
+
+The native launcher remains useful for CUDA development and the offline presentation fallback.
+
+**What a fresh checkout shows, and what needs the internet:**
+
+- **The Kresna Gorge tile is not in git.** Only the synthetic hills landscape is
+  offered at first. Build the real tile once with the two commands in the
+  [runbook](docs/runbook.md#add-the-kresna-tile-optional) (about 45 MB of downloads); the
+  Landscape menu then lists the Kresna Gorge.
+- **The first engine build needs the internet once**, because CMake downloads one library
+  (`nlohmann_json`). After that, the setup and the demo work offline.
+- **The map background needs the internet.** The street map is loaded from OpenStreetMap while
+  you use the app. With no connection everything else still works (the run, the overlay and
+  the time slider), but the map is a plain grey square. For a demo, open the map once online
+  and pan around the area first: the browser usually keeps the tiles it loaded, so they
+  can still show when the connection drops (not tested).
 
 A second way to start it, with Docker alone and nothing else to install, comes with the
 deployment files ([`docs/plan.md`](docs/plan.md), T-014).

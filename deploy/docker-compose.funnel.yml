@@ -1,0 +1,8 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Included by compose.sh for an HTTPS origin without a Cloudflare token.
+services:
+  caddy:
+    environment:
+      WILDFIRE_FUNNEL_LISTEN: ${WILDFIRE_CADDY_ADDRESS:-172.30.84.2}
+    ports:
+      - '127.0.0.1:${WILDFIRE_FUNNEL_PORT:-8181}:81'

@@ -21,7 +21,7 @@ all read it. Questions and answers: [`qa.md`](qa.md). What is real and what is s
 | 6 | Distributed system | Web, REST API, queue and workers, joined only by contracts | A job travels to the queue; two workers claim jobs with SKIP LOCKED; one disappears and its job returns | 1:00 |
 | 7 | CPU first, then GPU | The GPU computes the same model, faster | The two engines' maps fill side by side; 15 / 15 equal; a planted 5 % error is caught (0.16 to 0.23); 9.8 to 13.4×; 241 s against 2,172 s | 1:00 |
 | 8 | Kresna 2017 | A poor comparison, not a validation | Our map, then the real scar beside it; the gap of about 1 km; Jaccard 0.00, 0.11, 0.23 | 1:00 |
-| 9 | Engineering | Tested, secured, standard | 90, 216, 97 and 58 tests count up; security and standards | 0:30 |
+| 9 | Engineering | Tested, secured, standard | 90, 216, 120 and 73 tests count up; security and standards | 0:30 |
 | 10 | Limits | Said before the jury asks | What the model does not do; what comes next | 0:30 |
 | 11 | Thanks | Questions | The opening fire burns out; QR code to the repository | 0:15 |
 | | **Total** | | | **9:15** |
@@ -37,7 +37,7 @@ all read it. Questions and answers: [`qa.md`](qa.md). What is real and what is s
    fires, counted per cell: 350 of 500 is 0.70, under this model. Every run can be repeated exactly.
 4. **The model (report 2, appendix A).** 30 m cells, eight neighbours, fuel, wind and slope. Grass on
    flat ground in calm air: 0.135; with 6 m/s toward the neighbour, about 0.21.
-5. **Live demo ([`docs/demo.md`](../demo.md)).** Kresna, ignition in forest near the centre, 6 m/s toward
+5. **Live demo ([`docs/demo.md`](../demo.md)).** The step-by-step script, with the time slider, is in the notes. Kresna, ignition in forest near the centre, 6 m/s toward
    225°. If the network fails, key D runs the in-deck simulation (a browser copy of the model, labelled
    as such; checked to match the engine on 20 members).
 6. **Distributed system (report 4.4).** REST API, a queue in PostgreSQL, workers claiming runs with

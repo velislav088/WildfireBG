@@ -1,6 +1,7 @@
 # T-053: Watch the fire grow: time slider, animation and burned area over time
 
-- **Status:** Blocked (by T-052 and T-058)
+- **Status:** Done. Merged as #154 on 29 November 2026, at the maintainer's instruction as an
+  exception to the feature freeze; reviewed by Codex and by an independent Claude session
 - **Owner:** agent:claude
 - **Sprint:** 2
 - **Depends on:** T-052 (the API route), T-057 and T-058 (same files; the tokens). T-060 decides the time label but does not block

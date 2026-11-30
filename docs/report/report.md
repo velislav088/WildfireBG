@@ -118,7 +118,8 @@ device policy. A text version is in [appendix B](appendix.md#b-architecture-in-d
   chooses the seed and queues the run in PostgreSQL. A separate worker claims the run, starts the engine
   and records the result ([API contract](../api.md), [API README](../../api/README.md)).
 - **Web (`web/`, React, Vite, Leaflet).** The map, the wind controls, polling and the probability
-  overlay. All interface text goes through translation keys
+  overlay; after a run, a time slider plays the fire's growth with the expected burned area so far.
+  All interface text goes through translation keys
   ([web README](../../web/README.md), [ADR-0005](../decisions/ADR-0005-english-repository-and-i18n-ui.md)).
 - **Device.** The operator, not the web user, chooses `cpu` (default), `cuda` or `auto` (GPU, with a
   logged fallback to the CPU when CUDA is unavailable). Each run reports the device it used
@@ -343,8 +344,8 @@ on `main`, the others from a local run):
 |------|-----------|------------|
 | Engine and data scripts (`sim/tests/`, CTest) | GoogleTest (75, 13 of them on the GPU) and script tests (15) | 90 |
 | API (`api/tests/`) | pytest | 216 |
-| Web app (`web/src/`) | Vitest | 97 |
-| Browser flows (`web/e2e/`) | Playwright | 58 |
+| Web app (`web/src/`) | Vitest | 120 |
+| Browser flows (`web/e2e/`) | Playwright | 73 |
 
 **Work is tracked and handed over in writing.** Tasks, owners and due dates are tracked in Linear, and
 the maintainer decides scope and approves contract changes. Each work session ends with a written
@@ -374,7 +375,7 @@ GIS program can open them.
 | 9 November | Repeatable counter-based random draws; the CUDA engine, equal to the CPU reference; the Kresna landscape from Copernicus data; the real engine in the API; the Bulgarian interface; keyboard and phone access; public service limits |
 | 9 to 10 November | The observed 2017 Kresna burned area from Sentinel-2, the comparison and a sensitivity sweep; the redesigned map app; the arrival-time raster; the Bulgarian report |
 | 12 to 17 November | The check on a second GPU (GTX 1660); run outputs in PostgreSQL; queue rules for workers on several machines; the arrival-time route; the approximate time scale |
-| 29 November | A check of the whole history before the repository was made public; the builder of the Bulgarian slide deck |
+| 29 November | A check of the whole history before the repository was made public; the builder of the Bulgarian slide deck; the time slider, which plays the fire's growth over the run |
 
 **Roles.** The author chose the problem and the scope, decides every technical choice and contract change,
 directs and reviews the work, and tests the application. Much of the code and the text was written by two

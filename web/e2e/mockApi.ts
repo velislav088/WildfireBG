@@ -25,10 +25,15 @@ const tile = Buffer.from(
 const overlay = readFileSync(
   fileURLToPath(new URL('../src/test/fixtures/burn_probability.tif', import.meta.url)),
 );
+const arrival = readFileSync(
+  fileURLToPath(new URL('../src/test/fixtures/arrival_time.tif', import.meta.url)),
+);
 
 export interface MockOptions {
   /** Reject run submissions with this documented error code (HTTP 422). */
   submitError?: string;
+  /** Serve a result without `arrival_time_url`, as an older engine would (ADR-0024). */
+  noArrival?: boolean;
 }
 
 export interface MockApi {
@@ -73,7 +78,8 @@ export async function mockApi(page: Page, options: MockOptions = {}): Promise<Mo
           links: { self: `/v1/runs/${id}` },
         });
       }
-      const match = /^\/v1\/runs\/([^/]+)(\/result|\/burn_probability\.tif)?$/.exec(path);
+      const match =
+        /^\/v1\/runs\/([^/]+)(\/result|\/burn_probability\.tif|\/arrival_time\.tif)?$/.exec(path);
       const run = match ? runs.get(match[1]) : undefined;
       if (!match || !run) return error(route, 404, 'run_not_found');
       const [, id, suffix] = match;
@@ -102,7 +108,12 @@ export async function mockApi(page: Page, options: MockOptions = {}): Promise<Mo
           grid: { rows: landscape.rows, cols: landscape.cols, cell_size_m: 30, origin, bounds },
           burn_probability_url: `/v1/runs/${id}/burn_probability.tif`,
           manifest_url: `/v1/runs/${id}/manifest`,
+          ...(options.noArrival ? {} : { arrival_time_url: `/v1/runs/${id}/arrival_time.tif` }),
         });
+      }
+      if (suffix === '/arrival_time.tif') {
+        if (options.noArrival) return error(route, 404, 'run_not_found');
+        return route.fulfill({ status: 200, contentType: 'image/tiff', body: arrival });
       }
       return route.fulfill({ status: 200, contentType: 'image/tiff', body: overlay });
     },
