@@ -110,6 +110,9 @@ address on `tailscale0`. Service ordering after `tailscaled.service` alone can r
 assignment. To recover after a bind failure, wait for the address and run
 `bash deploy/compose.sh up -d` again.
 
+Use [Remote laptop worker](runbook.md#remote-laptop-worker) to provision the limited
+PostgreSQL login and connect the Windows GPU worker.
+
 ## Update and rollback
 
 The maintainer creates a `v*` release tag on main through the existing release process.
