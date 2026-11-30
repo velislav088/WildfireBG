@@ -34,6 +34,20 @@ The modules talk through documented contracts only:
 
 ## Quick start
 
+With Docker Engine/Desktop and Compose v2.24+ installed, from a fresh clone:
+
+```sh
+docker compose -f deploy/docker-compose.yml up -d --build
+```
+
+Open <http://127.0.0.1:8180>. The stack includes PostgreSQL, migrations, the real CPU engine,
+the API, a worker, a verified synthetic landscape and the web app. It needs no domain or
+tunnel token. The first build downloads dependencies. Stop it with
+`docker compose -f deploy/docker-compose.yml down` (data is retained).
+For tailnet/public hosting, configuration and backups, see [`deploy/README.md`](deploy/README.md).
+
+### Native development
+
 One command starts the whole project on your machine: PostgreSQL, the API, a worker and the
 web app.
 
@@ -66,6 +80,8 @@ The Linux commands, the other `.env` settings (ports, the GPU, the real Kresna G
 what to do when a step fails are in [`docs/runbook.md`](docs/runbook.md#run-the-demo-locally).
 The demo scenarios are in [`docs/demo.md`](docs/demo.md). Each module also runs on its own: see
 `sim/README.md`, `api/README.md` and `web/README.md`.
+
+The native launcher remains useful for CUDA development and the offline presentation fallback.
 
 **What a fresh checkout shows, and what needs the internet:**
 
