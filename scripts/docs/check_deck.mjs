@@ -286,24 +286,28 @@ if (!existsSync(DECK)) {
   console.error(`missing ${DECK}: run scripts/docs/build_deck.py first`);
   process.exit(1);
 }
-const browser = await chromium.launch({ headless: !flag('--headed') && !flag('--perf'), args: ['--enable-gpu'] });
+// The named cases test behaviour and run headless; the walks run in a visible browser with --perf,
+// where frame timing is real (a headless browser has no display to pace frames).
+const headless = await chromium.launch({ args: ['--enable-gpu'] });
+const browser = flag('--perf') || flag('--headed') ? await chromium.launch({ headless: false, args: ['--enable-gpu'] }) : headless;
 try {
   if (!ONLY) {
-    await caseNavigation(browser);
-    await caseRapid(browser);
-    await caseTheme(browser);
-    await caseReduced(browser);
-    await caseRestricted(browser);
-    await caseWebgl(browser);
-    await caseThemeRedraw(browser);
-    await caseSimulation(browser);
-    await caseSpeaker(browser);
+    await caseNavigation(headless);
+    await caseRapid(headless);
+    await caseTheme(headless);
+    await caseReduced(headless);
+    await caseRestricted(headless);
+    await caseWebgl(headless);
+    await caseThemeRedraw(headless);
+    await caseSimulation(headless);
+    await caseSpeaker(headless);
   }
   for (const size of SIZES) {
     for (const theme of ['light', 'dark']) await walk(browser, size, theme, flag('--reduced'));
   }
 } finally {
-  await browser.close();
+  await headless.close();
+  if (browser !== headless) await browser.close();
 }
 const failed = results.filter((r) => !r.ok);
 console.log(`${results.length - failed.length}/${results.length} passed`);

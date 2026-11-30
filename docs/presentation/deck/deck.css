@@ -742,3 +742,52 @@ svg.system .deadline {
   font-size: var(--deck-body);
   color: var(--ink);
 }
+
+/* ---- Print: every slide at its final build, one page each (build_deck.py --pdf) ------------------ */
+@page {
+  size: 1920px 1080px;
+  margin: 0;
+}
+html.print,
+html.print body {
+  height: auto;
+  overflow: visible;
+}
+html.print #viewport {
+  position: static;
+}
+html.print #stage {
+  position: static;
+  height: auto;
+  transform: none !important;
+  overflow: visible;
+}
+html.print .slide {
+  position: relative;
+  width: var(--deck-w);
+  height: var(--deck-h);
+  overflow: hidden;
+  opacity: 1;
+  visibility: visible;
+  transition: none;
+  break-after: page;
+}
+html.print [data-beat],
+html.print [data-only] {
+  transition: none;
+}
+html.print .slide:nth-last-child(1 of .slide) {
+  break-after: auto;
+}
+
+/* Frames for the .pptx: the slide without its own text, which the .pptx puts back as real text. */
+html.frames .panel,
+html.frames .text-slide,
+html.frames .map-note,
+html.frames .gap-label,
+html.frames .folio,
+html.frames .engines figcaption,
+html.frames .g-case,
+html.frames .gpu-facts {
+  visibility: hidden;
+}

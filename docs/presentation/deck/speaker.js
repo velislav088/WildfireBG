@@ -84,10 +84,11 @@
       win = null;
     }
     if (!win) return;
+    // An about:blank window already has its document; it is filled in place.
     const d = win.document;
-    d.open();
-    d.write('<!doctype html><html lang="bg"><head><meta charset="utf-8"><title></title></head><body></body></html>');
-    d.close();
+    d.documentElement.lang = 'bg';
+    d.head.replaceChildren();
+    d.body.replaceChildren();
     d.title = `${Deck.copy.slides[0].title}: бележки`;
     const tokens = Array.from(document.querySelectorAll('style')).map((s) => s.textContent).join('\n');
     const style = d.createElement('style');

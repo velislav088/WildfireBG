@@ -63,3 +63,24 @@ def test_the_qr_code_is_inlined(built):
 def test_scripts_keep_their_template_literals(built):
     html, _out = built
     assert "var(${name})" in html  # lib/raster.js; only the copy and the template get the project name
+
+
+@pytest.mark.skipif(not (ROOT / "web/node_modules/playwright").exists(), reason="needs npm ci in web/")
+def test_pdf_has_one_page_per_slide(tmp_path):
+    import pymupdf
+
+    out = tmp_path / "deck.html"
+    build_deck.build(DATA, out)
+    pdf = build_deck.print_pdf(out, tmp_path / "deck.pdf")
+    slides = json.loads((ROOT / "docs/presentation/deck/copy.bg.json").read_text(encoding="utf-8"))["slides"]
+    doc = pymupdf.open(pdf)
+    assert doc.page_count == len(slides)
+    assert "Благодаря" in "".join(page.get_text() for page in doc)
+
+
+def test_artifact_page_has_no_document_skeleton(built):
+    html, _out = built
+    page = build_deck.artifact_page(html)
+    assert not re.search(r"<!doctype|<html|<head|<body|</body>|</html>", page, re.I)
+    assert "<title>" in page[:8192]
+    assert 'id="copy"' in page and "Deck.start();" in page

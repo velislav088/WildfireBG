@@ -285,6 +285,20 @@
     fit();
     root.addEventListener('resize', fit);
     root.addEventListener('keydown', onKey);
+    // ?print: every slide at its final build, one after another, for the PDF.
+    if (/[?&]print(?:[=&]|$)/.test(root.location.search)) {
+      document.documentElement.classList.add('print');
+      if (/[?&]frames(?:[=&]|$)/.test(root.location.search)) document.documentElement.classList.add('frames');
+      document.documentElement.dataset.theme = 'light';
+      Deck.reduced = true;
+      for (const s of Deck.slides) {
+        s.el.classList.add('is-current');
+        s.instance.show(s.builds - 1, { instant: true });
+        Deck.beats(s.el, s.builds - 1);
+      }
+      Deck.isReady = true;
+      return;
+    }
     const m = /^#\/(\d+)\.(\d+)$/.exec(root.location.hash);
     const first = m ? { slide: Number(m[1]) - 1, build: Number(m[2]) - 1 } : { slide: 0, build: 0 };
     current = { slide: Math.min(first.slide, Deck.slides.length - 1), build: 0 };
