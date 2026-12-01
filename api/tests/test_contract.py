@@ -4,17 +4,38 @@ from pathlib import Path
 from typing import Any
 
 
+def http_operations(schema: dict) -> dict[tuple[str, str], dict]:
+    methods = {"get", "put", "post", "delete", "patch", "head", "options"}
+    return {
+        (verb.upper(), path): operation
+        for path, ops in schema["paths"].items()
+        for verb, operation in ops.items()
+        if verb in methods
+    }
+
+
+def assert_contract_routes(contract: str, schema: dict) -> None:
+    operations = set(http_operations(schema))
+    headings = "\n".join(re.findall(r"^### .*", contract, re.MULTILINE))
+    documented = set(re.findall(r"`([A-Z]+) (/v1/[^` ]+)`", headings))
+    assert operations == documented, (
+        f"Undocumented: {sorted(operations - documented)}; "
+        f"Unimplemented: {sorted(documented - operations)}"
+    )
+
+
+def assert_service_unavailable_responses(schema: dict) -> None:
+    for operation in http_operations(schema).values():
+        assert "503" in operation["responses"]
+
+
 def test_contract(setup: Any) -> None:
-    contract = (Path(__file__).parents[2] / "docs/api.md").read_text()
+    contract = (Path(__file__).parents[2] / "docs/api.md").read_text(encoding="utf-8")
     schema = setup[0].get("/openapi.json").json()
-    operations = {(verb.upper(), path) for path, ops in schema["paths"].items() for verb in ops}
-    documented = set(re.findall(r"`(GET|POST) (/v1/[^` ]+)`", contract))
-    assert operations == documented
+    assert_contract_routes(contract, schema)
     codes = set(re.findall(r"`([a-z_]+)`", contract.split("## Error codes (stable)")[1]))
     assert set(schema["components"]["schemas"]["ErrorCode"]["enum"]) == codes
-    for ops in schema["paths"].values():
-        for op in ops.values():
-            assert "503" in op["responses"]
+    assert_service_unavailable_responses(schema)
     assert schema["paths"]["/v1/runs"]["post"]["responses"]["202"]
     for model in ("LandscapeInfo", "Grid"):
         assert schema["components"]["schemas"][model]["properties"]["bounds"]["readOnly"]
