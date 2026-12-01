@@ -3,6 +3,9 @@
 Python 3.12 or later, FastAPI, Pydantic v2 and a PostgreSQL 16 queue.
 See the [HTTP API contract](../docs/api.md).
 
+Third-party clients: [API guide](../docs/api-guide.md), with curl and Python
+examples, limits, versioning and the remaining public deployment checks.
+
 Implements the v1 routes, strict validation, spatial ignition lookup, server seeds,
 PostgreSQL queue, leases, rate limiting and output serving. API tests use a
 `FakeEngine`. The running service uses `SubprocessEngine` to invoke the CPU or

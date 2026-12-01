@@ -15,6 +15,11 @@ PASSWORD = "example-only-nondefault_A7Yq92"
 
 
 class DeploymentTests(unittest.TestCase):
+    def test_api_proxy_routes_public_documentation(self) -> None:
+        caddyfile = Path(__file__).with_name("Caddyfile").read_text(encoding="utf-8")
+        self.assertIn("@api path /v1/* /openapi.json /docs /redoc /docs/oauth2-redirect\n", caddyfile)
+        self.assertRegex(caddyfile, r"handle @api \{\s+reverse_proxy api:8000 \{")
+
     def test_proxy_addresses_must_be_outside_dynamic_pool(self):
         for values in (
             {"WILDFIRE_CADDY_ADDRESS": "172.30.84.140"},
