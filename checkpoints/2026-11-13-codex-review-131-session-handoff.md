@@ -62,8 +62,7 @@ or address is included in the source record.
 - Stopped/removed only the `wildfirebg-t014-review` test containers and network after tests.
   Its named database, landscapes and scratch volumes remain for evidence/reuse. The remote
   archive snapshot remains in `~/wildfirebg-t014-review`; it is not a release deployment.
-- Confirmed the original ten unrelated containers are still running: mc-server, qbittorrent,
-  grafana, prometheus, node-exporter, radarr, sonarr, prowlarr, jellyfin and portainer.
+- Confirmed the original unrelated containers are still running.
 - Stopped this session's SSH forwarding helper. Removed the clean merged #132 docs worktree.
 - Original main checkout has exactly the same uncommitted files as at session start.
   Existing agent worktrees/venvs remain. No force push or unrelated cleanup was performed.

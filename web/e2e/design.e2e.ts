@@ -12,7 +12,7 @@ async function runToResult(page: Page, locale: typeof en): Promise<void> {
   await expect(page.getByLabel(locale.controls.landscape)).toHaveValue('synthetic-01');
   await page.getByRole('application', { name: locale.map.label }).click();
   await page.getByRole('button', { name: locale.controls.run }).click();
-  await expect(page.locator('img.probability-image')).toBeVisible();
+  await expect(page.locator('.probability-image')).toBeVisible();
 }
 
 async function noViolations(page: Page): Promise<void> {
@@ -38,7 +38,7 @@ for (const [language, locale] of [
         await noViolations(page);
         await page.getByRole('application', { name: locale.map.label }).click();
         await page.getByRole('button', { name: locale.controls.run }).click();
-        await expect(page.locator('img.probability-image')).toBeVisible();
+        await expect(page.locator('.probability-image')).toBeVisible();
         await noViolations(page);
       });
 
@@ -73,6 +73,10 @@ test.describe('desktop layout', () => {
     expect(sheet!.x).toBeGreaterThanOrEqual(panel!.x);
     expect(sheet!.x + sheet!.width).toBeLessThanOrEqual(panel!.x + panel!.width + 1);
     expect(panel!.x + panel!.width).toBeLessThan(map!.width / 2);
+    // T-053: the time control comes first in the result and is what the person looks at, so it
+    // must be in view. The legend and the opacity slider follow it; the sheet scrolls to them.
+    await expect(page.getByRole('slider', { name: en.time.slider })).toBeInViewport();
+    await page.getByRole('img', { name: en.overlay.legend }).scrollIntoViewIfNeeded();
     await expect(page.getByRole('img', { name: en.overlay.legend })).toBeInViewport();
     await expect(page.getByRole('slider', { name: en.overlay.opacity })).toBeInViewport();
     expect(await page.evaluate(() => document.documentElement.scrollHeight - innerHeight)).toBe(0);

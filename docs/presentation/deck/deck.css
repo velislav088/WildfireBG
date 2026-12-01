@@ -1,0 +1,790 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+/*
+ * The motion deck's styles (T-091). The colours, radii, shadows, motion curves and the font are the
+ * app's tokens (web/src/tokens.css, inlined before this file). The deck adds only slide-scale sizes:
+ * the stage is 1920 x 1080, about twice the app's density, so deck sizes are the app's doubled.
+ */
+:root {
+  --deck-w: 1920px;
+  --deck-h: 1080px;
+  --deck-margin: 72px; /* --space-8 */
+  --deck-gap: 48px; /* --space-7 */
+
+  --deck-hero: 120px;
+  --deck-title: 64px;
+  --deck-lead: 40px;
+  --deck-body: 32px;
+  --deck-caption: 22px;
+
+  --deck-radius-panel: calc(var(--radius-xl) * 2);
+  --deck-radius-card: calc(var(--radius-lg) * 2);
+  --deck-panel-w: 760px;
+
+  --deck-dur-beat: 720ms; /* one beat of chrome */
+  --deck-dur-slide: var(--dur-long);
+
+  /* Fire on the terrain. Burning is ember; burned is a neutral char; the front glows. */
+  --deck-char: light-dark(rgb(26 33 30 / 0.62), rgb(6 8 7 / 0.72));
+  --deck-front: var(--orange-9);
+  --deck-terrain-low: light-dark(var(--sage-2), var(--sage-1));
+  --deck-terrain-high: light-dark(var(--sage-8), var(--sage-9));
+  --deck-terrain-shadow: light-dark(var(--sage-9), var(--sage-1));
+  --deck-scar: var(--ink);
+  --deck-blank: #000;
+  --deck-qr-bg: #fbfdfc; /* sage 1 of the light theme: a QR code needs dark on light in both themes */
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font);
+  font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
+}
+
+#viewport {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+}
+
+#stage {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: var(--deck-w);
+  height: var(--deck-h);
+  transform-origin: 0 0;
+  overflow: hidden;
+  background: var(--paper);
+}
+
+#blank {
+  position: fixed;
+  inset: 0;
+  background: var(--deck-blank);
+  z-index: 10;
+}
+
+/* ---- Slides ----------------------------------------------------------------------------- */
+.slide {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity var(--deck-dur-slide) var(--ease-out),
+    visibility 0s linear var(--deck-dur-slide);
+}
+.slide.is-current {
+  opacity: 1;
+  visibility: visible;
+  transition:
+    opacity var(--deck-dur-slide) var(--ease-out),
+    visibility 0s;
+}
+
+.map {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: var(--paper);
+}
+.map canvas.grid {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-origin: 0 0;
+  will-change: transform, opacity;
+}
+.map > canvas.layer,
+.slide canvas.layer,
+.slide svg.layer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+/* The floating panel: the app's material, at slide scale. */
+.panel {
+  position: absolute;
+  left: var(--deck-margin);
+  top: var(--deck-margin);
+  width: var(--deck-panel-w);
+  padding: var(--deck-gap);
+  border-radius: var(--deck-radius-panel);
+  background: var(--material);
+  backdrop-filter: blur(var(--blur)) saturate(180%);
+  -webkit-backdrop-filter: blur(var(--blur)) saturate(180%);
+  box-shadow: var(--shadow-panel);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+.panel.is-right {
+  left: auto;
+  right: var(--deck-margin);
+}
+.panel.is-wide {
+  width: calc(var(--deck-w) - 2 * var(--deck-margin));
+}
+@media (prefers-reduced-transparency: reduce) {
+  .panel {
+    background: var(--surface);
+    backdrop-filter: none;
+  }
+}
+
+.title {
+  margin: 0;
+  font-size: var(--deck-title);
+  line-height: 1.08;
+  font-weight: 700;
+  letter-spacing: var(--tracking-title);
+  text-wrap: balance;
+}
+.hero {
+  margin: 0;
+  font-size: var(--deck-hero);
+  line-height: 1;
+  font-weight: 700;
+  letter-spacing: var(--tracking-title);
+}
+.lead {
+  margin: 0;
+  font-size: var(--deck-lead);
+  line-height: 1.25;
+  color: var(--ink-2);
+  text-wrap: pretty;
+}
+.body {
+  margin: 0;
+  font-size: var(--deck-body);
+  line-height: 1.35;
+  color: var(--ink-2);
+  text-wrap: pretty;
+}
+.caption {
+  margin: 0;
+  font-size: var(--deck-caption);
+  line-height: 1.35;
+  color: var(--ink-3);
+}
+.number {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.ember {
+  color: var(--ember-text);
+}
+.tint {
+  color: var(--action-text);
+}
+.error {
+  color: var(--error);
+}
+
+/* Beats: an element with data-beat="n" appears from build n on. */
+[data-beat],
+[data-only] {
+  transition:
+    opacity var(--deck-dur-beat) var(--ease-out),
+    transform var(--deck-dur-beat) var(--ease-out);
+}
+[data-only].is-hidden {
+  opacity: 0;
+  transform: translateY(16px);
+  pointer-events: none;
+}
+[data-beat].is-hidden {
+  opacity: 0;
+  transform: translateY(16px);
+}
+
+/* The slide number, quiet, for the speaker. */
+.folio {
+  position: absolute;
+  right: var(--deck-margin);
+  bottom: calc(var(--deck-margin) / 2);
+  font-size: var(--deck-caption);
+  color: var(--ink-3);
+}
+
+/* The legend of burn probability, as in the app: never colour alone. */
+.legend {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: var(--space-4);
+  font-size: var(--deck-caption);
+  color: var(--ink-2);
+}
+.legend .bar {
+  height: 20px;
+  border-radius: var(--radius-sm);
+  box-shadow: inset 0 0 0 var(--hairline) var(--legend-edge);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .slide,
+  .slide.is-current,
+  [data-beat] {
+    transition: none;
+  }
+}
+
+/* ---- Notes laid on the map ---------------------------------------------------------------- */
+.map-note {
+  position: absolute;
+  right: var(--deck-margin);
+  top: var(--deck-margin);
+  max-width: 720px;
+  padding: var(--space-3) var(--space-5);
+  border-radius: var(--deck-radius-card);
+  background: var(--scrim);
+  box-shadow: var(--shadow-float);
+}
+
+/* ---- Slide 0 and slide 10 ------------------------------------------------------------------- */
+.open-panel {
+  top: auto;
+  bottom: var(--deck-margin);
+  width: 780px;
+}
+.slide[data-id='open'] .map-note {
+  right: auto;
+  left: var(--deck-margin);
+}
+.close-panel {
+  top: 50%;
+  translate: 0 -50%;
+  width: 860px;
+}
+.close-panel .qr-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-6);
+}
+.close-panel .qr-row > div {
+  min-width: 0;
+}
+.close-panel .url {
+  font-size: var(--deck-body);
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.qr {
+  flex: none;
+  width: 220px;
+  height: 220px;
+  padding: var(--space-4);
+  border-radius: var(--deck-radius-card);
+  background: var(--deck-qr-bg);
+}
+.qr svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.honest {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+/* ---- Slide 3, the model --------------------------------------------------------------------- */
+.model-panel {
+  width: 860px;
+}
+.formula {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-2) var(--space-3);
+  font-size: var(--deck-body);
+  font-weight: 600;
+}
+.formula .term {
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--fill);
+}
+.formula .op {
+  color: var(--ink-3);
+}
+.formula .term:nth-child(3) { transition-delay: 0ms; }
+.formula:not(.is-hidden) .term,
+.formula:not(.is-hidden) .op {
+  animation: deck-rise var(--deck-dur-beat) var(--ease-out) both;
+}
+.formula > :nth-child(2) { animation-delay: 80ms; }
+.formula > :nth-child(3) { animation-delay: 160ms; }
+.formula > :nth-child(4) { animation-delay: 240ms; }
+.formula > :nth-child(5) { animation-delay: 320ms; }
+.formula > :nth-child(6) { animation-delay: 400ms; }
+.formula > :nth-child(7) { animation-delay: 480ms; }
+.formula > :nth-child(8) { animation-delay: 560ms; }
+.formula > :nth-child(9) { animation-delay: 640ms; }
+@keyframes deck-rise {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: none; }
+}
+.model-grid .cell rect {
+  fill: var(--fill);
+  stroke: var(--rule);
+  stroke-width: 2;
+  transition: fill var(--dur-long) var(--ease-out), stroke var(--dur-long) var(--ease-out);
+}
+.model-grid .cell.uphill rect {
+  fill: var(--fill-hover);
+  stroke: var(--ink-3);
+  stroke-width: 4;
+}
+.model-grid .cell.downhill rect {
+  stroke-dasharray: 10 8;
+}
+.model-grid .cell.burning rect {
+  fill: var(--ember);
+  stroke: none;
+}
+.model-grid .cell text {
+  font-family: var(--font);
+  font-size: 52px;
+  font-weight: 700;
+  fill: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.model-grid .attempt {
+  stroke: var(--ember);
+  stroke-linecap: round;
+  opacity: 0.85;
+}
+.model-grid .tip {
+  fill: var(--ember);
+}
+.model-grid .wind line {
+  stroke: var(--action);
+  stroke-width: 8;
+  stroke-linecap: round;
+}
+.model-grid .wind path {
+  fill: var(--action);
+}
+.wind-label {
+  position: absolute;
+  left: 1050px;
+  top: 100px;
+  width: 660px;
+  text-align: center;
+  font-size: var(--deck-lead);
+  color: var(--action-text);
+}
+@media (prefers-reduced-motion: reduce) {
+  .formula:not(.is-hidden) .term,
+  .formula:not(.is-hidden) .op {
+    animation: none;
+  }
+}
+
+/* ---- Slide 4, the demo cue: the app's three steps --------------------------------------------- */
+.demo-panel {
+  top: 50%;
+  translate: 0 -50%;
+  width: 860px;
+}
+.steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-4);
+}
+.step {
+  display: flex;
+  align-items: center;
+  gap: var(--space-5);
+  font-size: var(--deck-lead);
+}
+.step strong {
+  display: block;
+}
+.step .dot {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 72px;
+  height: 72px;
+  border-radius: var(--radius-round);
+  border: 3px solid var(--field-border);
+  color: var(--ink-2);
+  font-weight: 700;
+  transition: transform var(--dur-long) var(--ease-out);
+}
+.step.is-next .dot {
+  border-color: var(--ember);
+  box-shadow: 0 0 0 6px var(--ember-soft);
+  transform: scale(1.08);
+}
+.step.is-done .dot {
+  background: var(--action);
+  border-color: var(--action);
+  color: var(--action-ink);
+}
+
+/* ---- The in-deck simulation (key D) ------------------------------------------------------------ */
+.overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: none;
+}
+.overlay.is-open {
+  display: block;
+}
+.sim-panel {
+  width: 640px;
+  gap: var(--space-4);
+}
+.sim-field {
+  display: grid;
+  gap: var(--space-2);
+}
+.sim-field input[type='range'] {
+  width: 100%;
+  height: var(--target);
+  accent-color: var(--action);
+}
+.sim-field select,
+.sim button {
+  min-height: 64px;
+  font: inherit;
+  font-size: var(--deck-body);
+  border-radius: var(--deck-radius-card);
+}
+.sim-field select {
+  padding: 0 var(--space-4);
+  background: var(--field);
+  color: var(--ink);
+  border: 2px solid var(--field-border);
+}
+.sim-run {
+  background: var(--action);
+  color: var(--action-ink);
+  border: 0;
+  font-weight: 700;
+}
+.sim-run:hover {
+  background: var(--action-hover);
+}
+.sim-run:disabled {
+  background: var(--disabled-bg);
+  color: var(--disabled-ink);
+}
+.sim-close {
+  background: var(--fill);
+  color: var(--ink);
+  border: 0;
+}
+.sim :focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+.sim-progress {
+  height: 10px;
+  border-radius: var(--radius-full);
+  background: var(--fill);
+  overflow: hidden;
+}
+.sim-progress span {
+  display: block;
+  height: 100%;
+  background: var(--ember);
+  transform-origin: 0 50%;
+  transform: scaleX(0);
+}
+.sim .map {
+  cursor: crosshair;
+}
+
+/* ---- Slide 5, the distributed system ---------------------------------------------------------- */
+.system-panel {
+  width: 760px;
+}
+svg.system .edges line {
+  stroke: var(--rule);
+  stroke-width: 4;
+  transition: stroke var(--dur-long) var(--ease-out);
+}
+svg.system .edges line.is-reaching {
+  stroke: var(--action);
+  stroke-dasharray: 14 10;
+}
+svg.system .node rect {
+  fill: var(--surface);
+  stroke: var(--field-border);
+  stroke-width: 2;
+}
+svg.system .label {
+  font: 700 30px var(--font);
+  fill: var(--ink);
+}
+svg.system .sub {
+  font: 400 21px var(--font);
+  fill: var(--ink-3);
+}
+svg.system .job rect {
+  fill: var(--action);
+}
+svg.system .node rect.track {
+  fill: var(--fill);
+  stroke: none;
+  filter: none;
+}
+svg.system .node rect.run {
+  fill: var(--ember);
+  stroke: none;
+  filter: none;
+}
+svg.system .lock,
+svg.system .gone {
+  font: 600 24px var(--font);
+  fill: var(--ink-2);
+}
+svg.system .deadline {
+  fill: none;
+  stroke: var(--ember);
+  stroke-width: 6;
+  transform-box: fill-box;
+  transform-origin: center;
+  transform: rotate(-90deg);
+}
+
+/* ---- Slide 6, CPU first, then GPU ------------------------------------------------------------- */
+.gpu-panel {
+  width: 740px;
+}
+.engines {
+  position: absolute;
+  left: 880px;
+  top: var(--deck-margin);
+  width: 968px;
+  display: grid;
+  grid-template-columns: 460px 460px;
+  gap: var(--space-3) var(--deck-gap);
+}
+.engine {
+  margin: 0;
+  display: grid;
+  gap: var(--space-3);
+}
+.engine .tile {
+  position: relative;
+  width: 460px;
+  height: 460px;
+  overflow: hidden;
+  border-radius: var(--deck-radius-card);
+  background: var(--paper);
+  box-shadow: var(--shadow-panel);
+}
+.engine .tile canvas {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-origin: 0 0;
+}
+.engine .tile canvas:last-child {
+  image-rendering: pixelated;
+}
+.g-case {
+  grid-column: 1 / -1;
+}
+.gpu-facts {
+  position: absolute;
+  left: 880px;
+  top: 720px;
+  width: 968px;
+  height: 300px;
+}
+.gpu-facts .fact {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  align-content: start;
+  gap: var(--space-2);
+}
+.bars {
+  display: grid;
+  grid-template-columns: 160px 1fr 120px;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+}
+.bars .bar {
+  height: 22px;
+  border-radius: var(--radius-sm);
+  background: var(--action);
+  transform-origin: 0 50%;
+  transform: scaleX(0);
+}
+.bars .b-cpu {
+  background: var(--ink-3);
+}
+
+/* ---- Slide 7, Kresna 2017 ----------------------------------------------------------------------- */
+.kresna-panel {
+  width: 760px;
+  gap: var(--space-4);
+}
+.gap-label {
+  right: auto;
+  max-width: 420px;
+}
+.jaccard {
+  display: grid;
+  gap: var(--space-2);
+}
+.jrow {
+  display: grid;
+  grid-template-columns: 1fr 200px 90px;
+  align-items: center;
+  gap: var(--space-4);
+}
+.jbar {
+  height: 20px;
+  border-radius: var(--radius-sm);
+  background: var(--fill);
+  overflow: hidden;
+}
+.jbar span {
+  display: block;
+  height: 100%;
+  background: var(--ink-2);
+  transform-origin: 0 50%;
+  transform: scaleX(0);
+}
+.jrow .number {
+  text-align: right;
+  color: var(--ink);
+  font-weight: 700;
+}
+
+/* ---- Text slides: engineering, limits, backups ------------------------------------------------- */
+.text-slide {
+  position: absolute;
+  inset: var(--deck-margin);
+  display: flex;
+  flex-direction: column;
+  gap: var(--deck-gap);
+}
+.text-slide h2 {
+  margin: 0 0 var(--space-4);
+  color: var(--ink);
+  font-weight: 700;
+}
+.counts {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: var(--deck-gap);
+}
+.count .hero {
+  color: var(--action-text);
+}
+.columns {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: calc(var(--deck-gap) * 2);
+}
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: var(--space-4);
+}
+.list li {
+  padding-left: var(--space-6);
+  position: relative;
+}
+.list li::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0.55em;
+  width: 12px;
+  height: 12px;
+  border-radius: var(--radius-round);
+  background: var(--rule);
+}
+.chips {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+.chips li {
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-full);
+  background: var(--fill);
+  font-size: var(--deck-body);
+  color: var(--ink);
+}
+
+/* ---- Print: every slide at its final build, one page each (build_deck.py --pdf) ------------------ */
+@page {
+  size: 1920px 1080px;
+  margin: 0;
+}
+html.print,
+html.print body {
+  height: auto;
+  overflow: visible;
+}
+html.print #viewport {
+  position: static;
+}
+html.print #stage {
+  position: static;
+  height: auto;
+  transform: none !important;
+  overflow: visible;
+}
+html.print .slide {
+  position: relative;
+  width: var(--deck-w);
+  height: var(--deck-h);
+  overflow: hidden;
+  opacity: 1;
+  visibility: visible;
+  transition: none;
+  break-after: page;
+}
+html.print [data-beat],
+html.print [data-only] {
+  transition: none;
+}
+html.print .slide:nth-last-child(1 of .slide) {
+  break-after: auto;
+}
+
+/* Frames for the .pptx: the slide without its own text, which the .pptx puts back as real text. */
+html.frames .panel,
+html.frames .text-slide,
+html.frames .map-note,
+html.frames .gap-label,
+html.frames .folio,
+html.frames .engines figcaption,
+html.frames .g-case,
+html.frames .gpu-facts {
+  visibility: hidden;
+}

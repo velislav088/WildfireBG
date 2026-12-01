@@ -1,6 +1,6 @@
 # T-047: Homelab GTX 1660 worker as the backup GPU
 
-- **Status:** Blocked (by T-024 and M-20). The M-19 check passed on 12 November
+- **Status:** Code and docs prepared. Live acceptance awaits the deployed stack with PostgreSQL published on the tailnet.
 - **Owner:** agent:codex
 - **Sprint:** 2
 - **Depends on:** M-19, T-024, M-20

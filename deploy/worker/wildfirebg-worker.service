@@ -1,0 +1,28 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+[Unit]
+Description=WildfireBG homelab GTX 1660 worker
+After=network-online.target
+StartLimitIntervalSec=0
+
+[Service]
+Type=exec
+UMask=0077
+EnvironmentFile=%h/.config/wildfirebg/worker.env
+Environment=PATH=%h/cuda-12.9/bin:/usr/local/bin:/usr/bin:/bin
+Environment=LD_LIBRARY_PATH=%h/cuda-12.9/lib64
+Environment=PYTHONUNBUFFERED=1
+Environment=WILDFIRE_ENGINE_DEVICE=auto
+Environment=WILDFIRE_WORKER_NAME=homelab-gtx1660
+Environment=WILDFIRE_WORKER_CLAIM_DELAY_S=0
+Environment=WILDFIRE_ENGINE_BIN=%h/.local/state/wildfirebg/build-sm75/wildfire-sim
+Environment=WILDFIRE_ENGINE_CONFIG=%h/WildfireBG/config/spread_model.yaml
+Environment=WILDFIRE_LANDSCAPES_DIR=%h/.local/state/wildfirebg/landscapes
+Environment=WILDFIRE_RUNS_DIR=%h/.local/state/wildfirebg/runs
+# A freshly enabled unit may see the template at boot before credentials are configured.
+ExecCondition=/bin/sh -c 'case "$${WILDFIRE_DATABASE_URL}" in ""|*REPLACE_WORKER_PASSWORD*|*REPLACE_TAILNET_ADDRESS*) exit 1;; esac'
+ExecStart=%h/.local/share/wildfirebg/venv/bin/python -m wildfirebg_api.worker
+Restart=always
+RestartSec=5s
+
+[Install]
+WantedBy=default.target

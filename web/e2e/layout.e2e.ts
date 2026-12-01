@@ -14,7 +14,7 @@ test.describe('phone: the educational note stays on screen', () => {
     await expect(page.getByLabel(en.controls.landscape)).toHaveValue('synthetic-01');
     await page.getByRole('application', { name: en.map.label }).click();
     await page.getByRole('button', { name: en.controls.run }).click();
-    await expect(page.locator('img.probability-image')).toBeVisible();
+    await expect(page.locator('.probability-image')).toBeVisible();
     const note = page.locator('.map-notice');
     await expect(note).toBeVisible();
     // The phone page scrolls with the sheet; look at the map, as a person would.
@@ -119,18 +119,38 @@ test.describe('crossing the phone and desktop breakpoint reframes the landscape'
       await expect(page.locator('.coordinates.has-point')).toBeVisible();
 
       await page.setViewportSize(to);
+      // The map learns its new size from a ResizeObserver, one rendering step after the resize,
+      // and crossing the breakpoint can add a React render that resizes it again. A person never
+      // presses Enter within that step, so wait until the map's size has held for two frames, then
+      // press Enter once: the first point chosen after the layout settles must be inside.
+      await expect
+        .poll(() =>
+          page.evaluate(
+            () =>
+              new Promise<string>((done) => {
+                const box = () => {
+                  const rect = document
+                    .querySelector('.leaflet-container')!
+                    .getBoundingClientRect();
+                  return `${rect.width}x${rect.height}`;
+                };
+                const before = box();
+                requestAnimationFrame(() =>
+                  requestAnimationFrame(() => done(box() === before ? before : 'moving')),
+                );
+              }),
+          ),
+        )
+        .not.toBe('moving');
       await map.focus();
       await page.keyboard.press('Enter');
       const bounds = landscape.bounds!;
-      await expect
-        .poll(async () => {
-          const [lat, lon] = (await page.locator('.coordinates').innerText())
-            .match(/-?\d+\.\d+/g)!
-            .map(Number);
-          return lat > bounds.south && lat < bounds.north && lon > bounds.west && lon < bounds.east;
-        })
-        .toBe(true);
       await expect(page.locator('.error')).toHaveCount(0);
+      const [lat, lon] = (await page.locator('.coordinates').innerText())
+        .match(/-?\d+\.\d+/g)!
+        .map(Number);
+      expect(lat > bounds.south && lat < bounds.north).toBe(true);
+      expect(lon > bounds.west && lon < bounds.east).toBe(true);
     });
   }
 });

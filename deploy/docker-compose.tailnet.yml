@@ -1,0 +1,6 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Included only after validation. An empty address must never become 0.0.0.0.
+services:
+  postgres:
+    ports:
+      - '${WILDFIRE_TAILNET_IP:?Set a tailnet IPv4 address}:5432:5432'

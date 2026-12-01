@@ -37,5 +37,5 @@ export async function open(page: Page, locale: Locale): Promise<void> {
 export async function runToResult(page: Page, locale: Locale): Promise<void> {
   await page.getByRole('application', { name: locale.map.label }).click();
   await page.getByRole('button', { name: locale.controls.run }).click();
-  await expect(page.locator('img.probability-image')).toBeVisible();
+  await expect(page.locator('.probability-image')).toBeVisible();
 }

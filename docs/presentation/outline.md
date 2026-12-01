@@ -1,91 +1,53 @@
-# Presentation outline (13 minutes plus questions)
+# Presentation outline (about 9 minutes, then questions)
 
-Written from the report ([`docs/report/report.md`](../report/report.md)). One message per slide.
-Speaker notes are in plain language. Every fact is in the report; the section is named after each
-note. Questions and answers: [`qa.md`](qa.md). What is real and what is simplified:
-[`real-vs-simplified.md`](real-vs-simplified.md). The slides themselves are built separately (M-12).
+The defence is 15 minutes including questions: about 9 minutes of talk and live demo, then questions.
+This outline follows the motion deck of T-091 ([`deck/`](deck/), built by
+[`scripts/docs/build_deck.py`](../../scripts/docs/build_deck.py); how to build and present it:
+[`README.md`](README.md)). One message per slide. Every number on a slide is in the report
+([`docs/report/report.md`](../report/report.md)); `scripts/docs/deck_facts.py` checks it.
 
-| # | Slide | Message | Time |
-|---|-------|---------|------|
-| 1 | Title | WildfireBG: where would a fire in Bulgaria likely spread? | 0:30 |
-| 2 | Problem | Wind and terrain decide where a fire goes, and that is hard to picture. | 1:00 |
-| 3 | What it does | Click, set the wind, get a burn-probability map. | 1:00 |
-| 4 | The model | Each burning cell tries to ignite its 8 neighbours; wind and slope change the odds. | 1:30 |
-| 5 | Ensemble | 500 random fires, counted per cell, give a probability. | 1:00 |
-| 6 | Architecture | Engine, API and web, connected only by written contracts. | 1:00 |
-| 7 | CPU first, then GPU | The simple CPU engine is the reference; the GPU must match it. | 1:30 |
-| 8 | Speed | The GPU is 9.8 to 13.4 times faster than one CPU thread. | 0:45 |
-| 9 | Live demo | Kresna Gorge, wind 6 m/s, run, read the map. | 2:00 |
-| 10 | Validation | A first comparison with the real 2017 Kresna fire overlaps poorly; we show it as it came out. | 1:15 |
-| 11 | Limits | What the model does not do, said before the jury asks. | 1:00 |
-| 12 | Close | An honest, repeatable, fast educational tool; what comes next. | 0:30 |
-|   | **Total** | | **13:00** |
+The Bulgarian slide text and the **speaker notes** live in one file,
+[`deck/copy.bg.json`](deck/copy.bg.json): the deck, the speaker view (key S), the PDF and the `.pptx`
+all read it. Questions and answers: [`qa.md`](qa.md). What is real and what is simplified:
+[`real-vs-simplified.md`](real-vs-simplified.md).
 
-## Speaker notes
+| # | Slide | Message | What moves | Time |
+|---|-------|---------|------------|------|
+| 1 | Opening | Where would a fire in Bulgaria go? | The Kresna relief under a moving light; an ember lands at the demo ignition and one real member of the ensemble spreads | 0:30 |
+| 2 | The problem | Wind and terrain decide, and that is hard to picture | The view moves to the 2017 scar; its outline draws itself; 2 175 ha counts up | 0:45 |
+| 3 | One fire is not an answer | One simulated fire is one possible outcome, so we run 500 and count | Member 0, then member 1 in another shape; 48 real members; they pour into the probability map | 0:45 |
+| 4 | The model | A burning cell tries its 8 neighbours; wind and slope change the odds | A 3 × 3 block; the formula assembles; the wind rises to 6 m/s and p goes 0.135 to about 0.21; uphill and downhill | 1:00 |
+| 5 | Live demo | Point, wind, map | The app's three steps fill in turn; switch to the app (key D: the in-deck simulation) | 2:00 |
+| 6 | Distributed system | Web, REST API, queue and workers, joined only by contracts | A job travels to the queue; two workers claim jobs with SKIP LOCKED; one disappears and its job returns | 1:00 |
+| 7 | CPU first, then GPU | The GPU computes the same model, faster | The two engines' maps fill side by side; 15 / 15 equal; a planted 5 % error is caught (0.16 to 0.23); 9.8 to 13.4×; 241 s against 2,172 s | 1:00 |
+| 8 | Kresna 2017 | A poor comparison, not a validation | Our map, then the real scar beside it; the gap of about 1 km; Jaccard 0.00, 0.11, 0.23 | 1:00 |
+| 9 | Engineering | Tested, secured, standard | 90, 216, 120 and 73 tests count up; security and standards | 0:30 |
+| 10 | Limits | Said before the jury asks | What the model does not do; what comes next | 0:30 |
+| 11 | Thanks | Questions | The opening fire burns out; QR code to the repository | 0:15 |
+| | **Total** | | | **9:15** |
+| B1 to B3 | Backup | Limits in detail; real and simplified; the fit to the 2017 scar | | |
 
-**1. Title.** "WildfireBG is a browser tool that shows where a wildfire in Bulgaria would likely spread,
-for a chosen ignition point and wind."
+## What to say, in short (the full notes are in `copy.bg.json`)
 
-**2. Problem (report 1).** Fires in Bulgaria spread through steep terrain and mixed forest, shrub and
-grass, and the wind can turn them within hours. People learning how fires behave rarely have a tool
-that shows *where* a fire is likely to go and *why*. Users we have in mind: fire planners and trainees,
-as a learning aid; the public; and this jury. Say clearly: it is **not** an operational forecast.
-
-**3. What it does (report 1).** Show Figure 2. The user clicks an ignition point and sets wind speed and
-direction. The result colours each cell by the share of simulated fires in which it burned: yellow is
-almost always, purple is rarely, and no colour means never.
-
-**4. The model (report 2, appendix A).** The map is a grid of 30 m cells. Each cell is unburned,
-burning or burned. In every step, each burning cell tries to ignite each unburned neighbour with a
-probability *p*. *p* starts from the fuel (grass ignites more easily than forest), goes up when the wind
-blows toward the neighbour and when the neighbour is uphill, and goes down otherwise. Example: grass on
-flat ground in calm air, p = 0.135 per step; with a 6 m/s wind blowing straight toward it, about 0.21.
-
-**5. Ensemble (report 2).** One simulated fire is one possible outcome; with other random numbers it
-takes another shape. So we run 500 of them and count: a cell that burned in 350 of 500 has probability
-0.70. Important wording: "under this model and these assumptions", not "in reality". Every random
-number is computed from the seed and the position, so any run can be repeated exactly.
-
-**6. Architecture (report 3, Figure 1).** Three parts. The engine (C++17) does the simulation. The API
-(Python, FastAPI) checks the request, turns the click into a grid cell, picks the seed and queues the
-run in PostgreSQL; a worker runs the engine. The web app (React and Leaflet) shows the map and the
-overlay, in English and Bulgarian. The parts only talk through written contracts.
-
-**7. CPU first, then GPU (report 4).** A random, parallel GPU program is hard to debug without a known
-right answer, so the simple CPU engine was built first as the reference. The GPU engine runs one thread
-per burning cell per simulated fire. The test: five scenarios, three seeds each, the GPU map must be
-within 0.01 of the CPU map in every cell. Result: identical in all 15 runs, maximum difference 0. And
-the test can fail: a deliberate 5 % error in the GPU wind factor gave differences of 0.16 to 0.23.
-Say: "This proves the GPU computes the same model. It does not prove the model is right."
-
-**8. Speed (report 4).** 512 × 512 cells, 500 fires, 400 steps: 9.8 to 13.4 times faster on an RTX 5050
-laptop GPU than on one CPU thread. In the app the user waits 4.4 s instead of 8.5 s on the Kresna
-tile, because the queue, the network and drawing take time too. Be honest: a multi-threaded CPU engine
-would narrow the gap; we did not build one.
-
-**9. Live demo ([`docs/demo.md`](../demo.md), scenario 1 and 2).** Kresna Gorge, ignition in forest
-near the centre, 6 m/s toward 225°. Point out the gradient and that the east edge follows the Struma
-valley, where there is little forest. If time allows, change the wind to 12 m/s toward east and show the
-shape turn. Fallback if the network fails: the stack runs locally; screenshots are in `docs/demo/`.
-
-**10. Validation (report 6).** The test case is the real Kresna Gorge fire of 24–30 August 2017. We
-rebuilt its burned area from two Sentinel-2 satellite images, before and after the fire: 2,175.6 ha.
-A published study of the same fire found 2,111 ha with the same method, and agrees with us within
-about 3 % at each threshold. Then we compared our probability map with that burned area, in eleven
-runs whose settings were written down before running them. The result is poor, and we show it as it
-came out. From the assumed ignition point near the village of Mechkul, with 6 m/s wind toward 225°,
-the overlap (Jaccard index) is 0.00 at the 0.5 threshold; the best of the eleven runs reaches 0.11.
-The predicted area is of the right order (about 2,700 to 3,200 ha against 2,175 ha observed) but in
-the wrong place: the assumed ignition cell is about 1 km outside the real scar. We did not know the
-real ignition point or the wind, we have one fire, and we changed no parameter to improve the score.
-**Say "a poor comparison, not a validation". Do not call the model validated, and do not quote 0.11
-as an accuracy.**
-
-**11. Limits (report 2).** Parameters are provisional, not fitted to real fires. One constant wind, no
-weather data. A step is about 12 seconds, a rough scale from one grass model, not a calibrated amount of time. No embers jumping ahead and no crown fire.
-The fuel map comes from a land-cover map through an assumed table. Small parameter changes can switch a
-fire from dying out to filling the map. These are scenarios, not forecasts.
-
-**12. Close (report 9).** What we have: a repeatable, fast, honest tool with real Bulgarian terrain.
-Next: a fair test with a surveyed ignition point and a wind record, weather that changes over time, embers and crown fire, a real fuel map,
-and more Bulgarian areas. Then: "Thank you; questions."
+1. **Opening.** A browser tool that shows where a wildfire in Bulgaria would likely spread, for a chosen
+   ignition point and wind. What they see is the real Kresna terrain and one fire from our engine.
+2. **The problem (report 1).** The 2017 Kresna fire, 2,175 ha by our Sentinel-2 reconstruction. Say it
+   is an educational model, not an operational forecast.
+3. **One fire is not an answer (report 2).** Same conditions, other random numbers, another shape. 500
+   fires, counted per cell: 350 of 500 is 0.70, under this model. Every run can be repeated exactly.
+4. **The model (report 2, appendix A).** 30 m cells, eight neighbours, fuel, wind and slope. Grass on
+   flat ground in calm air: 0.135; with 6 m/s toward the neighbour, about 0.21.
+5. **Live demo ([`docs/demo.md`](../demo.md)).** The step-by-step script, with the time slider, is in the notes. Kresna, ignition in forest near the centre, 6 m/s toward
+   225°. If the network fails, key D runs the in-deck simulation (a browser copy of the model, labelled
+   as such; checked to match the engine on 20 members).
+6. **Distributed system (report 4.4).** REST API, a queue in PostgreSQL, workers claiming runs with
+   `SELECT … FOR UPDATE SKIP LOCKED`, a lock deadline that returns a lost run to the queue.
+7. **CPU first, then GPU (report 4).** The CPU engine is the reference; 15 runs, difference 0, on two GPUs;
+   the test can fail. Say: this proves the GPU computes the same model, not that the model is right.
+8. **Kresna 2017 (report 6).** Jaccard 0.00 at 0.5 from the assumed point; best of eleven 0.11; 0.23 only
+   when fitted after seeing the scar. Say "a poor comparison, not a validation"; never quote 0.11 or 0.23
+   as an accuracy.
+9. **Engineering (report 8).** The four test counts of 29 November; security measures; standards.
+10. **Limits (report 2, 9).** Provisional parameters, one constant wind, no embers or crown fire, an
+    assumed fuel table; scenarios, not forecasts. Next: a fair test, weather, embers, a real fuel map.
+11. **Thanks.** The code is open; questions.

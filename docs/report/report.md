@@ -118,7 +118,8 @@ device policy. A text version is in [appendix B](appendix.md#b-architecture-in-d
   chooses the seed and queues the run in PostgreSQL. A separate worker claims the run, starts the engine
   and records the result ([API contract](../api.md), [API README](../../api/README.md)).
 - **Web (`web/`, React, Vite, Leaflet).** The map, the wind controls, polling and the probability
-  overlay. All interface text goes through translation keys
+  overlay; after a run, a time slider plays the fire's growth with the expected burned area so far.
+  All interface text goes through translation keys
   ([web README](../../web/README.md), [ADR-0005](../decisions/ADR-0005-english-repository-and-i18n-ui.md)).
 - **Device.** The operator, not the web user, chooses `cpu` (default), `cuda` or `auto` (GPU, with a
   logged fallback to the CPU when CUDA is unavailable). Each run reports the device it used
@@ -260,6 +261,13 @@ The best of the eleven runs reaches **0.11** (wind toward 90°). The predicted a
 order (about 2,700 to 3,200 ha against 2,175 ha observed) but lies in the wrong place: the assumed
 ignition cell is about 1 km outside the real scar, which lies mostly east of it.
 
+**A fitted reconstruction (not a validation).** In a second, separate experiment the ignition cell, the
+wind direction, the wind speed and the number of steps were searched for after the burned area was
+known (1,512 engine runs: 241 s of engine time on the GPU, 2,172 s on the CPU, with identical results). The best overlap is a Jaccard index of **0.23** at the
+0.5 threshold, with a predicted area of about twice the observed one. This shows how well the model can
+reproduce the scar when it is helped; it does not show that the model predicts a fire, and no
+parameter of the model was changed ([Part 3](../model/validation.md#part-3-fitted-reconstruction-17-november-2026)).
+
 **What this means.** It shows that, with an assumed ignition point and an unknown wind, the model's
 high-probability area can miss a real fire. This is a poor comparison, not a successful validation. The
 unknown ignition and wind are a plausible reason, but the experiment cannot separate them from model
@@ -306,8 +314,8 @@ from which the API lists every landscape that has a manifest
 automated pull requests ([`.github/dependabot.yml`](../../.github/dependabot.yml)) that pass the same checks
 as every other change. The operating steps are in the [runbook](../runbook.md).
 
-There is no public deployment yet (T-014). **[TODO]** Add the hosted demo address once T-014 has
-deployed it and it has been checked.
+There is no public deployment: the demonstration runs live at the defence, and the code is public at
+github.com/velislav088/WildfireBG.
 
 ## 8. How it was built
 
@@ -329,16 +337,15 @@ integration runs five jobs on it: repository checks (licence headers and commit 
 (C++, CMake, GoogleTest), the API (Python, pytest), the web app (TypeScript, Vitest) and the browser
 end-to-end tests (Playwright) ([`.github/workflows/ci.yml`](../../.github/workflows/ci.yml)). A sixth
 job runs the GPU tests on a self-hosted runner with the maintainer's GPU, and is skipped when that
-machine is offline. Test cases defined in the source on `main` (counted from the test files on
-9 November 2026, not from a test run):
+machine is offline. Test results on `main`, run on 29 November 2026 (the API and browser counts are from the CI run
+on `main`, the others from a local run):
 
 | Part | Framework | Test cases |
 |------|-----------|------------|
-| Engine (`sim/tests/`) | GoogleTest | 69 |
-| API (`api/tests/`) | pytest | 53 |
-| Web app (`web/src/`) | Vitest | 24 |
-| Browser flows (`web/e2e/`) | Playwright | 7 |
-| Data and demo scripts (`scripts/`) | Python unittest | 46 |
+| Engine and data scripts (`sim/tests/`, CTest) | GoogleTest (75, 13 of them on the GPU) and script tests (15) | 90 |
+| API (`api/tests/`) | pytest | 216 |
+| Web app (`web/src/`) | Vitest | 120 |
+| Browser flows (`web/e2e/`) | Playwright | 73 |
 
 **Work is tracked and handed over in writing.** Tasks, owners and due dates are tracked in Linear, and
 the maintainer decides scope and approves contract changes. Each work session ends with a written
@@ -368,8 +375,7 @@ GIS program can open them.
 | 9 November | Repeatable counter-based random draws; the CUDA engine, equal to the CPU reference; the Kresna landscape from Copernicus data; the real engine in the API; the Bulgarian interface; keyboard and phone access; public service limits |
 | 9 to 10 November | The observed 2017 Kresna burned area from Sentinel-2, the comparison and a sensitivity sweep; the redesigned map app; the arrival-time raster; the Bulgarian report |
 | 12 to 17 November | The check on a second GPU (GTX 1660); run outputs in PostgreSQL; queue rules for workers on several machines; the arrival-time route; the approximate time scale |
-
-**[TODO]** The stages after 17 November, at the freeze (T-015).
+| 29 November | A check of the whole history before the repository was made public; the builder of the Bulgarian slide deck; the time slider, which plays the fire's growth over the run |
 
 **Roles.** The author chose the problem and the scope, decides every technical choice and contract change,
 directs and reviews the work, and tests the application. Much of the code and the text was written by two
