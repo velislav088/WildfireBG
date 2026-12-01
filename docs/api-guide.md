@@ -4,11 +4,10 @@ The v1 REST API submits an ensemble simulation, reports its state and returns
 georeferenced GeoTIFF outputs. Results are unvalidated educational scenarios,
 not forecasts. The authoritative payloads and errors are in [the contract](api.md).
 
-The API process serves its generated schema at `/openapi.json`, Swagger UI at
-`/docs`, and ReDoc at `/redoc`. Public proxy exposure is pending T-014 and T-076
-deployment validation; the map working does not prove these paths are forwarded.
-The interactive UI may need external JavaScript and CSS; check it in the deployed
-browser rather than relying on an HTTP 200 alone.
+Caddy routes the API's generated schema at `/openapi.json`, Swagger UI at `/docs`,
+its OAuth redirect at `/docs/oauth2-redirect`, and ReDoc at `/redoc` on the same
+origin as the web app. Verify that the interactive pages load their JavaScript
+and CSS in a browser after deployment.
 
 ## Before the examples
 
@@ -50,11 +49,15 @@ The server chooses the seed; production clients do not send one.
 ```sh
 jq -n --arg id "$LANDSCAPE_ID" --argjson lat "$LAT" --argjson lon "$LON" \
   '{landscape_id:$id,ignition:{lat:$lat,lon:$lon},
-    wind:{speed_ms:6,toward_deg:225},ensemble_size:100,max_steps:100}' > request.json
+    wind:{speed_ms:6,toward_deg:225},ensemble_size:100,max_steps:100}' > request.json || exit 1
 curl --fail-with-body --silent --show-error \
   -H 'Content-Type: application/json' --data-binary @request.json \
-  "$BASE_URL/v1/runs" > submission.json
-export RUN_ID=$(jq -er .id submission.json)
+  "$BASE_URL/v1/runs" > submission.json || exit 1
+RUN_ID=$(jq -er '.id | strings | select(length > 0)' submission.json) || {
+  echo "No run ID in submission.json" >&2
+  exit 1
+}
+export RUN_ID
 ```
 
 ```python
@@ -93,21 +96,34 @@ A failed or expired run is terminal; a completed HTTP request is not evidence
 that the simulation succeeded.
 
 ```sh
-export RUN_ID=$(jq -er .id submission.json)
-state=queued
-for attempt in $(seq 1 150); do
-  curl --fail-with-body --silent --show-error --max-time 30 \
-    "$BASE_URL/v1/runs/$RUN_ID" > metadata.json || break
-  state=$(jq -er .state metadata.json) || break
-  case "$state" in succeeded|failed|expired) break ;; esac
-  sleep 2
-done
-if [ "$state" = succeeded ]; then
-  curl --fail-with-body --silent --show-error \
-    "$BASE_URL/v1/runs/$RUN_ID/burn_probability.tif" -o burn_probability.tif
-else
-  echo "No result downloaded; final state: $state" >&2
-fi
+(
+  RUN_ID=$(jq -er '.id | strings | select(length > 0)' submission.json) || {
+    echo "No run ID in submission.json" >&2
+    exit 1
+  }
+  state=queued
+  for attempt in $(seq 1 150); do
+    curl --fail-with-body --silent --show-error --max-time 30 \
+      "$BASE_URL/v1/runs/$RUN_ID" > metadata.json || exit 1
+    state=$(jq -er .state metadata.json) || exit 1
+    case "$state" in succeeded|failed|expired) break ;; esac
+    sleep 2
+  done
+  if [ "$state" != succeeded ]; then
+    echo "No result downloaded; final state: $state" >&2
+    exit 1
+  fi
+
+  download=$(mktemp ./burn_probability.tif.XXXXXX) || exit 1
+  trap 'rm -f "$download"' 0
+  status=$(curl --fail --silent --show-error --max-time 30 \
+    --output "$download" --write-out '%{http_code}' \
+    "$BASE_URL/v1/runs/$RUN_ID/burn_probability.tif") || exit 1
+  case "$status" in
+    2??) mv -f "$download" burn_probability.tif ;;
+    *) echo "Download returned HTTP $status" >&2; exit 1 ;;
+  esac
+)
 ```
 
 ```python
@@ -153,17 +169,12 @@ steps and `-1` for never-burned cells, as the contract specifies.
   Inspect the HTTP status and `error.code`; do not parse English messages.
 - Outputs normally expire after 168 hours, configurable by the operator. Download
   evidence before expiry; metadata can then report `expired`.
-- `/v1` is the HTTP contract version. Engine and model versions are separate and
-  recorded in run manifests. Contract changes need an accepted ADR; clients should
-  tolerate documented optional fields and retain reproducibility metadata.
+- `/v1` is the HTTP contract version. The run manifest records the engine version
+  in `engine_version` and the SHA-256 digest of the model configuration in
+  `config_sha256`. Contract changes need an accepted ADR. Clients should tolerate
+  documented optional fields and retain reproducibility metadata.
 
 ## Deployment and verification remaining
-
-T-014 currently forwards `/v1/*` to the API and sends other paths to the web SPA.
-After its deployment files land, T-076 must forward the exact `/openapi.json`,
-`/docs`, `/docs/oauth2-redirect` and `/redoc` paths to the API, retaining the same
-client-address trust handling. Keep that matcher ahead of the SPA fallback.
-No extra host listener or published port is needed.
 
 Verify JSON content at `/openapi.json`, load `/docs` in a browser, run all three
 examples against the supplied origin, and record one QGIS screenshot with the

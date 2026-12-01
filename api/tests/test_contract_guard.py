@@ -3,14 +3,15 @@ from copy import deepcopy
 from pathlib import Path
 
 import pytest
-from test_contract import assert_contract_routes
+from test_contract import assert_contract_routes, assert_service_unavailable_responses
 
 from wildfirebg_api.main import create_app
 
 
 @pytest.fixture
 def contract_schema() -> tuple[str, dict]:
-    return (Path(__file__).parents[2] / "docs/api.md").read_text(), create_app().openapi()
+    contract = (Path(__file__).parents[2] / "docs/api.md").read_text(encoding="utf-8")
+    return contract, create_app().openapi()
 
 
 @pytest.mark.parametrize("mutation", ["missing", "extra", "method"])
@@ -32,7 +33,8 @@ def test_prose_mentions_are_not_endpoint_definitions(contract_schema: tuple[str,
     assert_contract_routes(contract + "\nAn example of a future `GET /v1/example`.\n", schema)
 
 
-def test_openapi_path_metadata_is_not_an_operation(contract_schema: tuple[str, dict]) -> None:
+def test_contract_checks_accept_openapi_path_metadata(contract_schema: tuple[str, dict]) -> None:
     contract, schema = contract_schema
     schema["paths"]["/v1/health"]["parameters"] = []
     assert_contract_routes(contract, schema)
+    assert_service_unavailable_responses(schema)

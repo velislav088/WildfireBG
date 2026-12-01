@@ -13,7 +13,7 @@ def test_python_guide_examples_run_as_written(
     setup: Any, payload: Any, tmp_path: Path, monkeypatch: Any
 ) -> None:
     client, service, engine = setup
-    guide = (Path(__file__).parents[2] / "docs/api-guide.md").read_text()
+    guide = (Path(__file__).parents[2] / "docs/api-guide.md").read_text(encoding="utf-8")
     examples = re.findall(r"```python\n(.*?)```", guide, re.DOTALL)
     assert len(examples) == 3
     monkeypatch.chdir(tmp_path)
