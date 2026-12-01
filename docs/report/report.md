@@ -28,6 +28,12 @@ Users ([project context](../../agents/shared/project-context.md)): fire planners
 educational decision-support aid; the public, to show how wind and terrain shape spread; and the
 tournament jury.
 
+**Existing tools.** Professional fire-behaviour simulators, such as FARSITE and FlamMap of the US Forest
+Service, model a fire physically. They are desktop programs that need fuel-model maps and trained users,
+and they are not made for a classroom or a public audience. WildfireBG does not compete with them: it is
+an educational browser tool that shows the uncertainty of spread as a probability map, and it runs its
+ensembles on a GPU.
+
 What it is **not**: an operational forecast. Every output is an unvalidated educational estimate
 (section 6). It has no user accounts, and no language model runs inside the simulation.
 
@@ -50,7 +56,7 @@ S(s) = exp( slope_coefficient × tan s )         uphill raises p, downhill lower
 ```
 
 **Parameters** come from one file, [`config/spread_model.yaml`](../../config/spread_model.yaml),
-model version `0.2-provisional`: `wind_coefficient` 0.07 per m/s, `slope_coefficient` 1.5,
+model version `0.3-provisional`: `wind_coefficient` 0.07 per m/s, `slope_coefficient` 1.5,
 `max_ignition_probability` 0.95, `fuel_moisture_fraction` 0.30 (a multiplier, not a moisture content;
 see the [parameter history](../model/spread-model.md#parameter-history)), and five fuel classes
 (non-burnable, grass, shrub, forest, low cropland), each with a base ignition probability and a burn
@@ -84,7 +90,8 @@ and the GPU can draw exactly the numbers the CPU draws, in any order (section 4)
 - **Not validated** against any fire yet (section 6).
 - **No live weather.** One constant wind set by the user; no wind over terrain, no weather time series,
   no fuel moisture per cell.
-- **A step is not a calibrated unit of time.** "400 steps" is not a number of hours
+- **A step is not a calibrated unit of time.** The app shows an approximate time next to the step
+  (12 s per step, "≈ 80 min" for 400 steps). "The time scale is a rough estimate from one grass-fire model at wind of 3 to 12 m/s, good to about a factor of two. Forest has not been checked; for Kresna Gorge it is far too short, because the real fire lasted days."
   ([appendix A](appendix.md#a-the-model-in-detail)).
 - No spotting (embers jumping ahead) and no crown fire. The fuel classes come from an assumed
   land-cover table (section 5).
@@ -111,7 +118,8 @@ device policy. A text version is in [appendix B](appendix.md#b-architecture-in-d
   chooses the seed and queues the run in PostgreSQL. A separate worker claims the run, starts the engine
   and records the result ([API contract](../api.md), [API README](../../api/README.md)).
 - **Web (`web/`, React, Vite, Leaflet).** The map, the wind controls, polling and the probability
-  overlay. All interface text goes through translation keys
+  overlay; after a run, a time slider plays the fire's growth with the expected burned area so far.
+  All interface text goes through translation keys
   ([web README](../../web/README.md), [ADR-0005](../decisions/ADR-0005-english-repository-and-i18n-ui.md)).
 - **Device.** The operator, not the web user, chooses `cpu` (default), `cuda` or `auto` (GPU, with a
   logged fallback to the CPU when CUDA is unavailable). Each run reports the device it used
@@ -253,6 +261,13 @@ The best of the eleven runs reaches **0.11** (wind toward 90°). The predicted a
 order (about 2,700 to 3,200 ha against 2,175 ha observed) but lies in the wrong place: the assumed
 ignition cell is about 1 km outside the real scar, which lies mostly east of it.
 
+**A fitted reconstruction (not a validation).** In a second, separate experiment the ignition cell, the
+wind direction, the wind speed and the number of steps were searched for after the burned area was
+known (1,512 engine runs: 241 s of engine time on the GPU, 2,172 s on the CPU, with identical results). The best overlap is a Jaccard index of **0.23** at the
+0.5 threshold, with a predicted area of about twice the observed one. This shows how well the model can
+reproduce the scar when it is helped; it does not show that the model predicts a fire, and no
+parameter of the model was changed ([Part 3](../model/validation.md#part-3-fitted-reconstruction-17-november-2026)).
+
 **What this means.** It shows that, with an assumed ignition point and an unknown wind, the model's
 high-probability area can miss a real fire. This is a poor comparison, not a successful validation. The
 unknown ignition and wind are a plausible reason, but the experiment cannot separate them from model
@@ -263,8 +278,8 @@ record for 24 to 29 August 2017 ([validation.md](../model/validation.md), "Futur
 
 **A rough speed check.** A separate check of the simulated speed of spread against the published
 Cheney et al. (1998) grassland model ([plausibility.md](../model/plausibility.md)) finds, for grass, a
-plausible speed at moderate and strong wind if one step lasted about 12 s (the nominal 60 s would be 4 to
-6 times too slow), but fast spread in calm air and a weak growth with wind. Shrub and forest could not be
+plausible speed at moderate and strong wind if one step lasted about 12 s (the scale the model now uses;
+the earlier 60 s was 4 to 6 times too slow), but fast spread in calm air and a weak growth with wind. Shrub and forest could not be
 checked because no published rates could be verified. No parameter was changed.
 
 What *has* been checked: the engine follows its rules (unit tests), runs repeat exactly, the GPU matches
@@ -291,8 +306,16 @@ The demo runs locally with one command ([runbook](../runbook.md#run-the-demo-loc
    --landscape <dir> --out <empty dir> [--device cpu|cuda]`
    ([engine contract](../engine-interface.md#invocation)).
 
-There is no public deployment yet (T-014). **[TODO]** Add the hosted demo address once T-014 has
-deployed it and it has been checked.
+**Maintaining it.** All model parameters are in one file (`config/spread_model.yaml`); a change is recorded
+with its reason and a new model version ([parameter history](../model/spread-model.md#parameter-history)).
+A new region is built with `scripts/data/make_bulgaria_landscape.py` and placed in the landscape directory,
+from which the API lists every landscape that has a manifest
+([`landscapes.py`](../../api/wildfirebg_api/landscapes.py)); no code changes. Dependencies are updated by
+automated pull requests ([`.github/dependabot.yml`](../../.github/dependabot.yml)) that pass the same checks
+as every other change. The operating steps are in the [runbook](../runbook.md).
+
+There is no public deployment: the demonstration runs live at the defence, and the code is public at
+github.com/velislav088/WildfireBG.
 
 ## 8. How it was built
 
@@ -314,22 +337,50 @@ integration runs five jobs on it: repository checks (licence headers and commit 
 (C++, CMake, GoogleTest), the API (Python, pytest), the web app (TypeScript, Vitest) and the browser
 end-to-end tests (Playwright) ([`.github/workflows/ci.yml`](../../.github/workflows/ci.yml)). A sixth
 job runs the GPU tests on a self-hosted runner with the maintainer's GPU, and is skipped when that
-machine is offline. Test cases defined in the source on `main` (counted from the test files on
-9 November 2026, not from a test run):
+machine is offline. Test results on `main`, run on 29 November 2026 (the API and browser counts are from the CI run
+on `main`, the others from a local run):
 
 | Part | Framework | Test cases |
 |------|-----------|------------|
-| Engine (`sim/tests/`) | GoogleTest | 69 |
-| API (`api/tests/`) | pytest | 53 |
-| Web app (`web/src/`) | Vitest | 24 |
-| Browser flows (`web/e2e/`) | Playwright | 7 |
-| Data and demo scripts (`scripts/`) | Python unittest | 46 |
+| Engine and data scripts (`sim/tests/`, CTest) | GoogleTest (75, 13 of them on the GPU) and script tests (15) | 90 |
+| API (`api/tests/`) | pytest | 216 |
+| Web app (`web/src/`) | Vitest | 120 |
+| Browser flows (`web/e2e/`) | Playwright | 73 |
 
 **Work is tracked and handed over in writing.** Tasks, owners and due dates are tracked in Linear, and
 the maintainer decides scope and approves contract changes. Each work session ends with a written
 checkpoint in [`checkpoints/`](../../checkpoints/), so the next session starts from the repository
 alone. Commits follow Conventional Commits
 ([ADR-0006](../decisions/ADR-0006-conventional-commits-and-release-notes.md)).
+
+**Security against common attacks.** The API validates every request against a typed model and
+rejects a body above a size limit, an ensemble or a grid above its cap, and more runs per client than
+the hourly rate limit (`429` with `Retry-After`) ([`api/wildfirebg_api/limits.py`](../../api/wildfirebg_api/limits.py),
+[`settings.py`](../../api/wildfirebg_api/settings.py)). Behind a proxy, the client address is taken
+only from trusted hops of `X-Forwarded-For`, never from the caller's own claim. Output files are looked
+up by run id and a fixed file name, never by a path from user input ([API contract](../api.md)). Database
+queries are parameterised, and the engine runs as a separate process with a time limit
+([`engine.py`](../../api/wildfirebg_api/engine.py)).
+
+**Standards and interoperability.** The API is a REST API over HTTP with JSON, and FastAPI publishes its
+OpenAPI description at `/openapi.json`, which the API tests read
+([`api/tests/test_contract.py`](../../api/tests/test_contract.py)). The rasters are GeoTIFF files, so any
+GIS program can open them.
+
+**Stages.** From the commit history of `main` and the session notes in [`checkpoints/`](../../checkpoints/):
+
+| Dates (2026) | Stage |
+|--------------|-------|
+| 8 November | Licence, decision records and contracts; the CPU reference engine and its command line; the API skeleton; the synthetic landscape; the first map |
+| 9 November | Repeatable counter-based random draws; the CUDA engine, equal to the CPU reference; the Kresna landscape from Copernicus data; the real engine in the API; the Bulgarian interface; keyboard and phone access; public service limits |
+| 9 to 10 November | The observed 2017 Kresna burned area from Sentinel-2, the comparison and a sensitivity sweep; the redesigned map app; the arrival-time raster; the Bulgarian report |
+| 12 to 17 November | The check on a second GPU (GTX 1660); run outputs in PostgreSQL; queue rules for workers on several machines; the arrival-time route; the approximate time scale |
+| 29 November | A check of the whole history before the repository was made public; the builder of the Bulgarian slide deck; the time slider, which plays the fire's growth over the run |
+
+**Roles.** The author chose the problem and the scope, decides every technical choice and contract change,
+directs and reviews the work, and tests the application. Much of the code and the text was written by two
+AI coding agents, Claude Code and OpenAI Codex, under the author's direction: each change is a pull
+request that passes the automated checks and a review before it is merged.
 
 ## 9. Future work
 

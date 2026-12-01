@@ -12,11 +12,12 @@ finds the **median front**: the farthest cell east of the ignition, within three
 with burn probability at least 0.5. The rate is (front at 80 steps − front at 40 steps) / 40 steps, so
 the start-up phase is left out. Cells per step times 30 m gives metres per step.
 
-**A step has no calibrated duration** ([spread model](spread-model.md)); `time_step_s: 60` is nominal and
-no formula uses it. Metres per step are therefore not a speed. Two views are given: the speed under the
-nominal 60 s step, and the **step duration each published rate would imply**. If one duration fits all wind
-speeds, the shape of the model is consistent with the published one even though its absolute scale is not
-calibrated.
+**A step has no calibrated duration** ([spread model](spread-model.md)); `time_step_s` is an approximate
+scale (12 since model 0.3-provisional, ADR-0023; it was 60 before) and no formula uses it. Metres per step
+are therefore not a speed. Two views are given: the speed under the configured `time_step_s`, and the
+**step duration each published rate would imply**. If one duration fits all wind speeds, the shape of the
+model is consistent with the published one even though its absolute scale is not calibrated. ADR-0023 took
+the median of those durations, 12 s, as the scale.
 
 ## The one published model that could be checked
 
@@ -52,8 +53,9 @@ What agrees and what does not:
 
 - **The shape is plausible at moderate and strong wind.** From 3 to 12 m/s the implied step duration stays
   between about 10 and 14 s: one consistent duration reproduces the published speeds within roughly 40 %.
-  The model's nominal 60 s step would make it **about 4 to 6 times too slow** against this grass model
-  (published rate divided by the nominal-step rate: about 4.2 to 5.8 across these three winds).
+  The earlier value of 60 s (model 0.2-provisional) was **about 4 to 6 times too slow** against this grass
+  model (published rate divided by the rate at 60 s: about 4.2 to 5.8 across these three winds). At 12 s
+  the model's grass speed differs from the published one by 0, +18 and -14 % at 3, 6 and 12 m/s.
 - **The response to wind is too weak at the calm end.** The model spreads 0.075 cells/step in calm air; the
   published model is near zero (0.4 m/min), which would imply a 340 s step. Over the whole range 0 → 12 m/s
   the simulated rate grows about 11 times; the published one grows about 360 times. In other words the model
@@ -78,7 +80,8 @@ any wind speed, as its low base probability and two-step burn suggest.
 
 ## Honest reading
 
-- With a step of about 12 s (not the nominal 60 s) the model's grass spread is of the right order for
+- With a step of about 12 s (the value since model 0.3-provisional; it was 60 s before) the model's grass
+  spread is of the right order for
   moderate to strong wind. That is one fuel, one published model, assumed weather, and a front measure of my
   own; it is not calibration evidence.
 - Two features disagree with the published grass model regardless of the step length: fast spread in calm

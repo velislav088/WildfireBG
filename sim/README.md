@@ -199,7 +199,8 @@ show the cost when fires spread to the grid edge.
 Every successful run also writes `arrival_time_mean.tif`: float32 on the landscape grid,
 with the same georeferencing. Values are mean ignition steps over members where the cell
 burned. The ignition is 0; never-burned cells contain -1 and carry GDAL_NODATA `-1`.
-A step is not calibrated to minutes or hours. `run_manifest.json` retains schema_version 1
+A step has no calibrated duration; `time_step_s` (12) is an approximate display scale, ADR-0023.
+`run_manifest.json` retains schema_version 1
 and adds `outputs: ["burn_probability.tif", "arrival_time_mean.tif"]`.
 
 The CPU adds each deduplicated new ignition step to a uint64 sum. CUDA stores a uint32 step

@@ -54,6 +54,17 @@ if(Python3_Interpreter_FOUND)
     add_test(NAME plausibility_check
         COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/../scripts/data/test_plausibility.py)
     set_tests_properties(plausibility_check PROPERTIES SKIP_RETURN_CODE 77)
+    # Approximate time scale (T-060, ADR-0023): standard library only.
+    add_test(NAME time_scale
+        COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/../scripts/data/test_time_scale.py)
+    set_tests_properties(time_scale PROPERTIES SKIP_RETURN_CODE 77)
+    # Fitted reconstruction of Kresna 2017 and the scar export (T-072): no engine, no network.
+    add_test(NAME kresna_fit
+        COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/../scripts/data/test_fit_kresna.py)
+    set_tests_properties(kresna_fit PROPERTIES SKIP_RETURN_CODE 77)
+    add_test(NAME kresna_scar_export
+        COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/../scripts/data/test_export_kresna_scar.py)
+    set_tests_properties(kresna_scar_export PROPERTIES SKIP_RETURN_CODE 77)
     add_test(NAME kresna_perimeter_dnbr
         COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/../scripts/data/test_make_kresna_perimeter.py)
     set_tests_properties(kresna_perimeter_dnbr PROPERTIES SKIP_RETURN_CODE 77)

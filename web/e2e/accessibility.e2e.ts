@@ -25,12 +25,14 @@ for (const [language, locale] of [
       page,
     }) => {
       const api = await mockApi(page);
-      await page.goto('/');
+      await page.goto('/map');
       await expect(page.getByLabel(locale.controls.landscape)).toHaveValue('synthetic-01');
       await audit(page);
       // Tab through controls in DOM order. Native fields and Leaflet controls remain usable.
       for (const control of [
         page.getByLabel(locale.language.label),
+        // T-057: the theme button follows the language select in the masthead.
+        page.getByRole('button', { name: new RegExp(`^${locale.theme.label.split('{{')[0]}`) }),
         page.getByLabel(locale.controls.landscape),
         page.getByLabel(locale.controls.speed),
         page.getByLabel(locale.controls.direction),
@@ -71,6 +73,11 @@ for (const [language, locale] of [
       await expect(page.getByRole('slider', { name: locale.overlay.opacity })).toBeVisible();
       await expect(page.locator('.legend-ticks')).toContainText('50');
       const slider = page.getByRole('slider', { name: locale.overlay.opacity });
+      // T-053: the time control puts two stops before the opacity slider, play and the moment.
+      await page.keyboard.press('Tab');
+      await expect(page.getByRole('button', { name: locale.time.play, exact: true })).toBeFocused();
+      await page.keyboard.press('Tab');
+      await expect(page.getByRole('slider', { name: locale.time.slider })).toBeFocused();
       await page.keyboard.press('Tab');
       await expect(slider).toBeFocused();
       await page.keyboard.press('ArrowLeft');
@@ -91,7 +98,7 @@ for (const [language, locale] of [
 
     test('translated error is announced and passes axe', async ({ page }) => {
       await mockApi(page, { submitError: 'ignition_outside_landscape' });
-      await page.goto('/');
+      await page.goto('/map');
       await expect(page.getByLabel(locale.controls.landscape)).toHaveValue('synthetic-01');
       const map = page.getByRole('application', { name: locale.map.label });
       await map.focus();
