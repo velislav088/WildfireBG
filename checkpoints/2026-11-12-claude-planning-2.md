@@ -28,8 +28,7 @@ After the first planning session he tested the demo site and answered the open q
   `AGENTS.md`, both prompts and `CONTRIBUTING.md` (in #125). Then merged #125, #126 and #128 under
   it: documentation only, every check green.
 - **Homelab inspected** over SSH, read-only, without `sudo`: Docker 29.8.0 and Compose v5.5.1,
-  the user is in the `docker` group, `ufw` is active and enabled, about ten unrelated containers
-  publish ports on every interface, 9 GB of memory and 179 GB of disk are free, uptime 6.5 hours.
+  the user is in the `docker` group, and enough memory and disk are free.
 - **ADR-0022** records the host decision and how the public reaches the homelab.
 - **README quick start** replaced the placeholder: the one command, and the one-time setup.
 - **Four interface tasks** planned with briefs: T-057, T-058, T-059 (new) and T-037 (was
@@ -53,9 +52,8 @@ Each was made under the delegation of 12 November and is on its Linear issue.
    address is not published, it works behind provider address translation, and it gives the HTTPS
    that `.app` forces. Cost to him: a free Cloudflare account and moving the domain's nameservers.
    He can reverse it in a comment on M-20; the alternative is ports 80 and 443 on the router.
-2. **No firewall change.** `ufw` is already active on the homelab. The stack is designed to
-   publish no port, so it needs no rule. Docker publishes ports past `ufw`, so `ufw` does not
-   cover the containers that are already there; that is the maintainer's to look at, and the
+2. **No firewall change.** The stack is designed to publish no port, so it needs no rule.
+   Docker publishes ports past the host firewall; that is the maintainer's to look at, and the
    comment on M-20 says so. No `sudo` was used on the homelab.
 3. **The host is reviewed on 24 November** with the uptime record from T-023 (ADR-0022,
    section 6). A VM takes the same files.
@@ -107,8 +105,7 @@ Each was made under the delegation of 12 November and is on its Linear issue.
   They are Codex's files and are named in the T-014 brief.
 - The report (English section 8, Bulgarian equivalents) says where the site is hosted only in
   general terms; check it at the fact pass (T-015) once the site is live.
-- The unrelated containers on the homelab publish ports on every interface. Whether any is
-  reachable from the internet depends on the router. Not this project's to change.
+- Other services on the homelab are not this project's to change.
 
 ## Next three actions
 

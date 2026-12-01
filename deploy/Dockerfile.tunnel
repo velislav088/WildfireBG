@@ -1,0 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+FROM busybox:1.37.0-musl AS health
+FROM cloudflare/cloudflared:latest
+COPY --from=health /bin/busybox /busybox

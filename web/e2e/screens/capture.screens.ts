@@ -80,7 +80,7 @@ for (const size of sizes) {
         await open(page);
         await ignite(page);
         await page.getByRole('button', { name: en.controls.run }).click();
-        await expect(page.locator('img.probability-image')).toBeVisible();
+        await expect(page.locator('.probability-image')).toBeVisible();
         await shoot(page, `${tag}-3-result`);
       });
 
@@ -98,7 +98,7 @@ for (const size of sizes) {
         await open(page);
         await ignite(page);
         await page.getByRole('button', { name: en.controls.run }).click();
-        await expect(page.locator('img.probability-image')).toBeVisible();
+        await expect(page.locator('.probability-image')).toBeVisible();
         await page.getByRole('button', { name: en.controls.clear }).click();
         await expect(page.getByText(en.undo.cleared)).toBeVisible();
         await shoot(page, `${tag}-6-undo`);

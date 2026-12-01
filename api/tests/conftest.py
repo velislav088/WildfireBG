@@ -22,22 +22,27 @@ from wildfirebg_api.queue import Queue
 from wildfirebg_api.settings import Settings
 
 
+def postgres_binary(name: str) -> Path | None:
+    candidates = [
+        Path(os.environ.get("PG_BIN", ".venv/postgres/pgsql/bin")),
+        *Path("/usr/lib/postgresql").glob("*/bin"),
+    ]
+    executable = f"{name}.exe" if os.name == "nt" else name
+    binary = next((p / executable for p in candidates if (p / executable).exists()), None)
+    from_path = shutil.which(name)
+    return binary or (Path(from_path) if from_path else None)
+
+
 @pytest.fixture(scope="session")
 def database_url(tmp_path_factory: Any) -> Any:
     supplied = os.environ.get("WILDFIRE_TEST_DATABASE_URL")
     if supplied:
         yield supplied
         return
-    candidates = [
-        Path(os.environ.get("PG_BIN", ".venv/postgres/pgsql/bin")),
-        *Path("/usr/lib/postgresql").glob("*/bin"),
-    ]
-    executable = "initdb.exe" if os.name == "nt" else "initdb"
-    binary = next((p for p in candidates if (p / executable).exists()), None)
-    if binary is None and shutil.which("initdb"):
-        binary = Path(shutil.which("initdb")).parent
-    if binary is None:
+    initdb = postgres_binary("initdb")
+    if initdb is None:
         pytest.fail("Install PostgreSQL 16 or set WILDFIRE_TEST_DATABASE_URL / PG_BIN")
+    binary = initdb.parent
     data = tmp_path_factory.mktemp("postgres") / "data"
     subprocess.run(
         [str(binary / "initdb"), "-D", str(data), "-A", "trust", "-U", "postgres"],

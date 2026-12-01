@@ -52,14 +52,33 @@ rate limiting; no secrets in the repository.
 
 ## Deployment
 
-Decided on 10 November 2026 in ADR-0018 and ADR-0019; the map is `docs/deploy-handoff.md`.
+Decided in ADR-0018/0019, amended by ADR-0022 and the 12 November domain correction;
+the operational map is `docs/deploy-handoff.md`.
 
-- One VM in an EU region runs Caddy, the API, PostgreSQL and a CPU worker (Docker Compose).
+- The homelab runs an isolated Docker Compose project: Caddy, API, PostgreSQL 16 and a CPU
+  worker. Before a domain exists, Caddy is reachable on its tailnet address only. Public
+  access is enabled through an optional Cloudflare Tunnel, terminating HTTPS at the edge.
 - The worker is a separate process from the API. GPU workers run on the maintainer's laptop
   (RTX 5050) and homelab (GTX 1660) and reach PostgreSQL over a private tailnet.
 - Run outputs are stored in PostgreSQL, so any worker can finish a run and the API can serve it.
   Step 4 of the data flow above changes accordingly when T-045 is merged: the worker stores the
   two files and marks the run `succeeded` in one transaction.
+
+```text
+Browser -- HTTPS --> Cloudflare -- outbound tunnel --> cloudflared --> Caddy :80
+                                                                     | /v1/*
+Tailnet browser --> tailnet-only Caddy port --> static web             v
+                                                                   API
+                                                                    | SQL
+Laptop GPU worker -- tailnet-only PostgreSQL port --> PostgreSQL <--- CPU worker
+Homelab native GPU worker --------------------------> PostgreSQL
+```
+
+PostgreSQL is unpublished unless a tailnet IPv4 is configured; no service binds a public/LAN
+host interface. The localhost quick start binds Caddy to loopback. Each application service
+waits for successful migrations and verified landscape initialization. The Compose subnet and
+proxy addresses are configurable to avoid the host's unrelated networks. Remote workers are
+separate follow-up tasks. Moving to a VM later uses the same configuration files.
 
 ## Open architecture questions
 

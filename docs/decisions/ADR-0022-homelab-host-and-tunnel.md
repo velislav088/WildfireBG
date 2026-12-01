@@ -22,9 +22,8 @@ On 12 November:
 - He chose the domain `wildfirebg.app`.
 - The homelab was reached over the tailnet, and the CUDA engine passed its check there
   (`docs/model/benchmarks.md`, "Second GPU").
-- A read-only look at the machine showed Docker 29.8.0 with Compose v5.5.1, `ufw` active, about
-  9 GB of free memory and 179 GB of free disk. It also runs about ten unrelated containers that
-  publish ports on every interface.
+- A read-only look at the machine showed Docker 29.8.0 with Compose v5.5.1 and enough free
+  memory and disk. It also runs other services that use common web ports.
 - A `.app` domain is on the browsers' HTTPS preload list, so the site must be served over HTTPS
   from the first request.
 
@@ -71,8 +70,8 @@ repository holds no literal use of it outside this ADR and the plan.
 - PostgreSQL is published on the homelab's tailnet address only (`WILDFIRE_TAILNET_IP`), for the
   laptop worker. With that variable empty it is not published at all. The native GPU worker on
   the homelab connects over the same address or over loopback.
-- Docker publishes ports past `ufw`. The rule above therefore does not rely on `ufw` to hide a
-  published port: there is none to hide.
+- Docker publishes ports past the host firewall. The rule above therefore does not rely on the
+  firewall to hide a published port: there is none to hide.
 - The Compose project has its own name and a fixed subnet that does not overlap the Docker
   networks already on the machine.
 

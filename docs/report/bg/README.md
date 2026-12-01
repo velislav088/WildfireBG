@@ -15,8 +15,8 @@ source.
   вероятност за изгаряне, симулирани пожари.
 - Section 4.2 states the roles honestly, including the use of AI coding agents under the author's
   direction. The checkbox of Appendix 4 is the maintainer's decision (M-25), not this file's.
-- Open `[TODO ...]` markers are filled in later: the public address (T-014), the stages after 17 November
-  and the test counts (T-015), new interface screenshots after the freeze of 27 November.
+- No `[TODO ...]` marker is open since 29 November. The address line was replaced by the repository link
+  (there is no public deployment); the test counts are from the run of 29 November.
 - **Phone numbers and e-mail addresses are never committed.** The text holds `{{author_phone}}`,
   `{{author_email}}`, `{{mentor_phone}}` and `{{mentor_email}}`. The build fills them from
   `contacts.local.json` (untracked; the shape is in `contacts.example.json`) or from the file named by

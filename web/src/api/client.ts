@@ -56,11 +56,17 @@ export class HttpApi implements Api {
     return this.json(`/v1/runs/${encodeURIComponent(id)}/result`, { signal });
   }
 
-  async probability(result: Result, signal?: AbortSignal): Promise<ArrayBuffer> {
+  probability(result: Result, signal?: AbortSignal): Promise<ArrayBuffer> {
+    return this.raster(result.burn_probability_url, signal);
+  }
+  arrival(result: Result, signal?: AbortSignal): Promise<ArrayBuffer> {
+    if (!result.arrival_time_url) throw new ApiError('engine_error');
+    return this.raster(result.arrival_time_url, signal);
+  }
+
+  private async raster(path: string, signal?: AbortSignal): Promise<ArrayBuffer> {
     try {
-      const response = await fetch(new URL(result.burn_probability_url, this.base + '/'), {
-        signal,
-      });
+      const response = await fetch(new URL(path, this.base + '/'), { signal });
       if (!response.ok) throw new ApiError('engine_error');
       return await response.arrayBuffer();
     } catch (error) {
