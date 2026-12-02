@@ -54,12 +54,15 @@ describe('wind compass', () => {
     await open();
     const dial = screen.getByRole('slider', { name: 'Wind direction compass' });
     expect(dial).toHaveAttribute('aria-valuenow', '225');
-    expect(dial).toHaveAttribute('aria-valuetext', '225° toward south-west');
+    expect(dial).toHaveAttribute('aria-valuetext', '225°, south-west');
     fill('Wind toward', '90');
-    expect(dial).toHaveAttribute('aria-valuetext', '90° toward east');
+    expect(dial).toHaveAttribute('aria-valuetext', '90°, east');
     expect(screen.getByRole('radio', { name: 'east, 90°' })).toBeChecked();
     fill('Wind toward', '');
-    expect(dial).toHaveAttribute('aria-valuetext', 'No valid direction');
+    expect(dial).toHaveAttribute(
+      'aria-valuetext',
+      'Use a speed from 0 to 30 m/s and a direction from 0 to 360°.',
+    );
     expect(dial).not.toHaveAttribute('aria-valuenow');
   });
 
@@ -94,11 +97,11 @@ describe('wind compass', () => {
 
   it('states the convention and is labelled in Bulgarian', async () => {
     await open();
-    expect(screen.getByText(/in degrees clockwise from north/)).toBeInTheDocument();
+    expect(screen.getByText(/in degrees clockwise from north\.$/)).toBeInTheDocument();
     await act(() => i18n.changeLanguage('bg'));
     const dial = screen.getByRole('slider', { name: 'Компас за посоката на вятъра' });
-    expect(dial).toHaveAttribute('aria-valuetext', '225° към югозапад');
-    expect(screen.getByText(/по часовниковата стрелка от север\. Плъзнете/)).toBeInTheDocument();
+    expect(dial).toHaveAttribute('aria-valuetext', '225°, югозапад');
+    expect(screen.getByText(/по часовниковата стрелка от север\.$/)).toBeInTheDocument();
     expect(screen.getByRole('radio', { name: 'изток, 90°' })).toBeInTheDocument();
     expect(
       screen.getByRole('button', { name: 'Използвай сегашния вятър тук' }),
@@ -157,9 +160,14 @@ describe('use the current wind here', () => {
     await waitFor(() => expect(field('Wind speed')).toHaveValue(7.4));
     expect(field('Wind toward')).toHaveValue(90);
     expect(windStatus()).toHaveTextContent('Filled in: 7.4 m/s toward 90°');
-    expect(
-      screen.getByRole('link', { name: /Open-Meteo\.com \(CC BY 4\.0\)/ }),
-    ).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Open-Meteo.com' })).toHaveAttribute(
+      'href',
+      'https://open-meteo.com/',
+    );
+    expect(screen.getByRole('link', { name: 'CC BY 4.0' })).toHaveAttribute(
+      'href',
+      'https://creativecommons.org/licenses/by/4.0/',
+    );
     const url = new URL(mock.mock.calls[0][0] as string);
     expect(url.searchParams.get('latitude')).toBe('42.74');
     // The values are inputs: the user can still change them.
@@ -214,5 +222,32 @@ describe('use the current wind here', () => {
     expect(field('Wind toward')).toHaveValue(225);
     expect(windStatus()).toBeEmptyDOMElement();
     expect(button()).toBeEnabled();
+  });
+
+  it('drops the lookup when a run starts, so a late answer changes nothing', async () => {
+    let signal: AbortSignal | undefined;
+    let answer: (value: unknown) => void = () => {};
+    mockFetch(
+      (_url, init) =>
+        new Promise((resolve) => {
+          signal = init?.signal ?? undefined;
+          answer = resolve;
+        }),
+    );
+    await open();
+    fireEvent.click(screen.getByText('test map click'));
+    fireEvent.click(button());
+    await waitFor(() => expect(signal).toBeDefined());
+    fireEvent.click(screen.getByRole('button', { name: 'Run simulation' }));
+    // The run uses the wind of the fields as they are, and the lookup is cancelled at once.
+    await waitFor(() => expect(signal?.aborted).toBe(true));
+    expect(button()).toBeDisabled();
+    await act(async () => {
+      answer(reading(7.4, 270));
+    });
+    expect(field('Wind speed')).toHaveValue(6);
+    expect(field('Wind toward')).toHaveValue(225);
+    expect(arrow.toward).toBe(225);
+    expect(windStatus()).toBeEmptyDOMElement();
   });
 });

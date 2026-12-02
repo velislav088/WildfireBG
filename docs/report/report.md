@@ -222,7 +222,7 @@ credited there, but the model does not use its data: wind is set by the user.
 > Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved.
 > Land cover: Copernicus Global Land Service, Land Cover 100 m, collection 3, epoch 2019 (v3.0.1),
 > Buchhorn et al., doi:10.5281/zenodo.3939050, CC BY 4.0.
-> Weather context: Open-Meteo (CC BY 4.0), https://open-meteo.com
+> Weather data by Open-Meteo.com (CC BY 4.0), https://open-meteo.com
 
 The full land-cover citation is in [appendix D](appendix.md#d-data-in-detail).
 

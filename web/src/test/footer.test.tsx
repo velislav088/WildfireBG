@@ -20,7 +20,7 @@ function footerTextFromAttributionDoc(): string[] {
     .map((line) => line.replace(/^>\s?/, '').trim())
     .join(' ');
   return quoted
-    .split(/ (?=Land cover: |Weather context: )/)
+    .split(/ (?=Land cover: |Weather data by )/)
     .map((entry) => entry.trim())
     .filter(Boolean);
 }

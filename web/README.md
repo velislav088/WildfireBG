@@ -179,7 +179,7 @@ and the field notes give the direction in words.
 The button asks the Open-Meteo forecast API for the current wind at the ignition point
 (`src/map/currentWind.ts`, the only code that calls it; source D4, CC BY 4.0, the attribution is
 shown beside the button). Open-Meteo gives the direction the wind comes from, so the app turns it
-half a turn (`towardFromFrom`). A speed above 30 m/s is clamped and the message says so; a
+half a turn (`towardFromFrom`). The lookup is cancelled, and a late answer ignored, when a run starts or the ignition moves, and the button is off during a run. The attribution links "Open-Meteo.com" and "CC BY 4.0" separately, as the provider's terms ask. A speed above 30 m/s is clamped and the message says so; a
 direction or speed outside the limits is rejected. On a network error, a bad answer or an
 out-of-range value the message says so and both fields stay as they were. Nothing is stored. Tests:
 `src/test/currentWind.test.ts` (mocked `fetch`), `src/test/wind.test.tsx` and `e2e/wind.e2e.ts`

@@ -37,7 +37,7 @@
 - `npx tsc --noEmit`, `npm run lint`, `npx prettier --check`, `npm run check:locales`,
   `npm run check:tokens`: clean.
 - `npx vitest run`: 179 passed (19 files); 31 are new (`currentWind.test.ts`, `wind.test.tsx`).
-- `npm run build && npm run check:budget`: map 120.6 KiB gzip (budget 122), home 72.6, cluster 72.3.
+- `npm run build && npm run check:budget`: after the review the script counts the WindControls chunk (it is rendered on the first screen). Map 123.7 KiB gzip against 122, so it is over until the maintainer decides; main alone is 120.2.
 - `npx playwright test`: 98 passed; new `e2e/wind.e2e.ts` (sync and keyboard, arrow direction,
   mocked Open-Meteo fill, failed request, 360 px light and dark, axe, 44 px, en and bg).
   `e2e/accessibility.e2e.ts` Tab order updated for the compass, the first preset and the
@@ -48,9 +48,7 @@
 
 ## Blockers and open questions
 
-- The footer still reads "Weather context: Open-Meteo (CC BY 4.0)"; the button note reads
-  "Weather data by Open-Meteo.com (CC BY 4.0)", the wording `ATTRIBUTION.md` asks for. Both are
-  consistent with the licence; the maintainer may want one wording.
+- Budget: see above. The footer now reads "Weather data by Open-Meteo.com (CC BY 4.0)", the same wording as the button note; the button note links Open-Meteo and the licence separately.
 
 ## Proposals outside scope
 

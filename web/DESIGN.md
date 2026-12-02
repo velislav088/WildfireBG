@@ -307,6 +307,6 @@ options (a 44 px target, `--action` when chosen), four to a row, so they fit 360
 the quiet button, full width. The map arrow is `--ink` with a `--marker-ring` halo so it reads on
 any tile, and it is not ember: it is not a fire. It starts 18 px from the ignition point, outside
 the marker, and takes no pointer events. Everything is loaded on demand, in its own text file
-(`wind.json`); the map's first screen stays at 120.6 KiB gzip. Tab order in the wind step: speed,
+(`wind.json`). The compass is on the first screen, so `npm run check:budget` now counts its chunk (`FIRST_SCREEN_LAZY`); the wind work adds about 3.5 KiB gzip to the map's first screen (see the PR for the breakdown). Tab order in the wind step: speed,
 direction, the compass, the first preset (one stop for the group), the Open-Meteo link, then the
 length group (the button joins when there is an ignition point).

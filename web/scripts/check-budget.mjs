@@ -16,6 +16,10 @@ const PAGES = {
   home: /^assets\/Home-.*\.js$/,
   cluster: /^assets\/Cluster-.*\.js$/,
 };
+// Chunks that a page loads on demand but renders on its first screen, before any result exists.
+// They are requested at once, so they count. WindControls (T-035) is the wind step's compass and
+// presets in /map. Chunks that appear only with a result (the decoder, the time control) do not.
+const FIRST_SCREEN_LAZY = { map: [/^assets\/WindControls-.*\.js$/] };
 const dist = new URL('../dist/', import.meta.url);
 const manifest = JSON.parse(readFileSync(new URL('.vite/manifest.json', dist), 'utf8'));
 
@@ -37,6 +41,11 @@ for (const [page, pattern] of Object.entries(PAGES)) {
   const source = chunkOf(pattern);
   if (!source) throw new Error(`No chunk matches ${pattern} in the build.`);
   const keys = new Set([...closure(entry), ...closure(source)]);
+  for (const lazy of FIRST_SCREEN_LAZY[page] ?? []) {
+    const extra = chunkOf(lazy);
+    if (!extra) throw new Error(`No chunk matches ${lazy} in the build.`);
+    for (const key of closure(extra)) keys.add(key);
+  }
   let total = 0;
   for (const key of keys) {
     const bytes = size(key);

@@ -30,7 +30,7 @@
     "speedValue": "{{value}} м/с",
     "direction": "Вятърът духа към",
     "directionValue": "{{value}}° по часовниковата стрелка от север",
-    "windHelp": "Посоката, към която духа вятърът.",
+    "windHelp": "Посоката, към която духа вятърът, в градуси по часовниковата стрелка от север.",
     "invalidWind": "Задайте скорост от 0 до 30 м/с и посока от 0 до 360°.",
     "run": "Стартирай симулация",
     "submitting": "Изпращане…",
@@ -126,7 +126,7 @@
   "attribution": {
     "elevation": "Надморска височина: създадена с Copernicus WorldDEM-30 © DLR e.V. 2010-2014 и © Airbus Defence and Space GmbH 2014-2018, предоставен по COPERNICUS от Европейския съюз и ESA; всички права запазени.",
     "landCover": "Земно покритие: Copernicus Global Land Service, Land Cover 100 m, колекция 3, 2019 г. (v3.0.1), Buchhorn и др., doi:10.5281/zenodo.3939050, CC BY 4.0.",
-    "weather": "Метеорологични данни: Open-Meteo (CC BY 4.0), https://open-meteo.com"
+    "weather": "Метеорологични данни от Open-Meteo.com (CC BY 4.0), https://open-meteo.com"
   },
   "time": {
     "lessThanMinute": "< 1 мин",

@@ -29,7 +29,7 @@ for (const [language, locale, wind] of [
       const api = await mockApi(page);
       await page.goto('/map');
       await expect(page.getByLabel(locale.controls.landscape)).toHaveValue('synthetic-01');
-      await expect(page.getByRole('slider', { name: wind.wind.compass.label })).toBeVisible();
+      await expect(page.getByRole('slider', { name: wind.wind.label })).toBeVisible();
       await audit(page);
       // Tab through controls in DOM order. Native fields and Leaflet controls remain usable.
       for (const control of [
@@ -40,10 +40,11 @@ for (const [language, locale, wind] of [
         page.getByLabel(locale.controls.speed),
         page.getByLabel(locale.controls.direction),
         // T-035: the compass dial, then the presets (none is checked after ArrowUp on the field: the first is the stop), follow the field.
-        page.getByRole('slider', { name: wind.wind.compass.label }),
+        page.getByRole('slider', { name: wind.wind.label }),
         page.getByRole('radio', { name: `${wind.wind.names.N}, 0°`, exact: true }),
         // The current-wind button is disabled without an ignition point; the attribution link is a stop.
-        page.getByRole('link', { name: /Open-Meteo/ }),
+        page.getByRole('link', { name: 'Open-Meteo.com' }),
+        page.getByRole('link', { name: 'CC BY 4.0' }),
         // The simulation length group is one tab stop: the checked radio (T-048).
         page.getByRole('radio', { name: new RegExp(locale.controls.lengthStandard) }),
         page.getByRole('application', { name: locale.map.label }),

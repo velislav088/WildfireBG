@@ -16,12 +16,12 @@ export interface CurrentWind {
   clamped: boolean;
 }
 
+/** unreachable: no answer or an error status; bad_response: not the expected JSON; out_of_range: numbers outside the limits. */
 export type CurrentWindFailure = 'unreachable' | 'bad_response' | 'out_of_range';
 
 export class CurrentWindError extends Error {
   constructor(readonly code: CurrentWindFailure) {
     super(code);
-    this.name = 'CurrentWindError';
   }
 }
 
@@ -34,27 +34,18 @@ export function towardFromFrom(fromDeg: number): number {
 }
 
 export function currentWindUrl(point: Point): string {
-  const query = new URLSearchParams({
-    latitude: String(point.lat),
-    longitude: String(point.lon),
-    current: 'wind_speed_10m,wind_direction_10m',
-    wind_speed_unit: 'ms',
-  });
-  return `${OPEN_METEO_URL}?${query.toString()}`;
+  return `${OPEN_METEO_URL}?latitude=${point.lat}&longitude=${point.lon}&current=wind_speed_10m,wind_direction_10m&wind_speed_unit=ms`;
 }
 
 /** Reads the service's answer. A speed over the limit is clamped; anything else odd is rejected. */
 export function parseCurrentWind(body: unknown): CurrentWind {
-  const current =
-    typeof body === 'object' && body !== null
-      ? (body as { current?: Record<string, unknown> }).current
-      : undefined;
+  const current = (body as { current?: Record<string, unknown> } | null)?.current;
   const speed = current?.wind_speed_10m;
   const from = current?.wind_direction_10m;
   if (typeof speed !== 'number' || typeof from !== 'number') {
     throw new CurrentWindError('bad_response');
   }
-  if (!Number.isFinite(speed) || !Number.isFinite(from) || speed < 0 || from < 0 || from > 360) {
+  if (!(speed >= 0 && from >= 0 && from <= 360) || !Number.isFinite(speed)) {
     throw new CurrentWindError('out_of_range');
   }
   return {
@@ -70,20 +61,17 @@ export async function fetchCurrentWind(
   signal?: AbortSignal,
   fetcher: typeof fetch = (...args) => fetch(...args),
 ): Promise<CurrentWind> {
-  let response: Response;
-  try {
-    response = await fetcher(currentWindUrl(point), { signal });
-  } catch (error) {
-    if (signal?.aborted) throw error;
-    throw new CurrentWindError('unreachable');
-  }
-  if (!response.ok) throw new CurrentWindError('unreachable');
   let body: unknown;
   try {
-    body = await response.json();
-  } catch {
-    if (signal?.aborted) throw new DOMException('Aborted', 'AbortError');
-    throw new CurrentWindError('bad_response');
+    const response = await fetcher(currentWindUrl(point), { signal });
+    if (!response.ok) throw new CurrentWindError('unreachable');
+    body = await response.json().catch((error: unknown) => {
+      if (signal?.aborted) throw error;
+      throw new CurrentWindError('bad_response');
+    });
+  } catch (error) {
+    if (signal?.aborted || error instanceof CurrentWindError) throw error;
+    throw new CurrentWindError('unreachable');
   }
   return parseCurrentWind(body);
 }

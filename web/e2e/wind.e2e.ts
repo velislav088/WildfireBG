@@ -37,10 +37,10 @@ for (const [language, locale, text] of [
   const w = text.wind;
   const preset = (page: Page, name: keyof typeof text.wind.names, degrees: number) =>
     page.getByRole('radio', { name: `${w.names[name]}, ${degrees}°`, exact: true });
-  const dial = (page: Page) => page.getByRole('slider', { name: w.compass.label });
+  const dial = (page: Page) => page.getByRole('slider', { name: w.label });
   const direction = (page: Page) => page.getByLabel(locale.controls.direction);
   const speed = (page: Page) => page.getByLabel(locale.controls.speed);
-  const button = (page: Page) => page.getByRole('button', { name: w.current.button });
+  const button = (page: Page) => page.getByRole('button', { name: w.button });
   const map = (page: Page) => page.getByRole('application', { name: locale.map.label });
 
   async function open(page: Page): Promise<void> {
@@ -140,9 +140,52 @@ for (const [language, locale, text] of [
       await expect(page.locator('.current-wind [role="status"]')).not.toBeEmpty();
       expect(urls).toHaveLength(1);
       expect(new URL(urls[0]).searchParams.get('wind_speed_unit')).toBe('ms');
-      await expect(page.getByRole('link', { name: /Open-Meteo\.com/ })).toBeVisible();
+      await expect(page.getByRole('link', { name: 'Open-Meteo.com' })).toHaveAttribute(
+        'href',
+        'https://open-meteo.com/',
+      );
+      await expect(page.getByRole('link', { name: 'CC BY 4.0' })).toHaveAttribute(
+        'href',
+        'https://creativecommons.org/licenses/by/4.0/',
+      );
       await speed(page).fill('7');
       await expect(speed(page)).toHaveValue('7');
+    });
+
+    test('a late answer after Run starts changes neither the fields nor the arrow', async ({
+      page,
+    }) => {
+      const api = await mockApi(page);
+      let release: () => void = () => {};
+      const gate = new Promise<void>((resolve) => (release = resolve));
+      await page.route(OPEN_METEO, async (route) => {
+        await gate;
+        // The app has cancelled the request by now; answering it may fail, which is fine.
+        await route
+          .fulfill({
+            status: 200,
+            contentType: 'application/json',
+            headers: { 'access-control-allow-origin': '*' },
+            body: JSON.stringify({ current: { wind_speed_10m: 7.4, wind_direction_10m: 270 } }),
+          })
+          .catch(() => {});
+      });
+      await open(page);
+      await map(page).click();
+      await button(page).click();
+      await page.getByRole('button', { name: locale.controls.run }).click();
+      release();
+      await expect(page.locator('.probability-image')).toBeVisible();
+      expect(api.submitted[0].wind).toEqual({ speed_ms: 6, toward_deg: 225 });
+      await page.waitForTimeout(300);
+      await expect(speed(page)).toHaveValue('6');
+      await expect(direction(page)).toHaveValue('225');
+      // 225 degrees is south-west: the arrow tip is left of and below the ignition marker.
+      const m = (await page.locator('.ignition-marker').boundingBox())!;
+      const t = (await page.locator('.wind-arrow-tip').boundingBox())!;
+      expect(t.x).toBeLessThan(m.x);
+      expect(t.y).toBeGreaterThan(m.y);
+      await expect(page.locator('.current-wind [role="status"]')).toBeEmpty();
     });
 
     test('a failed request says so and leaves both controls unchanged', async ({ page }) => {
@@ -151,9 +194,7 @@ for (const [language, locale, text] of [
       await open(page);
       await map(page).click();
       await button(page).click();
-      await expect(page.locator('.current-wind-message.is-failed')).toHaveText(
-        w.current.unreachable,
-      );
+      await expect(page.locator('.current-wind-message.is-failed')).toHaveText(w.unreachable);
       await expect(speed(page)).toHaveValue('6');
       await expect(direction(page)).toHaveValue('225');
       await expect(page.getByRole('button', { name: locale.controls.run })).toBeEnabled();
