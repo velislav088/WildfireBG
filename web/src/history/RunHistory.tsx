@@ -8,7 +8,8 @@ import i18n from '../i18n';
 import en from '../i18n/locales/en/history.json';
 import bg from '../i18n/locales/bg/history.json';
 import { Link } from '../router';
-import { formatMoment, runDuration, type HistoryEntry } from './sessionRuns';
+import { formatMoment, runDuration } from './entries';
+import type { HistoryEntry } from './sessionRuns';
 import './history.css';
 
 i18n.addResourceBundle('en', 'translation', en, true, true);

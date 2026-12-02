@@ -7,14 +7,8 @@ import App from '../App';
 import { MockApi } from '../api/mock';
 import type { Run } from '../api/types';
 import { RunLine, RunList } from '../history/RunHistory';
-import {
-  addEntry,
-  entryFromRun,
-  formatMoment,
-  HISTORY_SIZE,
-  runDuration,
-  type HistoryEntry,
-} from '../history/sessionRuns';
+import { addEntry, entryFromRun, HISTORY_SIZE, type HistoryEntry } from '../history/sessionRuns';
+import { formatMoment, parseEntry, runDuration } from '../history/entries';
 import i18n from '../i18n';
 
 vi.mock('../map/MapView', () => ({
@@ -68,6 +62,39 @@ describe('run history helpers', () => {
     expect(list.map((item) => item.id)).toEqual(['r7', 'r6', 'r5', 'r4', 'r3']);
     expect(list).toHaveLength(HISTORY_SIZE);
     expect(addEntry(list, entry({ id: 'r5' }))).toBe(list);
+  });
+
+  it('replaces a listed run that comes again with different data, in place', () => {
+    const list = addEntry(addEntry([], entry({ id: 'a' })), entry({ id: 'b' }));
+    const next = addEntry(list, entry({ id: 'a', speed: 12, wallMs: null }));
+    expect(next.map((item) => item.id)).toEqual(['b', 'a']);
+    expect(next[1].speed).toBe(12);
+  });
+
+  it('reads a stored entry only when every field is valid', () => {
+    const good = entry();
+    expect(parseEntry(JSON.parse(JSON.stringify(good)))).toEqual(good);
+    // Missing optional text becomes null, as the type says.
+    const noDevice: Record<string, unknown> = { ...good };
+    delete noDevice.device;
+    expect(parseEntry(noDevice)).toEqual({ ...good, device: null });
+    for (const bad of [
+      null,
+      'text',
+      [],
+      { ...good, id: 7 },
+      { ...good, landscape: undefined },
+      { ...good, point: null },
+      { ...good, point: { lat: '1', lon: 2 } },
+      { ...good, speed: Number.NaN },
+      { ...good, steps: '400' },
+      { ...good, device: { name: 'cpu' } },
+      { ...good, worker: 5 },
+      { ...good, finishedAt: {} },
+      { ...good, startedAt: 3 },
+      { ...good, wallMs: 'slow' },
+    ])
+      expect(parseEntry(bad)).toBeNull();
   });
 
   it('makes an entry only from a finished run with its request', () => {
@@ -273,5 +300,68 @@ describe('session history in the app', () => {
         within(screen.getByRole('region', { name: 'Recent runs' })).getAllByRole('button'),
       ).toHaveLength(5),
     );
+  });
+
+  it('asks again for a run whose result failed to load, and draws it', async () => {
+    const api = new TimedApi();
+    render(<App api={api} />);
+    await runOnce(1);
+    fireEvent.click(screen.getByRole('button', { name: 'Run simulation' }));
+    await screen.findByText(/run_mock_2/);
+    await waitFor(() =>
+      expect(document.querySelector('.run-line time')).toHaveAttribute(
+        'datetime',
+        '2026-12-02T10:12:00.400Z',
+      ),
+    );
+    const probability = vi.spyOn(MockApi.prototype, 'probability');
+    probability.mockRejectedValueOnce(new Error('network'));
+    const second = () =>
+      within(screen.getByRole('region', { name: 'Recent runs' })).getAllByRole('button')[1];
+    fireEvent.click(second());
+    expect(await screen.findByRole('alert')).toBeInTheDocument();
+    expect(screen.queryByTestId('probability-layer')).not.toBeInTheDocument();
+    const calls = probability.mock.calls.length;
+    // The same run again: a request is made and the overlay draws.
+    fireEvent.click(second());
+    await waitFor(() => expect(screen.getByTestId('probability-layer')).toBeInTheDocument());
+    expect(probability.mock.calls.length).toBeGreaterThan(calls);
+    expect(api.submits).toBe(2);
+  });
+
+  it('shows a new run, not the stored data of an earlier run with the same id', async () => {
+    sessionStorage.setItem(
+      'wildfirebg.runs.live',
+      JSON.stringify([entry({ id: 'run_mock_1', speed: 6, device: 'cpu' })]),
+    );
+    render(<App api={new TimedApi()} />);
+    await screen.findByRole('button', { name: 'Run simulation' });
+    fireEvent.click(screen.getByText('test map click'));
+    fireEvent.change(screen.getByLabelText('Wind speed'), { target: { value: '12' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Run simulation' }));
+    await screen.findByText(/^Computed/);
+    const buttons = within(screen.getByRole('region', { name: 'Recent runs' })).getAllByRole(
+      'button',
+    );
+    expect(buttons).toHaveLength(1);
+    expect(buttons[0]).toHaveTextContent('12 m/s toward');
+  });
+
+  it('does not keep the demo history across a reload', async () => {
+    sessionStorage.setItem('wildfirebg.runs.demo', JSON.stringify([entry({ id: 'run_mock_1' })]));
+    render(<App api={new TimedApi()} mock />);
+    await screen.findByRole('button', { name: 'Run simulation' });
+    expect(screen.queryByRole('region', { name: 'Recent runs' })).not.toBeInTheDocument();
+  });
+
+  it('survives a stored entry with a bad device without throwing', async () => {
+    sessionStorage.setItem(
+      'wildfirebg.runs.live',
+      JSON.stringify([{ ...entry({ id: 'x' }), device: { bad: true } }, entry({ id: 'y' })]),
+    );
+    render(<App api={new TimedApi()} />);
+    await screen.findByRole('button', { name: 'Run simulation' });
+    const region = await screen.findByRole('region', { name: 'Recent runs' });
+    expect(within(region).getAllByRole('button')).toHaveLength(1);
   });
 });

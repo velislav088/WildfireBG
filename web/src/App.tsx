@@ -101,8 +101,9 @@ export default function App({ api, mock = false }: Props): JSX.Element {
   const [reopened, setReopened] = useState(false);
   const [undo, setUndo] = useState<(UndoState & { snapshot: Snapshot }) | null>(null);
   const phone = useMedia(PHONE);
-  const { entries, record } = useRunHistory(cacheScope);
+  const { entries, record } = useRunHistory(cacheScope, !mock);
   // performance.now() at the moment of submitting; null for a run shown again from the list.
+  const [reload, setReload] = useState(0);
   const wallStart = useRef<number | null>(null);
   const submission = useRef<AbortController | null>(null);
   const restoredRun = useRef<string | null>(null);
@@ -225,7 +226,9 @@ export default function App({ api, mock = false }: Props): JSX.Element {
   // Shows a run of the list again: the same polling and result path as a new run, without a
   // submission. A result on screen is replaced, so Undo brings it back.
   function openRun(entry: HistoryEntry): void {
-    if (busy || entry.id === run?.id) return;
+    // A run whose result is not on screen (not loaded, or it failed) can always be asked for again.
+    if (busy || (raster && entry.id === run?.id)) return;
+    setReload((count) => count + 1);
     if (raster) offerUndo(t('undo.replaced'));
     submission.current?.abort();
     wallStart.current = null;
@@ -299,7 +302,7 @@ export default function App({ api, mock = false }: Props): JSX.Element {
       }
     });
     return () => controller.abort();
-  }, [api, runId, showError]);
+  }, [api, runId, reload, showError]);
   // On a wide screen the sheet scrolls on its own, so bring a new result into its view.
   // Focus stays where it is, and on a phone the page is not scrolled away from the map.
   useEffect(() => {

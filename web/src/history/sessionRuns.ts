@@ -2,7 +2,7 @@
 // The runs of this browser session (T-037): what was computed, where and how long it took.
 // Pure helpers plus one small hook. The list lives in sessionStorage inside try/catch, so a
 // browser that refuses storage still gets a list for as long as the page stays open.
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import type { Point, Run } from '../api/types';
 
 export const HISTORY_SIZE = 5;
@@ -48,54 +48,14 @@ export function entryFromRun(run: RunView, wallMs: number | null): HistoryEntry 
   };
 }
 
-/** The new run goes first; a run already listed keeps its place and its first record. */
+/** The new run goes first. A run already listed is replaced in place, so a reused id (the demo
+ *  API starts again from run 1) never keeps another run's data; a measured wall time is kept. */
 export function addEntry(list: HistoryEntry[], entry: HistoryEntry): HistoryEntry[] {
-  if (list.some((item) => item.id === entry.id)) return list;
-  return [entry, ...list].slice(0, HISTORY_SIZE);
-}
-
-/** How long a run took: from the API's times, else the browser's own measurement. */
-export function runDuration(entry: HistoryEntry): { ms: number; measured: boolean } | null {
-  if (entry.startedAt && entry.finishedAt) {
-    const ms = Date.parse(entry.finishedAt) - Date.parse(entry.startedAt);
-    if (Number.isFinite(ms) && ms >= 0) return { ms, measured: false };
-  }
-  return entry.wallMs !== null && entry.wallMs >= 0 ? { ms: entry.wallMs, measured: true } : null;
-}
-
-/** A date and time in the browser's time zone (or `timeZone`) and the page's language. */
-export function formatMoment(iso: string, language: string, timeZone?: string): string | null {
-  const epoch = Date.parse(iso);
-  if (!Number.isFinite(epoch)) return null;
-  return new Intl.DateTimeFormat(language, {
-    dateStyle: 'medium',
-    timeStyle: 'short',
-    timeZone,
-  }).format(epoch);
-}
-
-const isEntry = (value: unknown): value is HistoryEntry => {
-  const item = value as Partial<HistoryEntry> | null;
-  return (
-    typeof item === 'object' &&
-    item !== null &&
-    typeof item.id === 'string' &&
-    typeof item.landscape === 'string' &&
-    typeof item.point?.lat === 'number' &&
-    typeof item.point?.lon === 'number' &&
-    typeof item.speed === 'number' &&
-    typeof item.direction === 'number' &&
-    typeof item.steps === 'number'
-  );
-};
-
-function read(scope: string): HistoryEntry[] {
-  try {
-    const parsed: unknown = JSON.parse(window.sessionStorage.getItem(`${KEY}.${scope}`) ?? '[]');
-    return Array.isArray(parsed) ? parsed.filter(isEntry).slice(0, HISTORY_SIZE) : [];
-  } catch {
-    return [];
-  }
+  const index = list.findIndex((item) => item.id === entry.id);
+  if (index === -1) return [entry, ...list].slice(0, HISTORY_SIZE);
+  const merged = { ...entry, wallMs: entry.wallMs ?? list[index].wallMs };
+  if (JSON.stringify(merged) === JSON.stringify(list[index])) return list;
+  return list.map((item, at) => (at === index ? merged : item));
 }
 
 function write(scope: string, list: HistoryEntry[]): void {
@@ -106,20 +66,46 @@ function write(scope: string, list: HistoryEntry[]): void {
   }
 }
 
-export function useRunHistory(scope: string): {
+function readRaw(scope: string): string | null {
+  try {
+    return window.sessionStorage.getItem(`${KEY}.${scope}`);
+  } catch {
+    return null;
+  }
+}
+
+/** `persist` is false for the demo API: its runs end with the page, so its list must too.
+ *  The stored list is checked and added once its reader has loaded (after the first screen). */
+export function useRunHistory(
+  scope: string,
+  persist = true,
+): {
   entries: HistoryEntry[];
   record: (entry: HistoryEntry) => void;
 } {
-  const [entries, setEntries] = useState<HistoryEntry[]>(() => read(scope));
+  const [entries, setEntries] = useState<HistoryEntry[]>([]);
+  const [stored] = useState(() => (persist ? readRaw(scope) : null));
+  useEffect(() => {
+    if (!stored) return;
+    void import('./entries').then(({ parseStored }) =>
+      // Runs finished since the page opened come first and win over a stored run of the same id.
+      setEntries((list) =>
+        [
+          ...list,
+          ...parseStored(stored).filter((old) => !list.some((now) => now.id === old.id)),
+        ].slice(0, HISTORY_SIZE),
+      ),
+    );
+  }, [stored]);
   const record = useCallback(
     (entry: HistoryEntry) => {
       setEntries((list) => {
         const next = addEntry(list, entry);
-        if (next !== list) write(scope, next);
+        if (next !== list && persist) write(scope, next);
         return next;
       });
     },
-    [scope],
+    [scope, persist],
   );
   return { entries, record };
 }
