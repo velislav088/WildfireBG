@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import { ApiError } from './client';
-import type { Api, Landscape, Result, Run, RunRequest, Submission } from './types';
+import type { Api, Landscape, Result, Run, RunRequest, Stats, Submission, Worker } from './types';
 import fixtureUrl from '../test/fixtures/burn_probability.tif?url';
 import arrivalUrl from '../test/fixtures/arrival_time.tif?url';
 
@@ -31,6 +31,13 @@ export class MockApi implements Api {
         ...grid,
       },
     ];
+  }
+  // Sample cluster for the in-app demo (no API). Loaded on demand: the map never needs it.
+  async workers(): Promise<Worker[]> {
+    return (await import('../cluster/demoData')).demoWorkers();
+  }
+  async stats(): Promise<Stats> {
+    return (await import('../cluster/demoData')).demoStats();
   }
   async submit(request: RunRequest): Promise<Submission> {
     const id = `run_mock_${this.runs.size + 1}`;

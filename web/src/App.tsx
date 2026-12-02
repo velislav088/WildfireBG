@@ -10,6 +10,7 @@ import OverlayControls from './map/OverlayControls';
 import { gridBounds, insideBounds, type Bounds } from './map/bounds';
 import type { DecodedRaster } from './map/decoder';
 import CommandMenu, { type Command } from './ui/CommandMenu';
+import { navigate } from './router';
 import LanguageSelect from './ui/LanguageSelect';
 import ThemeButton from './ui/ThemeButton';
 import UndoToast, { type UndoState } from './ui/UndoToast';
@@ -421,6 +422,12 @@ export default function App({ api, mock = false }: Props): JSX.Element {
       label: t('controls.clear'),
       disabled: !raster,
       run: clearResult,
+    },
+    {
+      id: 'cluster',
+      group: t('commands.go'),
+      label: t('commands.cluster'),
+      run: () => navigate('/cluster'),
     },
     ...(['en', 'bg'] as const).map((language) => ({
       id: `language-${language}`,

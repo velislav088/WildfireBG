@@ -71,6 +71,9 @@ it('routes /map to the map and everything else to the home page', () => {
   expect(routeOf('/')).toBe('home');
   expect(routeOf('/anything')).toBe('home');
   expect(routeOf('/mapping')).toBe('home');
+  expect(routeOf('/cluster')).toBe('cluster');
+  expect(routeOf('/cluster/')).toBe('cluster');
+  expect(routeOf('/clusters')).toBe('home');
 });
 
 it('changes page without a reload when the link is clicked', async () => {

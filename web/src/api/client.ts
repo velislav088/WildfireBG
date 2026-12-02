@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-import type { Api, Landscape, Result, Run, RunRequest, Submission } from './types';
+import type { Api, Landscape, Result, Run, RunRequest, Stats, Submission, Worker } from './types';
 
 export class ApiError extends Error {
   constructor(public readonly code: string) {
@@ -40,6 +40,12 @@ export class HttpApi implements Api {
 
   async landscapes(signal?: AbortSignal): Promise<Landscape[]> {
     return (await this.json<{ items: Landscape[] }>('/v1/landscapes', { signal })).items;
+  }
+  async workers(signal?: AbortSignal): Promise<Worker[]> {
+    return (await this.json<{ items: Worker[] }>('/v1/workers', { signal })).items;
+  }
+  stats(signal?: AbortSignal): Promise<Stats> {
+    return this.json('/v1/stats', { signal });
   }
   submit(request: RunRequest, signal?: AbortSignal): Promise<Submission> {
     return this.json('/v1/runs', {

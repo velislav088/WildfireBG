@@ -112,6 +112,8 @@
     "length": "Simulation length",
     "lengthTo": "Simulation length: {{name}} ({{steps}} steps)",
     "run": "Simulation",
+    "go": "Go to",
+    "cluster": "Cluster page",
     "language": "Language"
   },
   "undo": {

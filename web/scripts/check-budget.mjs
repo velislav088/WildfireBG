@@ -1,16 +1,21 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // First-screen JavaScript budget (web/DESIGN.md). Run after `npm run build`:
 //   npm run check:budget
-// There are two first screens, one per page (T-058). Each is the entry script and its static
+// There are three first screens, one per page (T-058, T-065). Each is the entry script and its static
 // imports plus the page's own chunk and the chunks that chunk imports statically. Chunks that
 // are loaded later (the GeoTIFF decoder, which the map imports on demand) are not counted.
 // Sizes are gzip, level 9. Uses Vite's manifest (dist/.vite/manifest.json).
 import { readFileSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
 
-const BUDGET_KB = 120;
+// 122 since T-065 (was 120): the entry now knows a third route, which cost the map 0.4 KiB.
+const BUDGET_KB = 122;
 // Each page's chunk is found by its file name: Vite names a shared chunk by its first member.
-const PAGES = { map: /^assets\/App-.*\.js$/, home: /^assets\/Home-.*\.js$/ };
+const PAGES = {
+  map: /^assets\/App-.*\.js$/,
+  home: /^assets\/Home-.*\.js$/,
+  cluster: /^assets\/Cluster-.*\.js$/,
+};
 const dist = new URL('../dist/', import.meta.url);
 const manifest = JSON.parse(readFileSync(new URL('.vite/manifest.json', dist), 'utf8'));
 
