@@ -9,7 +9,7 @@ the attribution text in the app footer and in the report.
 > Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved.
 > Land cover: Copernicus Global Land Service, Land Cover 100 m, collection 3, epoch 2019 (v3.0.1),
 > Buchhorn et al., doi:10.5281/zenodo.3939050, CC BY 4.0.
-> Weather context: Open-Meteo (CC BY 4.0), https://open-meteo.com
+> Weather data by Open-Meteo.com (CC BY 4.0), https://open-meteo.com
 
 Update this text when a data source is added or removed.
 
@@ -40,7 +40,9 @@ Fritz, S. (2020). Copernicus Global Land Service: Land Cover 100m: collection 3:
 
 ## Open-Meteo
 
-CC BY 4.0. Attribution required: "Weather data by Open-Meteo.com". Free for
+CC BY 4.0. Attribution required: "Weather data by Open-Meteo.com", with a link to Open-Meteo
+(https://open-meteo.com/) and to the licence (https://creativecommons.org/licenses/by/4.0/); the
+web app links the two separately next to the current-wind button (T-035). Free for
 non-commercial use with a rate limit. Commercial use requires a paid plan, which this
 project does not use.
 

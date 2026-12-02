@@ -162,6 +162,29 @@ Attribution footer text is copied through translation keys from
 the [data attributions](../docs/data/ATTRIBUTION.md). `package-lock.json` pins
 the resolved dependencies.
 
+## Wind compass, wind arrow and current wind (T-035)
+
+Under the speed and direction fields the sheet has a compass (a slider with `aria-valuetext`:
+drag the needle, arrow keys turn it by 5 degrees, Page Up and Page Down by 45, Home sets north),
+eight presets (a radio group) and the button "Use the current wind here". They write the same
+two fields as before, in degrees clockwise from north, the direction the wind blows toward
+(`docs/api.md`); the request is unchanged. The code is `src/map/WindControls.tsx` and
+`WindCompass.tsx`, loaded on demand, with text in `src/i18n/locales/*/wind.json` and styles in
+`src/map/wind.css`.
+
+On the map an arrow at the ignition point shows the same direction (`src/map/windArrow.ts`). It
+starts outside the ignition marker, takes no clicks and is hidden from screen readers: the compass
+and the field notes give the direction in words.
+
+The button asks the Open-Meteo forecast API for the current wind at the ignition point
+(`src/map/currentWind.ts`, the only code that calls it; source D4, CC BY 4.0, the attribution is
+shown beside the button). Open-Meteo gives the direction the wind comes from, so the app turns it
+half a turn (`towardFromFrom`). The lookup is cancelled, and a late answer ignored, when a run starts or the ignition moves, and the button is off during a run. The attribution links "Open-Meteo.com" and "CC BY 4.0" separately, as the provider's terms ask. A speed above 30 m/s is clamped and the message says so; a
+direction or speed outside the limits is rejected. On a network error, a bad answer or an
+out-of-range value the message says so and both fields stay as they were. Nothing is stored. Tests:
+`src/test/currentWind.test.ts` (mocked `fetch`), `src/test/wind.test.tsx` and `e2e/wind.e2e.ts`
+(Open-Meteo answered with `page.route`).
+
 ## Probability overlay
 
 geotiff.js (`geotiff` package, MIT licence, EOX IT Services GmbH) decodes the

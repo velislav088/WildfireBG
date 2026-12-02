@@ -1,0 +1,33 @@
+{
+  "wind": {
+    "label": "Wind direction compass",
+    "presets": "Direction presets",
+    "names": {
+      "N": "north",
+      "NE": "north-east",
+      "E": "east",
+      "SE": "south-east",
+      "S": "south",
+      "SW": "south-west",
+      "W": "west",
+      "NW": "north-west"
+    },
+    "short": {
+      "N": "N",
+      "NE": "NE",
+      "E": "E",
+      "SE": "SE",
+      "S": "S",
+      "SW": "SW",
+      "W": "W",
+      "NW": "NW"
+    },
+    "button": "Use the current wind here",
+    "needPoint": "Choose an ignition point first.",
+    "done": "Filled in: {{speed}} m/s toward {{direction}}°.",
+    "clamped": "The speed was above 30 m/s and was set to 30.",
+    "unreachable": "The current wind could not be read. Speed and direction are unchanged.",
+    "range": "The wind service sent values outside the allowed range. Nothing was changed.",
+    "by": "Weather data by"
+  }
+}

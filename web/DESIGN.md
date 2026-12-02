@@ -255,7 +255,7 @@ and the map is unchanged. The menu is rendered only while it is open.
 
 | Measure                                   | Budget    | How it is checked                         |
 | ----------------------------------------- | --------- | ----------------------------------------- |
-| First-screen JavaScript, each page (gzip) | ≤ 122 KiB | `npm run build && npm run check:budget`   |
+| First-screen JavaScript, each page (gzip) | ≤ 125 KiB | `npm run build && npm run check:budget`   |
 | Lighthouse mobile performance, demo page  | ≥ 90      | Lighthouse 13, mobile preset, median of 5 |
 | Cumulative layout shift on load           | 0         | Lighthouse                                |
 | Frame rate of any animation (laptop)      | ≥ 50 fps  | rAF frame timing during each animation    |
@@ -263,7 +263,10 @@ and the map is unchanged. The menu is rendered only while it is open.
 The limit was 120 KiB until 2 December 2026 (T-065). The cluster page adds a third route to the entry
 script, which every page loads: the map went from 119.8 to 120.2 KiB, with nothing from the cluster page
 itself (its code, text and sample data load on demand). The limit moved to 122 KiB so that the next
-small change does not need another decision; the aim of the budget is unchanged.
+small change does not need another decision; the aim of the budget is unchanged. The maintainer
+approved a second rise on the same day, 2 December 2026, to 125 KiB (T-035): the wind compass is
+rendered on the first screen, so its chunk is now counted, and with it and the run history the map
+measures 124.5 KiB (home 72.7, cluster 72.5).
 
 **How the budget is met:**
 
@@ -298,3 +301,15 @@ point. Playback changes only the alpha channel of the overlay canvas, never layo
 plays by itself, so reduced motion needs no extra rule. The control is loaded on demand, so the
 first-screen budget holds (119.8 KiB). Its tab stops are the play button, then the slider, before the
 opacity slider (T-021 order updated).
+
+### Wind compass, arrow and current wind (T-035)
+
+The compass is a 112 px dial on `--field` with a `--field-border` edge and a needle in `--action`;
+ticks and letters are `--ink-3` and `--ink-2`. The eight presets reuse the simulation-length
+options (a 44 px target, `--action` when chosen), four to a row, so they fit 360 px. The button is
+the quiet button, full width. The map arrow is `--ink` with a `--marker-ring` halo so it reads on
+any tile, and it is not ember: it is not a fire. It starts 18 px from the ignition point, outside
+the marker, and takes no pointer events. Everything is loaded on demand, in its own text file
+(`wind.json`). The compass is on the first screen, so `npm run check:budget` now counts its chunk (`FIRST_SCREEN_LAZY`); the wind work adds about 3.5 KiB gzip to the map's first screen (`WindControls` 3.1, the arrow in the map chunk about 0.4). Tab order in the wind step: speed,
+direction, the compass, the first preset (one stop for the group), the Open-Meteo link, then the
+length group (the button joins when there is an ignition point).

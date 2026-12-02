@@ -8,12 +8,15 @@ import type { Bounds } from './bounds';
 import { ApiError } from '../api/client';
 import CanvasOverlay from './CanvasOverlay';
 import { applyFrame } from './frame';
+import { windArrowMarker } from './windArrow';
 
 interface Props {
   view: Bounds | null;
   /** True while the landscape list is loading, so the first tiles are those of its view. */
   viewPending?: boolean;
   point: Point | null;
+  /** Degrees clockwise from north the wind blows toward; null when the field is not valid. */
+  windToward?: number | null;
   raster: DecodedRaster | null;
   opacity: number;
   onError: (error: unknown) => void;
@@ -63,6 +66,7 @@ export default function MapView({
   view,
   viewPending = false,
   point,
+  windToward = null,
   raster,
   opacity,
   onError,
@@ -183,6 +187,14 @@ export default function MapView({
       marker.remove();
     };
   }, [point]);
+  useEffect(() => {
+    // Decorative: no click, no focus, hidden from screen readers (src/map/windArrow.ts).
+    if (!point || windToward === null || !map.current) return;
+    const arrow = windArrowMarker(point, windToward).addTo(map.current);
+    return () => {
+      arrow.remove();
+    };
+  }, [point, windToward]);
   useEffect(() => {
     if (!raster || !map.current) return;
     try {

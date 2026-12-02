@@ -8,14 +8,20 @@
 import { readFileSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
 
-// 122 since T-065 (was 120): the entry now knows a third route, which cost the map 0.4 KiB.
-const BUDGET_KB = 122;
+// 125 since T-035, approved by the maintainer on 2 December 2026: the wind compass is rendered on
+// the first screen and its chunk now counts (FIRST_SCREEN_LAZY below). Earlier the same day the limit
+// went from 120 to 122 (T-065: the entry now knows a third route, which cost the map 0.4 KiB).
+const BUDGET_KB = 125;
 // Each page's chunk is found by its file name: Vite names a shared chunk by its first member.
 const PAGES = {
   map: /^assets\/App-.*\.js$/,
   home: /^assets\/Home-.*\.js$/,
   cluster: /^assets\/Cluster-.*\.js$/,
 };
+// Chunks that a page loads on demand but renders on its first screen, before any result exists.
+// They are requested at once, so they count. WindControls (T-035) is the wind step's compass and
+// presets in /map. Chunks that appear only with a result (the decoder, the time control) do not.
+const FIRST_SCREEN_LAZY = { map: [/^assets\/WindControls-.*\.js$/] };
 const dist = new URL('../dist/', import.meta.url);
 const manifest = JSON.parse(readFileSync(new URL('.vite/manifest.json', dist), 'utf8'));
 
@@ -37,6 +43,11 @@ for (const [page, pattern] of Object.entries(PAGES)) {
   const source = chunkOf(pattern);
   if (!source) throw new Error(`No chunk matches ${pattern} in the build.`);
   const keys = new Set([...closure(entry), ...closure(source)]);
+  for (const lazy of FIRST_SCREEN_LAZY[page] ?? []) {
+    const extra = chunkOf(lazy);
+    if (!extra) throw new Error(`No chunk matches ${lazy} in the build.`);
+    for (const key of closure(extra)) keys.add(key);
+  }
   let total = 0;
   for (const key of keys) {
     const bytes = size(key);

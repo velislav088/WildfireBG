@@ -19,7 +19,7 @@ try {
   // common.json is the first screen's text; home.json and cluster.json are the pages', loaded with their page.
   const load = (language) => {
     const merged = new Map();
-    for (const file of ['common', 'home', 'cluster', 'history']) {
+    for (const file of ['common', 'home', 'cluster', 'history', 'wind']) {
       const parsed = JSON.parse(
         readFileSync(
           new URL(`../src/i18n/locales/${language}/${file}.json`, import.meta.url),

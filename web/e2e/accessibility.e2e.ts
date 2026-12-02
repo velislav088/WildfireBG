@@ -3,6 +3,8 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import en from '../src/i18n/locales/en/common.json' with { type: 'json' };
 import bg from '../src/i18n/locales/bg/common.json' with { type: 'json' };
+import enWind from '../src/i18n/locales/en/wind.json' with { type: 'json' };
+import bgWind from '../src/i18n/locales/bg/wind.json' with { type: 'json' };
 import { mockApi } from './mockApi';
 
 async function audit(page: Page): Promise<void> {
@@ -14,9 +16,9 @@ async function audit(page: Page): Promise<void> {
   expect(results.violations).toEqual([]);
 }
 
-for (const [language, locale] of [
-  ['en', en],
-  ['bg', bg],
+for (const [language, locale, wind] of [
+  ['en', en, enWind],
+  ['bg', bg, bgWind],
 ] as const) {
   test.describe(`accessibility ${language}`, () => {
     test.use({ locale: language, viewport: { width: 360, height: 780 } });
@@ -27,6 +29,7 @@ for (const [language, locale] of [
       const api = await mockApi(page);
       await page.goto('/map');
       await expect(page.getByLabel(locale.controls.landscape)).toHaveValue('synthetic-01');
+      await expect(page.getByRole('slider', { name: wind.wind.label })).toBeVisible();
       await audit(page);
       // Tab through controls in DOM order. Native fields and Leaflet controls remain usable.
       for (const control of [
@@ -36,6 +39,12 @@ for (const [language, locale] of [
         page.getByLabel(locale.controls.landscape),
         page.getByLabel(locale.controls.speed),
         page.getByLabel(locale.controls.direction),
+        // T-035: the compass dial, then the presets (none is checked after ArrowUp on the field: the first is the stop), follow the field.
+        page.getByRole('slider', { name: wind.wind.label }),
+        page.getByRole('radio', { name: `${wind.wind.names.N}, 0°`, exact: true }),
+        // The current-wind button is disabled without an ignition point; the attribution link is a stop.
+        page.getByRole('link', { name: 'Open-Meteo.com' }),
+        page.getByRole('link', { name: 'CC BY 4.0' }),
         // The simulation length group is one tab stop: the checked radio (T-048).
         page.getByRole('radio', { name: new RegExp(locale.controls.lengthStandard) }),
         page.getByRole('application', { name: locale.map.label }),
