@@ -35,6 +35,7 @@ class WorkerInstallTests(unittest.TestCase):
             "EnvironmentFile=%h/.config/wildfirebg/worker.env",
             "Environment=WILDFIRE_ENGINE_DEVICE=auto",
             "Environment=WILDFIRE_WORKER_NAME=homelab-gtx1660",
+            'Environment="WILDFIRE_WORKER_PUBLIC_NAME=Homelab GTX 1660"',
             "Environment=WILDFIRE_WORKER_CLAIM_DELAY_S=0",
             "Environment=WILDFIRE_ENGINE_BIN=%h/.local/state/wildfirebg/build-sm75/wildfire-sim",
             "Environment=WILDFIRE_ENGINE_CONFIG=%h/WildfireBG/config/spread_model.yaml",

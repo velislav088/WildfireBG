@@ -166,6 +166,7 @@ def start(what_if: bool) -> None:
         WILDFIRE_LANDSCAPES_DIR=str(landscapes),
         WILDFIRE_RUNS_DIR=str(RUNTIME / "outputs"),
         WILDFIRE_WORKER_NAME="laptop-rtx5050",
+        WILDFIRE_WORKER_PUBLIC_NAME="Laptop RTX 5050",
         WILDFIRE_WORKER_CLAIM_DELAY_S="0",
     )
     temporary = PID.with_suffix(".tmp")
