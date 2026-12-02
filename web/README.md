@@ -203,3 +203,23 @@ When a result has a readable arrival-time raster, the time control reveals cells
 using their mean ignition steps. It shows the simulation step and approximate
 time together. The static probability overlay still works if that raster is
 absent or unreadable. Decoder, colour, bounds and opacity tests use fixtures.
+
+## Result line and recent runs
+
+Under a result the app says when, where and how long the run took: "Computed on
+2 Dec 2026, 12:15 on Homelab, GTX 1660 (graphics card) in 0.4 s". The time is
+`finished_at`, shown in the browser time zone and the interface language, with
+the exact UTC value in the `<time datetime>` attribute. The device comes from the
+run `device` field (`cpu` or `cuda:<name>`), the worker from its public `worker`
+name. A run without a device shows no device text. The duration is
+`finished_at - started_at`; if either is missing, the wall time measured in the
+browser is shown and labelled as such. The sentence links to `/cluster`.
+
+The last five runs of the browser session are listed under the result, newest
+first (time, landscape, wind, device, duration). They are kept in `sessionStorage`
+(in memory if it is refused). Choosing one sets its landscape, ignition and wind
+and redraws its overlay through the normal polling and result path, so no new run
+is submitted. A result on screen is replaced as with a new run, so Undo brings it
+back. The code is in `src/history/`; it loads with the first result, with its own
+text (`history.json`) and stylesheet, and the map first-screen budget holds.
+Tests: `src/test/run-history.test.tsx` and `e2e/run-history.e2e.ts`.

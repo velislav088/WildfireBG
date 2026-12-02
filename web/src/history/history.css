@@ -1,0 +1,78 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+/*
+ * The result line and the recent runs (T-037). Tokens only (npm run check:tokens). No ember here:
+ * a finished run is not a run in progress (web/DESIGN.md).
+ */
+.run-line {
+  margin: var(--space-2) 0 0;
+  font-size: var(--text-sm);
+  color: var(--ink-2);
+}
+.run-line a {
+  display: block;
+  padding: var(--space-3) 0;
+  color: inherit;
+  text-underline-offset: var(--space-0);
+}
+.run-line a:hover {
+  color: var(--ink);
+}
+.run-history {
+  margin-top: var(--space-5);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--rule);
+}
+.run-list {
+  display: grid;
+  gap: var(--space-2);
+  margin: var(--space-3) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.run-item {
+  display: grid;
+  gap: var(--space-0);
+  width: 100%;
+  min-height: 44px;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--text-sm);
+  text-align: left;
+  cursor: pointer;
+}
+.run-item:hover:not(:disabled) {
+  background: var(--fill-hover);
+}
+.run-item[aria-current='true'] {
+  background: var(--fill);
+  cursor: default;
+}
+.run-item:disabled {
+  color: var(--ink-3);
+  cursor: default;
+}
+.run-item-main,
+.run-item-detail {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: var(--space-3);
+  row-gap: 0;
+}
+.run-item-main {
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+.run-item-detail {
+  color: var(--ink-2);
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+}
+@supports (corner-shape: squircle) {
+  .run-item {
+    corner-shape: squircle;
+  }
+}

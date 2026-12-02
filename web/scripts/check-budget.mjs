@@ -8,8 +8,10 @@
 import { readFileSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
 
-// 122 since T-065 (was 120): the entry now knows a third route, which cost the map 0.4 KiB.
-const BUDGET_KB = 122;
+// 125 since T-035, approved by the maintainer on 2 December 2026: the wind compass is rendered on
+// the first screen and its chunk now counts (FIRST_SCREEN_LAZY below). Earlier the same day the limit
+// went from 120 to 122 (T-065: the entry now knows a third route, which cost the map 0.4 KiB).
+const BUDGET_KB = 125;
 // Each page's chunk is found by its file name: Vite names a shared chunk by its first member.
 const PAGES = {
   map: /^assets\/App-.*\.js$/,

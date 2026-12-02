@@ -43,6 +43,10 @@ export interface Run {
   created_at: string;
   started_at: string | null;
   finished_at: string | null;
+  /** `cpu` or `cuda:<name>`; absent or null when the engine did not say (docs/api.md). */
+  device?: string | null;
+  /** The worker's public name, or null (docs/api.md). */
+  worker?: string | null;
   error: { code: string; message: string; details: Record<string, unknown> } | null;
 }
 export interface Result {
