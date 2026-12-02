@@ -201,7 +201,9 @@ export default function Cluster({ api }: { api: Api }): JSX.Element {
                               <dt>{t('cluster.machines.lastSeen')}</dt>
                               <dd>
                                 {t('cluster.machines.ago', {
-                                  time: formatDuration(worker.heartbeat_age_s * 1000, language),
+                                  time: formatDuration(worker.heartbeat_age_s * 1000, language, {
+                                    subSecond: false,
+                                  }),
                                 })}
                               </dd>
                             </>

@@ -37,7 +37,18 @@ describe('formatDuration', () => {
 
   it('keeps one decimal under ten seconds', () => {
     expect(fmt(2600, 'en')).toBe('2.6 sec');
-    expect(fmt(500, 'en')).toBe('0.5 sec');
+    expect(fmt(1000, 'en')).toBe('1 sec');
+  });
+
+  it('shows a run under one second in milliseconds', () => {
+    expect(fmt(20, 'en')).toBe('20 ms');
+    expect(fmt(228.5, 'en')).toBe('229 ms');
+    expect(fmt(999, 'en')).toBe('999 ms');
+    expect(fmt(20, 'bg')).toMatch(/^20 /);
+  });
+
+  it('keeps seconds for an age when asked', () => {
+    expect(formatDuration(600, 'en', { subSecond: false }).replace(/\s/g, ' ')).toBe('0.6 sec');
   });
 
   it('uses whole seconds from ten seconds up to two minutes', () => {
