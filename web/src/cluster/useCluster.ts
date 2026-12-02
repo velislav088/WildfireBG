@@ -7,6 +7,8 @@ import { useCallback, useEffect, useState } from 'react';
 import type { Api, Stats, Worker } from '../api/types';
 
 export const REFRESH_MS = 5000;
+/** A refresh that has not answered by then counts as failed, so one stalled request cannot stop the polling. */
+export const REQUEST_TIMEOUT_MS = 10000;
 
 export interface ClusterData {
   /** False until the first answer or the first failure. */
@@ -46,16 +48,28 @@ export function useCluster(api: Api, intervalMs: number = REFRESH_MS): ClusterDa
       controller?.abort();
       const own = new AbortController();
       controller = own;
+      let timedOut = false;
+      const deadline = setTimeout(() => {
+        timedOut = true;
+        own.abort();
+      }, REQUEST_TIMEOUT_MS);
       try {
-        const [workers, stats] = await Promise.all([
-          api.workers(own.signal),
-          api.stats(own.signal),
+        // Racing the abort makes the deadline work even for a request that ignores its signal.
+        const aborted = new Promise<never>((_, reject) =>
+          own.signal.addEventListener('abort', () => reject(new Error('aborted'))),
+        );
+        const [workers, stats] = await Promise.race([
+          Promise.all([api.workers(own.signal), api.stats(own.signal)]),
+          aborted,
         ]);
         if (stopped || own.signal.aborted) return;
         setData({ settled: true, workers, stats, failed: false, updatedAt: Date.now() });
       } catch {
-        if (stopped || own.signal.aborted) return;
+        // Aborted by the page being left, by the tab hiding or by a newer refresh: say nothing.
+        if (stopped || (own.signal.aborted && !timedOut)) return;
         setData((previous) => ({ ...previous, settled: true, failed: true }));
+      } finally {
+        clearTimeout(deadline);
       }
       schedule();
     };

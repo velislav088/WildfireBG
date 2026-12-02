@@ -3,7 +3,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { act, render, screen, within } from '@testing-library/react';
 import type { Api, Stats, Worker } from '../api/types';
 import Cluster from '../cluster/Cluster';
-import { REFRESH_MS } from '../cluster/useCluster';
+import { REFRESH_MS, REQUEST_TIMEOUT_MS } from '../cluster/useCluster';
 import i18n from '../i18n';
 
 function worker(overrides: Partial<Worker>): Worker {
@@ -215,4 +215,29 @@ it('announces a state change but not the first answer', async () => {
   await tick(REFRESH_MS);
   expect(live).toHaveTextContent('laptop: Offline.');
   expect(live).not.toHaveTextContent('homelab');
+});
+
+it('treats a request that never answers as a failure and keeps polling', async () => {
+  const workers = vi
+    .fn()
+    .mockReturnValueOnce(new Promise(() => undefined))
+    .mockResolvedValue([GPU, CPU]);
+  render(<Cluster api={fake(workers).api} />);
+  await tick(REQUEST_TIMEOUT_MS - 1);
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  await tick(1);
+  expect(screen.getByRole('alert')).toHaveTextContent('The cluster data is not available');
+  await tick(REFRESH_MS);
+  expect(workers).toHaveBeenCalledTimes(2);
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  expect(screen.getAllByTestId('worker')).toHaveLength(2);
+});
+
+it('draws bars without NaN when every median is zero', async () => {
+  const zero = [worker({ name: 'a', median_run_ms: 0 }), worker({ name: 'b', median_run_ms: 0 })];
+  render(<Cluster api={ok(zero).api} />);
+  await tick(0);
+  const bars = screen.getByTestId('compare').querySelectorAll<HTMLElement>('.cluster-bar-fill');
+  expect(bars).toHaveLength(2);
+  bars.forEach((bar) => expect(bar.style.width).toBe('2%'));
 });

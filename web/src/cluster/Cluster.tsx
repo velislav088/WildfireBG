@@ -228,7 +228,9 @@ export default function Cluster({ api }: { api: Api }): JSX.Element {
                         <span className="cluster-bar-track" aria-hidden="true">
                           <span
                             className={`cluster-bar-fill cluster-bar-${kind}`}
-                            style={{ width: `${Math.max(2, (ms / slowest) * 100)}%` }}
+                            style={{
+                              width: `${slowest > 0 ? Math.max(2, (ms / slowest) * 100) : 2}%`,
+                            }}
                           />
                         </span>
                         <span className="cluster-bar-value">{formatDuration(ms, language)}</span>
