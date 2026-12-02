@@ -105,7 +105,7 @@ export function findProblems(source) {
 const invoked = process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href;
 if (invoked) {
   // styles.css, and the stylesheet of each page that has its own (T-065).
-  const files = ['styles.css', 'cluster/cluster.css'];
+  const files = ['styles.css', 'cluster/cluster.css', 'map/wind.css'];
   let failed = false;
   for (const file of files) {
     const problems = findProblems(readFileSync(new URL(`../src/${file}`, import.meta.url), 'utf8'));

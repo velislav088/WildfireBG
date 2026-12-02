@@ -1,0 +1,47 @@
+{
+  "wind": {
+    "compass": {
+      "label": "Wind direction compass",
+      "valueText": "{{degrees}}° toward {{name}}",
+      "readout": "{{degrees}}°",
+      "invalid": "No valid direction",
+      "convention": "The direction the wind blows toward, in degrees clockwise from north. Drag the needle, or use the arrow keys."
+    },
+    "presets": {
+      "label": "Direction presets",
+      "option": "{{name}}, {{degrees}}°"
+    },
+    "names": {
+      "N": "north",
+      "NE": "north-east",
+      "E": "east",
+      "SE": "south-east",
+      "S": "south",
+      "SW": "south-west",
+      "W": "west",
+      "NW": "north-west"
+    },
+    "short": {
+      "N": "N",
+      "NE": "NE",
+      "E": "E",
+      "SE": "SE",
+      "S": "S",
+      "SW": "SW",
+      "W": "W",
+      "NW": "NW"
+    },
+    "current": {
+      "button": "Use the current wind here",
+      "needPoint": "Choose an ignition point first.",
+      "loading": "Reading the current wind…",
+      "done": "Filled in: {{speed}} m/s toward {{direction}}°. You can still change both.",
+      "doneClamped": "Filled in: {{speed}} m/s toward {{direction}}°. The reported speed was above 30 m/s, so it was set to 30. You can still change both.",
+      "unreachable": "The current wind could not be read. The speed and direction are unchanged; set them by hand.",
+      "bad_response": "The wind service sent an answer that could not be read. The speed and direction are unchanged.",
+      "out_of_range": "The wind service sent values outside the allowed range. The speed and direction are unchanged.",
+      "note": "The wind now at the ignition point, filled in as a starting value.",
+      "attribution": "Weather data by Open-Meteo.com (CC BY 4.0)"
+    }
+  }
+}

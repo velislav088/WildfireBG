@@ -57,6 +57,8 @@ interface Snapshot {
 const loadDecoder = () => import('./map/decoder');
 // So is the time control: it is drawn only for a result that has an arrival-time raster.
 const TimeControl = lazy(() => import('./map/TimeControl'));
+// The wind compass and the current-wind button are loaded on demand too (T-035).
+const WindControls = lazy(() => import('./map/WindControls'));
 
 function useMedia(query: string): boolean {
   const [matches, setMatches] = useState(() => window.matchMedia?.(query).matches ?? false);
@@ -599,6 +601,15 @@ export default function App({ api, mock = false }: Props): JSX.Element {
                         </div>
                       </div>
                       <p className="hint">{t('controls.windHelp')}</p>
+                      <Suspense fallback={null}>
+                        <WindControls
+                          direction={direction}
+                          point={point}
+                          disabled={busy}
+                          onDirection={setDirection}
+                          onSpeed={setSpeed}
+                        />
+                      </Suspense>
                       {!validWind && <p className="validation">{t('controls.invalidWind')}</p>}
                       <fieldset className="length" disabled={busy}>
                         <legend>{t('controls.length')}</legend>
@@ -729,6 +740,11 @@ export default function App({ api, mock = false }: Props): JSX.Element {
           view={view}
           viewPending={landscapes.length === 0 && !errorCode}
           point={point}
+          windToward={
+            direction.trim() !== '' && Number(direction) >= 0 && Number(direction) <= 360
+              ? Number(direction)
+              : null
+          }
           onSelect={select}
           raster={raster}
           opacity={opacity}
