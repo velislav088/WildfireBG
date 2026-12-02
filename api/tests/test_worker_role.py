@@ -101,7 +101,7 @@ def test_worker_role_processes_and_expires_runs(
         4740000,
         np.ones((4, 4), dtype="uint8"),
     )
-    request = {"landscape_id": "synthetic-01"}
+    request = {"landscape_id": "synthetic-01", "ensemble_size": 1}
     expired_id = owner.submit(request, {}, 1, "test", 10)["id"]
     assert owner.finish(owner.claim(), None, {"run_manifest.json": b"old output"})
     with owner.connect() as conn:

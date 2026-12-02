@@ -6,6 +6,8 @@ from dataclasses import dataclass, field
 from ipaddress import ip_network
 from pathlib import Path
 
+from .cluster import PUBLIC_NAME
+
 
 @dataclass
 class Settings:
@@ -56,6 +58,9 @@ class Settings:
     worker_name: str = field(
         default_factory=lambda: os.getenv("WILDFIRE_WORKER_NAME", "") or socket.gethostname()
     )
+    worker_public_name: str = field(
+        default_factory=lambda: os.getenv("WILDFIRE_WORKER_PUBLIC_NAME", "")
+    )
     # A worker claims only runs queued at least this long. A CPU worker waits a few seconds so
     # that a GPU worker, with 0, is first.
     worker_claim_delay_s: float = field(
@@ -99,6 +104,8 @@ class Settings:
     )
 
     def __post_init__(self) -> None:
+        if self.worker_public_name and not PUBLIC_NAME.fullmatch(self.worker_public_name):
+            raise ValueError("WILDFIRE_WORKER_PUBLIC_NAME is invalid")
         if self.max_request_body_bytes < 1:
             raise ValueError("WILDFIRE_MAX_REQUEST_BODY_BYTES must be positive")
         if self.max_output_bytes < 1:

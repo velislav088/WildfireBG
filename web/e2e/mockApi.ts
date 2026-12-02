@@ -62,6 +62,43 @@ export async function mockApi(page: Page, options: MockOptions = {}): Promise<Mo
     async (route) => {
       const request = route.request();
       const path = new URL(request.url()).pathname;
+      const allRuns = [...runs.values()];
+      const completed = allRuns.filter((run) => run.polls > 1);
+      const busy = allRuns.some((run) => run.polls === 1);
+      const members = completed.reduce((total, run) => total + run.request.ensemble_size, 0);
+      if (request.method() === 'GET' && path === '/v1/workers') {
+        return json(route, 200, {
+          items: [
+            {
+              name: 'Demo CPU',
+              device: completed.length ? 'cpu' : null,
+              state: busy ? 'busy' : 'online',
+              last_seen_at: new Date().toISOString(),
+              heartbeat_age_s: 0,
+              offline_since: null,
+              completed_runs: completed.length,
+              median_run_ms: completed.length ? 250 : null,
+            },
+          ],
+        });
+      }
+      if (request.method() === 'GET' && path === '/v1/stats') {
+        return json(route, 200, {
+          computed_runs: completed.length,
+          members_simulated: members,
+          queue_length: allRuns.filter((run) => run.polls === 0).length,
+          devices: completed.length
+            ? [
+                {
+                  device: 'cpu',
+                  computed_runs: completed.length,
+                  members_simulated: members,
+                  share: 1,
+                },
+              ]
+            : [],
+        });
+      }
       if (request.method() === 'GET' && path === '/v1/landscapes') {
         return json(route, 200, { items: [landscape] });
       }
@@ -97,6 +134,11 @@ export async function mockApi(page: Page, options: MockOptions = {}): Promise<Mo
           started_at: now,
           finished_at: state === 'succeeded' ? now : null,
           error: null,
+          worker: 'Demo CPU',
+          ...(state === 'succeeded' ? { device: 'cpu' } : {}),
+          queue_wait_ms: 0,
+          run_duration_ms: state === 'succeeded' ? 0 : null,
+          total_duration_ms: state === 'succeeded' ? 0 : null,
         });
       }
       if (run.polls < 2) return error(route, 409, 'run_not_ready');

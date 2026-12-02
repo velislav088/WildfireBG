@@ -6,7 +6,9 @@ import sys
 import threading
 import time
 from pathlib import Path
+from uuid import uuid4
 
+from .cluster import HEARTBEAT_INTERVAL_S
 from .engine import Engine, SubprocessEngine
 from .landscapes import Landscapes
 from .models import ARRIVAL_TIME_FILE, ApiError, ErrorCode
@@ -61,6 +63,28 @@ class Heartbeat:
                 logger.warning(json.dumps({"event": "lease_renew_failed", "id": self.run["id"]}))
 
 
+class RegistryHeartbeat:
+    """Public presence only: independent of the run lease and active while idle."""
+
+    def __init__(self, worker: "Worker") -> None:
+        self.worker = worker
+        self._stop = threading.Event()
+        self._thread = threading.Thread(target=self._beat, name="public-heartbeat", daemon=True)
+
+    def __enter__(self) -> "RegistryHeartbeat":
+        self.worker.announce()
+        self._thread.start()
+        return self
+
+    def __exit__(self, *exc: object) -> None:
+        self._stop.set()
+        self._thread.join()
+
+    def _beat(self) -> None:
+        while not self._stop.wait(HEARTBEAT_INTERVAL_S):
+            self.worker.announce()
+
+
 class Worker:
     def __init__(
         self, queue: Queue, engine: Engine, landscapes: Landscapes, settings: Settings
@@ -69,9 +93,21 @@ class Worker:
         self.engine = engine
         self.landscapes = landscapes
         self.settings = settings
+        self.instance_id = uuid4().hex
         self._last_retention_sweep: float | None = None
         self._servable: list[str] = []
         self._servable_at: float | None = None
+        self.announce()
+
+    def announce(self) -> None:
+        if not self.settings.worker_public_name:
+            return
+        try:
+            if not self.queue.cluster.announce(self.settings.worker_public_name, self.instance_id):
+                logger.error(json.dumps({"event": "public_worker_name_conflict"}))
+        except Exception:
+            # Presence failure never renews a lease or prevents computation.
+            logger.warning(json.dumps({"event": "public_worker_heartbeat_failed"}))
 
     def sweep_retention(self) -> None:
         """Expire old succeeded runs and delete their outputs, at most every ten minutes."""
@@ -121,6 +157,7 @@ class Worker:
             worker=self.settings.worker_name,
             claim_delay_s=self.settings.worker_claim_delay_s,
             landscapes=self.servable_landscapes(),
+            instance_id=self.instance_id,
         )
         if run is None:
             return False
@@ -177,9 +214,10 @@ def main() -> None:
         Landscapes(settings.landscapes_dir, settings.extra_landscapes_dirs),
         settings,
     )
-    while True:
-        if not worker.once():
-            time.sleep(1)
+    with RegistryHeartbeat(worker):
+        while True:
+            if not worker.once():
+                time.sleep(1)
 
 
 if __name__ == "__main__":

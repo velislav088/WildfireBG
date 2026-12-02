@@ -62,7 +62,7 @@ def test_claim_counts_the_attempt_and_names_the_worker(setup: Any, payload: Any)
     assert row(service, run_id)["worker"] == "laptop-rtx5050"
 
 
-def test_the_worker_name_and_attempts_are_not_in_any_response(setup: Any, payload: Any) -> None:
+def test_internal_worker_name_and_attempts_are_not_in_responses(setup: Any, payload: Any) -> None:
     client, service, engine = setup
     run_id = client.post("/v1/runs", json=payload).json()["id"]
     make_worker(service, engine, worker_name="homelab-gtx1660").once()
@@ -70,7 +70,8 @@ def test_the_worker_name_and_attempts_are_not_in_any_response(setup: Any, payloa
         body = client.get(url).text
         assert "homelab-gtx1660" not in body
         assert "attempts" not in body
-        assert '"worker"' not in body
+        # ADR-0025 adds an explicit public worker field; unset public identity stays null.
+        assert client.get(url).json().get("worker") is None
 
 
 def test_finished_log_line_names_the_worker(setup: Any, payload: Any, caplog: Any) -> None:
