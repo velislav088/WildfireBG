@@ -144,6 +144,9 @@ export default function Home(): JSX.Element {
         <nav className="home-section" aria-labelledby="home-links">
           <h2 id="home-links">{t('home.links.title')}</h2>
           <ul className="home-links">
+            <li>
+              <Link to="/cluster">{t('home.links.cluster')}</Link>
+            </li>
             {(['source', 'report', 'data', 'licence'] as const).map((key) => (
               <li key={key}>
                 <a href={LINKS[key]} rel="noreferrer">

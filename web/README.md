@@ -6,11 +6,18 @@ See the [HTTP API contract](../docs/api.md) and the [design system](DESIGN.md).
 
 ## Pages
 
-`/` is the home page and `/map` is the map app. The cluster and guide pages are still pending.
-`src/router.tsx` selects the page and `src/Root.tsx` loads it on demand. A web server must
-serve `index.html` for direct visits to `/map`. The home page text is in
+`/` is the home page, `/map` is the map app and `/cluster` is the cluster page. The guide pages
+are still pending. `src/router.tsx` selects the page and `src/Root.tsx` loads it on demand. A web
+server must serve `index.html` for direct visits to `/map` and `/cluster`. The home page text is in
 `src/i18n/locales/*/home.json`. Its figures are in `src/home/content.ts` and are checked
 against the [English report](../docs/report/report.md).
+
+The cluster page (`src/cluster/`, text in `src/i18n/locales/*/cluster.json`, styles in
+`src/cluster/cluster.css`) reads `GET /v1/workers` and `GET /v1/stats` every five seconds. It
+pauses while the tab is hidden and asks at once when the tab returns. It shows the totals, one
+card per machine, and a bar per machine with its median time per simulation. A failed refresh
+keeps the last data and says so; with no data it shows an error with a retry button. Without an
+API (the in-app demo) it shows sample data from `src/cluster/demoData.ts`.
 
 ## Run
 
@@ -32,11 +39,11 @@ centre of the visible map.
 
 Vite reads `VITE_API_BASE_URL` when it starts or builds the app:
 
-| Value | Behaviour |
-| --- | --- |
-| Unset or blank | The standalone demo uses an in-memory mock. It shows one synthetic landscape, simulates the queued, running and succeeded states, and renders bundled probability and arrival-time GeoTIFFs. The rasters are fixed for all inputs. |
+| Value                       | Behaviour                                                                                                                                                                                                                           |
+| --------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Unset or blank              | The standalone demo uses an in-memory mock. It shows one synthetic landscape, simulates the queued, running and succeeded states, and renders bundled probability and arrival-time GeoTIFFs. The rasters are fixed for all inputs.  |
 | An absolute HTTP(S) API URL | The HTTP adapter submits real jobs. For a separate local API, put `VITE_API_BASE_URL=http://127.0.0.1:8000` in `web/.env.local` or export it before starting Vite. Set the API's `WILDFIRE_CORS_ORIGINS` to include the web origin. |
-| `/` | The HTTP adapter uses the page's own origin. The Docker build uses `VITE_API_BASE_URL=/` and Caddy sends `/v1/*` to the API. |
+| `/`                         | The HTTP adapter uses the page's own origin. The Docker build uses `VITE_API_BASE_URL=/` and Caddy sends `/v1/*` to the API.                                                                                                        |
 
 The [native launcher](../docs/runbook.md#run-the-demo-locally) sets the web API URL and
 CORS origin for the local stack. The API adapter code is in `src/api/`.

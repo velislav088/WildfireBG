@@ -37,6 +37,7 @@
       "verdict": "That is a poor match, not a validation. The numbers in the model are provisional and are not fitted to any fire."
     },
     "links": {
+      "cluster": "Watch the cluster compute",
       "title": "Read more",
       "source": "Source code",
       "report": "Project report",

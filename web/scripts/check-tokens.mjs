@@ -104,13 +104,17 @@ export function findProblems(source) {
 
 const invoked = process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href;
 if (invoked) {
-  const problems = findProblems(
-    readFileSync(new URL('../src/styles.css', import.meta.url), 'utf8'),
-  );
-  if (problems.length) {
-    console.error('styles.css has raw values; use the tokens of src/tokens.css (web/DESIGN.md):');
-    for (const [number, message] of problems) console.error(`  styles.css:${number}  ${message}`);
-    process.exit(1);
+  // styles.css, and the stylesheet of each page that has its own (T-065).
+  const files = ['styles.css', 'cluster/cluster.css'];
+  let failed = false;
+  for (const file of files) {
+    const problems = findProblems(readFileSync(new URL(`../src/${file}`, import.meta.url), 'utf8'));
+    if (problems.length) {
+      failed = true;
+      console.error(`${file} has raw values; use the tokens of src/tokens.css (web/DESIGN.md):`);
+      for (const [number, message] of problems) console.error(`  ${file}:${number}  ${message}`);
+    }
   }
-  console.log('styles.css uses tokens only.');
+  if (failed) process.exit(1);
+  console.log(`${files.join(' and ')} use tokens only.`);
 }

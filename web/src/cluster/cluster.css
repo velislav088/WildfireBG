@@ -1,0 +1,254 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+/*
+ * The cluster page (T-065). Its own stylesheet, so the map lane's styles.css is not touched. It
+ * uses the tokens of tokens.css only; `npm run check:tokens` checks this file as well.
+ * The page shares the home page's frame (.home, .home-header, .home-main, .home-section).
+ * Ember means a run in progress and nothing else (web/DESIGN.md), so it marks a busy machine.
+ */
+/* The brand is a link here (back to the home page), not a plain element as on the home page. */
+.cluster a.brand {
+  min-height: 44px;
+  color: var(--ink);
+  text-decoration: none;
+}
+.cluster a.brand:hover .wordmark {
+  text-decoration: underline;
+}
+
+.cluster-intro {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-4);
+  max-width: 62ch;
+  padding: var(--space-6) 0 var(--space-2);
+}
+.cluster-intro .home-title,
+.cluster-intro .home-lede {
+  margin: 0;
+}
+
+.cluster-note,
+.cluster-caption,
+.cluster-updated {
+  margin: var(--space-3) 0 0;
+  color: var(--ink-2);
+  font-size: var(--text-md);
+  max-width: 62ch;
+}
+.cluster-updated {
+  margin-top: var(--space-6);
+  font-size: var(--text-sm);
+  color: var(--ink-3);
+  font-variant-numeric: tabular-nums;
+}
+.cluster-stale {
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--error-bg);
+  color: var(--error);
+}
+
+.cluster-error {
+  margin-top: var(--space-5);
+  padding: var(--space-4) var(--space-5);
+  border-radius: var(--radius-lg);
+  background: var(--error-bg);
+  color: var(--error);
+  max-width: 62ch;
+}
+.cluster-error h2 {
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-lg);
+}
+.cluster-error p {
+  margin: 0 0 var(--space-3);
+}
+.cluster-retry {
+  min-height: 44px;
+  padding: 0 var(--space-4);
+  border: 1px solid var(--error);
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--error);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.cluster-retry:hover {
+  background: var(--fill);
+}
+
+/* ---- Totals: the large figures ---- */
+.cluster-totals {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-5);
+  margin: var(--space-4) 0 0;
+}
+.cluster-totals div {
+  display: flex;
+  flex-direction: column-reverse;
+  justify-content: flex-end;
+  gap: var(--space-1);
+}
+.cluster-totals dt {
+  color: var(--ink-2);
+  font-size: var(--text-md);
+}
+.cluster-totals dd {
+  margin: 0;
+  font-size: var(--text-3xl);
+  font-weight: 650;
+  letter-spacing: var(--tracking-title);
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---- Machines ---- */
+.cluster-workers {
+  display: grid;
+  gap: var(--space-3);
+  margin: var(--space-4) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.cluster-worker {
+  padding: var(--space-4) var(--space-5);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+.cluster-worker[data-state='offline'] .cluster-worker-head h3 {
+  color: var(--ink-2);
+}
+.cluster-worker-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+.cluster-worker-head h3 {
+  margin: 0;
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: var(--text-lg);
+  font-weight: 650;
+}
+.cluster-state {
+  font-size: var(--text-md);
+  font-weight: 600;
+}
+.cluster-dot {
+  flex: none;
+  width: var(--space-3);
+  height: var(--space-3);
+  border-radius: var(--radius-round);
+}
+.cluster-dot-online {
+  background: var(--action);
+}
+.cluster-dot-busy {
+  background: var(--ember);
+}
+.cluster-dot-offline {
+  border: 2px solid var(--ink-3);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .cluster-dot-busy {
+    animation: cluster-pulse 1.6s ease-in-out infinite;
+  }
+}
+@keyframes cluster-pulse {
+  50% {
+    opacity: 0.35;
+  }
+}
+.cluster-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: var(--space-3) var(--space-5);
+  margin: var(--space-4) 0 0;
+}
+.cluster-facts dt {
+  color: var(--ink-3);
+  font-size: var(--text-sm);
+}
+.cluster-facts dd {
+  margin: var(--space-0) 0 0;
+  font-size: var(--text-md);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+/* ---- CPU against GPU: one bar per machine, drawn from real medians ---- */
+.cluster-bars {
+  display: grid;
+  gap: var(--space-3);
+  margin: var(--space-4) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.cluster-bars li {
+  display: grid;
+  grid-template-columns: minmax(96px, 168px) minmax(0, 1fr) minmax(56px, auto);
+  align-items: center;
+  gap: var(--space-3);
+}
+.cluster-bar-name {
+  overflow-wrap: anywhere;
+  font-size: var(--text-md);
+}
+.cluster-bar-track {
+  display: block;
+  height: var(--space-4);
+  border-radius: var(--radius-sm);
+  background: var(--fill);
+}
+.cluster-bar-fill {
+  display: block;
+  height: 100%;
+  border-radius: var(--radius-sm);
+}
+.cluster-bar-gpu {
+  background: var(--action);
+}
+.cluster-bar-cpu,
+.cluster-bar-unknown {
+  background: var(--ink-3);
+}
+.cluster-bar-value {
+  font-size: var(--text-md);
+  font-weight: 600;
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+.cluster-verdict {
+  margin: var(--space-4) 0 0;
+  max-width: 62ch;
+  font-size: var(--text-lg);
+}
+
+@media (max-width: 560px) {
+  .cluster-totals {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-4);
+  }
+  .cluster-totals div {
+    flex-direction: row-reverse;
+    justify-content: space-between;
+    align-items: baseline;
+  }
+  .cluster-totals dd {
+    font-size: var(--text-2xl);
+  }
+  .cluster-worker {
+    padding: var(--space-4);
+  }
+  .cluster-bars li {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .cluster-bar-track {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+}

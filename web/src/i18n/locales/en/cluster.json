@@ -1,0 +1,48 @@
+{
+  "cluster": {
+    "title": "The cluster",
+    "lede": "Every simulation is computed by one of the machines below: a graphics card on a home server, another on a laptop, and a processor as backup. The page updates by itself.",
+    "homeLink": "Home page",
+    "mapLink": "Open the map",
+    "totals": {
+      "title": "Computed so far",
+      "runs": "Simulations finished",
+      "members": "Simulated fires",
+      "queue": "Simulations waiting"
+    },
+    "machines": {
+      "title": "Machines",
+      "empty": "No machine has reported in. New simulations wait in the queue until one comes online.",
+      "state": {
+        "online": "Idle",
+        "busy": "Computing",
+        "offline": "Offline"
+      },
+      "device": "Device",
+      "completed": "Simulations finished",
+      "median": "Median time per simulation",
+      "noneYet": "No finished simulation yet",
+      "lastSeen": "Last heard from",
+      "offlineSince": "Offline since",
+      "ago": "{{time}} ago",
+      "cpu": "Processor (CPU)",
+      "gpu": "Graphics card: {{name}}",
+      "unverified": "Device not verified yet"
+    },
+    "compare": {
+      "title": "Processor and graphics card",
+      "caption": "Median time per simulation, from real runs on each machine.",
+      "faster": "The fastest graphics card finishes a simulation {{ratio}} times faster than the fastest processor.",
+      "needBoth": "The comparison appears once a processor and a graphics card have each finished a simulation."
+    },
+    "status": {
+      "loading": "Loading the cluster…",
+      "updated": "Updated {{time}}",
+      "stale": "The last update failed. Showing the data from {{time}}.",
+      "errorTitle": "The cluster data is not available",
+      "errorText": "The server did not answer. Check your connection. The page keeps trying.",
+      "retry": "Try now",
+      "changed": "{{name}}: {{state}}."
+    }
+  }
+}
