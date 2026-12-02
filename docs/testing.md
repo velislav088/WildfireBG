@@ -14,7 +14,7 @@ skip when a dependency, device, fixture or opt-in setting is missing.
 | API (pytest) | 155 | Checks the HTTP contract, input limits, queue rules, worker behavior and outputs. Runs in **API**. |
 | Deployment (`deploy/test_*.py`) | 27 | Checks deployment configuration, backup/restore and worker installation. Runs in **Deployment**, which also builds images and checks a real CPU stack. |
 | Launchers and scripts (`scripts/**/test_*.py`) | 131 | Checks launcher lifecycle in **API**, data processing in **Engine**, and CI guards and this generator in **Repository checks**. The guard also runs in **GPU tests**. |
-| Web unit (Vitest) | 107 | Checks UI behavior, translations, API client behavior and raster handling. Runs in **Web**. |
+| Web unit (Vitest) | 109 | Checks UI behavior, translations, API client behavior and raster handling. Runs in **Web**. |
 | End-to-end (Playwright) | 48 | Checks browser flows in Chromium with a mocked API. Runs in **Web end-to-end** and includes the axe cases below. |
 | Accessibility (axe in Playwright) | 8 | Checks accessibility rules in selected keyboard, locale, theme and viewport scenarios in **Web end-to-end**. Each test that invokes axe counts once. |
 | Repository checks (CI steps) | 5 | **Repository checks** enforces SPDX headers, Conventional Commit subjects on PRs and freshness of this page. It tests the GPU event guard and the input gate. |
