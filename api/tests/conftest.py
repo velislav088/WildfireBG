@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
+import hashlib
 import json
 import os
 import shutil
@@ -21,22 +22,27 @@ from wildfirebg_api.queue import Queue
 from wildfirebg_api.settings import Settings
 
 
+def postgres_binary(name: str) -> Path | None:
+    candidates = [
+        Path(os.environ.get("PG_BIN", ".venv/postgres/pgsql/bin")),
+        *Path("/usr/lib/postgresql").glob("*/bin"),
+    ]
+    executable = f"{name}.exe" if os.name == "nt" else name
+    binary = next((p / executable for p in candidates if (p / executable).exists()), None)
+    from_path = shutil.which(name)
+    return binary or (Path(from_path) if from_path else None)
+
+
 @pytest.fixture(scope="session")
 def database_url(tmp_path_factory: Any) -> Any:
     supplied = os.environ.get("WILDFIRE_TEST_DATABASE_URL")
     if supplied:
         yield supplied
         return
-    candidates = [
-        Path(os.environ.get("PG_BIN", ".venv/postgres/pgsql/bin")),
-        *Path("/usr/lib/postgresql").glob("*/bin"),
-    ]
-    executable = "initdb.exe" if os.name == "nt" else "initdb"
-    binary = next((p for p in candidates if (p / executable).exists()), None)
-    if binary is None and shutil.which("initdb"):
-        binary = Path(shutil.which("initdb")).parent
-    if binary is None:
+    initdb = postgres_binary("initdb")
+    if initdb is None:
         pytest.fail("Install PostgreSQL 16 or set WILDFIRE_TEST_DATABASE_URL / PG_BIN")
+    binary = initdb.parent
     data = tmp_path_factory.mktemp("postgres") / "data"
     subprocess.run(
         [str(binary / "initdb"), "-D", str(data), "-A", "trust", "-U", "postgres"],
@@ -100,6 +106,7 @@ class FakeEngine:
         self.exit_code = exit_code
         self.timeout = timeout
         self.available = True
+        self.arrival = False  # also write arrival_time_mean.tif, as an engine with ADR-0021 does
         self.requests = []
 
     def healthy(self) -> Any:
@@ -117,8 +124,16 @@ class FakeEngine:
         with rasterio.open(landscape_dir / "fuel.tif") as src:
             profile = src.profile | {"dtype": "float32", "nodata": None}
             values = np.full(src.shape, 0.5, dtype="float32")
+            src_shape = src.shape
         with rasterio.open(out_dir / "burn_probability.tif", "w", **profile) as dst:
             dst.write(values, 1)
+        if self.arrival:
+            steps = np.full(src_shape, -1.0, dtype="float32")
+            steps[1, 1] = 0.0  # the ignition cell
+            steps[1, 2] = 3.5
+            arrival_profile = profile | {"nodata": -1.0}  # as the engine writes it
+            with rasterio.open(out_dir / "arrival_time_mean.tif", "w", **arrival_profile) as dst:
+                dst.write(steps, 1)
         (out_dir / "run_manifest.json").write_text(
             json.dumps(
                 {
@@ -167,6 +182,13 @@ def make_tile(
         dst.write(fuel.astype("uint8"), 1)
     with rasterio.open(directory / "elevation.tif", "w", dtype="float32", **profile) as dst:
         dst.write(np.full(fuel.shape, 500, dtype="float32"), 1)
+    # Workers claim only landscapes whose rasters match the pinned checksums (T-046).
+    manifest = json.loads((directory / "manifest.json").read_text())
+    manifest["checksums"] = {
+        raster: hashlib.sha256((directory / raster).read_bytes()).hexdigest()
+        for raster in ("elevation.tif", "fuel.tif")
+    }
+    (directory / "manifest.json").write_text(json.dumps(manifest))
 
 
 @pytest.fixture

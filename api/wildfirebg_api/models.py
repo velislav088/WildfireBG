@@ -82,6 +82,40 @@ class RunMetadata(BaseModel):
     error: ApiError | None
     seed: int
     device: str | None = None
+    worker: str | None = None
+    queue_position: int | None = Field(default=None, ge=1)
+    queue_wait_ms: float | None = Field(default=None, ge=0)
+    run_duration_ms: float | None = Field(default=None, ge=0)
+    total_duration_ms: float | None = Field(default=None, ge=0)
+
+
+class PublicWorker(BaseModel):
+    name: str
+    device: str | None
+    state: Literal["online", "busy", "offline"]
+    last_seen_at: datetime
+    heartbeat_age_s: float = Field(ge=0)
+    offline_since: datetime | None
+    completed_runs: int = Field(ge=0)
+    median_run_ms: float | None = Field(ge=0)
+
+
+class WorkersResponse(BaseModel):
+    items: list[PublicWorker]
+
+
+class DeviceStats(BaseModel):
+    device: str | None
+    computed_runs: int = Field(ge=0)
+    members_simulated: int = Field(ge=0)
+    share: float = Field(ge=0, le=1)
+
+
+class ClusterStats(BaseModel):
+    computed_runs: int = Field(ge=0)
+    members_simulated: int = Field(ge=0)
+    queue_length: int = Field(ge=0)
+    devices: list[DeviceStats]
 
 
 class Bounds(StrictModel):
@@ -115,11 +149,17 @@ class Grid(BaseModel):
     bounds: Bounds = Field(json_schema_extra={"readOnly": True})
 
 
+# The optional third output of a run (ADR-0021, ADR-0024). The name is fixed, never user input.
+ARRIVAL_TIME_FILE = "arrival_time_mean.tif"
+
+
 class RunResult(BaseModel):
     id: str
     grid: Grid
     burn_probability_url: str
     manifest_url: str
+    # Optional (ADR-0024): present only when the run stored an arrival-time raster.
+    arrival_time_url: str | None = None
 
 
 class Health(BaseModel):

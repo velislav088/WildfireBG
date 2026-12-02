@@ -27,7 +27,7 @@ for (const [language, locale] of [
         });
         test('simulation length control', async ({ page }) => {
           await mockApi(page);
-          await page.goto('/');
+          await page.goto('/map');
           await expect(page.getByLabel(locale.controls.landscape)).toHaveValue('synthetic-01');
           const group = page.getByRole('group', { name: locale.controls.length });
           await expect(group.getByRole('radio')).toHaveCount(3);

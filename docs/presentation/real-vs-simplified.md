@@ -23,7 +23,7 @@ and its appendix.
 | Fuel | Land-cover classes mapped to five fuel classes by an assumed table. |
 | Wind | One constant speed and direction, set by the user. No weather data, no wind shaped by terrain. |
 | Moisture | One constant multiplier for the whole map. |
-| Time | A step is not a calibrated amount of time. |
+| Time | A step is about 12 seconds, a rough scale from one grass model (good to about a factor of two, not checked for forest). Not a calibrated amount of time. |
 | Missing behaviour | No embers jumping ahead, no crown fire. |
 | Probability | A share of simulated fires under this model, not a real-world chance. |
 | Accuracy | Not validated. A first comparison with the 2017 fire overlaps poorly: Jaccard index 0.00 at the 0.5 threshold from an assumed ignition point and wind, 0.11 in the best of eleven runs. |

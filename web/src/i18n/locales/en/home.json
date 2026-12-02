@@ -1,0 +1,47 @@
+{
+  "home": {
+    "title": "Where could a wildfire spread?",
+    "lede": "Choose a point on a map of Bulgaria, set the wind, and see how likely each place is to burn. The answer comes from hundreds of simulated fires, run side by side on a graphics card.",
+    "open": "Open the map",
+    "disclaimer": "An educational model, not an official forecast.",
+    "figure": {
+      "alt": "Burn probability around an ignition point in the Kresna Gorge: yellow where nearly every simulated fire arrived, dark purple where few did.",
+      "caption": "Kresna Gorge. {{members}} simulated fires, wind {{speed}} m/s toward {{direction}}°.",
+      "legend": "Burn probability",
+      "ignition": "Ignition point"
+    },
+    "how": {
+      "title": "How it works",
+      "choose": {
+        "title": "Choose where it starts",
+        "text": "Click a point on the map. The point has to be inside a landscape the model has data for."
+      },
+      "wind": {
+        "title": "Set the wind",
+        "text": "Wind pushes a fire along. Give its speed and the direction it blows toward."
+      },
+      "read": {
+        "title": "Read the probability",
+        "text": "Each cell shows the share of simulated fires that reached it. Yellow means nearly all of them did; dark purple means few did."
+      }
+    },
+    "gpu": {
+      "title": "Why it needs a graphics card",
+      "text": "One simulated fire is only one possible outcome. A useful answer needs many, so the program runs {{members}} at once. A graphics card does thousands of small identical jobs side by side, which is the shape of this problem.",
+      "speed": "On an RTX 5050 laptop GPU the engine ran {{low}} to {{high}} times faster than one CPU thread.",
+      "check": "The graphics card version is checked against a plain CPU version of the same model: in {{runs}} test runs the largest difference was {{difference}}."
+    },
+    "trust": {
+      "title": "How far to trust it",
+      "text": "We compared the model with the Kresna Gorge fire of August 2017. It predicted an area of about the right size, {{low}} to {{high}} hectares against {{observed}} observed, but in the wrong place: the overlap score was {{primary}} for the main run and {{best}} for the best of eleven runs.",
+      "verdict": "That is a poor match, not a validation. The numbers in the model are provisional and are not fitted to any fire."
+    },
+    "links": {
+      "title": "Read more",
+      "source": "Source code",
+      "report": "Project report",
+      "data": "Data sources and licences",
+      "licence": "Licence: GPL-3.0-or-later"
+    }
+  }
+}

@@ -2,11 +2,12 @@
 import { useEffect, useId, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import L from 'leaflet';
-import 'leaflet/dist/leaflet.css';
 import type { Point } from '../api/types';
 import type { DecodedRaster } from './decoder';
 import type { Bounds } from './bounds';
 import { ApiError } from '../api/client';
+import CanvasOverlay from './CanvasOverlay';
+import { applyFrame } from './frame';
 
 interface Props {
   view: Bounds | null;
@@ -22,6 +23,41 @@ interface Props {
 const BULGARIA: L.LatLngTuple = [42.7, 25.5];
 const loaded = (instance: L.Map): boolean =>
   (instance as L.Map & { _loaded?: boolean })._loaded === true;
+
+/**
+ * On a wide screen the control panel floats over the left of the map. Frame a landscape in the
+ * part that stays free, so it is not centred behind the panel. On a phone the panel is below
+ * the map and nothing is reserved.
+ */
+const FRAME_GAP_PX = 24;
+
+/** Left edge, in map pixels, of the part of the map the floating panel leaves free (0 on a phone). */
+function freeLeft(): number {
+  if (!window.matchMedia?.('(min-width: 761px)').matches) return 0;
+  const panel = document.querySelector('.panel');
+  if (!panel) return 0;
+  const margin = parseFloat(getComputedStyle(panel).marginRight) || 0;
+  return Math.max(0, Math.round(panel.getBoundingClientRect().right + margin));
+}
+
+function framing(): { paddingTopLeft?: L.PointTuple; paddingBottomRight?: L.PointTuple } {
+  const left = freeLeft();
+  if (left <= 0) return {};
+  return {
+    paddingTopLeft: [left + FRAME_GAP_PX, FRAME_GAP_PX],
+    paddingBottomRight: [FRAME_GAP_PX, FRAME_GAP_PX],
+  };
+}
+
+/**
+ * The point a keyboard user selects with Enter or Space: the centre of the part of the map that
+ * is not under the panel. It is the same point that framing() centres a landscape on, and the one
+ * the crosshair marks (styles.css), so what the user sees is what is chosen.
+ */
+function unobscuredCentre(instance: L.Map): L.LatLng {
+  const size = instance.getSize();
+  return instance.containerPointToLatLng(L.point((freeLeft() + size.x) / 2, size.y / 2));
+}
 
 export default function MapView({
   view,
@@ -39,6 +75,13 @@ export default function MapView({
   const image = useRef<L.ImageOverlay | null>(null);
   const zoom = useRef<L.Control.Zoom | null>(null);
   const tiles = useRef<L.TileLayer | null>(null);
+  // What the map is currently framed on, and whether the floating panel was reserved for. When the
+  // layout crosses the phone/desktop breakpoint the free part of the map changes, so the same
+  // target is framed again; a plain resize leaves the user's own pan and zoom alone.
+  const target = useRef<{ bounds: Bounds; maxZoom: number } | null>(null);
+  const reserved = useRef(false);
+  const viewRef = useRef<Bounds | null>(view);
+  viewRef.current = view;
   useEffect(() => {
     if (!container.current) return;
     // No initial view: tiles are requested only once the landscape's view (or the overview of
@@ -61,7 +104,19 @@ export default function MapView({
     instance.on('click', (event: L.LeafletMouseEvent) => {
       onSelect({ lat: event.latlng.lat, lon: event.latlng.lng });
     });
-    const resize = new ResizeObserver(() => instance.invalidateSize());
+    const resize = new ResizeObserver(() => {
+      instance.invalidateSize();
+      const nowReserved = freeLeft() > 0;
+      if (nowReserved === reserved.current) return;
+      reserved.current = nowReserved;
+      if (target.current && loaded(instance)) {
+        instance.fitBounds(target.current.bounds, {
+          maxZoom: target.current.maxZoom,
+          animate: false,
+          ...framing(),
+        });
+      }
+    });
     resize.observe(container.current);
     return () => {
       resize.disconnect();
@@ -89,8 +144,14 @@ export default function MapView({
   useEffect(() => {
     const instance = map.current;
     if (!instance) return;
-    if (view) instance.fitBounds(view, { maxZoom: 15 });
-    else if (!viewPending && !loaded(instance)) instance.setView(BULGARIA, 7);
+    if (view) {
+      reserved.current = freeLeft() > 0;
+      target.current = { bounds: view, maxZoom: 15 };
+      instance.fitBounds(view, { maxZoom: 15, ...framing() });
+    } else if (!viewPending && !loaded(instance)) {
+      target.current = null;
+      instance.setView(BULGARIA, 7);
+    }
   }, [view, viewPending]);
   useEffect(() => {
     const instance = map.current;
@@ -132,17 +193,40 @@ export default function MapView({
       if (!context) throw new ApiError('engine_error');
       const pixels = context.createImageData(raster.width, raster.height);
       pixels.data.set(raster.rgba);
-      context.putImageData(pixels, 0, 0);
-      const layer = L.imageOverlay(canvas.toDataURL('image/png'), raster.bounds, {
+      // With an arrival-time raster the picture is a frame of the run: only the alpha channel
+      // changes with the moment, so a frame costs one pass over the cells (T-053). Without one the
+      // overlay is the static result.
+      const frames = raster.frames;
+      const paint = (): void => {
+        if (frames) {
+          applyFrame(
+            raster.rgba,
+            frames.arrival,
+            raster.values,
+            frames.timeline.maxSteps,
+            // The readouts show the rounded step; the picture shows the same one.
+            Math.round(frames.store.get()),
+            pixels.data,
+          );
+        }
+        context.putImageData(pixels, 0, 0);
+      };
+      paint();
+      const layer = new CanvasOverlay(canvas, raster.bounds, {
         className: 'probability-image',
         interactive: false,
         alt: '',
       }).addTo(map.current);
+      const unsubscribe = frames?.store.subscribe(paint);
       image.current = layer;
-      map.current.fitBounds(raster.bounds, { maxZoom: 17 });
+      reserved.current = freeLeft() > 0;
+      target.current = { bounds: raster.bounds, maxZoom: 17 };
+      map.current.fitBounds(raster.bounds, { maxZoom: 17, ...framing() });
       return () => {
+        unsubscribe?.();
         layer.remove();
         image.current = null;
+        target.current = viewRef.current ? { bounds: viewRef.current, maxZoom: 15 } : null;
       };
     } catch {
       onError(new ApiError('engine_error'));
@@ -167,7 +251,7 @@ export default function MapView({
           // Zoom buttons have their own keyboard handlers. Keep Leaflet arrow/+/- navigation.
           if (event.target !== event.currentTarget || !['Enter', ' '].includes(event.key)) return;
           event.preventDefault();
-          const centre = map.current && loaded(map.current) ? map.current.getCenter() : null;
+          const centre = map.current && loaded(map.current) ? unobscuredCentre(map.current) : null;
           if (centre) onSelect({ lat: centre.lat, lon: centre.lng });
         }}
       />

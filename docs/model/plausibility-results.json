@@ -1,5 +1,5 @@
 {
- "time_step_s": 60,
+ "time_step_s": 12,
  "members": 200,
  "seed": 42,
  "size": 301,
@@ -14,7 +14,7 @@
    ],
    "cells_per_step": 0.075,
    "m_per_step": 2.25,
-   "m_per_min_at_nominal_step": 2.25,
+   "m_per_min_at_time_step_s": 11.25,
    "published_m_per_min": 0.4,
    "implied_step_s": 339.8
   },
@@ -27,7 +27,7 @@
    ],
    "cells_per_step": 0.25,
    "m_per_step": 7.5,
-   "m_per_min_at_nominal_step": 7.5,
+   "m_per_min_at_time_step_s": 37.5,
    "published_m_per_min": 37.5,
    "implied_step_s": 12.0
   },
@@ -40,7 +40,7 @@
    ],
    "cells_per_step": 0.6,
    "m_per_step": 18.0,
-   "m_per_min_at_nominal_step": 18.0,
+   "m_per_min_at_time_step_s": 90.0,
    "published_m_per_min": 76.3,
    "implied_step_s": 14.1
   },
@@ -53,7 +53,7 @@
    ],
    "cells_per_step": 0.825,
    "m_per_step": 24.75,
-   "m_per_min_at_nominal_step": 24.75,
+   "m_per_min_at_time_step_s": 123.75,
    "published_m_per_min": 143.7,
    "implied_step_s": 10.3
   },
@@ -66,7 +66,7 @@
    ],
    "cells_per_step": 0.375,
    "m_per_step": 11.25,
-   "m_per_min_at_nominal_step": 11.25
+   "m_per_min_at_time_step_s": 56.25
   },
   {
    "fuel": "shrub",
@@ -77,7 +77,7 @@
    ],
    "cells_per_step": 0.475,
    "m_per_step": 14.25,
-   "m_per_min_at_nominal_step": 14.25
+   "m_per_min_at_time_step_s": 71.25
   },
   {
    "fuel": "shrub",
@@ -88,7 +88,7 @@
    ],
    "cells_per_step": 0.525,
    "m_per_step": 15.75,
-   "m_per_min_at_nominal_step": 15.75
+   "m_per_min_at_time_step_s": 78.75
   },
   {
    "fuel": "shrub",
@@ -99,7 +99,7 @@
    ],
    "cells_per_step": 0.675,
    "m_per_step": 20.25,
-   "m_per_min_at_nominal_step": 20.25
+   "m_per_min_at_time_step_s": 101.25
   },
   {
    "fuel": "forest",
@@ -110,7 +110,7 @@
    ],
    "cells_per_step": 0.3,
    "m_per_step": 9.0,
-   "m_per_min_at_nominal_step": 9.0
+   "m_per_min_at_time_step_s": 45.0
   },
   {
    "fuel": "forest",
@@ -121,7 +121,7 @@
    ],
    "cells_per_step": 0.325,
    "m_per_step": 9.75,
-   "m_per_min_at_nominal_step": 9.75
+   "m_per_min_at_time_step_s": 48.75
   },
   {
    "fuel": "forest",
@@ -132,7 +132,7 @@
    ],
    "cells_per_step": 0.4,
    "m_per_step": 12.0,
-   "m_per_min_at_nominal_step": 12.0
+   "m_per_min_at_time_step_s": 60.0
   },
   {
    "fuel": "forest",
@@ -143,7 +143,7 @@
    ],
    "cells_per_step": 0.5,
    "m_per_step": 15.0,
-   "m_per_min_at_nominal_step": 15.0
+   "m_per_min_at_time_step_s": 75.0
   },
   {
    "fuel": "cropland_low",

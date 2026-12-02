@@ -1,6 +1,6 @@
 # T-060: Approximate time scale: what a simulation step means in minutes
 
-- **Status:** Ready
+- **Status:** Done (#138)
 - **Owner:** agent:claude
 - **Sprint:** 1
 - **Depends on:** none. T-053 reads its outcome through one function and does not wait for it

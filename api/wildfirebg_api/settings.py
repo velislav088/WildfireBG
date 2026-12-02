@@ -1,8 +1,12 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
+import math
 import os
+import socket
 from dataclasses import dataclass, field
 from ipaddress import ip_network
 from pathlib import Path
+
+from .cluster import PUBLIC_NAME
 
 
 @dataclass
@@ -43,6 +47,29 @@ class Settings:
     keep_run_files: bool = field(
         default_factory=lambda: os.getenv("WILDFIRE_KEEP_RUN_FILES", "") == "1"
     )
+    # Queue rules for workers on several machines (ADR-0019).
+    # A claim lasts this long; the worker renews it every third of this while the engine runs.
+    lease_seconds: float = field(
+        default_factory=lambda: float(os.getenv("WILDFIRE_LEASE_SECONDS", "45"))
+    )
+    # Claims after which an abandoned run fails instead of going back to the queue.
+    max_attempts: int = field(default_factory=lambda: int(os.getenv("WILDFIRE_MAX_ATTEMPTS", "3")))
+    # Names this worker in runs.worker and in the log. Never in an API response.
+    worker_name: str = field(
+        default_factory=lambda: os.getenv("WILDFIRE_WORKER_NAME", "") or socket.gethostname()
+    )
+    worker_public_name: str = field(
+        default_factory=lambda: os.getenv("WILDFIRE_WORKER_PUBLIC_NAME", "")
+    )
+    # A worker claims only runs queued at least this long. A CPU worker waits a few seconds so
+    # that a GPU worker, with 0, is first.
+    worker_claim_delay_s: float = field(
+        default_factory=lambda: float(os.getenv("WILDFIRE_WORKER_CLAIM_DELAY_S", "0"))
+    )
+    # How often a worker re-reads which landscapes it can serve.
+    landscape_refresh_s: float = field(
+        default_factory=lambda: float(os.getenv("WILDFIRE_LANDSCAPE_REFRESH_S", "600"))
+    )
     engine_config: Path = field(
         default_factory=lambda: Path(
             os.getenv("WILDFIRE_ENGINE_CONFIG", "./config/spread_model.yaml")
@@ -77,12 +104,22 @@ class Settings:
     )
 
     def __post_init__(self) -> None:
+        if self.worker_public_name and not PUBLIC_NAME.fullmatch(self.worker_public_name):
+            raise ValueError("WILDFIRE_WORKER_PUBLIC_NAME is invalid")
         if self.max_request_body_bytes < 1:
             raise ValueError("WILDFIRE_MAX_REQUEST_BODY_BYTES must be positive")
         if self.max_output_bytes < 1:
             raise ValueError("WILDFIRE_MAX_OUTPUT_BYTES must be positive")
         if self.output_retention_hours <= 0:
             raise ValueError("WILDFIRE_OUTPUT_RETENTION_HOURS must be positive")
+        if not (math.isfinite(self.lease_seconds) and self.lease_seconds > 0):
+            raise ValueError("WILDFIRE_LEASE_SECONDS must be a positive number")
+        if self.max_attempts < 1:
+            raise ValueError("WILDFIRE_MAX_ATTEMPTS must be at least 1")
+        if not (math.isfinite(self.worker_claim_delay_s) and self.worker_claim_delay_s >= 0):
+            raise ValueError("WILDFIRE_WORKER_CLAIM_DELAY_S must be a number, 0 or more")
+        if not (math.isfinite(self.landscape_refresh_s) and self.landscape_refresh_s > 0):
+            raise ValueError("WILDFIRE_LANDSCAPE_REFRESH_S must be a positive number")
         for proxy in self.trusted_proxies:
             ip_network(proxy)
         if self.engine_device not in ("cpu", "cuda", "auto"):

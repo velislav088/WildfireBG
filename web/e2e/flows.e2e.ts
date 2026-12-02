@@ -18,7 +18,7 @@ for (const [language, locale] of [
     const runLabel = (id: string) => locale.status.runId.replace('{{id}}', id);
 
     async function open(page: Page): Promise<void> {
-      await page.goto('/');
+      await page.goto('/map');
       // The landscape list has loaded and the map has centred on the tile.
       await expect(page.getByLabel(locale.controls.landscape)).toHaveValue('synthetic-01');
     }
@@ -34,7 +34,7 @@ for (const [language, locale] of [
       );
     }
 
-    const overlay = (page: Page) => page.locator('img.probability-image');
+    const overlay = (page: Page) => page.locator('.probability-image');
     const legend = (page: Page) => page.getByRole('img', { name: locale.overlay.legend });
     const runButton = (page: Page) => page.getByRole('button', { name: locale.controls.run });
 
@@ -51,8 +51,8 @@ for (const [language, locale] of [
       await expect(page.getByText(locale.status.succeeded, { exact: true })).toBeVisible();
       await expect(page.getByText(runLabel('run_e2e_1'))).toBeVisible();
       await expect(overlay(page)).toBeVisible();
-      // The fixture is a 64 x 64 raster; the decoded image must have loaded at that size.
-      await expect(overlay(page)).toHaveJSProperty('naturalWidth', 64);
+      // The fixture is a 64 x 64 raster; the overlay canvas has that size.
+      await expect(overlay(page)).toHaveJSProperty('width', 64);
       await expect(legend(page)).toBeVisible();
       await expect(page.getByRole('slider', { name: locale.overlay.opacity })).toBeVisible();
 

@@ -1,10 +1,20 @@
 # web: map application
 
 React 18, Vite, TypeScript, Leaflet, react-i18next (ADR-0005).
-Owner: Claude Code (since 9 November 2026; Codex owns the e2e infrastructure). Contract:
-`docs/api.md`. Design tokens, layout and the reasons for them: [`DESIGN.md`](DESIGN.md).
+Owner: Claude Code. Codex owns the end-to-end test infrastructure.
+See the [HTTP API contract](../docs/api.md) and the [design system](DESIGN.md).
+
+## Pages
+
+`/` is the home page and `/map` is the map app. The cluster and guide pages are still pending.
+`src/router.tsx` selects the page and `src/Root.tsx` loads it on demand. A web server must
+serve `index.html` for direct visits to `/map`. The home page text is in
+`src/i18n/locales/*/home.json`. Its figures are in `src/home/content.ts` and are checked
+against the [English report](../docs/report/report.md).
 
 ## Run
+
+Use Node 20 or later. From the repository root:
 
 ```sh
 cd web
@@ -12,18 +22,27 @@ npm ci
 npm run dev
 ```
 
-Open http://127.0.0.1:5173. With `VITE_API_BASE_URL` unset, the app uses an in-memory
-mock adapter. Click the map (or focus it, pan with the arrow keys and press Enter/Space
-to choose its centre), set wind speed and the direction it blows toward,
-then select Run simulation. The mocked run moves through queued, running and
-succeeded, then decodes the bundled float32 GeoTIFF into a coloured probability
-overlay. Demo mode uses canned fixture data; the real adapter follows in T-006.
+If PowerShell blocks `npm.ps1`, use `npm.cmd` for the npm commands.
 
-For the HTTP service, set `VITE_API_BASE_URL=http://localhost:8000` before starting
-Vite (or use web/.env.local). The T-002 service validates requests and queues jobs;
-real engine execution requires T-006. All requests stay in src/api/.
+Open the Vite URL printed in the terminal (usually <http://127.0.0.1:5173>).
+Choose **Open the map**, click inside the selected landscape, set the wind speed
+and the direction it blows toward, then select **Run simulation**. You can also
+focus the map, pan with the arrow keys and press Enter or Space to select the
+centre of the visible map.
 
-The map starts at 42.7 N, 25.5 E, zoom 7. Numbers use Intl for the active locale.
+Vite reads `VITE_API_BASE_URL` when it starts or builds the app:
+
+| Value | Behaviour |
+| --- | --- |
+| Unset or blank | The standalone demo uses an in-memory mock. It shows one synthetic landscape, simulates the queued, running and succeeded states, and renders bundled probability and arrival-time GeoTIFFs. The rasters are fixed for all inputs. |
+| An absolute HTTP(S) API URL | The HTTP adapter submits real jobs. For a separate local API, put `VITE_API_BASE_URL=http://127.0.0.1:8000` in `web/.env.local` or export it before starting Vite. Set the API's `WILDFIRE_CORS_ORIGINS` to include the web origin. |
+| `/` | The HTTP adapter uses the page's own origin. The Docker build uses `VITE_API_BASE_URL=/` and Caddy sends `/v1/*` to the API. |
+
+The [native launcher](../docs/runbook.md#run-the-demo-locally) sets the web API URL and
+CORS origin for the local stack. The API adapter code is in `src/api/`.
+
+The map frames the selected landscape. When no landscape is available it shows
+an overview of Bulgaria. Numbers use `Intl` for the active locale.
 All interface text, errors, Leaflet controls and attribution use react-i18next keys
 under src/i18n/locales/en/ and src/i18n/locales/bg/. The language selector uses native
 language names and remembers the choice in localStorage when available. Without a saved
@@ -35,17 +54,25 @@ for base tiles; markers and probability layers are rendered locally.
 
 Run polling starts immediately, backs off from 500ms to a 5-second maximum and
 stops on succeeded, failed or expired. Fetch and timers are cancelled on unmount
-or when a new run replaces the current one. Runs/results remain in memory only.
+or when a new run replaces the current one. The browser keeps the current run
+and result in memory. The HTTP service stores runs and outputs in PostgreSQL.
 
 ## Checks
+
+From `web/`, after `npm ci`:
 
 ```sh
 npm run lint
 npm run check:locales
+npm run check:tokens
 npm run typecheck
 npm test -- --run
 npm run build
 ```
+
+`check:tokens` checks `src/styles.css` for raw colours, font sizes and token-sized
+spacing or radii. The tokens live in `src/tokens.css`. The theme (system, light, dark)
+is in `src/ui/theme.ts`.
 
 Vitest and Testing Library cover payloads, mock lifecycle, backoff/abort, input
 validation, status and translated errors. A TypeScript AST test rejects raw JSX
@@ -53,9 +80,9 @@ text, direct expression literals, and literal accessible labels in main componen
 The real Leaflet map, the full run flow and the 360px layout are covered by the
 Playwright end-to-end tests below.
 
-## End-to-end tests (T-009)
+## End-to-end tests
 
-`e2e/flows.e2e.ts` drives Chromium through three flows in both English and Bulgarian:
+`e2e/flows.e2e.ts` drives Chromium in both English and Bulgarian. It covers:
 
 1. Success: click the map, set the wind, run. The status reaches Succeeded, the
    overlay image loads and the legend appears.
@@ -63,12 +90,14 @@ Playwright end-to-end tests below.
    shown, and no overlay or legend is drawn.
 3. Layout at 360 px: no horizontal page scroll, every control can be scrolled into
    view, and a run still works.
+4. Simulation length in the request and client-side checks for clicks outside
+   the landscape.
 
-No API server, database or engine is needed. Playwright builds the app with
-`VITE_API_BASE_URL` set to its own origin and serves it with `vite preview` on port
-4173. `e2e/mockApi.ts` then answers every `/v1` request as `docs/api.md` describes,
-using the same queued, running, succeeded lifecycle as the in-app mock. The overlay
-is the T-007 fixture `src/test/fixtures/burn_probability.tif`. OpenStreetMap tiles
+Playwright builds the app with `VITE_API_BASE_URL` set to the preview origin and
+serves it with `vite preview` on port 4173. `e2e/mockApi.ts` intercepts the API
+requests used by the tests, so these checks run without an API server, database
+or engine. The probability and arrival-time fixtures are in
+[`src/test/fixtures/`](src/test/fixtures/README.md). OpenStreetMap tiles
 are replaced by a blank image. Selectors use roles and labels, and expected text
 is read from the matching locale file. There are no fixed waits.
 `e2e/accessibility.e2e.ts` adds keyboard-only simulation flows, visible focus, 44 px
@@ -105,29 +134,28 @@ Successful 360 px flows also save full-page screenshots for both languages in
 
 ## Manual smoke test against the local stack
 
-Not part of CI. It checks the same flows against the real API, worker and CPU
-engine. Start the stack as in `docs/runbook.md`, "Run the demo locally"
-(`./scripts/dev/demo.ps1 start` on Windows, `bash scripts/dev/demo.sh start` on
-Linux), then open the printed URL.
+Start the stack from the [runbook](../docs/runbook.md#run-the-demo-locally).
+Open the printed web URL and choose **Open the map**.
 
 1. `GET /v1/health` (printed by `start`) reports `status: ok`.
 2. Keep "Synthetic hills", click inside the tile the map shows, set 6 m/s, and
-   select Run simulation. The status goes to Succeeded within about 15 seconds,
+   select Run simulation. The status reaches Succeeded,
    and the overlay and legend appear.
-3. Zoom out and click well outside the tile, then run. "Choose an ignition point
-   inside the landscape." appears and no overlay is drawn.
+3. Reload the map for a fresh run. Zoom out and click outside the tile.
+   "Choose an ignition point inside the landscape." appears before submission.
 4. In the browser's device toolbar, set the width to 360 px. The page does not
    scroll sideways, and every control can be reached.
-5. Stop the stack with `./scripts/dev/demo.ps1 stop`.
+5. Stop the stack with `./scripts/dev/demo.ps1 stop` on Windows or
+   `bash scripts/dev/demo.sh stop` on Linux.
 
-`scripts/dev/demo_evidence.py` scripts these steps and records run ids and
-screenshots (see `docs/demo/README.md`).
+The [recorded demo](../docs/demo/README.md) contains earlier screenshots, run IDs
+and timings.
 
 Attribution footer text is copied through translation keys from
-docs/data/ATTRIBUTION.md. Libraries: React (MIT), Leaflet (BSD-2-Clause), Vite,
-TypeScript and react-i18next; package-lock.json pins resolved dependencies.
+the [data attributions](../docs/data/ATTRIBUTION.md). `package-lock.json` pins
+the resolved dependencies.
 
-## Probability overlay (T-007)
+## Probability overlay
 
 geotiff.js (`geotiff` package, MIT licence, EOX IT Services GmbH) decodes the
 single-band float32 raster returned by the API. The shared viridis-like ramp and
@@ -136,13 +164,12 @@ transparency swatch. The keyboard-accessible opacity control retains its value
 between runs. Invalid probabilities, bad files and mismatched dimensions produce
 a translated `engine_error` message and no layer.
 
-Placement follows the T-007 brief and maintainer confirmation: `grid.origin` is
-the north-west outer corner, rows south and columns east. Bounds use 111,320 metres
-per latitude degree and longitude scaled by the cosine of origin latitude. This
-is the brief's local approximation, rather than exact reprojection of the source
-CRS. The contracts remain unchanged. The landscape list has no extent; adding
-`bounds` there is proposed in the checkpoint, with no client workaround.
+The map frames the landscape using its `bounds` and places the result using
+`grid.bounds`. If bounds are missing or invalid, `src/map/bounds.ts` estimates
+them from the north-west `origin`, grid size and cell size. It uses 111,320 metres
+per latitude degree and scales longitude by the cosine of the origin latitude.
 
-The 16,758-byte fixture in src/test/fixtures/ is synthetic test data, not engine
-output. Decoder, colour/alpha, bounds, failure and retained-opacity tests run
-without the real engine. Real engine overlay verification belongs to T-006.
+When a result has a readable arrival-time raster, the time control reveals cells
+using their mean ignition steps. It shows the simulation step and approximate
+time together. The static probability overlay still works if that raster is
+absent or unreadable. Decoder, colour, bounds and opacity tests use fixtures.

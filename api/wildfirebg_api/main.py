@@ -16,6 +16,8 @@ from starlette.responses import Response
 from .engine import Engine, SubprocessEngine
 from .limits import BodyLimitMiddleware, client_address
 from .models import (
+    ARRIVAL_TIME_FILE,
+    ClusterStats,
     DomainError,
     ErrorCode,
     ErrorResponse,
@@ -25,6 +27,7 @@ from .models import (
     RunRequest,
     RunResult,
     Submission,
+    WorkersResponse,
 )
 from .queue import Queue
 from .service import Service
@@ -114,6 +117,14 @@ def create_app(
     def landscapes() -> LandscapesResponse:
         return LandscapesResponse(items=[item.info for item in service.landscapes.all()])
 
+    @app.get("/v1/workers", response_model=WorkersResponse)
+    def workers() -> WorkersResponse:
+        return service.workers()
+
+    @app.get("/v1/stats", response_model=ClusterStats)
+    def stats() -> ClusterStats:
+        return service.stats()
+
     @app.post("/v1/runs", response_model=Submission, status_code=202)
     def submit(
         body: RunRequest,
@@ -132,7 +143,7 @@ def create_app(
     def run(id: str) -> RunMetadata:
         return service.metadata(id)
 
-    @app.get("/v1/runs/{id}/result", response_model=RunResult)
+    @app.get("/v1/runs/{id}/result", response_model=RunResult, response_model_exclude_unset=True)
     def result(id: str) -> RunResult:
         return service.result(id)
 
@@ -143,6 +154,16 @@ def create_app(
     )
     def probability(id: str) -> Response:
         return Response(content=service.file(id, "burn_probability.tif"), media_type="image/tiff")
+
+    @app.get(
+        "/v1/runs/{id}/arrival_time.tif",
+        response_class=Response,
+        responses={200: {"content": {"image/tiff": {}}}},
+    )
+    def arrival_time(id: str) -> Response:
+        return Response(
+            content=service.optional_file(id, ARRIVAL_TIME_FILE), media_type="image/tiff"
+        )
 
     @app.get(
         "/v1/runs/{id}/manifest",

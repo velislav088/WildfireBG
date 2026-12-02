@@ -50,6 +50,8 @@ export interface Result {
   grid: { rows: number; cols: number; cell_size_m: number; origin: Point; bounds?: GeoBounds };
   burn_probability_url: string;
   manifest_url: string;
+  /** Present only when the run stored an arrival-time raster (ADR-0024); absent, not null, otherwise. */
+  arrival_time_url?: string;
 }
 export interface Api {
   landscapes(signal?: AbortSignal): Promise<Landscape[]>;
@@ -57,4 +59,6 @@ export interface Api {
   run(id: string, signal?: AbortSignal): Promise<Run>;
   result(id: string, signal?: AbortSignal): Promise<Result>;
   probability(result: Result, signal?: AbortSignal): Promise<ArrayBuffer>;
+  /** The arrival-time raster. Call only when `result.arrival_time_url` is present. */
+  arrival(result: Result, signal?: AbortSignal): Promise<ArrayBuffer>;
 }
