@@ -17,8 +17,24 @@ export function gpuName(device: string): string {
   return device.slice('cuda:'.length).trim();
 }
 
-/** A duration for people: 2.6 s, 41 s, 2.5 min. `milliseconds` is non-negative. */
-export function formatDuration(milliseconds: number, language: string): string {
+/**
+ * A duration for people: 230 ms, 2.6 s, 41 s, 2.5 min. `milliseconds` is non-negative. Under one
+ * second it is shown in milliseconds, so a fast run does not read "0 s"; pass `subSecond: false`
+ * for an age, where "0.6 s" is the better reading.
+ */
+export function formatDuration(
+  milliseconds: number,
+  language: string,
+  { subSecond = true }: { subSecond?: boolean } = {},
+): string {
+  if (subSecond && milliseconds < 1000) {
+    return new Intl.NumberFormat(language, {
+      style: 'unit',
+      unit: 'millisecond',
+      unitDisplay: 'short',
+      maximumFractionDigits: 0,
+    }).format(milliseconds);
+  }
   const seconds = milliseconds / 1000;
   const unit = seconds >= 120 ? 'minute' : 'second';
   const value = unit === 'minute' ? seconds / 60 : seconds;
