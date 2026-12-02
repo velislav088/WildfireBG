@@ -268,7 +268,9 @@ followed by the script path and command.
 
 `-WhatIf` checks local startup prerequisites. `start` also verifies PostgreSQL
 access, then starts one worker named `laptop-rtx5050` with device policy `auto`
-and zero claim delay. Check a completed public run's `device` for
+and zero claim delay. It also sets the public label `Laptop RTX 5050`
+(`WILDFIRE_WORKER_PUBLIC_NAME`), the only name the cluster page shows; the internal name is
+never published. Check a completed public run's `device` for
 `cuda:NVIDIA GeForce RTX 5050 Laptop GPU`. An `engine_cpu_fallback` log entry
 means the laptop used its CPU. `status` checks the saved process identity, probes
 the queue with the worker login and tails `runs/remote-worker/worker.log`.

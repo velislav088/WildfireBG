@@ -82,6 +82,7 @@ services:
     environment:
       <<: *environment
       WILDFIRE_WORKER_NAME: host-cpu
+      WILDFIRE_WORKER_PUBLIC_NAME: Homelab CPU
       WILDFIRE_WORKER_CLAIM_DELAY_S: 3
       WILDFIRE_LEASE_SECONDS: 45
       WILDFIRE_MAX_ATTEMPTS: 3

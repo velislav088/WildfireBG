@@ -49,7 +49,9 @@ See [deployment operations](deployment-operations.md) and [the runbook](runbook.
 the owner database role; the worker uses device `cpu`, name `host-cpu`, claim delay `3`,
 lease `45` and maximum attempts `3`. The API preserves caps 512/2000/30/65536. Outputs
 have a 16 MiB per-file maximum and 168-hour retention. GPU workers use device `auto`,
-delay `0`, distinct names and the limited remote-worker role from T-024.
+delay `0`, distinct names and the limited remote-worker role from T-024. Each worker also has a
+public label in `WILDFIRE_WORKER_PUBLIC_NAME` (`Homelab CPU`, `Homelab GTX 1660`, `Laptop RTX 5050`);
+only that label appears on `/v1/workers` and the cluster page, never the internal name.
 
 Every host verifies both landscape rasters against committed manifests. A mismatch stops
 initialization; copy known-good rasters instead of changing pins. API/CPU mount the same
