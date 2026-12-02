@@ -553,6 +553,46 @@ event and ref in both default variables and event payload, like the laptop guard
 Require actual GPU tests (`ctest -L gpu --no-tests=error`), and upload the sm75 result.
 No homelab runner is registered until access and the real hardware check succeed.
 
+## Smoke script and uptime history (T-023)
+
+```sh
+python scripts/smoke.py <base-url>
+# Native launcher has separate web/API ports:
+python scripts/smoke.py http://127.0.0.1:8000 --web-url http://127.0.0.1:5173
+python -m unittest scripts/test_smoke.py -v
+```
+
+The script checks health, both landscapes, a 50-member/100-step synthetic run (120-second
+deadline), a real TIFF signature/size and the web application root. Every invocation uses
+a fresh idempotency key and the normal client submission budget. Twice per hour is safe
+under the default 30/hour limit; repeated manual checks share their client's budget.
+No error response body, credential or full URL is printed.
+
+After public deployment, the maintainer sets repository Actions variable `PUBLIC_BASE_URL`
+to the public HTTPS origin, then dispatches `.github/workflows/uptime.yml` manually. With
+it unset the workflow prints a clear skip message. Schedules run only from the default
+branch; the watch uses GitHub-hosted Ubuntu, never the GPU runner. Each configured run
+uploads its sanitized result for 30 days; GitHub also retains the workflow run history.
+
+In GitHub, open **Settings → Notifications → Actions**, enable failed-workflow e-mail
+notifications and verify the selected e-mail address. A failed workflow is red even if mail
+is disabled; mail delivery itself still needs an operator check. The scheduled workflow
+notifies its schedule's last editor (commits use the maintainer account).
+
+List failures and their logs without exposing configuration:
+
+```sh
+gh run list --repo velislav088/WildfireBG --workflow uptime.yml --status failure --limit 100
+gh run view <run-id> --repo velislav088/WildfireBG --log-failed
+```
+
+On 24 November, use the run timestamps and the outage record to review the homelab host
+decision. A 30-minute schedule detects an outage at sample times; it cannot measure exact
+downtime between checks, and GitHub may delay scheduled jobs. Record known outage start/end
+times separately. Remove this tournament-only schedule **after 4 December 2026**, tracked by
+the Backlog removal issue recorded in the T-023 checkpoint. The phone-network smoke run,
+notification delivery and a green scheduled public run remain acceptance checks.
+
 ## Deployment checks to record
 
 - Record lease and attempt-limit recovery using the [power-loss check](#verify-the-gpu-and-boot-recovery).

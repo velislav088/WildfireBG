@@ -69,6 +69,13 @@ See the [deployment guide](deploy/README.md) for hosting and backups and the
 - [Project plan](docs/plan.md), [contributing](CONTRIBUTING.md) and
   [security reports](SECURITY.md)
 
+## Smoke check
+
+For an end-to-end health check, run `python scripts/smoke.py <base-url>`; the native stack
+also needs `--web-url` for its separate web port. The script and the temporary public uptime
+watch are described in the [runbook](docs/runbook.md#smoke-script-and-uptime-history-t-023).
+Public monitoring stays disabled until the repository variable `PUBLIC_BASE_URL` is set.
+
 ## Licence and data
 
 The code is licensed under the [GNU General Public License v3.0 or later](LICENSE).
