@@ -105,6 +105,11 @@
   align-items: center;
   padding: var(--space-2);
 }
+.preset-name {
+  font-size: var(--text-sm);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
 .wind-extras .length {
   margin-top: var(--space-3);
 }

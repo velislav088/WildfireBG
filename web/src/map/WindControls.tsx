@@ -107,7 +107,7 @@ export default function WindControls({
                 })}
                 onChange={() => onDirection(String(index * 45))}
               />
-              <span className="length-name" aria-hidden="true">
+              <span className="preset-name" aria-hidden="true">
                 {t(`wind.short.${point_}`)}
               </span>
             </label>
