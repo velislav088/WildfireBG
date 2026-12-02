@@ -1,9 +1,8 @@
-# WildfireBG: report appendix (draft)
+# WildfireBG: report appendix
 
-> **Provisional split (T-022, Linear WIL-40).** This appendix holds the extended explanations and
-> evidence behind the core [report](report.md). The split between the two files is provisional until
-> the reglament decision M-08 (WIL-41) fixes the length and format. The same rule applies here: every
-> number is copied from a file in the repository and links to it, and computed values say so.
+> This appendix holds the extended explanations and evidence behind the [report](report.md). The same
+> rule applies here: every number is copied from a file in the repository and links to it, and computed
+> values say so.
 
 Sections A to E follow the numbering of the report: A extends section 2, B section 3, C section 4,
 D section 5, and E section 6.

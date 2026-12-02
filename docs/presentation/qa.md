@@ -111,6 +111,16 @@ is in brackets. If a question goes beyond this list, "we have not measured that"
     corner, but the UTM grid is turned about 1.4° from true north there, so far edges can be off by up
     to a few hundred metres. (Appendix B.)
 
+## Where it runs
+
+29a. **Where can the jury try it?** At <https://homelab.tail2580a5.ts.net>: the author's home server,
+   published through a Tailscale Funnel, with no custom domain. If it is unreachable, the same app runs
+   locally with one command. (Report 1 and 7.)
+29b. **How many machines compute?** Three workers share one PostgreSQL queue: a CPU worker and a GTX
+   1660 GPU worker on the server, and an RTX 5050 GPU worker on the author's laptop over the Tailscale
+   network. The `/cluster` page shows which are online; say only what it shows that day. The time to
+   take over when a worker disappears has not been measured. (Report 3, `docs/api.md`.)
+
 ## Project and licence
 
 29. **What licence is it under?** The code is GPL-3.0-or-later. The data keep their own licences: the

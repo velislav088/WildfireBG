@@ -18,10 +18,10 @@ all read it. Questions and answers: [`qa.md`](qa.md). What is real and what is s
 | 3 | One fire is not an answer | One simulated fire is one possible outcome, so we run 500 and count | Member 0, then member 1 in another shape; 48 real members; they pour into the probability map | 0:45 |
 | 4 | The model | A burning cell tries its 8 neighbours; wind and slope change the odds | A 3 × 3 block; the formula assembles; the wind rises to 6 m/s and p goes 0.135 to about 0.21; uphill and downhill | 1:00 |
 | 5 | Live demo | Point, wind, map | The app's three steps fill in turn; switch to the app (key D: the in-deck simulation) | 2:00 |
-| 6 | Distributed system | Web, REST API, queue and workers, joined only by contracts | A job travels to the queue; two workers claim jobs with SKIP LOCKED; one disappears and its job returns | 1:00 |
+| 6 | Distributed system | Web, REST API, queue and workers, joined only by contracts | A job travels to the queue; two workers claim jobs with SKIP LOCKED; one disappears and its job returns (an illustration; the real site has three workers, shown live on `/cluster`) | 1:00 |
 | 7 | CPU first, then GPU | The GPU computes the same model, faster | The two engines' maps fill side by side; 15 / 15 equal; a planted 5 % error is caught (0.16 to 0.23); 9.8 to 13.4×; 241 s against 2,172 s | 1:00 |
 | 8 | Kresna 2017 | A poor comparison, not a validation | Our map, then the real scar beside it; the gap of about 1 km; Jaccard 0.00, 0.11, 0.23 | 1:00 |
-| 9 | Engineering | Tested, secured, standard | 90, 216, 120 and 73 tests count up; security and standards | 0:30 |
+| 9 | Engineering | Tested, secured, standard | 76, 155, 152 and 58 test definitions count up; security and standards | 0:30 |
 | 10 | Limits | Said before the jury asks | What the model does not do; what comes next | 0:30 |
 | 11 | Thanks | Questions | The opening fire burns out; QR code to the repository | 0:15 |
 | | **Total** | | | **9:15** |
@@ -41,13 +41,15 @@ all read it. Questions and answers: [`qa.md`](qa.md). What is real and what is s
    225°. If the network fails, key D runs the in-deck simulation (a browser copy of the model, labelled
    as such; checked to match the engine on 20 members).
 6. **Distributed system (report 4.4).** REST API, a queue in PostgreSQL, workers claiming runs with
-   `SELECT … FOR UPDATE SKIP LOCKED`, a lock deadline that returns a lost run to the queue.
+   `SELECT … FOR UPDATE SKIP LOCKED`, a lock deadline that returns a lost run to the queue. Three real
+   workers (Homelab CPU, Homelab GTX 1660, Laptop RTX 5050); open `/cluster` before the defence and say
+   only what shows there.
 7. **CPU first, then GPU (report 4).** The CPU engine is the reference; 15 runs, difference 0, on two GPUs;
    the test can fail. Say: this proves the GPU computes the same model, not that the model is right.
 8. **Kresna 2017 (report 6).** Jaccard 0.00 at 0.5 from the assumed point; best of eleven 0.11; 0.23 only
    when fitted after seeing the scar. Say "a poor comparison, not a validation"; never quote 0.11 or 0.23
    as an accuracy.
-9. **Engineering (report 8).** The four test counts of 29 November; security measures; standards.
+9. **Engineering (report 8).** The four test counts (definitions in the source, `docs/testing.md`, 2 December); security measures; standards.
 10. **Limits (report 2, 9).** Provisional parameters, one constant wind, no embers or crown fire, an
     assumed fuel table; scenarios, not forecasts. Next: a fair test, weather, embers, a real fuel map.
 11. **Thanks.** The code is open; questions.
