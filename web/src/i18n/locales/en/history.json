@@ -1,0 +1,15 @@
+{
+  "history": {
+    "computed": "Computed",
+    "onDate": "on",
+    "onDevice": "on {{where}}",
+    "inTime": "in {{duration}}",
+    "inTimeWall": "in {{duration}} (measured in this browser)",
+    "workerDevice": "{{worker}}, {{device}}",
+    "cpu": "processor (CPU)",
+    "gpu": "{{name}} (graphics card)",
+    "measuredMark": "(measured here)",
+    "title": "Recent runs",
+    "hint": "Choose a run to show its result again. Nothing is computed a second time."
+  }
+}

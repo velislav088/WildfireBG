@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { ApiError } from './api/client';
 import { readLandscapes, writeLandscapes } from './api/landscapeCache';
 import { isTerminal, pollRun } from './api/poll';
-import type { Api, Landscape, Point, Run } from './api/types';
+import type { Api, Landscape, Point } from './api/types';
 import MapView from './map/MapView';
 import OverlayControls from './map/OverlayControls';
 import { gridBounds, insideBounds, type Bounds } from './map/bounds';
@@ -13,6 +13,12 @@ import CommandMenu, { type Command } from './ui/CommandMenu';
 import { navigate } from './router';
 import LanguageSelect from './ui/LanguageSelect';
 import ThemeButton from './ui/ThemeButton';
+import {
+  entryFromRun,
+  useRunHistory,
+  type HistoryEntry,
+  type RunView,
+} from './history/sessionRuns';
 import UndoToast, { type UndoState } from './ui/UndoToast';
 import { prefersReducedMotion, withViewTransition } from './ui/motion';
 import { ariaShortcut, isMod, Keys, shortcutKeys } from './ui/shortcuts';
@@ -48,7 +54,7 @@ interface Submitted {
 interface Snapshot {
   landscape: string;
   point: Point | null;
-  run: Pick<Run, 'id' | 'state'> | null;
+  run: RunView | null;
   submitted: Submitted | null;
   raster: DecodedRaster | null;
 }
@@ -57,6 +63,9 @@ interface Snapshot {
 const loadDecoder = () => import('./map/decoder');
 // So is the time control: it is drawn only for a result that has an arrival-time raster.
 const TimeControl = lazy(() => import('./map/TimeControl'));
+// The result line and the list of recent runs load with the first result (T-037).
+const RunLine = lazy(() => import('./history/RunHistory').then((m) => ({ default: m.RunLine })));
+const RunList = lazy(() => import('./history/RunHistory').then((m) => ({ default: m.RunList })));
 
 function useMedia(query: string): boolean {
   const [matches, setMatches] = useState(() => window.matchMedia?.(query).matches ?? false);
@@ -81,7 +90,7 @@ export default function App({ api, mock = false }: Props): JSX.Element {
   const [speed, setSpeed] = useState('6');
   const [direction, setDirection] = useState('225');
   const [simSteps, setSimSteps] = useState<number>(DEFAULT_STEPS);
-  const [run, setRun] = useState<Pick<Run, 'id' | 'state'> | null>(null);
+  const [run, setRun] = useState<RunView | null>(null);
   const [submitted, setSubmitted] = useState<Submitted | null>(null);
   const [raster, setRaster] = useState<DecodedRaster | null>(null);
   const [opacity, setOpacity] = useState(0.75);
@@ -92,6 +101,10 @@ export default function App({ api, mock = false }: Props): JSX.Element {
   const [reopened, setReopened] = useState(false);
   const [undo, setUndo] = useState<(UndoState & { snapshot: Snapshot }) | null>(null);
   const phone = useMedia(PHONE);
+  const { entries, record } = useRunHistory(cacheScope, !mock);
+  // performance.now() at the moment of submitting; null for a run shown again from the list.
+  const [reload, setReload] = useState(0);
+  const wallStart = useRef<number | null>(null);
   const submission = useRef<AbortController | null>(null);
   const restoredRun = useRef<string | null>(null);
   const result = useRef<HTMLElement>(null);
@@ -199,6 +212,45 @@ export default function App({ api, mock = false }: Props): JSX.Element {
     });
   }
 
+  // Every finished run with its result on screen goes into the session list (once per run).
+  useEffect(() => {
+    if (!raster || !run) return;
+    const entry = entryFromRun(
+      run,
+      wallStart.current === null ? null : Math.round(performance.now() - wallStart.current),
+    );
+    if (!entry) return;
+    wallStart.current = null;
+    record(entry);
+  }, [raster, run, record]);
+  // Shows a run of the list again: the same polling and result path as a new run, without a
+  // submission. A result on screen is replaced, so Undo brings it back.
+  function openRun(entry: HistoryEntry): void {
+    // A run whose result is not on screen (not loaded, or it failed) can always be asked for again.
+    if (busy || (raster && entry.id === run?.id)) return;
+    if (raster) offerUndo(t('undo.replaced'));
+    submission.current?.abort();
+    wallStart.current = null;
+    withViewTransition(() => {
+      // The request starts only with this change, after the old result is cleared.
+      setReload((count) => count + 1);
+      setLandscape(entry.landscape);
+      setPoint(entry.point);
+      setSpeed(String(entry.speed));
+      setDirection(String(entry.direction));
+      if (LENGTHS.some((length) => length.steps === entry.steps)) setSimSteps(entry.steps);
+      setRaster(null);
+      setErrorCode(null);
+      setSubmitted({
+        landscape: entry.landscape,
+        speed: entry.speed,
+        direction: entry.direction,
+        steps: entry.steps,
+      });
+      setRun({ id: entry.id, state: 'succeeded' });
+    });
+  }
+
   const runId = run?.id;
   useEffect(() => {
     if (!runId) return;
@@ -251,7 +303,7 @@ export default function App({ api, mock = false }: Props): JSX.Element {
       }
     });
     return () => controller.abort();
-  }, [api, runId, showError]);
+  }, [api, runId, reload, showError]);
   // On a wide screen the sheet scrolls on its own, so bring a new result into its view.
   // Focus stays where it is, and on a phone the page is not scrolled away from the map.
   useEffect(() => {
@@ -314,6 +366,7 @@ export default function App({ api, mock = false }: Props): JSX.Element {
     const controller = new AbortController();
     submission.current = controller;
     setSubmitting(true);
+    wallStart.current = performance.now();
     setRaster(null);
     setErrorCode(null);
     setRun(null);
@@ -714,10 +767,28 @@ export default function App({ api, mock = false }: Props): JSX.Element {
                     </Suspense>
                   )}
                   <OverlayControls opacity={opacity} onOpacity={setOpacity} />
+                  {run && entries.some((entry) => entry.id === run.id) && (
+                    <Suspense fallback={null}>
+                      <RunLine
+                        entry={entries.find((entry) => entry.id === run.id) as HistoryEntry}
+                      />
+                    </Suspense>
+                  )}
                   <button type="button" className="quiet-button" onClick={clearResult}>
                     {t('controls.clear')}
                   </button>
                 </section>
+              )}
+              {entries.length > 0 && (
+                <Suspense fallback={null}>
+                  <RunList
+                    entries={entries}
+                    currentId={raster ? run?.id : undefined}
+                    disabled={busy || pending}
+                    landscapeName={landscapeName}
+                    onOpen={openRun}
+                  />
+                </Suspense>
               )}
               <p className="notice">{t('app.notice')}</p>
             </div>
