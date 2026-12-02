@@ -13,7 +13,12 @@ import CommandMenu, { type Command } from './ui/CommandMenu';
 import { navigate } from './router';
 import LanguageSelect from './ui/LanguageSelect';
 import ThemeButton from './ui/ThemeButton';
-import { entryFromRun, useRunHistory, type HistoryEntry, type RunView } from './history/sessionRuns';
+import {
+  entryFromRun,
+  useRunHistory,
+  type HistoryEntry,
+  type RunView,
+} from './history/sessionRuns';
 import UndoToast, { type UndoState } from './ui/UndoToast';
 import { prefersReducedMotion, withViewTransition } from './ui/motion';
 import { ariaShortcut, isMod, Keys, shortcutKeys } from './ui/shortcuts';
@@ -746,13 +751,6 @@ export default function App({ api, mock = false }: Props): JSX.Element {
                       </dl>
                     </>
                   )}
-                  {run && entries.some((entry) => entry.id === run.id) && (
-                    <Suspense fallback={null}>
-                      <RunLine
-                        entry={entries.find((entry) => entry.id === run.id) as HistoryEntry}
-                      />
-                    </Suspense>
-                  )}
                   {raster.frames && (
                     <Suspense fallback={null}>
                       {/* Keyed to the result's own store, so a result restored by Undo gets a
@@ -765,6 +763,13 @@ export default function App({ api, mock = false }: Props): JSX.Element {
                     </Suspense>
                   )}
                   <OverlayControls opacity={opacity} onOpacity={setOpacity} />
+                  {run && entries.some((entry) => entry.id === run.id) && (
+                    <Suspense fallback={null}>
+                      <RunLine
+                        entry={entries.find((entry) => entry.id === run.id) as HistoryEntry}
+                      />
+                    </Suspense>
+                  )}
                   <button type="button" className="quiet-button" onClick={clearResult}>
                     {t('controls.clear')}
                   </button>
