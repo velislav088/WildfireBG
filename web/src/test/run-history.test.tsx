@@ -329,6 +329,40 @@ describe('session history in the app', () => {
     expect(api.submits).toBe(2);
   });
 
+  it('draws a retried run when the view transition applies its change late', async () => {
+    const api = new TimedApi();
+    render(<App api={api} />);
+    await runOnce(1);
+    fireEvent.click(screen.getByRole('button', { name: 'Run simulation' }));
+    await screen.findByText(/run_mock_2/);
+    await waitFor(() =>
+      expect(document.querySelector('.run-line time')).toHaveAttribute(
+        'datetime',
+        '2026-12-02T10:12:00.400Z',
+      ),
+    );
+    const probability = vi.spyOn(MockApi.prototype, 'probability');
+    probability.mockRejectedValueOnce(new Error('network'));
+    const second = () =>
+      within(screen.getByRole('region', { name: 'Recent runs' })).getAllByRole('button')[1];
+    fireEvent.click(second());
+    expect(await screen.findByRole('alert')).toBeInTheDocument();
+    // Browsers run the callback of a view transition a moment later; the response is instant.
+    Object.assign(document, {
+      startViewTransition: (update: () => void) => void setTimeout(update, 40),
+    });
+    try {
+      fireEvent.click(second());
+      await waitFor(() => expect(screen.getByTestId('probability-layer')).toBeInTheDocument());
+      await new Promise((done) => setTimeout(done, 120));
+      expect(screen.getByTestId('probability-layer')).toBeInTheDocument();
+      expect(second()).not.toBeDisabled();
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    } finally {
+      delete (document as unknown as Record<string, unknown>).startViewTransition;
+    }
+  });
+
   it('shows a new run, not the stored data of an earlier run with the same id', async () => {
     sessionStorage.setItem(
       'wildfirebg.runs.live',

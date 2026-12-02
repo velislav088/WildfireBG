@@ -228,11 +228,12 @@ export default function App({ api, mock = false }: Props): JSX.Element {
   function openRun(entry: HistoryEntry): void {
     // A run whose result is not on screen (not loaded, or it failed) can always be asked for again.
     if (busy || (raster && entry.id === run?.id)) return;
-    setReload((count) => count + 1);
     if (raster) offerUndo(t('undo.replaced'));
     submission.current?.abort();
     wallStart.current = null;
     withViewTransition(() => {
+      // The request starts only with this change, after the old result is cleared.
+      setReload((count) => count + 1);
       setLandscape(entry.landscape);
       setPoint(entry.point);
       setSpeed(String(entry.speed));
