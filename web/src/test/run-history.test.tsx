@@ -86,7 +86,7 @@ describe('result line', () => {
   it('says when, where and how long, and links to the cluster page', () => {
     const node = line(entry({ worker: 'Homelab', device: 'cuda:GTX 1660' }));
     expect(flat(node?.textContent ?? '')).toBe(
-      'Computed on Dec 2, 2026, 12:15 PM on Homelab, GTX 1660 (graphics card) in 0.4 sec',
+      'Computed on Dec 2, 2026, 12:15 PM on Homelab, GTX 1660 (graphics card) in 400 ms',
     );
     expect(node?.querySelector('a')).toHaveAttribute('href', '/cluster');
     expect(node?.querySelector('time')).toHaveAttribute('datetime', '2026-12-02T10:15:00Z');
@@ -102,7 +102,7 @@ describe('result line', () => {
 
   it('shows no device text when the run has no device and no worker', () => {
     const text = flat(line(entry({ device: null, worker: null }))?.textContent ?? '');
-    expect(text).toBe('Computed on Dec 2, 2026, 12:15 PM in 0.4 sec');
+    expect(text).toBe('Computed on Dec 2, 2026, 12:15 PM in 400 ms');
     expect(text).not.toMatch(/CPU|graphics/);
   });
 
@@ -117,7 +117,7 @@ describe('result line', () => {
     });
     const text = flat(line(entry({ worker: 'Homelab', device: 'cuda:GTX 1660' }))?.textContent);
     expect(text).toBe(
-      'Изчислено на 2.12.2026 г., 12:15 на Homelab, GTX 1660 (видеокарта) за 0,4 сек',
+      'Изчислено на 2.12.2026 г., 12:15 на Homelab, GTX 1660 (видеокарта) за 400 мсек',
     );
     await act(async () => {
       await i18n.changeLanguage('en');
@@ -196,7 +196,7 @@ describe('session history in the app', () => {
     render(<App api={api} />);
     await runOnce(1);
     expect(flat(document.querySelector('.run-line')?.textContent ?? '')).toContain(
-      'on processor (CPU) in 0.4 sec',
+      'on processor (CPU) in 400 ms',
     );
     expect(document.querySelector('.run-line time')).toHaveAttribute(
       'datetime',

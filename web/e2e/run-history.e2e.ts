@@ -47,13 +47,13 @@ const expected = {
     time: (n: number) => `Dec 2, 2026, 12:1${n} PM`,
     cpu: 'processor (CPU)',
     gpu: 'NVIDIA GeForce GTX 1660 (graphics card)',
-    short: '0.4 sec',
+    short: '400 ms',
   },
   bg: {
     time: (n: number) => `2.12.2026 г., 12:1${n}`,
     cpu: 'процесор (CPU)',
     gpu: 'NVIDIA GeForce GTX 1660 (видеокарта)',
-    short: '0,4 сек',
+    short: '400 мсек',
   },
 } as const;
 
