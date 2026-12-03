@@ -90,6 +90,21 @@ table inet wildfirebg_funnel {
 }
 ```
 
+### Limits and security headers
+
+`docs/security.md` explains the limits, headers and container settings. Overrides go in
+`deploy/.env` and take effect with `bash deploy/compose.sh up -d`:
+`WILDFIRE_RATE_LIMIT_PER_HOUR` (runs per visitor per hour, default 30; use 120 while a jury
+behind one network tries the site), `WILDFIRE_REQUEST_LIMIT_PER_MINUTE` (default 1,800) and
+`WILDFIRE_MAX_QUEUED_RUNS` (default 100). The Funnel listener sends HSTS for one year; to
+withdraw it, serve `max-age=0` over HTTPS for a while before removing the header. After a
+deployment, check the headers against the loopback ports (no load):
+
+```sh
+python3 deploy/check_headers.py http://127.0.0.1:8180
+python3 deploy/check_headers.py http://127.0.0.1:8181 --hsts
+```
+
 ### Optional Cloudflare Tunnel
 
 For an existing Cloudflare tunnel, set `CLOUDFLARE_TUNNEL_TOKEN` and use its HTTPS URL as
