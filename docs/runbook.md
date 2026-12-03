@@ -29,7 +29,13 @@ and service boundaries are in [`deploy/README.md`](../deploy/README.md).
 On the homelab, since 3 December 2026, the user crontab runs `bash deploy/backup.sh` from
 `~/WildfireBG` daily at 03:15 (`15 3 * * *`, homelab local time), appending output to
 `~/.local/state/wildfirebg/backup.log`. Check it with `crontab -l`, that log and
-`ls deploy/backups`. The dumps are on the same disk; there is no copy off the homelab yet.
+`ls deploy/backups`. The dumps are on the same disk; a copy is pulled to the laptop (below).
+
+Backups: a daily cron at 03:15 on the homelab keeps seven dumps. The maintainer's laptop
+pulls them with `scripts/dev/backup_pull.ps1` (scheduled task "WildfireBG backup pull" at
+04:00 and at logon, keeps 14, log `pull.log` in the destination folder). Install it with
+`powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File scripts/dev/backup_pull.ps1 install-task`
+(`remove-task` removes it). The dumps hold run metadata: keep the folder private.
 
 The maintainer enables Docker and `tailscaled` at boot. After reboot, run
 `tailscale funnel status` and check `/v1/health` on the public HTTPS URL from outside the
