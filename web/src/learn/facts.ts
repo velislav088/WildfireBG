@@ -34,16 +34,35 @@ export const MODEL = {
   grassWindSpeed: 6,
   members: 500,
   stepSeconds: 12,
+  windMin: 0,
   windMax: 30,
   lengths: [100, 400, 1000],
   undoSeconds: 8,
   historyRuns: 5,
+  /** The report's example of a burn probability: 350 of 500 members is 0.70. */
+  exampleBurned: 350,
+  exampleOf: 500,
+  examplePercent: 70,
+} as const;
+
+/**
+ * Numbers that are definitions, not measurements, so no file is their source: the compass points,
+ * the side of a hectare, the ends of the probability legend and of the overlap score. They are here
+ * so that no number is typed into a page or a locale string.
+ */
+export const DEFINITIONS = {
+  compass: [0, 90, 180, 270],
+  east: 90,
+  hectareSide: 100,
+  legend: [0, 50, 100],
+  overlapPerfect: 1,
+  overlapNone: 0,
 } as const;
 
 /** CPU against GPU: equivalence and speed (report section 4, benchmarks.md). */
 export const EQUIVALENCE = {
   scenarios: ['flat', 'wind', 'slope', 'mixed', 'kresna'] as const,
-  seeds: 3,
+  seeds: [11, 22, 33],
   runs: 15,
   members: 500,
   tolerance: 0.01,
@@ -58,6 +77,7 @@ export const SPEED = {
   /** The synthetic-01 landscape at 6 m/s: one CPU thread against the RTX 5050 laptop GPU. */
   cpuSeconds: 5.15,
   gpuSeconds: 0.383,
+  figureWind: 6,
   speedupLow: 9.8,
   speedupHigh: 13.4,
   rows: [
@@ -77,6 +97,9 @@ export const SPEED = {
 
 /** The Kresna Gorge fire of 2017 (report section 6, validation.md). */
 export const KRESNA = {
+  year: 2017,
+  /** The burn-probability threshold of the overlap scores. */
+  threshold: 0.5,
   observedHa: 2175.6,
   /** The same area as the report's summary sentence gives it. */
   observedShortHa: 2175,
@@ -106,6 +129,7 @@ export const KRESNA = {
  * the page links as well, always has the current count.
  */
 export const TESTS = {
+  date: '2026-12-02',
   rows: [
     { id: 'engine', count: 76 },
     { id: 'api', count: 155 },

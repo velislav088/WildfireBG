@@ -8,7 +8,7 @@ import en from '../i18n/locales/en/guide.json';
 import bg from '../i18n/locales/bg/guide.json';
 import { colorRamp, legendGradient } from '../map/colorRamp';
 import { Link } from '../router';
-import { MODEL } from './facts';
+import { DEFINITIONS, MODEL } from './facts';
 import { useNumber } from './format';
 
 i18n.addResourceBundle('en', 'translation', en, true, true);
@@ -149,6 +149,7 @@ export default function Guide(): JSX.Element {
   const { t } = useTranslation();
   const number = useNumber();
   const values = {
+    windMin: number(MODEL.windMin),
     windMax: number(MODEL.windMax),
     short: number(MODEL.lengths[0]),
     standard: number(MODEL.lengths[1]),
@@ -157,6 +158,15 @@ export default function Guide(): JSX.Element {
     seconds: number(MODEL.stepSeconds),
     undo: number(MODEL.undoSeconds),
     history: number(MODEL.historyRuns),
+    percent: number(MODEL.examplePercent),
+    burned: number(MODEL.exampleBurned),
+    of: number(MODEL.exampleOf),
+    east: number(DEFINITIONS.east),
+    n: number(DEFINITIONS.compass[0]),
+    e: number(DEFINITIONS.compass[1]),
+    s: number(DEFINITIONS.compass[2]),
+    w: number(DEFINITIONS.compass[3]),
+    side: number(DEFINITIONS.hectareSide),
   };
 
   return (
@@ -197,9 +207,9 @@ export default function Guide(): JSX.Element {
                     <div className="learn-legend">
                       <span className="legend" style={{ background: legendGradient }} />
                       <span className="legend-ticks">
-                        <span>{number(0)}%</span>
-                        <span>{number(50)}%</span>
-                        <span>{number(100)}%</span>
+                        {DEFINITIONS.legend.map((tick) => (
+                          <span key={tick}>{number(tick)}%</span>
+                        ))}
                       </span>
                     </div>
                   )}

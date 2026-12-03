@@ -62,16 +62,16 @@
       "threads": "A processor version that uses several threads would narrow the gap. It was not built or measured."
     },
     "kresna": {
-      "title": "The Kresna Gorge fire of 2017",
-      "observed": "The burned area of the August 2017 fire was rebuilt by the project from two Sentinel-2 satellite images, one before and one after: {{area}} ha. A published study of the same fire found {{reference}} ha with the same index from another pair of images. The choice of threshold alone moves the area by about {{shift}} ha.",
+      "title": "The Kresna Gorge fire of {{year}}",
+      "observed": "The burned area of the August {{year}} fire was rebuilt by the project from two Sentinel-2 satellite images, one before and one after: {{area}} ha. A published study of the same fire found {{reference}} ha with the same index from another pair of images. The choice of threshold alone moves the area by about {{shift}} ha.",
       "runs": "The settings of {{runs}} runs were written down before running them. The main run started at an assumed ignition point near the village of Mechkul, with a {{speed}} m/s wind toward {{toward}}° and {{steps}} steps.",
-      "jaccard": "The score is the overlap (the Jaccard index): the area that both the model and the real fire burned, divided by the area that either burned. 1 is a perfect match, 0 no overlap at all.",
+      "jaccard": "The score is the overlap (the Jaccard index): the area that both the model and the real fire burned, divided by the area that either burned. {{perfect}} is a perfect match, {{none}} no overlap at all.",
       "overlap": {
         "primary": "Main run",
         "best": "Best of the planned runs",
         "fitted": "Fitted afterwards"
       },
-      "caption": "Overlap with the observed burned area, at a burn probability of 0.5 or more. The scale runs from 0 to 1.",
+      "caption": "Overlap with the observed burned area, at a burn probability of {{threshold}} or more. The scale runs from {{none}} to {{perfect}}.",
       "result": "The main run scored {{primary}}; the best planned run {{best}} (wind toward {{bestToward}}°). The predicted area was about the right size, {{low}} to {{high}} ha against {{observed}} ha, but in the wrong place: the assumed ignition cell lies about {{km}} km outside the real scar.",
       "fitted": "In a separate experiment the ignition, the wind and the length were searched for after the burned area was known: {{runs}} engine runs, {{gpu}} s on the graphics card and {{cpu}} s on the processor, with identical results. The best overlap was {{jaccard}}, with a predicted area about twice the real one. That shows how close the model can get when it is helped. It is a fit, not a validation.",
       "verdict": "This is a poor match, not a validation. One fire is one sample, no wind record was available, the real ignition point is not known, and the observed area itself is uncertain by about {{percent}}%. No parameter of the model was changed to improve the score."
@@ -83,7 +83,7 @@
     "tests": {
       "title": "Automatic tests",
       "text": "Every change goes through a pull request, and continuous integration runs the tests before it can be merged. The graphics card tests run on the maintainer's own machine.",
-      "caption": "Test definitions in the source code on 2 December 2026. One definition can run as several cases, for example in both languages. The generated page docs/testing.md always has the current count.",
+      "caption": "Test definitions in the source code on {{date}}. One definition can run as several cases, for example in both languages. The generated page docs/testing.md always has the current count.",
       "kind": "What is tested",
       "count": "Tests",
       "kinds": {

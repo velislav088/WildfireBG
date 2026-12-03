@@ -23,7 +23,7 @@
       },
       "wind": {
         "title": "Set the wind",
-        "text": "Speed is in metres per second, from 0 to {{windMax}}. Direction is where the wind blows toward, in degrees clockwise from north: 90° blows toward the east. A weather report names the opposite side, where the wind comes from.",
+        "text": "Speed is in metres per second, from {{windMin}} to {{windMax}}. Direction is where the wind blows toward, in degrees clockwise from north: {{east}}° blows toward the east. A weather report names the opposite side, where the wind comes from.",
         "more": "Drag the compass needle or choose one of the eight directions under it. After you choose a point, \"Use the current wind here\" fills in the wind at that place now, from Open-Meteo. You can change it afterwards."
       },
       "run": {
@@ -50,11 +50,11 @@
       "title": "What the numbers mean",
       "probability": {
         "term": "Burn probability",
-        "text": "The share of the {{members}} simulated fires in which a cell burned. 70% means 350 of 500. It describes the model under the chosen wind, not the chance that a real fire burns there."
+        "text": "The share of the {{members}} simulated fires in which a cell burned. {{percent}}% means {{burned}} of {{of}}. It describes the model under the chosen wind, not the chance that a real fire burns there."
       },
       "wind": {
         "term": "Wind: m/s and degrees",
-        "text": "Speed in metres per second. Direction in degrees clockwise from north, toward which the wind blows: 0° north, 90° east, 180° south, 270° west."
+        "text": "Speed in metres per second. Direction in degrees clockwise from north, toward which the wind blows: {{n}}° north, {{e}}° east, {{s}}° south, {{w}}° west."
       },
       "steps": {
         "term": "Steps and time",
@@ -62,7 +62,7 @@
       },
       "area": {
         "term": "Expected burned area (ha)",
-        "text": "The burn probability of every cell, added up and multiplied by the area of a cell. One hectare is 100 m by 100 m."
+        "text": "The burn probability of every cell, added up and multiplied by the area of a cell. One hectare is {{side}} m by {{side}} m."
       },
       "computed": {
         "term": "Computed on and in",

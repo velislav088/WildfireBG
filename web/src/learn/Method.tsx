@@ -5,15 +5,22 @@ import { useTranslation } from 'react-i18next';
 import i18n from '../i18n';
 import en from '../i18n/locales/en/method.json';
 import bg from '../i18n/locales/bg/method.json';
-import { EQUIVALENCE, KRESNA, MODEL, SPEED, TESTS } from './facts';
+import { DEFINITIONS, EQUIVALENCE, KRESNA, MODEL, SPEED, TESTS } from './facts';
 import { Cite, useNumber } from './format';
 
 i18n.addResourceBundle('en', 'translation', en, true, true);
 i18n.addResourceBundle('bg', 'translation', bg, true, true);
 
 export default function Method(): JSX.Element {
-  const { t } = useTranslation();
+  const { t, i18n: instance } = useTranslation();
+  const language = instance.resolvedLanguage ?? 'en';
   const number = useNumber();
+  // The year is a name, not a quantity: no thousands separator.
+  const year = String(KRESNA.year);
+  const ends = {
+    perfect: number(DEFINITIONS.overlapPerfect),
+    none: number(DEFINITIONS.overlapNone),
+  };
   // As the source gives them: CPU times to two decimals, GPU times to three.
   const seconds = (value: number, digits: number): string =>
     t('method.seconds', { value: number(value, digits) });
@@ -52,7 +59,7 @@ export default function Method(): JSX.Element {
           <p>
             {t('method.equal.text', {
               scenarios: number(EQUIVALENCE.scenarios.length),
-              seeds: number(EQUIVALENCE.seeds),
+              seeds: number(EQUIVALENCE.seeds.length),
               runs: number(EQUIVALENCE.runs),
               members: number(EQUIVALENCE.members),
               tolerance: number(EQUIVALENCE.tolerance, 2),
@@ -159,9 +166,10 @@ export default function Method(): JSX.Element {
 
       <section className="home-section" aria-labelledby="method-kresna">
         <div className="learn-prose">
-          <h2 id="method-kresna">{t('method.kresna.title')}</h2>
+          <h2 id="method-kresna">{t('method.kresna.title', { year })}</h2>
           <p>
             {t('method.kresna.observed', {
+              year,
               area: number(KRESNA.observedHa, 1),
               reference: number(KRESNA.referenceHa),
               shift: number(KRESNA.thresholdShiftHa),
@@ -175,7 +183,7 @@ export default function Method(): JSX.Element {
               steps: number(KRESNA.primarySteps),
             })}
           </p>
-          <p>{t('method.kresna.jaccard')}</p>
+          <p>{t('method.kresna.jaccard', ends)}</p>
         </div>
         <figure className="learn-figure learn-overlap">
           <ul className="learn-bars">
@@ -192,7 +200,9 @@ export default function Method(): JSX.Element {
               </li>
             ))}
           </ul>
-          <figcaption>{t('method.kresna.caption')}</figcaption>
+          <figcaption>
+            {t('method.kresna.caption', { ...ends, threshold: number(KRESNA.threshold, 1) })}
+          </figcaption>
         </figure>
         <div className="learn-prose">
           <p>
@@ -236,7 +246,16 @@ export default function Method(): JSX.Element {
         </div>
         <div className="learn-table-wrap">
           <table className="learn-table">
-            <caption>{t('method.tests.caption')}</caption>
+            <caption>
+              {t('method.tests.caption', {
+                date: new Intl.DateTimeFormat(language === 'en' ? 'en-GB' : language, {
+                  day: 'numeric',
+                  month: 'long',
+                  year: 'numeric',
+                  timeZone: 'UTC',
+                }).format(new Date(TESTS.date)),
+              })}
+            </caption>
             <thead>
               <tr>
                 <th scope="col">{t('method.tests.kind')}</th>

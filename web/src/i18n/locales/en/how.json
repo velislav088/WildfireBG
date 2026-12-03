@@ -58,7 +58,7 @@
       "cpu": "Processor, one thread",
       "gpu": "Graphics card, RTX 5050 laptop",
       "seconds": "{{value}} s",
-      "caption": "One engine benchmark: the synthetic hills landscape, wind 6 m/s, {{members}} simulated fires of {{steps}} steps. Over four such benchmarks the graphics card was {{low}} to {{high}} times faster than one processor thread."
+      "caption": "One engine benchmark: the synthetic hills landscape, wind {{wind}} m/s, {{members}} simulated fires of {{steps}} steps. Over {{benchmarks}} such benchmarks the graphics card was {{low}} to {{high}} times faster than one processor thread."
     },
     "cpu": {
       "title": "Why a processor version as well",

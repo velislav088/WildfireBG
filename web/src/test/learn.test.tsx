@@ -10,7 +10,16 @@ import Learn from '../learn/Learn';
 import Guide from '../learn/Guide';
 import HowItWorks from '../learn/HowItWorks';
 import Method from '../learn/Method';
-import { EQUIVALENCE, KRESNA, MODEL, SOURCES, SPEED, TESTS, sourceUrl } from '../learn/facts';
+import {
+  DEFINITIONS,
+  EQUIVALENCE,
+  KRESNA,
+  MODEL,
+  SOURCES,
+  SPEED,
+  TESTS,
+  sourceUrl,
+} from '../learn/facts';
 import { routeOf } from '../router';
 import i18n from '../i18n';
 
@@ -42,16 +51,28 @@ describe('routes', () => {
   });
 });
 
+// Numbers. Three guards together: (1) every value in facts.ts is in its source file; (2) every
+// value a page shows is rendered from facts.ts, in English and Bulgarian; (3) no locale string of
+// the pages holds a digit of its own, so a number cannot be typed into the text and drift.
+const WORDS: Record<number, string> = { 5: 'five', 11: 'eleven' };
+const word = (value: number): string => WORDS[value] ?? `(no word for ${value})`;
+const list = (values: readonly number[]): string =>
+  `${values.slice(0, -1).join(', ')} and ${values[values.length - 1]}`;
+
 describe('numbers', () => {
-  it('uses only numbers that are in the cited files, with the same value', () => {
+  it('every value in facts.ts is in its source file, with the same value', () => {
     const report = read(SOURCES.report);
     const benchmarks = read(SOURCES.benchmarks);
     const validation = read(SOURCES.validation);
     const cases: [string, string, string][] = [
       ['cell size', report, `(${en(MODEL.cellMetres)} m on the real tile)`],
-      ['grid', report, `${en(MODEL.gridCells)} × ${en(MODEL.gridCells)} cells of 30 m`],
+      [
+        'grid',
+        report,
+        `${en(MODEL.gridCells)} × ${en(MODEL.gridCells)} cells of ${MODEL.cellMetres} m`,
+      ],
       ['neighbours', report, `among its ${en(MODEL.neighbours)} neighbours`],
-      ['fuel classes', report, 'five fuel classes'],
+      ['fuel classes', report, `${word(MODEL.fuelClasses)} fuel classes`],
       ['cap', report, `\`max_ignition_probability\` ${en(MODEL.maxProbability, 2)}`],
       ['grass calm', report, `p = ${en(MODEL.grassCalm, 3)} per step`],
       [
@@ -61,10 +82,24 @@ describe('numbers', () => {
       ],
       ['members', report, `(${en(MODEL.members)} in the web app`],
       ['step', report, `${en(MODEL.stepSeconds)} s per step`],
-      ['wind range', read('web/src/i18n/locales/en/common.json'), `0 to ${MODEL.windMax} m/s`],
+      [
+        'example',
+        report,
+        `burned in ${MODEL.exampleBurned} of ${MODEL.exampleOf} members has probability ${(MODEL.examplePercent / 100).toFixed(2)}`,
+      ],
+      [
+        'wind range',
+        read('web/src/i18n/locales/en/common.json'),
+        `${MODEL.windMin} to ${MODEL.windMax} m/s`,
+      ],
       ['undo', read('web/DESIGN.md'), `for ${MODEL.undoSeconds} s`],
+      ['history', report, `keeps the last ${word(MODEL.historyRuns)} runs`],
       ['runs', report, `All ${EQUIVALENCE.runs} runs gave identical maps`],
-      ['seeds', report, 'each with seeds 11, 22 and 33 and 500 members'],
+      [
+        'seeds',
+        report,
+        `each with seeds ${list(EQUIVALENCE.seeds)} and ${EQUIVALENCE.members} members`,
+      ],
       ['tolerance', report, `≤ ${en(EQUIVALENCE.tolerance, 2)}`],
       ['difference', report, `maximum difference ${EQUIVALENCE.maxDifference}`],
       [
@@ -74,22 +109,37 @@ describe('numbers', () => {
       ],
       ['broken change', report, `deliberate ${EQUIVALENCE.brokenChangePercent} %`],
       ['benchmark set-up', report, `${SPEED.steps} steps, median of ${SPEED.runsForMedian} runs`],
-      ['speed-up range', read('web/src/home/content.ts'), `speedupLow: ${SPEED.speedupLow}`],
-      ['speed-up range', read('web/src/home/content.ts'), `speedupHigh: ${SPEED.speedupHigh}`],
-      ['figure cpu', report, `| ${SPEED.cpuSeconds.toFixed(2)} s | ${SPEED.gpuSeconds} s |`],
-      ['app engine', report, `${SPEED.appEngineGpu} s\non the GPU against ${SPEED.appEngineCpu} s`],
+      ['speed-up low', read('web/src/home/content.ts'), `speedupLow: ${SPEED.speedupLow}`],
+      ['speed-up high', read('web/src/home/content.ts'), `speedupHigh: ${SPEED.speedupHigh}`],
+      [
+        'figure',
+        report,
+        `| ${SPEED.figureWind} m/s | ${SPEED.cpuSeconds.toFixed(2)} s | ${SPEED.gpuSeconds.toFixed(3)} s |`,
+      ],
+      ['app engine gpu', report, `took ${SPEED.appEngineGpu} s`],
+      ['app engine cpu', report, `against ${SPEED.appEngineCpu} s on the CPU`],
       ['app browser', report, `waited ${SPEED.appBrowserGpu} s against ${SPEED.appBrowserCpu} s`],
+      ['year', report, `Kresna ${KRESNA.year} burned area`],
       ['observed', report, `**${en(KRESNA.observedHa, 1)} ha**`],
       ['reference', report, `${en(KRESNA.referenceHa)} ha |`],
-      ['threshold', report, `by about ${KRESNA.thresholdShiftHa} ha`],
-      ['planned', report, 'eleven runs whose settings were written down before'],
+      ['threshold shift', report, `by about ${KRESNA.thresholdShiftHa} ha`],
+      ['planned', report, `${word(KRESNA.plannedRuns)} runs whose settings were written down`],
       [
         'primary run',
         report,
         `${KRESNA.primaryWind} m/s wind toward ${KRESNA.primaryToward}° and ${KRESNA.primarySteps} steps`,
       ],
-      ['primary', report, `**${en(KRESNA.primaryJaccard, 2)}** at the 0.5 threshold`],
+      [
+        'primary',
+        report,
+        `**${en(KRESNA.primaryJaccard, 2)}** at the ${KRESNA.threshold} threshold`,
+      ],
       ['best', report, `**${en(KRESNA.bestJaccard, 2)}** (wind toward ${KRESNA.bestToward}°)`],
+      [
+        'best, validation',
+        validation,
+        `**${KRESNA.bestJaccard.toFixed(3)}** at ${KRESNA.threshold} (wind toward ${KRESNA.bestToward}°)`,
+      ],
       [
         'predicted',
         report,
@@ -101,23 +151,13 @@ describe('numbers', () => {
         report,
         `${en(KRESNA.fittedRuns)} engine runs: ${KRESNA.fittedGpuSeconds} s of engine time on the GPU, ${en(KRESNA.fittedCpuSeconds)} s on the CPU`,
       ],
-      ['fitted', report, `**${en(KRESNA.fittedJaccard, 2)}**`],
-      ['uncertainty', report, `about ${KRESNA.areaUncertaintyPercent} percent`],
-      ['plausibility', read(SOURCES.plausibility), 'about 12 s'],
-      ['validation', validation, '**0.110** at 0.5 (wind toward 90°)'],
-    ];
-    for (const row of SPEED.rows) {
-      cases.push([
-        `speed row ${row.landscape} ${row.wind}`,
+      [
+        'fitted',
         report,
-        `| ${row.wind} m/s | ${row.cpu.toFixed(2)} s | ${row.gpu.toFixed(3)} s | **${row.speedup.toFixed(1)}×** |`,
-      ]);
-    }
-    // Test definitions: the report's dated table, and the total of the readiness list.
-    const counts = report.split('\n').filter((line) => /^\| [^|]*\(`[^|]*`\) \|/.test(line));
-    const tested = TESTS.rows.map(({ count }) => count);
-    expect(counts.map((line) => Number(line.split('|').at(-2)?.trim()))).toEqual(tested);
-    cases.push(
+        `**${en(KRESNA.fittedJaccard, 2)}** at the\n${KRESNA.threshold} threshold`,
+      ],
+      ['uncertainty', report, `about ${KRESNA.areaUncertaintyPercent} percent`],
+      ['plausibility', read(SOURCES.plausibility), `about ${MODEL.stepSeconds} s`],
       [
         'engine split',
         report,
@@ -125,10 +165,32 @@ describe('numbers', () => {
       ],
       ['axe', report, `Playwright, ${TESTS.axe} of them with axe`],
       ['total', read('docs/submission/readiness.md'), `${TESTS.total} test definitions`],
-      ['history', report, `keeps the last five runs`],
-    );
+      [
+        'tests date',
+        report,
+        `Status, ${new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(TESTS.date))}`,
+      ],
+    ];
+    expect(EQUIVALENCE.runs).toBe(EQUIVALENCE.scenarios.length * EQUIVALENCE.seeds.length);
+    // The speed table: every row, and no other row.
+    const speedRows = report
+      .split('\n')
+      .filter((line) => / m\/s \| [\d.]+ s \| [\d.]+ s \| \*\*/.test(line));
+    expect(speedRows).toHaveLength(SPEED.rows.length);
+    for (const row of SPEED.rows) {
+      cases.push([
+        `speed row ${row.landscape} ${row.wind}`,
+        report,
+        `| ${row.wind} m/s | ${row.cpu.toFixed(2)} s | ${row.gpu.toFixed(3)} s | **${row.speedup.toFixed(1)}×** |`,
+      ]);
+    }
+    const lows = SPEED.rows.map((row) => row.speedup);
+    expect([Math.min(...lows), Math.max(...lows)]).toEqual([SPEED.speedupLow, SPEED.speedupHigh]);
+    // The test table: the report's dated rows, in order, and their total.
+    const counts = report.split('\n').filter((line) => /^\| [^|]*\(`[^|]*`\) \|/.test(line));
+    const tested = TESTS.rows.map(({ count }) => count);
+    expect(counts.map((line) => Number(line.split('|').at(-2)?.trim()))).toEqual(tested);
     expect(tested.reduce((sum, count) => sum + count, 0)).toBe(TESTS.total);
-    expect(MODEL.historyRuns).toBe(5);
     const lengths = read('web/src/App.tsx');
     for (const steps of MODEL.lengths)
       cases.push([`length ${steps}`, lengths, `steps: ${steps} }`]);
@@ -136,6 +198,148 @@ describe('numbers', () => {
       expect(text, `${name}: "${needle}" is not in its source`).toContain(needle);
     }
   });
+
+  it('no locale string of the pages holds a number of its own', () => {
+    // Product names that contain digits are names, not numbers.
+    const names = /RTX 5050|GTX 1660|Ryzen 7 260|Sentinel-2/g;
+    const strings = (value: unknown, path: string, out: [string, string][]): [string, string][] => {
+      if (typeof value === 'string') out.push([path, value]);
+      else if (value && typeof value === 'object')
+        for (const [key, child] of Object.entries(value)) strings(child, `${path}.${key}`, out);
+      return out;
+    };
+    for (const language of ['en', 'bg']) {
+      for (const file of ['learn', 'guide', 'how', 'method']) {
+        const parsed: unknown = JSON.parse(read(`web/src/i18n/locales/${language}/${file}.json`));
+        for (const [path, text] of strings(parsed, `${language}/${file}`, [])) {
+          const bare = text.replace(/\{\{\w+\}\}/g, '').replace(names, '');
+          expect(bare, `${path} has a typed number; use a value from facts.ts`).not.toMatch(/\d/);
+        }
+      }
+    }
+  });
+
+  const shown = (language: string) => {
+    const f = (value: number, digits = 0): string =>
+      new Intl.NumberFormat(language, {
+        minimumFractionDigits: digits,
+        maximumFractionDigits: digits,
+      }).format(value);
+    return {
+      guide: [
+        f(MODEL.windMin),
+        f(MODEL.windMax),
+        ...MODEL.lengths.map((value) => f(value)),
+        f(MODEL.members),
+        f(MODEL.stepSeconds),
+        f(MODEL.undoSeconds),
+        f(MODEL.historyRuns),
+        `${f(MODEL.examplePercent)}%`,
+        f(MODEL.exampleBurned),
+        f(MODEL.exampleOf),
+        ...DEFINITIONS.compass.map((value) => `${f(value)}°`),
+        `${f(DEFINITIONS.east)}°`,
+        f(DEFINITIONS.hectareSide),
+        ...DEFINITIONS.legend.map((value) => `${f(value)}%`),
+      ],
+      how: [
+        f(MODEL.cellMetres),
+        `${f(MODEL.gridCells)} × ${f(MODEL.gridCells)}`,
+        f(MODEL.fuelClasses),
+        f(MODEL.neighbours),
+        f(MODEL.maxProbability, 2),
+        f(MODEL.grassCalm, 3),
+        f(MODEL.grassWind, 2),
+        `${f(MODEL.grassWindSpeed)} m/s`,
+        f(MODEL.members),
+        `${f(SPEED.cpuSeconds, 2)} s`,
+        `${f(SPEED.gpuSeconds, 3)} s`,
+        `${f(SPEED.figureWind)} m/s`,
+        f(SPEED.rows.length),
+        f(SPEED.steps),
+        f(SPEED.speedupLow, 1),
+        f(SPEED.speedupHigh, 1),
+      ],
+      method: [
+        f(SPEED.speedupLow, 1),
+        f(SPEED.speedupHigh, 1),
+        f(EQUIVALENCE.scenarios.length),
+        f(EQUIVALENCE.seeds.length),
+        f(EQUIVALENCE.runs),
+        f(EQUIVALENCE.members),
+        f(EQUIVALENCE.tolerance, 2),
+        `${f(EQUIVALENCE.brokenChangePercent)}%`,
+        f(EQUIVALENCE.brokenLow, 2),
+        f(EQUIVALENCE.brokenHigh, 2),
+        `${f(MODEL.gridCells)} × ${f(MODEL.gridCells)}`,
+        f(SPEED.steps),
+        f(SPEED.runsForMedian),
+        ...SPEED.rows.flatMap((row) => [
+          `${f(row.wind)} m/s`,
+          `${f(row.cpu, 2)} s`,
+          `${f(row.gpu, 3)} s`,
+          f(row.speedup, 1),
+        ]),
+        `${f(SPEED.appEngineGpu, 2)} s`,
+        `${f(SPEED.appEngineCpu, 2)} s`,
+        `${f(SPEED.appBrowserGpu, 1)} s`,
+        `${f(SPEED.appBrowserCpu, 1)} s`,
+        String(KRESNA.year),
+        `${f(KRESNA.observedHa, 1)} ha`,
+        `${f(KRESNA.referenceHa)} ha`,
+        `${f(KRESNA.thresholdShiftHa)} ha`,
+        f(KRESNA.plannedRuns),
+        `${f(KRESNA.primaryWind)} m/s`,
+        `${f(KRESNA.primaryToward)}°`,
+        f(KRESNA.primarySteps),
+        f(KRESNA.primaryJaccard, 2),
+        f(KRESNA.bestJaccard, 2),
+        `${f(KRESNA.bestToward)}°`,
+        f(KRESNA.threshold, 1),
+        f(KRESNA.predictedLowHa),
+        f(KRESNA.predictedHighHa),
+        `${f(KRESNA.observedShortHa)} ha`,
+        `${f(KRESNA.ignitionOffsetKm)} km`,
+        f(KRESNA.fittedRuns),
+        `${f(KRESNA.fittedGpuSeconds)} s`,
+        `${f(KRESNA.fittedCpuSeconds)} s`,
+        f(KRESNA.fittedJaccard, 2),
+        `${f(KRESNA.areaUncertaintyPercent)}%`,
+        f(MODEL.stepSeconds),
+        ...TESTS.rows.map(({ count }) => f(count)),
+        f(TESTS.engineCpu),
+        f(TESTS.engineGpu),
+        f(TESTS.engineEquivalence),
+        f(TESTS.axe),
+        f(TESTS.total),
+        f(DEFINITIONS.overlapPerfect),
+        f(DEFINITIONS.overlapNone),
+      ],
+    };
+  };
+
+  for (const language of ['en', 'bg'] as const) {
+    it(`each page shows the values of facts.ts (${language})`, async () => {
+      await act(async () => {
+        await i18n.changeLanguage(language);
+      });
+      const expected = shown(language);
+      for (const [name, Page] of [
+        ['guide', Guide],
+        ['how', HowItWorks],
+        ['method', Method],
+      ] as const) {
+        const { container, unmount } = render(<Page />);
+        const text = (container.textContent ?? '').replace(/ | /g, ' ');
+        for (const value of expected[name]) {
+          expect(text, `${name} (${language}) does not show "${value}"`).toContain(
+            value.replace(/ | /g, ' '),
+          );
+        }
+        unmount();
+      }
+    });
+  }
 
   it('cites files that exist', () => {
     for (const path of Object.values(SOURCES)) expect(() => read(path)).not.toThrow();

@@ -335,6 +335,8 @@ export default function HowItWorks(): JSX.Element {
           </ul>
           <figcaption>
             {t('how.gpu.caption', {
+              wind: number(SPEED.figureWind),
+              benchmarks: number(SPEED.rows.length),
               members: number(MODEL.members),
               steps: number(SPEED.steps),
               low: number(SPEED.speedupLow, 1),
