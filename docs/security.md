@@ -197,10 +197,12 @@ its hash. After any change to it, put the new hash in `deploy/Caddyfile`;
 - **Distributed floods are not stopped.** The limits count per visitor; many addresses at once
   can still fill the queue (then `503`) or load the API. There is no CDN or firewall service in
   front. The request budget lives in the API process's memory and resets on restart.
-- **A worker failure can fail a run.** When a GPU worker dies, its run is queued again and the
-  CPU worker may take it, because the 3 s claim delay no longer holds back an old run. A large run
-  can then exceed the 120 s engine timeout on the CPU and fail with `engine_error` (T-038
-  measurement). The worker claim code was not changed here.
+- **A worker failure can still fail a run when no GPU worker is free.** When a GPU worker dies,
+  its run is queued again. Since PR #189 the CPU worker's 3 s claim delay counts from the requeue,
+  so a free GPU worker takes it first (4 of 4 takeovers on 3 December,
+  [`docs/benchmarks/failover.md`](benchmarks/failover.md)). If no GPU worker is free, the CPU
+  worker takes it, and a large run can exceed the 120 s engine timeout and fail with
+  `engine_error` (seen twice before the fix on 2 December).
 - **HSTS covers the whole host name** `homelab.tail2580a5.ts.net` for a year in browsers that
   visited it: plain `http://` on any port of that name will be upgraded to HTTPS. Tailnet access by
   IP address or by the short name is not affected. To undo it, serve `max-age=0` over HTTPS for a
