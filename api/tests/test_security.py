@@ -2,6 +2,8 @@
 """Security behaviour of the API (T-077): client keys, flood limits, the queue cap, CSRF-style
 submissions, error bodies and the retention of client addresses. See docs/security.md."""
 
+from concurrent.futures import ThreadPoolExecutor
+from threading import Barrier
 from typing import Any
 
 import pytest
@@ -9,6 +11,7 @@ from fastapi.testclient import TestClient
 
 from wildfirebg_api.limits import RequestRateLimitMiddleware, rate_key
 from wildfirebg_api.main import create_app
+from wildfirebg_api.models import DomainError, RunRequest
 from wildfirebg_api.queue import FORGOTTEN_ADDRESS, QUEUE_FULL_RETRY_AFTER_S
 from wildfirebg_api.settings import Settings
 from wildfirebg_api.worker import Worker
@@ -94,6 +97,48 @@ def test_queue_cap_answers_503_with_retry_after(setup: Any, payload: Any) -> Non
     # A claimed run leaves the queue, so there is room again.
     assert service.queue.claim() is not None
     assert client.post("/v1/runs", json=payload).status_code == 202
+
+
+def test_queue_cap_holds_for_simultaneous_clients(setup: Any, payload: Any) -> None:
+    """With 99 of 100 places taken, eight different clients submitting at once get one place."""
+    _, service, _ = setup
+    service.settings.max_queued_runs = 100
+    request = RunRequest.model_validate(payload)
+    service.submit(request, "198.51.100.200")
+    with service.queue.connect() as conn:
+        conn.execute(
+            """INSERT INTO runs (id, state, request, engine_request, seed, client_address)
+            SELECT 'run_' || md5(g::text), 'queued', request, engine_request, seed, client_address
+            FROM runs, generate_series(1, 98) AS g"""
+        )
+        # A slow insert keeps each admission open for half a second after its count, so
+        # without one lock for all clients every thread would count 99 and pass.
+        conn.execute(
+            """CREATE FUNCTION slow_insert() RETURNS trigger LANGUAGE plpgsql AS
+            $$ BEGIN PERFORM pg_sleep(0.5); RETURN NEW; END $$"""
+        )
+        conn.execute(
+            "CREATE TRIGGER slow_insert BEFORE INSERT ON runs"
+            " FOR EACH ROW EXECUTE FUNCTION slow_insert()"
+        )
+    clients = [f"203.0.113.{number}" for number in range(1, 9)]
+    start = Barrier(len(clients))
+
+    def submit(address: str) -> str:
+        start.wait()
+        try:
+            service.submit(request, address)
+            return "accepted"
+        except DomainError as exc:
+            return f"{exc.status} {exc.error.code}"
+
+    with ThreadPoolExecutor(max_workers=len(clients)) as executor:
+        results = list(executor.map(submit, clients))
+    assert results.count("accepted") == 1, results
+    assert results.count("503 service_unavailable") == len(clients) - 1, results
+    with service.queue.connect() as conn:
+        queued = conn.execute("SELECT count(*) AS n FROM runs WHERE state = 'queued'").fetchone()
+    assert queued["n"] == 100
 
 
 def test_request_flood_gets_429_before_the_handler(setup: Any) -> None:
@@ -209,24 +254,30 @@ def test_public_run_metadata_has_no_client_address(setup: Any, payload: Any) -> 
 def test_finished_runs_forget_the_client_address(setup: Any, payload: Any) -> None:
     client, service, _ = setup
     queue = service.queue
-    old_finished, old_queued, recent_finished = (
+    ended_long_ago, ended_recently, old_queued, old_running = (
         client.post("/v1/runs", json=payload | {"max_steps": steps}).json()["id"]
-        for steps in (1, 2, 3)
+        for steps in (1, 2, 3, 4)
     )
     with queue.connect() as conn:
+        # Every run was created three days ago; the 24 hours count from when it finished.
+        conn.execute("UPDATE runs SET created_at = now() - interval '3 days'")
         conn.execute(
-            "UPDATE runs SET state = 'failed', finished_at = now() WHERE id IN (%s, %s)",
-            (old_finished, recent_finished),
+            "UPDATE runs SET state = 'succeeded', finished_at = now() - interval '25 hours'"
+            " WHERE id = %s",
+            (ended_long_ago,),
         )
         conn.execute(
-            "UPDATE runs SET created_at = now() - interval '25 hours' WHERE id IN (%s, %s)",
-            (old_finished, old_queued),
+            "UPDATE runs SET state = 'failed', finished_at = now() - interval '23 hours'"
+            " WHERE id = %s",
+            (ended_recently,),
         )
+        conn.execute("UPDATE runs SET state = 'running' WHERE id = %s", (old_running,))
     assert queue.forget_client_addresses(24) == 1
-    assert stored_address(service, old_finished) == FORGOTTEN_ADDRESS
-    # A queued run keeps its address until it finishes; a recent run keeps it for the window.
-    assert stored_address(service, old_queued) == "testclient"
-    assert stored_address(service, recent_finished) == "testclient"
+    assert stored_address(service, ended_long_ago) == FORGOTTEN_ADDRESS
+    # A run that ended less than 24 hours ago keeps its address, however old it is; a queued
+    # or running run keeps it until it finishes.
+    for run_id in (ended_recently, old_queued, old_running):
+        assert stored_address(service, run_id) == "testclient"
     assert queue.forget_client_addresses(24) == 0
 
 

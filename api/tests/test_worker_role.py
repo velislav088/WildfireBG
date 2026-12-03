@@ -162,8 +162,8 @@ def test_worker_role_can_forget_client_addresses(worker_database: tuple[Queue, Q
     run_id = owner.submit({"landscape_id": "synthetic-01"}, {}, 1, "198.51.100.1", 10)["id"]
     with owner.connect() as conn:
         conn.execute(
-            "UPDATE runs SET state = 'failed', created_at = now() - interval '2 days'"
-            " WHERE id = %s",
+            "UPDATE runs SET state = 'failed', created_at = now() - interval '2 days',"
+            " finished_at = now() - interval '2 days' WHERE id = %s",
             (run_id,),
         )
     assert worker_queue.forget_client_addresses(24) == 1

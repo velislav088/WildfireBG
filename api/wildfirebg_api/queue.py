@@ -20,6 +20,9 @@ RUN_ID = re.compile(r"run_[0-9a-f]{32}\Z")
 FORGOTTEN_ADDRESS = "forgotten"
 # Retry-After, in seconds, when the queue is full: about the time a worker needs to free a place.
 QUEUE_FULL_RETRY_AFTER_S = 60
+# The advisory lock that serialises the queue-cap check of all clients. PostgreSQL keeps locks with
+# two integer keys apart from the one-key (bigint) locks taken per client and per idempotency key.
+ADMISSION_LOCK_SQL = "SELECT pg_advisory_xact_lock(77, 1)"
 
 
 class Queue:
@@ -83,8 +86,11 @@ class Queue:
             if count["n"] >= rate_limit:
                 raise DomainError(ErrorCode.rate_limited, 429, "Submission limit reached")
             if max_queued is not None:
-                # Many clients together must not be able to bury the workers. Soft cap: two
-                # simultaneous submissions may both pass at the last place.
+                # Many clients together must not be able to bury the workers. One lock for all
+                # clients, held until this transaction commits its insert, makes the count and
+                # the insert atomic: two submissions can never both take the last place. It is
+                # always taken after the per-client lock, so the two cannot deadlock.
+                conn.execute(ADMISSION_LOCK_SQL)
                 queued = conn.execute(
                     "SELECT count(*) AS n FROM runs WHERE state = 'queued'"
                 ).fetchone()
@@ -331,17 +337,18 @@ class Queue:
             ).fetchone()["n"]
 
     def forget_client_addresses(self, retention_hours: float) -> int:
-        """Replace the client address of finished runs older than ``retention_hours``.
+        """Replace the client address of runs that finished more than ``retention_hours`` ago.
 
         The address is personal data and is only needed for the one-hour submission limit.
-        Queued and running runs keep theirs until they finish, so this never touches a row
-        that a claim, a heartbeat or a finish is updating. Returns the number of runs changed.
+        The time counts from the end of the run (``finished_at``). A queued or running run keeps
+        its address until it finishes, however old it is, so this never touches a row that a
+        claim, a heartbeat or a finish is updating. Returns the number of runs changed.
         """
         with self.connect() as conn:
             return conn.execute(
                 """UPDATE runs SET client_address = %s
                 WHERE state IN ('succeeded', 'failed', 'expired')
-                AND created_at <= CURRENT_TIMESTAMP - %s * interval '1 hour'
+                AND finished_at <= CURRENT_TIMESTAMP - %s * interval '1 hour'
                 AND client_address <> %s""",
                 (FORGOTTEN_ADDRESS, retention_hours, FORGOTTEN_ADDRESS),
             ).rowcount
