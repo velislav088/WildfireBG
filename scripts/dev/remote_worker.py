@@ -6,8 +6,9 @@ import json
 import os
 import subprocess
 import sys
+import time
 from collections import deque
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from pathlib import Path
 
@@ -31,6 +32,9 @@ RUNTIME = ROOT / "runs/remote-worker"
 CONFIG = ROOT / ".env.worker"
 PID = RUNTIME / "worker.pid.json"
 LOG = RUNTIME / "worker.log"
+TASK_NAME = "WildfireBG remote worker"
+# Pause before the supervisor restarts a worker process that raised.
+RESTART_DELAY_S = 10.0
 
 
 def read_config(path: Path) -> dict[str, str]:
@@ -150,8 +154,10 @@ def start(what_if: bool) -> None:
 
     uri = config["WILDFIRE_DATABASE_URL"]
     if not check_database(uri):
-        raise DemoError(
-            "PostgreSQL queue unreachable. Check the tailnet, database publish and worker login."
+        # Not fatal: at logon the tailnet may not be up yet, and the worker retries by itself.
+        print(
+            "PostgreSQL queue unreachable. Starting anyway; the worker keeps retrying. "
+            "Check the tailnet, database publish and worker login."
         )
     env = {
         key: value
@@ -231,9 +237,59 @@ def serve() -> int:
     return 0
 
 
+def serve_forever(
+    sleep: Callable[[float], None] = time.sleep,
+    should_stop: Callable[[], bool] = lambda: False,
+) -> int:
+    """Supervisor: run the worker again after any unexpected exit, with a pause.
+
+    The worker already retries database outages by itself. This catches the rest (an engine
+    start-up error, a crash of the Python code), so no human restarts the process.
+    """
+    while not should_stop():
+        serve()
+        sleep(RESTART_DELAY_S)
+    return 0
+
+
+def task_command(arguments: list[str]) -> int:
+    result = subprocess.run(
+        ["schtasks", *arguments], capture_output=True, text=True, check=False
+    )
+    # schtasks messages carry only the task name, never the worker configuration.
+    print((result.stdout or result.stderr).strip())
+    return result.returncode
+
+
+def install_task() -> int:
+    """Start the worker at every logon of this Windows user (restarts after a power cut)."""
+    script = ROOT / "scripts/dev/remote_worker.ps1"
+    action = (
+        f"powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -WindowStyle Hidden "
+        f'-File "{script}" start'
+    )
+    return task_command(
+        [
+            "/Create",
+            "/F",
+            "/SC",
+            "ONLOGON",
+            "/RL",
+            "LIMITED",
+            "/TN",
+            TASK_NAME,
+            "/TR",
+            action,
+        ]
+    )
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
-    parser.add_argument("command", choices=("start", "stop", "status", "serve"))
+    parser.add_argument(
+        "command",
+        choices=("start", "stop", "status", "serve", "install-task", "remove-task"),
+    )
     parser.add_argument(
         "--what-if", action="store_true", help="Check local startup prerequisites"
     )
@@ -241,7 +297,11 @@ def main() -> int:
     if args.what_if and args.command != "start":
         parser.error("--what-if requires start")
     if args.command == "serve":
-        return serve()
+        return serve_forever()
+    if args.command == "install-task":
+        return install_task()
+    if args.command == "remove-task":
+        return task_command(["/Delete", "/F", "/TN", TASK_NAME])
     try:
         if not RUNTIME.resolve().is_relative_to(ROOT):
             raise DemoError(

@@ -123,7 +123,10 @@ several that reach the same PostgreSQL. The rules for several workers:
 
 - **Heartbeat.** A claim sets a lease of `WILDFIRE_LEASE_SECONDS` (45 s). While the engine runs,
   a background thread renews the lease every third of that time, only for its own lease token. A
-  failed renewal is logged and retried; the engine is not killed. A worker that stops renewing
+  failed renewal is logged and retried; the engine is not killed. If the database is unreachable
+  the worker loop logs `worker_loop_failed`, retries with a backoff of 1 s doubling to 15 s and
+  never exits; a result that cannot be stored before the lease runs out is dropped and the run
+  is requeued. A worker that stops renewing
   (crashed, asleep, offline) loses its run once the lease expires. On its next
   queue iteration, an available worker handles the expired claim. A lease that
   has run out is never revived.

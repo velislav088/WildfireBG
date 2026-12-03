@@ -88,3 +88,14 @@ def test_landscape_gate_uses_the_pins_and_rejects_a_damaged_raster(
         launcher.DemoError, match="checksum verification failed for kresna"
     ):
         launcher.verify_landscapes(landscapes)
+
+
+def test_supervisor_restarts_the_worker_after_an_exit(
+    launcher: ModuleType, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    runs: list[int] = []
+    monkeypatch.setattr(launcher, "serve", lambda: runs.append(1) or 1)
+    sleeps: list[float] = []
+    assert launcher.serve_forever(sleeps.append, lambda: len(runs) >= 3) == 0
+    assert len(runs) == 3
+    assert sleeps == [launcher.RESTART_DELAY_S] * 3

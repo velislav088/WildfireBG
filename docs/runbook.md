@@ -275,9 +275,18 @@ never published. Check a completed public run's `device` for
 means the laptop used its CPU. `status` checks the saved process identity, probes
 the queue with the worker login and tails `runs/remote-worker/worker.log`.
 Per-attempt engine logs are in `runs/remote-worker/outputs/`. Use `stop` before
-deployed migrations or when you are finished. If Wi-Fi drops, the host can reclaim
-the run after its lease expires. After reconnecting, check `status` and rerun
-`start` if the worker exited.
+deployed migrations or when you are finished. If Wi-Fi drops or PostgreSQL is down,
+the host can reclaim the run after its lease expires. The worker does not exit: it logs
+`worker_loop_failed` and retries after 1 s, doubling to 15 s, then logs
+`worker_loop_recovered`. A result that cannot be stored before its lease runs out is
+dropped (`run_abandoned_locally`) and the run goes back to the queue. If the worker
+process itself raises, the launcher restarts it after 10 s.
+
+To start the worker after every Windows logon (power cut, reboot), run
+`.\scripts\dev\remote_worker.ps1 install-task` once. It registers the scheduled task
+`WildfireBG remote worker`, which runs `start` (a no-op if the worker already runs;
+`start` no longer refuses while PostgreSQL is unreachable, the worker keeps retrying).
+Remove it with `.\scripts\dev\remote_worker.ps1 remove-task`.
 
 To rotate the password, stop workers using this login, rerun the same provisioning
 command with a new password and update each worker's private configuration. Start
