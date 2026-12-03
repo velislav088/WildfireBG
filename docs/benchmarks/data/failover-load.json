@@ -1,0 +1,277 @@
+{
+  "kind": "load",
+  "date": "2026-12-02T19:37:39Z",
+  "base_url": "https://homelab.tail2580a5.ts.net",
+  "request": {
+    "landscape_id": "kresna",
+    "ignition": {
+      "lat": 41.80225,
+      "lon": 23.15231
+    },
+    "wind": {
+      "speed_ms": 6.0,
+      "toward_deg": 225.0
+    },
+    "ensemble_size": 500,
+    "max_steps": 400
+  },
+  "runs": 12,
+  "concurrency": 4,
+  "wall_s": 8.481,
+  "completed": 12,
+  "throughput_per_min": 84.893,
+  "rate_limit_waits": 0,
+  "summary": {
+    "all": {
+      "queue_wait_s": {
+        "n": 12,
+        "min": 0.444274,
+        "median": 0.863679,
+        "mean": 0.9547341666666668,
+        "max": 1.930538,
+        "p95": 1.930538
+      },
+      "compute_s": {
+        "n": 12,
+        "min": 0.602,
+        "median": 0.611,
+        "mean": 0.85125,
+        "max": 1.894,
+        "p95": 1.894
+      },
+      "run_duration_s": {
+        "n": 12,
+        "min": 0.731638,
+        "median": 0.7437505,
+        "mean": 0.9795918333333332,
+        "max": 2.014627,
+        "p95": 2.014627
+      },
+      "total_s": {
+        "n": 12,
+        "min": 1.175912,
+        "median": 1.8687895,
+        "mean": 1.9343260000000002,
+        "max": 2.672602,
+        "p95": 2.672602
+      },
+      "runs": 12
+    },
+    "cuda:NVIDIA GeForce GTX 1660": {
+      "queue_wait_s": {
+        "n": 8,
+        "min": 0.444274,
+        "median": 0.7942265,
+        "mean": 0.955870875,
+        "max": 1.930538,
+        "p95": 1.930538
+      },
+      "compute_s": {
+        "n": 8,
+        "min": 0.602,
+        "median": 0.608,
+        "mean": 0.624,
+        "max": 0.739,
+        "p95": 0.739
+      },
+      "run_duration_s": {
+        "n": 8,
+        "min": 0.731638,
+        "median": 0.7391985,
+        "mean": 0.755910625,
+        "max": 0.873813,
+        "p95": 0.873813
+      },
+      "total_s": {
+        "n": 8,
+        "min": 1.175912,
+        "median": 1.6065515,
+        "mean": 1.7117815,
+        "max": 2.672602,
+        "p95": 2.672602
+      },
+      "runs": 8
+    },
+    "cuda:NVIDIA GeForce RTX 5050 Laptop GPU": {
+      "queue_wait_s": {
+        "n": 4,
+        "min": 0.650227,
+        "median": 0.9867935000000001,
+        "mean": 0.9524607500000001,
+        "max": 1.186029,
+        "p95": 1.186029
+      },
+      "compute_s": {
+        "n": 4,
+        "min": 0.603,
+        "median": 1.363,
+        "mean": 1.30575,
+        "max": 1.894,
+        "p95": 1.894
+      },
+      "run_duration_s": {
+        "n": 4,
+        "min": 0.738145,
+        "median": 1.4775225,
+        "mean": 1.42695425,
+        "max": 2.014627,
+        "p95": 2.014627
+      },
+      "total_s": {
+        "n": 4,
+        "min": 1.924174,
+        "median": 2.464316,
+        "mean": 2.3794150000000003,
+        "max": 2.664854,
+        "p95": 2.664854
+      },
+      "runs": 4
+    }
+  },
+  "records": [
+    {
+      "ok": true,
+      "id": "run_cee3ad64673b4ced9720bd79c4740597",
+      "state": "succeeded",
+      "worker": "Homelab GTX 1660",
+      "device": "cuda:NVIDIA GeForce GTX 1660",
+      "client_total_s": 2.025,
+      "queue_wait_s": 0.832517,
+      "run_duration_s": 0.873813,
+      "total_s": 1.70633,
+      "compute_s": 0.739
+    },
+    {
+      "ok": true,
+      "id": "run_a52320097573443099b8bf9c30fc2299",
+      "state": "succeeded",
+      "worker": "Laptop RTX 5050",
+      "device": "cuda:NVIDIA GeForce RTX 5050 Laptop GPU",
+      "client_total_s": 3.175,
+      "queue_wait_s": 0.650227,
+      "run_duration_s": 2.014627,
+      "total_s": 2.664854,
+      "compute_s": 1.894
+    },
+    {
+      "ok": true,
+      "id": "run_67a34c844dfa4ab78ed9e221271646a2",
+      "state": "succeeded",
+      "worker": "Homelab GTX 1660",
+      "device": "cuda:NVIDIA GeForce GTX 1660",
+      "client_total_s": 2.31,
+      "queue_wait_s": 1.349242,
+      "run_duration_s": 0.745437,
+      "total_s": 2.094679,
+      "compute_s": 0.615
+    },
+    {
+      "ok": true,
+      "id": "run_54fa91dcd8ec46bd9ca59b03f7160b74",
+      "state": "succeeded",
+      "worker": "Homelab GTX 1660",
+      "device": "cuda:NVIDIA GeForce GTX 1660",
+      "client_total_s": 2.867,
+      "queue_wait_s": 1.930538,
+      "run_duration_s": 0.742064,
+      "total_s": 2.672602,
+      "compute_s": 0.612
+    },
+    {
+      "ok": true,
+      "id": "run_9039fbc72a2a416c9845e656e709d87b",
+      "state": "succeeded",
+      "worker": "Laptop RTX 5050",
+      "device": "cuda:NVIDIA GeForce RTX 5050 Laptop GPU",
+      "client_total_s": 2.595,
+      "queue_wait_s": 1.186029,
+      "run_duration_s": 0.738145,
+      "total_s": 1.924174,
+      "compute_s": 0.603
+    },
+    {
+      "ok": true,
+      "id": "run_5381efea47e64bc3885689c9b77e144b",
+      "state": "succeeded",
+      "worker": "Homelab GTX 1660",
+      "device": "cuda:NVIDIA GeForce GTX 1660",
+      "client_total_s": 1.728,
+      "queue_wait_s": 0.608744,
+      "run_duration_s": 0.736333,
+      "total_s": 1.345077,
+      "compute_s": 0.606
+    },
+    {
+      "ok": true,
+      "id": "run_567b544e7663420a86a244bba364e6de",
+      "state": "succeeded",
+      "worker": "Homelab GTX 1660",
+      "device": "cuda:NVIDIA GeForce GTX 1660",
+      "client_total_s": 1.63,
+      "queue_wait_s": 0.755936,
+      "run_duration_s": 0.750837,
+      "total_s": 1.506773,
+      "compute_s": 0.61
+    },
+    {
+      "ok": true,
+      "id": "run_671dae4cb61844288a5c8642ee1455fd",
+      "state": "succeeded",
+      "worker": "Laptop RTX 5050",
+      "device": "cuda:NVIDIA GeForce RTX 5050 Laptop GPU",
+      "client_total_s": 2.855,
+      "queue_wait_s": 0.894841,
+      "run_duration_s": 1.482413,
+      "total_s": 2.377254,
+      "compute_s": 1.364
+    },
+    {
+      "ok": true,
+      "id": "run_bddcdc70bc75493c99db24ea9794c89a",
+      "state": "succeeded",
+      "worker": "Homelab GTX 1660",
+      "device": "cuda:NVIDIA GeForce GTX 1660",
+      "client_total_s": 1.284,
+      "queue_wait_s": 0.444274,
+      "run_duration_s": 0.731638,
+      "total_s": 1.175912,
+      "compute_s": 0.602
+    },
+    {
+      "ok": true,
+      "id": "run_db3e7afa4da44c448c351ab1771d72ef",
+      "state": "succeeded",
+      "worker": "Homelab GTX 1660",
+      "device": "cuda:NVIDIA GeForce GTX 1660",
+      "client_total_s": 2.184,
+      "queue_wait_s": 1.078504,
+      "run_duration_s": 0.734901,
+      "total_s": 1.813405,
+      "compute_s": 0.606
+    },
+    {
+      "ok": true,
+      "id": "run_ff328882df71495b95145a652391e55b",
+      "state": "succeeded",
+      "worker": "Laptop RTX 5050",
+      "device": "cuda:NVIDIA GeForce RTX 5050 Laptop GPU",
+      "client_total_s": 3.252,
+      "queue_wait_s": 1.0787460000000002,
+      "run_duration_s": 1.472632,
+      "total_s": 2.551378,
+      "compute_s": 1.362
+    },
+    {
+      "ok": true,
+      "id": "run_522e7716bc584a66b91a91f79ec6c027",
+      "state": "succeeded",
+      "worker": "Homelab GTX 1660",
+      "device": "cuda:NVIDIA GeForce GTX 1660",
+      "client_total_s": 1.67,
+      "queue_wait_s": 0.647212,
+      "run_duration_s": 0.732262,
+      "total_s": 1.379474,
+      "compute_s": 0.602
+    }
+  ]
+}
