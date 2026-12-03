@@ -28,7 +28,7 @@
     "gpu": {
       "title": "Why it needs a graphics card",
       "text": "One simulated fire is only one possible outcome. A useful answer needs many, so the program runs {{members}} at once. A graphics card does thousands of small identical jobs side by side, which is the shape of this problem.",
-      "speed": "On an RTX 5050 laptop GPU the engine ran {{low}} to {{high}} times faster than one CPU thread.",
+      "speed": "On synthetic test landscapes, an RTX 5050 laptop GPU ran the engine {{low}} to {{high}} times faster than one CPU thread.",
       "check": "The graphics card version is checked against a plain CPU version of the same model: in {{runs}} test runs the largest difference was {{difference}}."
     },
     "trust": {
@@ -44,6 +44,7 @@
       "title": "Read more",
       "source": "Source code",
       "report": "Project report",
+      "api": "API documentation",
       "data": "Data sources and licences",
       "licence": "Licence: GPL-3.0-or-later"
     }

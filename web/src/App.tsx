@@ -10,7 +10,7 @@ import OverlayControls from './map/OverlayControls';
 import { gridBounds, insideBounds, type Bounds } from './map/bounds';
 import type { DecodedRaster } from './map/decoder';
 import CommandMenu, { type Command } from './ui/CommandMenu';
-import { navigate } from './router';
+import { Link, navigate } from './router';
 import LanguageSelect from './ui/LanguageSelect';
 import ThemeButton from './ui/ThemeButton';
 import {
@@ -131,7 +131,10 @@ export default function App({ api, mock = false }: Props): JSX.Element {
     setErrorCode(error instanceof ApiError ? error.code : 'generic');
   }, []);
   useEffect(() => {
-    document.title = t('app.title');
+    document.title = `${t('app.title')}: ${t('app.map')}`;
+    return () => {
+      document.title = t('app.title');
+    };
   }, [i18n.resolvedLanguage, t]);
   useEffect(() => {
     const controller = new AbortController();
@@ -480,6 +483,7 @@ export default function App({ api, mock = false }: Props): JSX.Element {
     },
     ...(
       [
+        ['home', '/'],
         ['cluster', '/cluster'],
         ['guide', '/guide'],
         ['how', '/how-it-works'],
@@ -725,7 +729,10 @@ export default function App({ api, mock = false }: Props): JSX.Element {
                         <span />
                       </div>
                     )}
-                    <p className="run-id">{t('status.runId', { id: run.id })}</p>
+                    <p className="run-id" title={run.id}>
+                      {/* The id starts with "run_"; the label already says so. */}
+                      {t('status.runId', { id: run.id.replace(/^run_/, '') })}
+                    </p>
                   </>
                 )}
               </section>
@@ -863,6 +870,21 @@ export default function App({ api, mock = false }: Props): JSX.Element {
         )}
       </main>
       <footer className="attribution">
+        <nav className="page-links" aria-label={t('app.pages')}>
+          {(
+            [
+              ['/', 'commands.home'],
+              ['/guide', 'commands.guide'],
+              ['/how-it-works', 'commands.how'],
+              ['/method', 'commands.method'],
+              ['/cluster', 'commands.cluster'],
+            ] as const
+          ).map(([to, key]) => (
+            <Link key={to} to={to}>
+              {t(key)}
+            </Link>
+          ))}
+        </nav>
         <p>{t('attribution.elevation')}</p>
         <p>{t('attribution.landCover')}</p>
         <p>{t('attribution.weather')}</p>

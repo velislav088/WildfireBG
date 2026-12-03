@@ -10,6 +10,7 @@ const App = lazy(() => import('./App'));
 const Home = lazy(() => import('./home/Home'));
 const Cluster = lazy(() => import('./cluster/Cluster'));
 const Learn = lazy(() => import('./learn/Learn'));
+const NotFound = lazy(() => import('./home/NotFound'));
 
 export default function Root({ api, mock }: { api: Api; mock: boolean }): JSX.Element {
   const route = useRoute();
@@ -21,6 +22,8 @@ export default function Root({ api, mock }: { api: Api; mock: boolean }): JSX.El
         <Cluster api={api} />
       ) : route === 'home' ? (
         <Home />
+      ) : route === 'notFound' ? (
+        <NotFound />
       ) : (
         <Learn page={route} />
       )}

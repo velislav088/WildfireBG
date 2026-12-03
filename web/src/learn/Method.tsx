@@ -287,7 +287,7 @@ export default function Method(): JSX.Element {
             </tfoot>
           </table>
         </div>
-        <Cite source={['report', 'testing']} />
+        <Cite source="testing" />
       </section>
 
       <section className="home-section" aria-labelledby="method-limits">

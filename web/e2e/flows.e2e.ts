@@ -49,7 +49,7 @@ for (const [language, locale] of [
       await runButton(page).click();
 
       await expect(page.getByText(locale.status.succeeded, { exact: true })).toBeVisible();
-      await expect(page.getByText(runLabel('run_e2e_1'))).toBeVisible();
+      await expect(page.getByText(runLabel('e2e_1'))).toBeVisible();
       await expect(overlay(page)).toBeVisible();
       // The fixture is a 64 x 64 raster; the overlay canvas has that size.
       await expect(overlay(page)).toHaveJSProperty('width', 64);

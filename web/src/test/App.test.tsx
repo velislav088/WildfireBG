@@ -41,7 +41,8 @@ describe('map run controls', () => {
     expect(button).toBeDisabled();
     fireEvent.change(screen.getByLabelText('Wind toward'), { target: { value: '225' } });
     fireEvent.click(button);
-    await screen.findByText(/run_mock_1/);
+    // The label says "Run" once: the id is shown without its "run_" prefix, whole in the title.
+    expect(await screen.findByText('Run mock_1')).toHaveAttribute('title', 'run_mock_1');
     await waitFor(() => expect(screen.getByTestId('probability-layer')).toBeInTheDocument());
     expect(
       screen.getByRole('img', { name: 'Burn probability from 0 to 100 percent' }),
@@ -52,6 +53,15 @@ describe('map run controls', () => {
     ).toBeInTheDocument();
   });
 
+  it('names the page in the tab and links to the other pages', async () => {
+    render(<App api={new MockApi()} />);
+    await screen.findByRole('button', { name: 'Run simulation' });
+    expect(document.title).toBe('WildfireBG: Map');
+    const pages = screen.getByRole('navigation', { name: 'Pages' });
+    const links = [...pages.querySelectorAll('a')].map((link) => link.getAttribute('href'));
+    expect(links).toEqual(['/', '/guide', '/how-it-works', '/method', '/cluster']);
+  });
+
   it('keeps opacity across replacement runs', async () => {
     render(<App api={new MockApi()} />);
     await screen.findByRole('button', { name: 'Run simulation' });
@@ -60,7 +70,7 @@ describe('map run controls', () => {
     const slider = await screen.findByRole('slider', { name: 'Overlay opacity' });
     fireEvent.change(slider, { target: { value: '0.25' } });
     fireEvent.click(screen.getByRole('button', { name: 'Run simulation' }));
-    await screen.findByText(/run_mock_2/);
+    await screen.findByText(/Run mock_2/);
     expect(await screen.findByRole('slider', { name: 'Overlay opacity' })).toHaveValue('0.25');
   });
 

@@ -57,7 +57,7 @@ test('the policy is the strict one: no unsafe-inline, no eval, no framing', () =
   expect(policy).not.toContain('unsafe-eval');
 });
 
-test('home, map with a run and the wind arrow, and the cluster page run under the policy', async ({
+test('home, map with a run and the wind arrow, cluster and not-found run under the policy', async ({
   page,
 }) => {
   const violations = await enforce(page);
@@ -92,6 +92,18 @@ test('home, map with a run and the wind arrow, and the cluster page run under th
 
   await page.goto('/cluster');
   await expect(page.locator('main')).toBeVisible();
+
+  // The not-found page (T-095), and the favicon every page links: img-src 'self' allows it.
+  await page.goto('/no-such-page');
+  await expect(page.locator('main h1')).toBeVisible();
+  const icon = await page.evaluate(async () => {
+    const href = document.querySelector('link[rel="icon"]')?.getAttribute('href') ?? '';
+    const image = new Image();
+    image.src = href;
+    await image.decode();
+    return href;
+  });
+  expect(icon).toBe('/favicon.svg');
 
   expect(violations).toEqual([]);
 });

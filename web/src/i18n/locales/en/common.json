@@ -13,6 +13,8 @@
   "app": {
     "title": "WildfireBG",
     "subtitle": "Explore how wind shapes fire spread",
+    "map": "Map",
+    "pages": "Pages",
     "instructions": "Choose an ignition point on the map, set the wind, then run a simulation.",
     "mock": "Demo mode with sample results",
     "live": "Connected to the simulation API",
@@ -113,6 +115,7 @@
     "lengthTo": "Simulation length: {{name}} ({{steps}} steps)",
     "run": "Simulation",
     "go": "Go to",
+    "home": "Home page",
     "cluster": "Cluster page",
     "guide": "Guide",
     "how": "How it works",

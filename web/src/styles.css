@@ -113,6 +113,21 @@ ol {
   margin: var(--space-0) 0;
   overflow-wrap: anywhere;
 }
+/* The way off the map to the other pages (T-095): quiet, one row above the credits. */
+.page-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-4);
+}
+.page-links a {
+  display: inline-flex;
+  align-items: center;
+  min-width: var(--target);
+  min-height: var(--target);
+  color: var(--action-text);
+  font-size: var(--text-xs);
+  font-weight: 500;
+}
 /* Without blur support, or for people who ask for less transparency, the panel is solid. */
 @supports not (backdrop-filter: blur(1px)) {
   .panel {
@@ -1297,7 +1312,8 @@ kbd {
   margin-top: var(--space-5);
 }
 .prerender .attribution {
-  min-height: 68px;
+  /* The credits and the row of page links above them. */
+  min-height: calc(68px + var(--target));
 }
 
 /* ---- Home page (T-058) ----------------------------------------------------------------- */
@@ -1494,6 +1510,26 @@ kbd {
   min-height: var(--target);
   color: var(--action-text);
   font-weight: 500;
+}
+
+/* ---- Unknown address (T-095) ----------------------------------------------------------- */
+.not-found {
+  padding-top: var(--space-8);
+}
+.not-found-map {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--target);
+  color: var(--action-text);
+  font-weight: 500;
+}
+.home a.brand {
+  min-height: var(--target);
+  color: var(--ink);
+  text-decoration: none;
+}
+.home a.brand:hover .wordmark {
+  text-decoration: underline;
 }
 @media (max-width: 760px) {
   .home-header,

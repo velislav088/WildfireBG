@@ -156,7 +156,7 @@ export default function Home(): JSX.Element {
                 <Link to={to}>{t(`home.links.${key}`)}</Link>
               </li>
             ))}
-            {(['source', 'report', 'data', 'licence'] as const).map((key) => (
+            {(['source', 'report', 'api', 'data', 'licence'] as const).map((key) => (
               <li key={key}>
                 <a href={LINKS[key]} rel="noreferrer">
                   {t(`home.links.${key}`)}

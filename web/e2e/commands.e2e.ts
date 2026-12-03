@@ -79,4 +79,25 @@ test.describe('command menu', () => {
     // Back closed the menu without leaving the app.
     await expect(page.getByLabel(en.controls.landscape)).toBeVisible();
   });
+
+  test('Escape gives focus back to the control that opened the menu', async ({ page }) => {
+    await mockApi(page);
+    await open(page, en);
+    const menu = page.getByRole('dialog', { name: en.commands.title });
+    const trigger = page.getByRole('button', { name: en.commands.open });
+    await trigger.click();
+    await expect(menu).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(menu).toBeHidden();
+    await expect(trigger).toBeFocused();
+
+    // From the keyboard shortcut: back to the field that had focus.
+    const direction = page.getByLabel(en.controls.direction);
+    await direction.focus();
+    await page.keyboard.press('ControlOrMeta+k');
+    await expect(menu).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(menu).toBeHidden();
+    await expect(direction).toBeFocused();
+  });
 });

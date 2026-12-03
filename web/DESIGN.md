@@ -186,7 +186,7 @@ map tiles. It is not part of CI. Images were reduced to 256 colours to keep them
 ## Pages and the home page (T-058)
 
 The site has two pages. **`/` is the home page** and **`/map` is the map app**. A small router
-(`src/router.tsx`, no dependency) reads the path; anything that is not `/map` is the home page. A
+(`src/router.tsx`, no dependency) reads the path; an unknown path is the not-found page (T-095). A
 page loads on demand (`src/Root.tsx`), so the home page never loads Leaflet, map tiles or the GeoTIFF
 decoder, and the map never loads the home page. The home page's text is its own locale file
 (`home.json`), loaded with the page. A web server must answer `/map` with `index.html`: Vite's
@@ -338,3 +338,19 @@ high. Everything (frame, pages, text, styles) loads on demand: the entry grew by
 (the three route names and three command labels in both languages) and the map's first screen by
 0.2 KiB (deployment build 125.039 to 125.253 KiB; default build 124.510 to 124.754), within the
 budget of 126 KiB. Screenshots: `docs/demo/screenshots/learn-v1/`.
+
+### Ways around the site (T-095)
+
+- **An unknown path is the not-found page,** not the home page: the home page's frame, a title, one
+  sentence, "Go to the home page" (`.button-primary`) and "Open the map". It is a lazy chunk with
+  its own text file (`notFound.json`). The server still answers it with HTTP 200, as it answers
+  every path with `index.html`.
+- **The map links to the other pages** in a quiet row above the credits in its footer (`.page-links`,
+  `--action-text`, `--text-xs`, 44 px targets). It reuses the command menu's labels; the map's
+  first screen grew by 0.27 KiB (deployment build 125.251 to 125.525 KiB).
+- **Every tab title is "WildfireBG: page",** the map's included ("WildfireBG: Map").
+- **The favicon is the brand mark** on a sage-12 tile with a sage-1 outline and an orange-9 ember
+  (`public/favicon.svg`), one version for both themes; the innermost ring is left out so it reads at
+  16 px.
+- **The command menu gives focus back** to the control that opened it when it closes without
+  running a command that moves focus.

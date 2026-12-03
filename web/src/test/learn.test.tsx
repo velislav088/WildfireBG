@@ -46,8 +46,8 @@ describe('routes', () => {
     expect(routeOf('/map')).toBe('map');
     expect(routeOf('/cluster')).toBe('cluster');
     expect(routeOf('/')).toBe('home');
-    expect(routeOf('/Guide')).toBe('home');
-    expect(routeOf('/constructor')).toBe('home');
+    expect(routeOf('/Guide')).toBe('notFound');
+    expect(routeOf('/constructor')).toBe('notFound');
   });
 });
 
@@ -158,19 +158,28 @@ describe('numbers', () => {
       ],
       ['uncertainty', report, `about ${KRESNA.areaUncertaintyPercent} percent`],
       ['plausibility', read(SOURCES.plausibility), `about ${MODEL.stepSeconds} s`],
-      [
-        'engine split',
-        report,
-        `${TESTS.engineCpu} on the CPU, ${TESTS.engineGpu} on the GPU (${TESTS.engineEquivalence} of them compare`,
-      ],
-      ['axe', report, `Playwright, ${TESTS.axe} of them with axe`],
-      ['total', read('docs/submission/readiness.md'), `${TESTS.total} test definitions`],
-      [
-        'tests date',
-        report,
-        `Status, ${new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(TESTS.date))}`,
-      ],
     ];
+    // The test table is a dated snapshot of docs/testing.md (T-095). readiness.md quotes the same
+    // snapshot, every row, in one sentence; the report keeps its own, earlier table.
+    const readiness = read('docs/submission/readiness.md');
+    const count = (id: string): number => TESTS.rows.find((row) => row.id === id)?.count ?? NaN;
+    const day = new Intl.DateTimeFormat('en-GB', {
+      day: 'numeric',
+      month: 'long',
+      timeZone: 'UTC',
+    }).format(new Date(TESTS.date));
+    cases.push(
+      [
+        'tests snapshot',
+        readiness,
+        `${TESTS.total} test definitions on ${day}, as on the method page: ` +
+          `${count('engine')} engine (${TESTS.engineCpu} on the CPU, ${TESTS.engineGpu} on the GPU, ` +
+          `${TESTS.engineEquivalence} of them compare the two), ${count('api')} API, ` +
+          `${count('web')} web, ${count('e2e')} browser (${TESTS.axe} of them with axe), ` +
+          `${count('deploy')} deployment, ${count('scripts')} scripts`,
+      ],
+      ['axe, readiness', readiness, `axe checks in ${TESTS.axe} browser tests`],
+    );
     expect(EQUIVALENCE.runs).toBe(EQUIVALENCE.scenarios.length * EQUIVALENCE.seeds.length);
     // The speed table: every row, and no other row.
     const speedRows = report
@@ -186,11 +195,10 @@ describe('numbers', () => {
     }
     const lows = SPEED.rows.map((row) => row.speedup);
     expect([Math.min(...lows), Math.max(...lows)]).toEqual([SPEED.speedupLow, SPEED.speedupHigh]);
-    // The test table: the report's dated rows, in order, and their total.
-    const counts = report.split('\n').filter((line) => /^\| [^|]*\(`[^|]*`\) \|/.test(line));
+    // The test table: the rows add up to the total, and the engine row to its two parts.
     const tested = TESTS.rows.map(({ count }) => count);
-    expect(counts.map((line) => Number(line.split('|').at(-2)?.trim()))).toEqual(tested);
     expect(tested.reduce((sum, count) => sum + count, 0)).toBe(TESTS.total);
+    expect(TESTS.engineCpu + TESTS.engineGpu).toBe(count('engine'));
     const lengths = read('web/src/App.tsx');
     for (const steps of MODEL.lengths)
       cases.push([`length ${steps}`, lengths, `steps: ${steps} }`]);
@@ -528,7 +536,6 @@ describe('the pages', () => {
       SOURCES.report,
       SOURCES.validation,
       SOURCES.plausibility,
-      SOURCES.report,
       SOURCES.testing,
       SOURCES.spreadModel,
     ]);
