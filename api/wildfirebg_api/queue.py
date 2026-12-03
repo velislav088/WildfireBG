@@ -16,6 +16,10 @@ from .models import ApiError, DomainError, ErrorCode
 logger = logging.getLogger(__name__)
 
 RUN_ID = re.compile(r"run_[0-9a-f]{32}\Z")
+# Stored in place of a client address once its retention has passed. Never a real address.
+FORGOTTEN_ADDRESS = "forgotten"
+# Retry-After, in seconds, when the queue is full: about the time a worker needs to free a place.
+QUEUE_FULL_RETRY_AFTER_S = 60
 
 
 class Queue:
@@ -53,7 +57,13 @@ class Queue:
         client: str,
         rate_limit: int,
         idempotency_key: str | None = None,
+        max_queued: int | None = None,
     ) -> dict:
+        """Queue a run for ``client`` unless its hourly limit or the queue cap is reached.
+
+        ``max_queued`` is the cap on runs queued by all clients together; None means no cap.
+        A replay of an idempotency key returns the earlier run before either limit applies.
+        """
         with self.connect() as conn:
             digest = self._key_digest(idempotency_key) if idempotency_key is not None else None
             if digest is not None:
@@ -72,6 +82,19 @@ class Queue:
             ).fetchone()
             if count["n"] >= rate_limit:
                 raise DomainError(ErrorCode.rate_limited, 429, "Submission limit reached")
+            if max_queued is not None:
+                # Many clients together must not be able to bury the workers. Soft cap: two
+                # simultaneous submissions may both pass at the last place.
+                queued = conn.execute(
+                    "SELECT count(*) AS n FROM runs WHERE state = 'queued'"
+                ).fetchone()
+                if queued["n"] >= max_queued:
+                    raise DomainError(
+                        ErrorCode.service_unavailable,
+                        503,
+                        "Queue is full",
+                        retry_after=QUEUE_FULL_RETRY_AFTER_S,
+                    )
             row = conn.execute(
                 """INSERT INTO runs
                 (id, state, request, engine_request, seed, client_address)
@@ -306,6 +329,22 @@ class Queue:
                 SELECT count(*) AS n FROM expired""",
                 (retention_hours,),
             ).fetchone()["n"]
+
+    def forget_client_addresses(self, retention_hours: float) -> int:
+        """Replace the client address of finished runs older than ``retention_hours``.
+
+        The address is personal data and is only needed for the one-hour submission limit.
+        Queued and running runs keep theirs until they finish, so this never touches a row
+        that a claim, a heartbeat or a finish is updating. Returns the number of runs changed.
+        """
+        with self.connect() as conn:
+            return conn.execute(
+                """UPDATE runs SET client_address = %s
+                WHERE state IN ('succeeded', 'failed', 'expired')
+                AND created_at <= CURRENT_TIMESTAMP - %s * interval '1 hour'
+                AND client_address <> %s""",
+                (FORGOTTEN_ADDRESS, retention_hours, FORGOTTEN_ADDRESS),
+            ).rowcount
 
 
 if __name__ == "__main__":

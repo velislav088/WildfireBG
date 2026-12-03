@@ -14,7 +14,7 @@ from starlette.exceptions import HTTPException
 from starlette.responses import Response
 
 from .engine import Engine, SubprocessEngine
-from .limits import BodyLimitMiddleware, client_address
+from .limits import BodyLimitMiddleware, RequestRateLimitMiddleware, client_address, rate_key
 from .models import (
     ARRIVAL_TIME_FILE,
     ClusterStats,
@@ -54,6 +54,12 @@ def create_app(
     app = FastAPI(title="WildfireBG", version="0.1.0", responses=errors)
     app.state.service = service
     app.add_middleware(BodyLimitMiddleware, max_bytes=settings.max_request_body_bytes)
+    # Added after the body limit, so it runs first; CORS, added next, wraps its 429 answers.
+    app.add_middleware(
+        RequestRateLimitMiddleware,
+        per_minute=settings.request_limit_per_minute,
+        trusted_proxies=settings.trusted_proxies,
+    )
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.cors_origins,
@@ -64,10 +70,13 @@ def create_app(
 
     @app.exception_handler(DomainError)
     async def domain_error(request: Request, exc: DomainError) -> JSONResponse:
+        retry_after = exc.retry_after
+        if retry_after is None and exc.status == 429:
+            retry_after = 3600  # the rolling hour of the submission limit (docs/api.md)
         return JSONResponse(
             status_code=exc.status,
             content=ErrorResponse(error=exc.error).model_dump(mode="json"),
-            headers={"Retry-After": "3600"} if exc.status == 429 else None,
+            headers={"Retry-After": str(retry_after)} if retry_after is not None else None,
         )
 
     @app.exception_handler(RequestValidationError)
@@ -135,7 +144,7 @@ def create_app(
             raise DomainError(ErrorCode.invalid_request, 422, "Use one idempotency key header")
         return service.submit(
             body,
-            client_address(request, settings.trusted_proxies),
+            rate_key(client_address(request, settings.trusted_proxies)),
             idempotency_keys[0] if idempotency_keys is not None else None,
         )
 
