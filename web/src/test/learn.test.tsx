@@ -416,7 +416,7 @@ describe('the pages', () => {
       'Как да използвате картата',
     );
     expect(screen.getByText(/То не е прогноза\./)).toBeInTheDocument();
-    expect(screen.getByText(/100, 400 или 1000 стъпки/)).toBeInTheDocument();
+    expect(screen.getByText(/всеки симулиран пожар: 100, 400 или 1000./)).toBeInTheDocument();
   });
 
   it('how it works: the model, the toy ensemble and the parts of the system', async () => {
