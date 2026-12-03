@@ -191,24 +191,64 @@ def test_a_run_that_waited_long_enough_goes_to_the_delayed_worker(setup: Any, pa
     run_id = client.post("/v1/runs", json=payload).json()["id"]
     with service.queue.connect() as conn:
         conn.execute(
-            "UPDATE runs SET created_at = CURRENT_TIMESTAMP - interval '5 seconds' WHERE id = %s",
+            "UPDATE runs SET queued_at = CURRENT_TIMESTAMP - interval '5 seconds' WHERE id = %s",
             (run_id,),
         )
     assert service.queue.claim(lease_seconds=60, worker="cpu", claim_delay_s=3)["id"] == run_id
 
 
-def test_a_requeued_run_is_not_delayed_again(setup: Any, payload: Any) -> None:
+def test_a_requeued_run_is_delayed_again_from_the_requeue(setup: Any, payload: Any) -> None:
     client, service, _ = setup
     run_id = client.post("/v1/runs", json=payload).json()["id"]
     with service.queue.connect() as conn:
         conn.execute(
-            "UPDATE runs SET created_at = CURRENT_TIMESTAMP - interval '60 seconds' WHERE id = %s",
+            "UPDATE runs SET created_at = CURRENT_TIMESTAMP - interval '60 seconds',"
+            " queued_at = CURRENT_TIMESTAMP - interval '60 seconds' WHERE id = %s",
             (run_id,),
         )
     service.queue.claim(lease_seconds=60)
     expire(service, run_id)
+    assert service.queue.requeue_expired() == 1
+    assert service.queue.claim(lease_seconds=60, worker="cpu", claim_delay_s=3) is None
+    with service.queue.connect() as conn:
+        conn.execute(
+            "UPDATE runs SET queued_at = CURRENT_TIMESTAMP - interval '4 seconds' WHERE id = %s",
+            (run_id,),
+        )
+    assert service.queue.claim(lease_seconds=60, worker="cpu", claim_delay_s=3)["id"] == run_id
+
+
+def test_a_requeued_run_is_claimable_at_once_without_a_delay(setup: Any, payload: Any) -> None:
+    client, service, _ = setup
+    run_id = client.post("/v1/runs", json=payload).json()["id"]
+    service.queue.claim(lease_seconds=60)
+    expire(service, run_id)
     service.queue.requeue_expired()
-    assert service.queue.claim(lease_seconds=60, claim_delay_s=3)["id"] == run_id
+    assert service.queue.claim(lease_seconds=60, worker="gpu", claim_delay_s=0)["id"] == run_id
+
+
+def test_the_migration_backfills_queued_at_on_existing_rows(setup: Any, payload: Any) -> None:
+    client, service, _ = setup
+    run_id = client.post("/v1/runs", json=payload).json()["id"]
+    with service.queue.connect() as conn:
+        conn.execute("ALTER TABLE runs DROP COLUMN queued_at")
+        conn.execute(
+            "UPDATE runs SET created_at = CURRENT_TIMESTAMP - interval '2 hours' WHERE id = %s",
+            (run_id,),
+        )
+    service.queue.migrate()
+    with service.queue.connect() as conn:
+        same = conn.execute(
+            "SELECT queued_at = created_at AS same FROM runs WHERE id = %s", (run_id,)
+        ).fetchone()
+        column = conn.execute(
+            "SELECT is_nullable, column_default FROM information_schema.columns"
+            " WHERE table_schema = current_schema() AND table_name = 'runs'"
+            " AND column_name = 'queued_at'"
+        ).fetchone()
+    assert same["same"]
+    assert column["is_nullable"] == "NO"
+    assert "CURRENT_TIMESTAMP" in column["column_default"].upper()
 
 
 def test_a_worker_claims_only_landscapes_it_can_serve(setup: Any, payload: Any) -> None:

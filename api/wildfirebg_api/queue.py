@@ -43,6 +43,7 @@ class Queue:
                 "0003_run_outputs.sql",
                 "0004_queue_workers.sql",
                 "0005_cluster_telemetry.sql",
+                "0006_queued_at.sql",
             ):
                 conn.execute(files("wildfirebg_api.migrations").joinpath(name).read_text())
             self.cluster.backfill(conn)
@@ -159,10 +160,10 @@ class Queue:
     ) -> dict | None:
         """Claim the oldest queued run this worker may take, or return None.
 
-        ``claim_delay_s``: only runs queued for at least this long (a CPU worker waits so that
-        a GPU worker is first). ``landscapes``: only runs for these landscape ids (None means
-        any, an empty list means none). A claim sets the lease, counts the attempt and records
-        the worker (ADR-0019).
+        ``claim_delay_s``: only runs queued (or requeued) for at least this long (a CPU worker
+        waits so that a GPU worker is first). ``landscapes``: only runs for these landscape ids
+        (None means any, an empty list means none). A claim sets the lease, counts the attempt
+        and records the worker (ADR-0019).
         """
         with self.connect() as conn:
             registration = conn.execute(
@@ -176,7 +177,7 @@ class Queue:
                 lease_until = CURRENT_TIMESTAMP + %s * interval '1 second', lease_token = %s,
                 attempts = attempts + 1, worker = %s, worker_instance_id = %s, public_worker = %s
                 WHERE id = (SELECT id FROM runs WHERE state = 'queued'
-                    AND created_at <= CURRENT_TIMESTAMP - %s * interval '1 second'
+                    AND queued_at <= CURRENT_TIMESTAMP - %s * interval '1 second'
                     AND (%s::text[] IS NULL OR request->>'landscape_id' = ANY(%s::text[]))
                     ORDER BY created_at, id FOR UPDATE SKIP LOCKED LIMIT 1)
                 RETURNING *""",
@@ -228,7 +229,8 @@ class Queue:
             requeued = conn.execute(
                 """UPDATE runs SET state = 'queued', lease_token = NULL,
                 lease_until = NULL, started_at = NULL, public_worker = NULL,
-                worker_instance_id = NULL WHERE state = 'running'
+                worker_instance_id = NULL, queued_at = CURRENT_TIMESTAMP
+                WHERE state = 'running'
                 AND lease_until <= CURRENT_TIMESTAMP AND attempts < %s
                 RETURNING id, worker, attempts""",
                 (max_attempts,),
