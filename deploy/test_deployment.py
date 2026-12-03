@@ -1,8 +1,10 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Offline regression checks for deployment input and data boundaries."""
 
+import base64
 import hashlib
 import json
+import re
 import tempfile
 import unittest
 from pathlib import Path
@@ -12,12 +14,182 @@ from validate import validate
 
 PUBLIC_ORIGIN = "https://funnel.example.invalid"
 PASSWORD = "example-only-nondefault_A7Yq92"
+DEPLOY = Path(__file__).resolve().parent
+# Site blocks start at the beginning of a line; "servers :80 {" in the options does not.
+PLAIN_SITE = "\n:80 {"
+FUNNEL_SITE = "\nhttp://:81 {"
+
+
+def block(text: str, opener: str) -> str:
+    """The body of the first `opener ... {` block, up to its matching brace."""
+    start = text.index(opener) + len(opener)
+    depth = 1
+    for index in range(start, len(text)):
+        depth += {"{": 1, "}": -1}.get(text[index], 0)
+        if depth == 0:
+            return text[start:index]
+    raise ValueError(f"unclosed block {opener!r}")
+
+
+def service(compose: str, name: str) -> str:
+    """The lines of one Compose service, up to the next service or top-level key."""
+    match = re.search(rf"(?ms)^  {re.escape(name)}:\n(.*?)(?=^  \S|^\S)", compose)
+    assert match, name
+    return match.group(1)
+
+
+class SecurityConfigurationTests(unittest.TestCase):
+    """Security headers, limits and container privileges (T-077, docs/security.md)."""
+
+    caddyfile = (DEPLOY / "Caddyfile").read_text(encoding="utf-8")
+    compose = (DEPLOY / "docker-compose.yml").read_text(encoding="utf-8")
+
+    def test_web_policy_allows_exactly_the_inline_scripts_of_the_page(self) -> None:
+        # The bytes the browser hashes: the text between <script> and </script>.
+        html = (DEPLOY.parent / "web" / "index.html").read_bytes().decode("utf-8")
+        bodies = re.findall(
+            r"<script(?![^>]*\bsrc=)[^>]*>(.*?)</script>", html, re.DOTALL
+        )
+        self.assertTrue(bodies)
+        expected = {
+            "'sha256-"
+            + base64.b64encode(hashlib.sha256(body.encode()).digest()).decode()
+            + "'"
+            for body in bodies
+        }
+        policy = re.search(
+            r'header @web Content-Security-Policy "([^"]+)"', self.caddyfile
+        ).group(1)
+        script_src = next(
+            part.split()[1:]
+            for part in policy.split(";")
+            if part.split()[:1] == ["script-src"]
+        )
+        self.assertEqual({v for v in script_src if v.startswith("'sha256-")}, expected)
+        for keyword in ("'unsafe-inline'", "'unsafe-eval'"):
+            self.assertNotIn(keyword, policy)
+        for directive in ("frame-ancestors 'none'", "object-src 'none'"):
+            self.assertIn(directive, policy)
+
+    def test_every_response_gets_the_security_headers(self) -> None:
+        snippet = block(self.caddyfile, "(security_headers) {")
+        headers = block(snippet, "header {")
+        for line in (
+            "X-Content-Type-Options nosniff",
+            "X-Frame-Options DENY",
+            "Referrer-Policy strict-origin-when-cross-origin",
+            "Cross-Origin-Opener-Policy same-origin",
+            "Permissions-Policy ",
+        ):
+            self.assertIn(line, headers)
+        # A deletion inside the block would defer all of it, and error responses would
+        # go out without these headers.
+        self.assertNotRegex(headers, r"(?m)^\s*-|\bdefer\b")
+        self.assertIn("header -Server", snippet)
+        app = block(self.caddyfile, "(app) {")
+        self.assertIn("import security_headers", app)
+        for site in (PLAIN_SITE, FUNNEL_SITE):
+            self.assertIn("import app", block(self.caddyfile, site))
+        for matcher in ("@api_data", "@api_docs", "@web"):
+            self.assertRegex(
+                app,
+                rf"header {matcher} Content-Security-Policy \"[^\"]*"
+                r"frame-ancestors 'none'",
+            )
+
+    def test_hsts_only_on_the_https_funnel_listener(self) -> None:
+        funnel = block(self.caddyfile, FUNNEL_SITE)
+        self.assertIn('header Strict-Transport-Security "max-age=31536000"', funnel)
+        self.assertNotIn("Strict-Transport-Security", block(self.caddyfile, PLAIN_SITE))
+        self.assertEqual(self.caddyfile.count("Strict-Transport-Security"), 1)
+        # Anything that did not come through the host's Funnel publish is refused first.
+        self.assertLess(
+            funnel.index("respond @outside_funnel 403"), funnel.index("import app")
+        )
+
+    def test_client_address_comes_only_from_the_trusted_hop(self) -> None:
+        options = block(self.caddyfile, "{")
+        funnel = block(options, "servers {$WILDFIRE_FUNNEL_LISTEN:127.0.0.1}:81 {")
+        self.assertRegex(
+            funnel, r"trusted_proxies static \{\$WILDFIRE_COMPOSE_GATEWAY:[\d.]+\}/32\n"
+        )
+        self.assertIn("trusted_proxies_strict", funnel)
+        self.assertIn("client_ip_headers X-Forwarded-For", funnel)
+        tunnel = block(options, "servers :80 {")
+        self.assertRegex(
+            tunnel, r"trusted_proxies static \{\$WILDFIRE_TUNNEL_ADDRESS:[\d.]+\}/32\n"
+        )
+        self.assertIn("client_ip_headers CF-Connecting-IP", tunnel)
+        # The API trusts only Caddy, and Caddy replaces whatever the client sent.
+        self.assertIn("header_up X-Forwarded-For {client_ip}", self.caddyfile)
+        self.assertIn(
+            "WILDFIRE_TRUSTED_PROXIES: ${WILDFIRE_CADDY_ADDRESS:-172.30.84.2}/32",
+            self.compose,
+        )
+
+    def test_body_size_and_slow_clients_are_bounded(self) -> None:
+        self.assertRegex(
+            block(self.caddyfile, "(app) {"), r"request_body \{\s+max_size 1MB\s+\}"
+        )
+        options = block(self.caddyfile, "{")
+        for server in (
+            "servers :80 {",
+            "servers {$WILDFIRE_FUNNEL_LISTEN:127.0.0.1}:81 {",
+        ):
+            timeouts = block(block(options, server), "timeouts {")
+            self.assertIn("read_header 10s", timeouts)
+            self.assertIn("read_body 30s", timeouts)
+        transport = block(self.caddyfile, "transport http {")
+        self.assertIn("dial_timeout 5s", transport)
+        self.assertIn("response_header_timeout 30s", transport)
+
+    def test_containers_run_without_privileges(self) -> None:
+        anchor = self.compose[
+            self.compose.index("x-api: &api") : self.compose.index("\nservices:")
+        ]
+        self.assertIn("cap_drop: [ALL]", anchor)
+        self.assertIn("'no-new-privileges:true'", anchor)
+        for name in ("api", "worker-cpu", "migrate", "landscapes", "config-check"):
+            self.assertIn("<<: *api", service(self.compose, name))
+        for name in ("api", "worker-cpu"):
+            definition = service(self.compose, name)
+            self.assertIn("read_only: true", definition)
+            self.assertNotIn("user:", definition)
+        self.assertIn(
+            "cap_add: [CHOWN, DAC_OVERRIDE, FOWNER]",
+            service(self.compose, "landscapes"),
+        )
+        caddy = service(self.compose, "caddy")
+        for line in (
+            "cap_drop: [ALL]",
+            "cap_add: [NET_BIND_SERVICE]",
+            "'no-new-privileges:true'",
+            "read_only: true",
+        ):
+            self.assertIn(line, caddy)
+        self.assertNotIn("privileged", self.compose)
+        self.assertNotIn("docker.sock", self.compose)
+        dockerfile = (DEPLOY / "Dockerfile.api").read_text(encoding="utf-8")
+        self.assertRegex(dockerfile, r"(?m)^USER wildfire$")
+
+    def test_limits_have_safe_defaults_and_can_be_raised_without_editing(self) -> None:
+        for line in (
+            "WILDFIRE_RATE_LIMIT_PER_HOUR: ${WILDFIRE_RATE_LIMIT_PER_HOUR:-30}",
+            "WILDFIRE_REQUEST_LIMIT_PER_MINUTE: ${WILDFIRE_REQUEST_LIMIT_PER_MINUTE:-1800}",
+            "WILDFIRE_MAX_QUEUED_RUNS: ${WILDFIRE_MAX_QUEUED_RUNS:-100}",
+            "WILDFIRE_MAX_REQUEST_BODY_BYTES: 65536",
+            "WILDFIRE_CLIENT_ADDRESS_RETENTION_HOURS: 24",
+        ):
+            self.assertIn(line, self.compose)
 
 
 class DeploymentTests(unittest.TestCase):
     def test_api_proxy_routes_public_documentation(self) -> None:
         caddyfile = Path(__file__).with_name("Caddyfile").read_text(encoding="utf-8")
-        self.assertIn("@api path /v1/* /openapi.json /docs /redoc /docs/oauth2-redirect\n", caddyfile)
+        self.assertIn(
+            "@api path /v1/* /openapi.json /docs /redoc /docs/oauth2-redirect\n",
+            caddyfile,
+        )
         self.assertRegex(caddyfile, r"handle @api \{\s+reverse_proxy api:8000 \{")
 
     def test_proxy_addresses_must_be_outside_dynamic_pool(self):

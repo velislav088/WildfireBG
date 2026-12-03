@@ -16,8 +16,9 @@
     <title>WildfireBG</title>
     <!--
       Theme: apply a saved light or dark choice before the first paint, so it does not flash.
-      With no saved choice nothing is set and the CSS follows the system. If a Content-Security-
-      Policy is ever added, this script needs its hash in script-src.
+      With no saved choice nothing is set and the CSS follows the system. The site's Content-
+      Security-Policy (deploy/Caddyfile) allows this script by its SHA-256: after any change to
+      it, put the new hash there (deploy/test_deployment.py fails until they match).
     -->
     <script>
       try {

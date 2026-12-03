@@ -34,9 +34,17 @@ class ErrorResponse(BaseModel):
 
 
 class DomainError(Exception):
-    def __init__(self, code: ErrorCode, status: int, message: str = "Request failed") -> None:
+    def __init__(
+        self,
+        code: ErrorCode,
+        status: int,
+        message: str = "Request failed",
+        retry_after: int | None = None,
+    ) -> None:
         self.error = ApiError(code=code, message=message)
         self.status = status
+        # Seconds for the Retry-After header. A 429 without a value keeps the documented 3600.
+        self.retry_after = retry_after
 
 
 class Ignition(StrictModel):

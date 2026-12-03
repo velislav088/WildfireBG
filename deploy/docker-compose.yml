@@ -16,11 +16,18 @@ x-api: &api
     WILDFIRE_TRUSTED_PROXIES: ${WILDFIRE_CADDY_ADDRESS:-172.30.84.2}/32
     WILDFIRE_MAX_GRID_CELLS: 512
     WILDFIRE_MAX_ENSEMBLE: 2000
-    WILDFIRE_RATE_LIMIT_PER_HOUR: 30
+    # Limits and data minimisation: docs/security.md. Overrides go in deploy/.env.
+    WILDFIRE_RATE_LIMIT_PER_HOUR: ${WILDFIRE_RATE_LIMIT_PER_HOUR:-30}
+    WILDFIRE_REQUEST_LIMIT_PER_MINUTE: ${WILDFIRE_REQUEST_LIMIT_PER_MINUTE:-1800}
+    WILDFIRE_MAX_QUEUED_RUNS: ${WILDFIRE_MAX_QUEUED_RUNS:-100}
     WILDFIRE_MAX_REQUEST_BODY_BYTES: 65536
     WILDFIRE_MAX_OUTPUT_BYTES: 16777216
     WILDFIRE_OUTPUT_RETENTION_HOURS: 168
+    WILDFIRE_CLIENT_ADDRESS_RETENTION_HOURS: 24
   networks: [default]
+  # The Python services run as uid 10001 with no Linux capabilities and cannot gain any.
+  cap_drop: [ALL]
+  security_opt: ['no-new-privileges:true']
 services:
   config-check:
     <<: *api
@@ -55,7 +62,9 @@ services:
       retries: 12
   landscapes:
     <<: *api
+    # Root only to hand the runs volume to uid 10001; it keeps just the capabilities for that.
     user: root
+    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER]
     command: [python, deploy/landscapes.py]
     volumes: [landscapes:/landscapes, runs:/runs]
     restart: 'no'
@@ -67,6 +76,9 @@ services:
     restart: 'no'
   api:
     <<: *api
+    # The API writes nothing to disk: the image is read-only and /tmp is in memory.
+    read_only: true
+    tmpfs: [/tmp]
     volumes: [landscapes:/landscapes:ro, runs:/runs:ro]
     depends_on:
       migrate: {condition: service_completed_successfully}
@@ -87,6 +99,9 @@ services:
       WILDFIRE_LEASE_SECONDS: 45
       WILDFIRE_MAX_ATTEMPTS: 3
     command: [python, -m, wildfirebg_api.worker]
+    # The worker writes only run outputs to the runs volume.
+    read_only: true
+    tmpfs: [/tmp]
     volumes: [landscapes:/landscapes:ro, runs:/runs]
     depends_on:
       migrate: {condition: service_completed_successfully}
@@ -106,6 +121,13 @@ services:
     environment:
       WILDFIRE_COMPOSE_GATEWAY: ${WILDFIRE_COMPOSE_GATEWAY:-172.30.84.1}
       WILDFIRE_TUNNEL_ADDRESS: ${WILDFIRE_TUNNEL_ADDRESS:-172.30.84.3}
+    # Caddy needs only to bind ports 80 and 81. Its state (no certificates: TLS ends at the
+    # tunnel) lives in memory, so the image stays read-only.
+    cap_drop: [ALL]
+    cap_add: [NET_BIND_SERVICE]
+    security_opt: ['no-new-privileges:true']
+    read_only: true
+    tmpfs: [/data, /config, /tmp]
     networks:
       default:
         ipv4_address: ${WILDFIRE_CADDY_ADDRESS:-172.30.84.2}

@@ -91,6 +91,7 @@ class Service:
             client,
             self.settings.rate_limit_per_hour,
             idempotency_key,
+            max_queued=self.settings.max_queued_runs,
         )
         return self._submission(row)
 

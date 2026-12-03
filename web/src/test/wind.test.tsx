@@ -136,7 +136,9 @@ describe('wind arrow', () => {
   it('is decorative: hidden from screen readers and turned by the direction', () => {
     const icon = windArrowIcon(90);
     expect(icon.options.html).toContain('aria-hidden="true"');
-    expect(icon.options.html).toContain('rotate(90deg)');
+    expect(icon.options.html).toContain('transform="rotate(90)"');
+    // No inline style: the Content-Security-Policy allows no style attributes (T-077).
+    expect(icon.options.html).not.toContain('style=');
   });
 });
 
