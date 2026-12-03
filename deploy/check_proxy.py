@@ -69,6 +69,9 @@ def check_budget(mode: str, origin: str) -> None:
         if mode == "cloudflare"
         else ("198.51.100.3", "2001:db8::4")
     )
+    # The budget of an IPv6 client is kept for its whole /64 network, the block one home or
+    # phone receives, so that is what the run records (docs/security.md, T-077).
+    second_key = "2001:db8::/64" if second == "2001:db8::4" else second
 
     def submit_as(client: str, number: int) -> tuple[int, dict]:
         forged = f"203.0.113.{number + 1}"
@@ -87,7 +90,7 @@ def check_budget(mode: str, origin: str) -> None:
     assert status == 429 and body["error"]["code"] == "rate_limited", body
     status, body = submit_as(second, 0)
     assert status == 202, (status, body)
-    assert stored_address(body["id"]) == second, body
+    assert stored_address(body["id"]) == second_key, body
 
 
 if __name__ == "__main__":

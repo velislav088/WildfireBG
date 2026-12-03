@@ -121,6 +121,23 @@ is in brackets. If a question goes beyond this list, "we have not measured that"
    network. The `/cluster` page shows which are online; say only what it shows that day. The time to
    take over when a worker disappears has not been measured. (Report 3, `docs/api.md`.)
 
+## Security
+
+29c. **Is the public site safe to open?** There are no accounts, no cookies and no code from users:
+   a visitor sends numbers, and the server runs a fixed engine with a fixed configuration. Every
+   field is validated and capped, every database query is parameterised, and the browser gets a
+   strict Content-Security-Policy, no framing and HSTS. (`docs/security.md`.)
+29d. **What stops someone from flooding it?** Three limits: 30 runs per visitor an hour,
+   1,800 requests per visitor a minute and at most 100 queued runs; the proxy also cuts off slow
+   and oversized requests. Many addresses at once can still fill the queue; there is no firewall
+   service in front. (`docs/security.md`, "Known gaps".)
+29e. **Do you store personal data?** Only the visitor's IP address, for the rate limit. It is
+   replaced with "forgotten" 24 hours after the run ends, and it is in no answer of the API.
+   (`docs/security.md`, "Data protection".)
+29f. **Is everyone behind the tunnel one visitor?** No. Tailscale Funnel passes the real address,
+   and the proxy accepts it only from that hop, so a forged header changes nothing. A whole IPv6
+   `/64` counts as one visitor, so changing addresses inside it does not help. (`docs/security.md`.)
+
 ## Project and licence
 
 29. **What licence is it under?** The code is GPL-3.0-or-later. The data keep their own licences: the

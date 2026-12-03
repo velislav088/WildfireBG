@@ -74,7 +74,10 @@ starting the API. Then start [Vite with the local API URL](../web/README.md#run)
 | `WILDFIRE_ENGINE_TIMEOUT_S` | `120`; positive finite deadline; child is killed and waited for on timeout |
 | `WILDFIRE_MAX_GRID_CELLS` | `512`; maximum length of either grid dimension |
 | `WILDFIRE_MAX_ENSEMBLE` | `2000`; operator may reduce the HTTP contract cap |
-| `WILDFIRE_RATE_LIMIT_PER_HOUR` | `30` successful submissions per client address |
+| `WILDFIRE_RATE_LIMIT_PER_HOUR` | `30` successful submissions per client. A client is one IPv4 address or one IPv6 `/64` network, which is also what the run stores |
+| `WILDFIRE_REQUEST_LIMIT_PER_MINUTE` | `1800`; requests of any kind per client per minute, in bursts of up to a sixth of that, kept in the API process's memory. Above it: `429 rate_limited` with the seconds to wait in `Retry-After`. `0` turns it off |
+| `WILDFIRE_MAX_QUEUED_RUNS` | `100`; with this many runs queued, a new submission gets `503 service_unavailable` with `Retry-After: 60`. A replay of an idempotency key still works |
+| `WILDFIRE_CLIENT_ADDRESS_RETENTION_HOURS` | `24`; a worker replaces the client address of a finished run older than this with `forgotten` |
 | `WILDFIRE_MAX_REQUEST_BODY_BYTES` | `65536`; positive maximum received HTTP body bytes |
 | `WILDFIRE_TRUSTED_PROXIES` | empty; comma-separated IP addresses/CIDRs for trusted proxies only |
 | `WILDFIRE_CORS_ORIGINS` | `http://localhost:5173`; comma-separated origins |

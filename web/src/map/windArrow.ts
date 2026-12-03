@@ -21,13 +21,16 @@ export function tipOffset(towardDeg: number): { x: number; y: number } {
 export function windArrowIcon(towardDeg: number): L.DivIcon {
   const half = BOX / 2;
   const shape = `M0 ${-TAIL}V${-TIP + 6}M-7 ${-TIP + 14}L0 ${-TIP + 4}L7 ${-TIP + 14}`;
+  // The SVG transform attribute turns the arrow about the centre of the viewBox. It is not an
+  // inline style, which the site's Content-Security-Policy refuses (docs/security.md).
   const svg =
     `<svg class="wind-arrow-svg" viewBox="${-half} ${-half} ${BOX} ${BOX}" width="${BOX}" height="${BOX}" ` +
-    `aria-hidden="true" focusable="false" style="transform: rotate(${towardDeg}deg)">` +
+    `aria-hidden="true" focusable="false">` +
+    `<g transform="rotate(${towardDeg})">` +
     `<path class="wind-arrow-halo" d="${shape}"/>` +
     `<path class="wind-arrow-line" d="${shape}"/>` +
     `<circle class="wind-arrow-tip" cx="0" cy="${-TIP}" r="1"/>` +
-    `</svg>`;
+    `</g></svg>`;
   return L.divIcon({
     className: 'wind-arrow',
     html: svg,

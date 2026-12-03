@@ -16,6 +16,13 @@ from .models import ApiError, DomainError, ErrorCode
 logger = logging.getLogger(__name__)
 
 RUN_ID = re.compile(r"run_[0-9a-f]{32}\Z")
+# Stored in place of a client address once its retention has passed. Never a real address.
+FORGOTTEN_ADDRESS = "forgotten"
+# Retry-After, in seconds, when the queue is full: about the time a worker needs to free a place.
+QUEUE_FULL_RETRY_AFTER_S = 60
+# The advisory lock that serialises the queue-cap check of all clients. PostgreSQL keeps locks with
+# two integer keys apart from the one-key (bigint) locks taken per client and per idempotency key.
+ADMISSION_LOCK_SQL = "SELECT pg_advisory_xact_lock(77, 1)"
 
 
 class Queue:
@@ -54,7 +61,13 @@ class Queue:
         client: str,
         rate_limit: int,
         idempotency_key: str | None = None,
+        max_queued: int | None = None,
     ) -> dict:
+        """Queue a run for ``client`` unless its hourly limit or the queue cap is reached.
+
+        ``max_queued`` is the cap on runs queued by all clients together; None means no cap.
+        A replay of an idempotency key returns the earlier run before either limit applies.
+        """
         with self.connect() as conn:
             digest = self._key_digest(idempotency_key) if idempotency_key is not None else None
             if digest is not None:
@@ -73,6 +86,22 @@ class Queue:
             ).fetchone()
             if count["n"] >= rate_limit:
                 raise DomainError(ErrorCode.rate_limited, 429, "Submission limit reached")
+            if max_queued is not None:
+                # Many clients together must not be able to bury the workers. One lock for all
+                # clients, held until this transaction commits its insert, makes the count and
+                # the insert atomic: two submissions can never both take the last place. It is
+                # always taken after the per-client lock, so the two cannot deadlock.
+                conn.execute(ADMISSION_LOCK_SQL)
+                queued = conn.execute(
+                    "SELECT count(*) AS n FROM runs WHERE state = 'queued'"
+                ).fetchone()
+                if queued["n"] >= max_queued:
+                    raise DomainError(
+                        ErrorCode.service_unavailable,
+                        503,
+                        "Queue is full",
+                        retry_after=QUEUE_FULL_RETRY_AFTER_S,
+                    )
             row = conn.execute(
                 """INSERT INTO runs
                 (id, state, request, engine_request, seed, client_address)
@@ -308,6 +337,23 @@ class Queue:
                 SELECT count(*) AS n FROM expired""",
                 (retention_hours,),
             ).fetchone()["n"]
+
+    def forget_client_addresses(self, retention_hours: float) -> int:
+        """Replace the client address of runs that finished more than ``retention_hours`` ago.
+
+        The address is personal data and is only needed for the one-hour submission limit.
+        The time counts from the end of the run (``finished_at``). A queued or running run keeps
+        its address until it finishes, however old it is, so this never touches a row that a
+        claim, a heartbeat or a finish is updating. Returns the number of runs changed.
+        """
+        with self.connect() as conn:
+            return conn.execute(
+                """UPDATE runs SET client_address = %s
+                WHERE state IN ('succeeded', 'failed', 'expired')
+                AND finished_at <= CURRENT_TIMESTAMP - %s * interval '1 hour'
+                AND client_address <> %s""",
+                (FORGOTTEN_ADDRESS, retention_hours, FORGOTTEN_ADDRESS),
+            ).rowcount
 
 
 if __name__ == "__main__":
