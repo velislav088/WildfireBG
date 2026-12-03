@@ -8,7 +8,6 @@ import json
 import sys
 import unittest
 import urllib.error
-from datetime import datetime, timedelta, timezone
 from unittest import mock
 from pathlib import Path
 
@@ -193,6 +192,48 @@ class Client(unittest.TestCase):
             api.submit({})
         self.assertEqual(len(calls), 1)
 
+    def test_long_retry_after_on_a_get_also_stops_submissions(self):
+        api, calls, _ = self.api(http_error(429, "3600"))
+        with self.assertRaises(failover.RateLimited):
+            api.workers()
+        self.assertIsNotNone(api.halted)
+        with self.assertRaises(failover.RateLimited):
+            api.submit({})
+        self.assertEqual(len(calls), 1)  # the POST was never sent
+
+    def test_gets_are_spaced_while_a_long_retry_after_is_active(self):
+        empty = {"items": []}
+        api, calls, _ = self.api(http_error(429, "3600"), empty, empty, empty)
+        with self.assertRaises(failover.RateLimited):
+            api.workers()
+        for _ in range(3):
+            api.workers()
+        gaps = [b - a for a, b in zip(self.post_times, self.post_times[1:])]
+        self.assertEqual(len(calls), 4)
+        self.assertTrue(all(gap >= 10.0 - 1e-9 for gap in gaps), gaps)
+
+    def test_short_retry_after_on_a_get_is_waited_out(self):
+        api, calls, _ = self.api(http_error(429, "3"), {"items": []})
+        api.workers()
+        self.assertGreaterEqual(self.post_times[1], 3.0)
+
+    def test_restore_keeps_polling_through_a_long_get_429(self):
+        listings = [one_worker(f"v{i}") for i in range(1, 12)]
+        api, calls, _ = self.api(http_error(429, "3600"), *listings)
+        result = failover.restore_worker(
+            api,
+            "A",
+            "start A",
+            60.0,
+            None,
+            run=lambda command: (0, 0.1),
+            sleep=self.clock.sleep,
+            clock=self.clock,
+        )
+        self.assertIsNotNone(result)  # two distinct values seen despite the 429
+        gaps = [b - a for a, b in zip(self.post_times, self.post_times[1:])]
+        self.assertTrue(all(gap >= 10.0 - 1e-9 for gap in gaps), gaps)
+
     def test_429_with_long_retry_after_stops(self):
         api, calls, sleeps = self.api(http_error(429, "3600"))
         with self.assertRaises(failover.BenchError) as raised:
@@ -220,7 +261,7 @@ LISTING_FRESH = {
             "name": n,
             "state": "online",
             "heartbeat_age_s": 0.2,
-            "last_seen_at": "2999-01-01T00:00:00Z",
+            "last_seen_at": "2026-12-02T20:00:00Z",
         }
         for n in ("A", "B", "Homelab CPU")
     ]
@@ -228,21 +269,13 @@ LISTING_FRESH = {
 
 
 class FakeClock:
-    """Monotonic seconds, and the same instant as a UTC datetime; sleeping moves both."""
-
-    EPOCH = datetime(2026, 12, 2, 20, 0, 0, tzinfo=timezone.utc)
+    """Monotonic seconds; sleeping moves the clock."""
 
     def __init__(self):
         self.t = 0.0
 
     def __call__(self):
         return self.t
-
-    def now(self):
-        return self.EPOCH + timedelta(seconds=self.t)
-
-    def stamp(self, seconds):
-        return (self.EPOCH + timedelta(seconds=seconds)).isoformat().replace("+00:00", "Z")
 
     def sleep(self, seconds):
         self.t += seconds
@@ -258,8 +291,12 @@ class FakeWorkers:
         return self.listing()
 
 
+def one_worker(seen, state="online"):
+    return {"items": [{"name": "A", "state": state, "heartbeat_age_s": 1.0, "last_seen_at": seen}]}
+
+
 class Restore(unittest.TestCase):
-    def restore(self, codes, listing, timeout=30.0):
+    def restore(self, codes, listing, before=None, timeout=60.0):
         clock = FakeClock()
         calls = []
 
@@ -272,51 +309,47 @@ class Restore(unittest.TestCase):
             "A",
             "start A",
             timeout,
+            before,
             run=run,
             sleep=clock.sleep,
             clock=clock,
-            now=clock.now,
         )
         return result, calls
 
-    @staticmethod
-    def item(seen, age=1.0, state="online"):
-        return {"items": [{"name": "A", "state": state, "heartbeat_age_s": age, "last_seen_at": seen}]}
-
-    def test_restored_since_needs_a_timestamp_strictly_after_the_restart(self):
-        at = FakeClock.EPOCH
-        stamp = FakeClock().stamp
-        self.assertFalse(failover.restored_since(self.item(stamp(-1)), "A", at))
-        self.assertFalse(failover.restored_since(self.item(stamp(0)), "A", at))  # equal
-        self.assertTrue(failover.restored_since(self.item(stamp(0.5)), "A", at))
-        self.assertFalse(failover.restored_since(self.item(stamp(5), state="offline"), "A", at))
-        self.assertFalse(failover.restored_since(self.item(None), "A", at))
-        self.assertFalse(failover.restored_since(self.item(stamp(5)), "B", at))
-
-    def test_cached_pre_stop_heartbeat_is_not_a_restore(self):
-        # The API serves a cached answer: a small age but a timestamp from before the restart.
-        def listing(clock):
-            return self.item(clock.stamp(-3.0), age=0.4)
-
-        result, calls = self.restore([0], listing, timeout=60.0)
+    def test_stale_value_never_confirms_even_with_a_future_timestamp(self):
+        result, calls = self.restore([0], lambda c: one_worker("2999-01-01T00:00:00Z"), "old")
         self.assertIsNone(result)
         self.assertEqual(len(calls), 3)  # restarted three times, then reported
 
-    def test_heartbeat_after_restart_counts_only_when_it_arrives(self):
-        def listing(clock):  # the cache refreshes 6 s after the start command returned
-            return self.item(clock.stamp(-5.0 if clock.t < 6 else 5.9), age=1.0)
+    def test_value_equal_to_before_never_counts(self):
+        def listing(clock):  # the old value, then one new value, then the old value again
+            return one_worker("X" if clock.t < 4 or clock.t > 8 else "Y")
 
-        result, calls = self.restore([0], listing)
+        result, _ = self.restore([0], listing, before="X")
+        self.assertIsNone(result)
+
+    def test_two_distinct_new_values_confirm(self):
+        def listing(clock):
+            return one_worker("X" if clock.t < 4 else "Y" if clock.t < 20 else "Z")
+
+        result, calls = self.restore([0], listing, before="X")
         self.assertIsNotNone(result)
         self.assertEqual(len(calls), 1)
 
+    def test_offline_values_are_ignored(self):
+        def listing(clock):
+            return one_worker(f"v{int(clock.t)}", state="offline")
+
+        result, _ = self.restore([0], listing, before="X")
+        self.assertIsNone(result)
+
     def test_restart_fails_once_then_succeeds(self):
-        result, calls = self.restore([1, 0], lambda c: self.item(c.stamp(c.t)))
+        result, calls = self.restore([1, 0], lambda c: one_worker(f"v{int(c.t)}"))
         self.assertIsNotNone(result)
         self.assertEqual(calls, ["start A", "start A"])
 
     def test_restart_always_fails(self):
-        result, calls = self.restore([1], lambda c: self.item(c.stamp(c.t)))
+        result, calls = self.restore([1], lambda c: one_worker(f"v{int(c.t)}"))
         self.assertIsNone(result)
         self.assertEqual(len(calls), 3)
 
@@ -401,6 +434,7 @@ class FakeRunApi:
 
     def __init__(self, stopped=False):
         self.stopped = stopped
+        self.beat = 0
 
     def submit(self, body):
         return {"id": "run_1"}
@@ -410,8 +444,10 @@ class FakeRunApi:
             return {"state": "running", "worker": "A"}
         return {"state": "succeeded", "worker": "B", "seed": 1}
 
-    def workers(self):
-        return LISTING_FRESH
+    def workers(self):  # a live worker: last_seen_at changes on every poll
+        self.beat += 1
+        items = [dict(item, last_seen_at=f"2026-12-02T20:00:{self.beat:02d}Z") for item in LISTING_FRESH["items"]]
+        return {"items": items}
 
     def request(self, method, path, body=None, raw=False):
         return b"{}" if "manifest" in path else b"II*\x00data"
@@ -433,7 +469,7 @@ class Interrupt(unittest.TestCase):
         return fake
 
     def test_keyboard_interrupt_after_stop_still_restarts(self):
-        pending = set()
+        pending = {}
         with (
             mock.patch.object(failover, "shell", self.fake_shell(True, [])),
             mock.patch.object(failover.time, "sleep", lambda s: None),
@@ -443,10 +479,10 @@ class Interrupt(unittest.TestCase):
                 FakeRunApi(), namespace(), {"A": ("stop A", "start A")}, 1, pending
             )
         self.assertIn("start A", self.commands)
-        self.assertEqual(pending, set())
+        self.assertEqual(pending, {})
 
     def test_failed_restart_is_retried_then_reported(self):
-        pending = {"A"}
+        pending = {"A": "old"}
         err = io.StringIO()
         with (
             mock.patch.object(failover, "shell", self.fake_shell(False, [1] * 6)),
@@ -467,7 +503,7 @@ class Interrupt(unittest.TestCase):
         def interrupted(command, timeout_s=120.0):
             raise KeyboardInterrupt
 
-        pending = {"A"}
+        pending = {"A": "old"}
         with (
             mock.patch.object(failover, "shell", interrupted),
             mock.patch("sys.stderr", err),
@@ -477,7 +513,7 @@ class Interrupt(unittest.TestCase):
                 FakeRunApi(True), {"A": ("stop A", "start A")}, pending, ["A"], 1.0
             )
         text = err.getvalue()
-        self.assertEqual(pending, {"A"})  # not confirmed restored
+        self.assertEqual(pending, {"A": "old"})  # not confirmed restored
         self.assertGreaterEqual(text.count("Start it by hand: start A"), 2)  # before and after
         self.assertLess(text.index("RESTORING"), text.index("NOT CONFIRMED"))
 

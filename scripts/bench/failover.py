@@ -42,6 +42,7 @@ DEFAULT_EXPECTED = ("Homelab CPU", "Homelab GTX 1660", "Laptop RTX 5050")
 IGNITION = {"lat": 41.80225, "lon": 23.15231}
 TERMINAL = ("succeeded", "failed", "expired")
 USER_AGENT = "WildfireBG-bench/1"
+LONG_GET_SPACING_S = 10.0  # GETs while a long Retry-After is active
 SUMMARY_KEYS = (
     "index",
     "outcome",
@@ -147,32 +148,12 @@ def worker_online(workers: dict, name: str, max_heartbeat_age_s: float = 30.0) -
     return False
 
 
-def parse_utc(text: str | None) -> datetime | None:
-    """Parse the API's ISO 8601 UTC timestamp (``...Z``); None when missing or invalid."""
-    try:
-        value = datetime.fromisoformat(text) if text else None
-    except ValueError:
-        return None
-    return value if value is not None and value.tzinfo else None
-
-
-def restored_since(workers: dict, name: str, restarted_at: datetime) -> bool:
-    """True when ``name`` is online or busy and its ``last_seen_at`` is after ``restarted_at``.
-
-    ``heartbeat_age_s`` is not used: the API may serve a cached answer up to five seconds old,
-    whose heartbeat can predate the restart. Only a timestamp strictly newer than the moment the
-    start command returned proves the new process has announced itself. The two clocks (this
-    machine and the server) are assumed to agree to about a second.
-    """
+def heartbeat_value(workers: dict, name: str) -> str | None:
+    """``last_seen_at`` of ``name`` when it is listed as online or busy, else None."""
     for item in workers.get("items", []):
-        if item.get("name") == name:
-            seen = parse_utc(item.get("last_seen_at"))
-            return (
-                item.get("state") in ("online", "busy")
-                and seen is not None
-                and seen > restarted_at
-            )
-    return False
+        if item.get("name") == name and item.get("state") in ("online", "busy"):
+            return item.get("last_seen_at")
+    return None
 
 
 def classify_takeover(victim: str, claimed_by: str | None, final: dict | None) -> str:
@@ -231,23 +212,32 @@ class Api:
         self.clock = clock
         self.halted: str | None = None  # set by a long 429: nothing more is submitted
         self._cooldown_until = 0.0  # shared by all threads after a short 429
+        self._long_until = 0.0  # end of the longest Retry-After seen; GETs are spaced until then
+        self._next_get = 0.0
         self._lock = threading.Lock()
 
     def _wait_turn(self, submitting: bool) -> None:
-        """Sleep in short slices until the shared cooldown has passed.
+        """Sleep in short slices until this request may be sent.
 
-        The halt flag and the cooldown deadline are read again after every slice, because
-        another thread may have extended the cooldown or halted everything meanwhile.
+        Everything is re-read under the lock after every slice, because another thread may have
+        extended the cooldown or halted everything meanwhile. A POST never goes out once halted.
+        While a long Retry-After is active a GET may still go out (restoring a stopped worker
+        matters more than the limit), but at most one per ``LONG_GET_SPACING_S``.
         """
         while True:
             with self._lock:
-                halted, deadline = self.halted, self._cooldown_until
-            if submitting and halted:
-                raise RateLimited(halted)
-            remaining = deadline - self.clock()
-            if remaining <= 0:
-                return
-            self.sleep(min(remaining, 0.5))
+                if submitting and self.halted:
+                    raise RateLimited(self.halted)
+                now = self.clock()
+                spaced = not submitting and now < self._long_until
+                deadline = self._cooldown_until
+                if spaced:
+                    deadline = max(deadline, self._next_get)
+                if deadline <= now:
+                    if spaced:
+                        self._next_get = now + LONG_GET_SPACING_S
+                    return
+            self.sleep(min(deadline - now, 0.5))
 
     def request(self, method: str, path: str, body: dict | None = None, *, raw: bool = False):
         """Return parsed JSON (or bytes when ``raw``). Honour a short 429, raise on the rest."""
@@ -279,9 +269,12 @@ class Api:
                             f"{method} {path}: rate limited, Retry-After {wait:g} s "
                             f"(limit for waiting {self.max_retry_wait_s:g} s)"
                         )
-                        if method == "POST":  # one long Retry-After stops all submissions
-                            with self._lock:
-                                self.halted = self.halted or message
+                        with self._lock:  # any long Retry-After stops all submissions
+                            self.halted = self.halted or message
+                            self._long_until = max(self._long_until, self.clock() + wait)
+                            self._next_get = max(
+                                self._next_get, self.clock() + LONG_GET_SPACING_S
+                            )
                         raise RateLimited(message) from None
                     with self._lock:
                         self.rate_limit_waits += 1
@@ -423,22 +416,25 @@ def restore_worker(
     name: str,
     start_command: str,
     timeout_s: float,
+    before: str | None = None,
     *,
     run: Callable[[str], tuple[int, float]] | None = None,
-    sleep: Callable[[float], None] = time.sleep,
-    clock: Callable[[], float] = time.monotonic,
-    now: Callable[[], datetime] = lambda: datetime.now(timezone.utc),
+    sleep: Callable[[float], None] | None = None,
+    clock: Callable[[], float] | None = None,
     attempts: int = 3,
     pause_s: float = 5.0,
     poll_s: float = 3.0,
 ) -> float | None:
-    """Start a stopped worker and wait until the API shows a heartbeat AFTER the start.
+    """Start a stopped worker and wait until it is seen heartbeating again.
 
-    The start command must exit 0, then ``last_seen_at`` must be later than the time the command
-    returned (see ``restored_since``); polling goes on until ``timeout_s``. A failed attempt is
-    retried up to ``attempts`` times with a pause. Returns seconds until confirmed, or None.
+    No clocks are compared. ``before`` is the worker's ``last_seen_at`` recorded just before the
+    stop. After the start command exits 0 the worker counts as restored when it is online or busy
+    and its ``last_seen_at`` has taken TWO distinct values, both different from ``before``: a
+    live worker heartbeats every 15 s, while a stale or cached value never changes. Polling goes
+    on until ``timeout_s``. A failed start is retried up to ``attempts`` times with a pause.
+    Returns seconds until confirmed, or None.
     """
-    run = run or shell
+    run, sleep, clock = run or shell, sleep or time.sleep, clock or time.monotonic
     began = clock()
     for attempt in range(attempts):
         if attempt:
@@ -446,12 +442,15 @@ def restore_worker(
         code, _ = run(start_command)
         if code != 0:
             continue
-        restarted, restarted_at = clock(), now()
+        restarted, seen = clock(), []
         while True:
             try:
-                if restored_since(api.workers(), name, restarted_at):
+                value = heartbeat_value(api.workers(), name)
+                if value is not None and value != before and value not in seen:
+                    seen.append(value)
+                if len(seen) >= 2:
                     return clock() - began
-            except BenchError:
+            except BenchError:  # a failed or rate-limited poll is just tried again
                 pass
             if clock() - restarted > timeout_s:
                 break
@@ -492,7 +491,7 @@ def result_evidence(api: Api, run_id: str, final: dict) -> dict:
 
 
 def one_takeover(
-    api: Api, args: argparse.Namespace, victims: dict, index: int, pending: set
+    api: Api, args: argparse.Namespace, victims: dict, index: int, pending: dict
 ) -> dict:
     result: dict = {"index": index, "date": now_utc(), "outcome": "failed"}
     body = run_body(args.landscape, args.members, args.steps)
@@ -516,7 +515,11 @@ def one_takeover(
         result["claim_wait_s"] = round(t_claim - t_submit, 3)
         if claimed_by in victims:
             stopped = claimed_by
-            pending.add(stopped)  # needs a confirmed restart, even if the stop is interrupted
+            try:  # needs a confirmed restart, even if the stop is interrupted
+                before = heartbeat_value(api.workers(), stopped)
+            except BenchError:
+                before = None
+            pending[stopped] = before
             code, stop_s = shell(victims[claimed_by][0])
             t_stop = time.monotonic()
             result["stop_exit"], result["stop_cmd_s"] = code, round(stop_s, 3)
@@ -543,14 +546,16 @@ def one_takeover(
         result["error"] = str(exc)
     finally:
         if stopped:
-            back = restore_worker(api, stopped, victims[stopped][1], args.restore_timeout)
+            back = restore_worker(
+                api, stopped, victims[stopped][1], args.restore_timeout, pending.get(stopped)
+            )
             result["restored_s"] = None if back is None else round(back, 1)
             if back is not None:
-                pending.discard(stopped)
+                pending.pop(stopped, None)
     return result
 
 
-def restore_all(api: Api, victims: dict, pending: set, expected, timeout_s: float) -> list[str]:
+def restore_all(api: Api, victims: dict, pending: dict, expected, timeout_s: float) -> list[str]:
     """Start again every worker whose restart is not confirmed; return the names still down.
 
     The manual start commands are printed to stderr FIRST, so that an interruption of the
@@ -565,8 +570,8 @@ def restore_all(api: Api, victims: dict, pending: set, expected, timeout_s: floa
     say("RESTORING (if this is interrupted, the worker stays stopped)")
     try:
         for name in sorted(pending):
-            if restore_worker(api, name, victims[name][1], timeout_s) is not None:
-                pending.discard(name)
+            if restore_worker(api, name, victims[name][1], timeout_s, pending[name]) is not None:
+                pending.pop(name)
     except BaseException:
         say("WORKER NOT CONFIRMED RESTORED")
         raise
@@ -582,7 +587,7 @@ def takeover(api: Api, args: argparse.Namespace) -> dict:
         raise BenchError("give at least one --victim NAME::STOP::START")
     expected = args.expect or list(DEFAULT_EXPECTED)
     records: list[dict] = []
-    pending: set[str] = set()
+    pending: dict[str, str | None] = {}
     unrestored: list[str] = []
     try:
         for index in range(1, args.repeat + 1):
