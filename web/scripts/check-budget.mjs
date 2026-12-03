@@ -1,11 +1,18 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// First-screen JavaScript budget (web/DESIGN.md). Run after `npm run build`:
+// First-screen JavaScript budget (web/DESIGN.md):
 //   npm run check:budget
-// There are three first screens, one per page (T-058, T-065). Each is the entry script and its static
+// It measures the build that visitors get. The script builds the app itself as the deployment image
+// does (deploy/Dockerfile.web: VITE_API_BASE_URL=/ npm run build), into node_modules/.budget-dist,
+// so the default build (no API address, demo mode, a little smaller) is never measured by mistake.
+// With `--dist <dir>` it measures an existing build instead, without building.
+// There is one first screen per page (T-058, T-065, T-067). Each is the entry script and its static
 // imports plus the page's own chunk and the chunks that chunk imports statically. Chunks that
 // are loaded later (the GeoTIFF decoder, which the map imports on demand) are not counted.
-// Sizes are gzip, level 9. Uses Vite's manifest (dist/.vite/manifest.json).
+// Sizes are gzip, level 9. Uses Vite's manifest (<dist>/.vite/manifest.json).
+import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { gzipSync } from 'node:zlib';
 
 // 125 since T-035, approved by the maintainer on 2 December 2026: the wind compass is rendered on
@@ -31,7 +38,25 @@ const FIRST_SCREEN_LAZY = {
   how: [/^assets\/HowItWorks-.*\.js$/],
   method: [/^assets\/Method-.*\.js$/],
 };
-const dist = new URL('../dist/', import.meta.url);
+const web = fileURLToPath(new URL('..', import.meta.url));
+const given = process.argv.indexOf('--dist');
+let distPath;
+if (given > 0) {
+  distPath = resolve(process.argv[given + 1]);
+} else {
+  distPath = resolve(web, 'node_modules/.budget-dist');
+  execFileSync(
+    process.execPath,
+    [resolve(web, 'node_modules/vite/bin/vite.js'), 'build', '--outDir', distPath, '--emptyOutDir'],
+    {
+      cwd: web,
+      stdio: ['ignore', 'ignore', 'inherit'],
+      env: { ...process.env, VITE_API_BASE_URL: '/' },
+    },
+  );
+}
+console.log(`Measuring ${distPath}`);
+const dist = pathToFileURL(`${distPath}/`);
 const manifest = JSON.parse(readFileSync(new URL('.vite/manifest.json', dist), 'utf8'));
 
 function closure(key, seen = new Set()) {
@@ -65,7 +90,7 @@ for (const [page, pattern] of Object.entries(PAGES)) {
   }
   const kb = total / 1024;
   console.log(
-    `First-screen JavaScript, ${page}: ${kb.toFixed(1)} KiB gzip (budget ${BUDGET_KB} KiB)`,
+    `First-screen JavaScript, ${page}: ${kb.toFixed(3)} KiB gzip (budget ${BUDGET_KB} KiB)`,
   );
   if (kb > BUDGET_KB) failed = true;
 }
