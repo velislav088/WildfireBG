@@ -43,7 +43,7 @@
       },
       "history": {
         "title": "Go back to an earlier run",
-        "text": "Recent runs lists the runs of this visit: when, where and on which machine each was computed, and how long it took. Choose one to show its result again. Nothing is computed a second time."
+        "text": "Recent runs lists the last {{history}} runs of this visit: when, where and on which machine each was computed, and how long it took. Choose one to show its result again. Nothing is computed a second time."
       }
     },
     "numbers": {

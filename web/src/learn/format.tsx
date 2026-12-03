@@ -15,15 +15,21 @@ export function useNumber(): (value: number, digits?: number) => string {
     }).format(value);
 }
 
-/** "Source: docs/model/benchmarks.md", linked to the file on GitHub. */
-export function Cite({ source }: { source: Source }): JSX.Element {
+/** "Source: docs/model/benchmarks.md", linked to the file on GitHub; one or more files. */
+export function Cite({ source }: { source: Source | Source[] }): JSX.Element {
   const { t } = useTranslation();
+  const sources = Array.isArray(source) ? source : [source];
   return (
     <p className="learn-source">
-      {t('learn.source')}{' '}
-      <a href={sourceUrl(source)} rel="noreferrer">
-        {SOURCES[source]}
-      </a>
+      {t('learn.source')}
+      {sources.map((item, index) => (
+        <span key={item}>
+          {index > 0 ? ', ' : ' '}
+          <a href={sourceUrl(item)} rel="noreferrer">
+            {SOURCES[item]}
+          </a>
+        </span>
+      ))}
     </p>
   );
 }

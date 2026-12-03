@@ -6,9 +6,11 @@ See the [HTTP API contract](../docs/api.md) and the [design system](DESIGN.md).
 
 ## Pages
 
-`/` is the home page, `/map` is the map app and `/cluster` is the cluster page. The guide pages
-are still pending. `src/router.tsx` selects the page and `src/Root.tsx` loads it on demand. A web
-server must serve `index.html` for direct visits to `/map` and `/cluster`. The home page text is in
+`/` is the home page, `/map` is the map app and `/cluster` is the cluster page. Three reading
+pages (T-067) are `/guide` (how to use the map), `/how-it-works` (the model in plain words) and
+`/method` (method and validation). `src/router.tsx` selects the page and `src/Root.tsx` loads it on
+demand. A web server must serve `index.html` for direct visits to every page path (Caddy's
+`try_files {path} /index.html` does). The home page text is in
 `src/i18n/locales/*/home.json`. Its figures are in `src/home/content.ts` and are checked
 against the [English report](../docs/report/report.md).
 
@@ -18,6 +20,13 @@ pauses while the tab is hidden and asks at once when the tab returns. It shows t
 card per machine, and a bar per machine with its median time per simulation. A failed refresh
 keeps the last data and says so; with no data it shows an error with a retry button. Without an
 API (the in-app demo) it shows sample data from `src/cluster/demoData.ts`.
+
+The reading pages live in `src/learn/`: one lazy frame (`Learn.tsx`: header, page links, skip link,
+the way on) and one lazy chunk per page (`Guide.tsx`, `HowItWorks.tsx`, `Method.tsx`), each with its
+own text file (`learn.json`, `guide.json`, `how.json`, `method.json`) and one stylesheet
+(`learn.css`). Every number they show is in `src/learn/facts.ts` with the repository file it comes
+from; `src/test/learn.test.tsx` reads those files and fails if a number is not there. They are
+linked from the home page, the map's command menu ("Go to") and each other.
 
 ## Run
 

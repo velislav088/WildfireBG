@@ -83,26 +83,24 @@
     "tests": {
       "title": "Automatic tests",
       "text": "Every change goes through a pull request, and continuous integration runs the tests before it can be merged. The graphics card tests run on the maintainer's own machine.",
-      "caption": "Test definitions in the source code on 2 December 2026. One definition can run as several cases, for example in both languages.",
+      "caption": "Test definitions in the source code on 2 December 2026. One definition can run as several cases, for example in both languages. The generated page docs/testing.md always has the current count.",
       "kind": "What is tested",
       "count": "Tests",
       "kinds": {
-        "engineCpu": "Engine on the processor: spread, inputs, files, repeatability",
-        "engineGpu": "Engine on the graphics card",
-        "equivalence": "Processor against graphics card",
+        "engine": "Engine: {{cpu}} on the processor, {{gpu}} on the graphics card ({{equal}} of them compare the two)",
         "api": "API server: the interface, limits, queue and workers",
-        "deploy": "Deployment: configuration, backup and restore",
-        "scripts": "Data scripts and launchers",
         "web": "Web app: unit tests",
-        "e2e": "Web app in a real browser",
-        "axe": "Of those, accessibility checks"
-      }
+        "e2e": "Web app in a real browser, {{axe}} of them with accessibility checks",
+        "deploy": "Deployment: configuration, backup and restore",
+        "scripts": "Data scripts and launchers"
+      },
+      "total": "Total"
     },
     "limits": {
       "title": "Known limitations",
       "provisional": "The model's numbers are provisional, chosen for a readable demonstration, and not fitted to real fires.",
       "notValidated": "It is not validated: the one comparison with a real fire matched poorly.",
-      "weather": "No real weather: one steady wind set by you, no wind shaped by the terrain, no change over time, one moisture value for the whole map.",
+      "weather": "No weather over time: one steady wind per run, typed in or filled once from a forecast with \"Use the current wind here\"; no wind shaped by the terrain, one moisture value for the whole map.",
       "time": "A step is not a measured unit of time; the minutes shown are an estimate.",
       "physics": "No embers jumping ahead of the fire and no crown fire.",
       "fuel": "The fuel of each cell comes from a land-cover table that is an assumption, and on the real tile the fuel map is coarser than the cells.",

@@ -80,8 +80,8 @@ function Neighbours(): JSX.Element {
           <rect
             key={`${row}-${col}`}
             className={row === 1 && col === 1 ? 'd-cell is-burning' : 'd-cell'}
-            x={54 + col * 36}
-            y={24 + row * 36}
+            x={36 + col * 36}
+            y={6 + row * 36}
             width="36"
             height="36"
           />
@@ -155,7 +155,7 @@ function toyFire(seed: number): Uint8Array {
           const j = ny * W + nx;
           if (state[j] !== 0 || after[j] !== 0) continue;
           const cos = dx / Math.hypot(dx, dy); // wind toward the east
-          if (next() < 0.2 * Math.exp(0.9 * cos)) after[j] = 2;
+          if (next() < 0.11 * Math.exp(0.9 * cos)) after[j] = 2;
         }
       }
       after[i] = state[i] === 1 ? -1 : state[i] - 1;
@@ -300,9 +300,11 @@ export default function HowItWorks(): JSX.Element {
         </div>
       </section>
 
-      <section className="home-section learn-prose" aria-labelledby="how-repeat">
-        <h2 id="how-repeat">{t('how.repeat.title')}</h2>
-        <p>{t('how.repeat.text')}</p>
+      <section className="home-section" aria-labelledby="how-repeat">
+        <div className="learn-prose">
+          <h2 id="how-repeat">{t('how.repeat.title')}</h2>
+          <p>{t('how.repeat.text')}</p>
+        </div>
       </section>
 
       <section className="home-section" aria-labelledby="how-gpu">
@@ -343,10 +345,12 @@ export default function HowItWorks(): JSX.Element {
         <Cite source="benchmarks" />
       </section>
 
-      <section className="home-section learn-prose" aria-labelledby="how-cpu">
-        <h2 id="how-cpu">{t('how.cpu.title')}</h2>
-        <p>{t('how.cpu.text')}</p>
-        <p>{t('how.cpu.backup')}</p>
+      <section className="home-section" aria-labelledby="how-cpu">
+        <div className="learn-prose">
+          <h2 id="how-cpu">{t('how.cpu.title')}</h2>
+          <p>{t('how.cpu.text')}</p>
+          <p>{t('how.cpu.backup')}</p>
+        </div>
       </section>
 
       <section className="home-section" aria-labelledby="how-flow">

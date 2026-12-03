@@ -221,10 +221,12 @@ export default function Method(): JSX.Element {
         <Cite source="validation" />
       </section>
 
-      <section className="home-section learn-prose" aria-labelledby="method-time">
-        <h2 id="method-time">{t('method.time.title')}</h2>
-        <p>{t('method.time.text', { seconds: number(MODEL.stepSeconds) })}</p>
-        <Cite source="plausibility" />
+      <section className="home-section" aria-labelledby="method-time">
+        <div className="learn-prose">
+          <h2 id="method-time">{t('method.time.title')}</h2>
+          <p>{t('method.time.text', { seconds: number(MODEL.stepSeconds) })}</p>
+          <Cite source="plausibility" />
+        </div>
       </section>
 
       <section className="home-section" aria-labelledby="method-tests">
@@ -244,36 +246,51 @@ export default function Method(): JSX.Element {
               </tr>
             </thead>
             <tbody>
-              {TESTS.map(({ id, count }) => (
+              {TESTS.rows.map(({ id, count }) => (
                 <tr key={id}>
-                  <th scope="row">{t(`method.tests.kinds.${id}`)}</th>
+                  <th scope="row">
+                    {t(`method.tests.kinds.${id}`, {
+                      cpu: number(TESTS.engineCpu),
+                      gpu: number(TESTS.engineGpu),
+                      equal: number(TESTS.engineEquivalence),
+                      axe: number(TESTS.axe),
+                    })}
+                  </th>
                   <td className="is-number">{number(count)}</td>
                 </tr>
               ))}
             </tbody>
+            <tfoot>
+              <tr>
+                <th scope="row">{t('method.tests.total')}</th>
+                <td className="is-number">{number(TESTS.total)}</td>
+              </tr>
+            </tfoot>
           </table>
         </div>
-        <Cite source="testing" />
+        <Cite source={['report', 'testing']} />
       </section>
 
-      <section className="home-section learn-prose" aria-labelledby="method-limits">
-        <h2 id="method-limits">{t('method.limits.title')}</h2>
-        <ul className="learn-list">
-          {(
-            [
-              'provisional',
-              'notValidated',
-              'weather',
-              'time',
-              'physics',
-              'fuel',
-              'threshold',
-            ] as const
-          ).map((key) => (
-            <li key={key}>{t(`method.limits.${key}`)}</li>
-          ))}
-        </ul>
-        <Cite source="spreadModel" />
+      <section className="home-section" aria-labelledby="method-limits">
+        <div className="learn-prose">
+          <h2 id="method-limits">{t('method.limits.title')}</h2>
+          <ul className="learn-list">
+            {(
+              [
+                'provisional',
+                'notValidated',
+                'weather',
+                'time',
+                'physics',
+                'fuel',
+                'threshold',
+              ] as const
+            ).map((key) => (
+              <li key={key}>{t(`method.limits.${key}`)}</li>
+            ))}
+          </ul>
+          <Cite source="spreadModel" />
+        </div>
       </section>
     </>
   );

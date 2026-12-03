@@ -167,7 +167,7 @@
 }
 .learn-step {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 240px);
+  grid-template-columns: minmax(0, 60ch) minmax(0, 240px);
   align-items: start;
   gap: var(--space-5);
   max-width: 880px;
@@ -324,20 +324,20 @@
   stroke-width: 0.6;
 }
 .d-fuel-none {
-  fill: var(--sage-7);
-  background: var(--sage-7);
+  fill: var(--sage-9);
+  background: var(--sage-9);
 }
 .d-fuel-crop {
-  fill: var(--sage-4);
-  background: var(--sage-4);
+  fill: var(--sage-5);
+  background: var(--sage-5);
 }
 .d-fuel-grass {
-  fill: var(--jade-5);
-  background: var(--jade-5);
+  fill: var(--jade-6);
+  background: var(--jade-6);
 }
 .d-fuel-shrub {
-  fill: var(--jade-8);
-  background: var(--jade-8);
+  fill: var(--jade-9);
+  background: var(--jade-9);
 }
 .d-fuel-forest {
   fill: var(--jade-11);
@@ -360,6 +360,7 @@
   flex: none;
   width: 14px;
   height: 14px;
+  border: 1px solid var(--field-border);
   border-radius: var(--radius-sm);
 }
 

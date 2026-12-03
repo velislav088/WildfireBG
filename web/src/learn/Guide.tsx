@@ -156,6 +156,7 @@ export default function Guide(): JSX.Element {
     members: number(MODEL.members),
     seconds: number(MODEL.stepSeconds),
     undo: number(MODEL.undoSeconds),
+    history: number(MODEL.historyRuns),
   };
 
   return (

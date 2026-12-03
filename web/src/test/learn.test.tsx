@@ -10,7 +10,7 @@ import Learn from '../learn/Learn';
 import Guide from '../learn/Guide';
 import HowItWorks from '../learn/HowItWorks';
 import Method from '../learn/Method';
-import { EQUIVALENCE, KRESNA, MODEL, SOURCES, SPEED, sourceUrl } from '../learn/facts';
+import { EQUIVALENCE, KRESNA, MODEL, SOURCES, SPEED, TESTS, sourceUrl } from '../learn/facts';
 import { routeOf } from '../router';
 import i18n from '../i18n';
 
@@ -113,6 +113,22 @@ describe('numbers', () => {
         `| ${row.wind} m/s | ${row.cpu.toFixed(2)} s | ${row.gpu.toFixed(3)} s | **${row.speedup.toFixed(1)}×** |`,
       ]);
     }
+    // Test definitions: the report's dated table, and the total of the readiness list.
+    const counts = report.split('\n').filter((line) => /^\| [^|]*\(`[^|]*`\) \|/.test(line));
+    const tested = TESTS.rows.map(({ count }) => count);
+    expect(counts.map((line) => Number(line.split('|').at(-2)?.trim()))).toEqual(tested);
+    cases.push(
+      [
+        'engine split',
+        report,
+        `${TESTS.engineCpu} on the CPU, ${TESTS.engineGpu} on the GPU (${TESTS.engineEquivalence} of them compare`,
+      ],
+      ['axe', report, `Playwright, ${TESTS.axe} of them with axe`],
+      ['total', read('docs/submission/readiness.md'), `${TESTS.total} test definitions`],
+      ['history', report, `keeps the last five runs`],
+    );
+    expect(tested.reduce((sum, count) => sum + count, 0)).toBe(TESTS.total);
+    expect(MODEL.historyRuns).toBe(5);
     const lengths = read('web/src/App.tsx');
     for (const steps of MODEL.lengths)
       cases.push([`length ${steps}`, lengths, `steps: ${steps} }`]);
@@ -233,6 +249,7 @@ describe('the pages', () => {
       SOURCES.report,
       SOURCES.validation,
       SOURCES.plausibility,
+      SOURCES.report,
       SOURCES.testing,
       SOURCES.spreadModel,
     ]);

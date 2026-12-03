@@ -313,3 +313,20 @@ the marker, and takes no pointer events. Everything is loaded on demand, in its 
 (`wind.json`). The compass is on the first screen, so `npm run check:budget` now counts its chunk (`FIRST_SCREEN_LAZY`); the wind work adds about 3.5 KiB gzip to the map's first screen (`WindControls` 3.1, the arrow in the map chunk about 0.4). Tab order in the wind step: speed,
 direction, the compass, the first preset (one stop for the group), the Open-Meteo link, then the
 length group (the button joins when there is an ignition point).
+
+### Reading pages: guide, how it works, method (T-067)
+
+Three pages share the home page's frame (`.home`, `.home-header`, `.home-main`, `.home-section`)
+and add a row of page links (the current one on `--fill-hover`, `aria-current="page"`), a skip link
+that appears on focus, and a way on (previous, next, open the map). The guide's steps are a real
+sequence, so they are numbered like the home page's. Drawings are small inline SVGs coloured with
+the tokens, so both themes work; they are decorative and the text carries everything they show.
+Ember marks only the ignition point (and the progress bar of a run). Viridis appears only where it
+shows a probability (the legend, the probability drawing and the toy ensemble). The fuel classes use
+jade steps 6, 9 and 11 for grass, shrub and forest and sage for cropland and what does not burn.
+The toy ensemble on "How it works" is computed in the browser by a tiny version of the step rule
+and says so; none of its numbers are the model's. Tables use tabular numerals and right-aligned
+numbers. On a phone everything stacks to one column and fits 360 px; every link is at least 44 px
+high. Everything (frame, pages, text, styles) loads on demand: the entry grew by 0.18 KiB gzip
+(the three route names and three command labels in both languages) and the map's first screen by
+0.3 KiB (124.5 to 124.8 KiB), within the budget. Screenshots: `docs/demo/screenshots/learn-v1/`.

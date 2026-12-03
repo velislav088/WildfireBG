@@ -37,6 +37,7 @@ export const MODEL = {
   windMax: 30,
   lengths: [100, 400, 1000],
   undoSeconds: 8,
+  historyRuns: 5,
 } as const;
 
 /** CPU against GPU: equivalence and speed (report section 4, benchmarks.md). */
@@ -99,18 +100,23 @@ export const KRESNA = {
 } as const;
 
 /**
- * Test definitions from docs/testing.md as generated on 2 December 2026 for this change. The page
- * says the date; the test does not compare these with the generated file, which changes with
- * every new test.
+ * Test definitions on 2 December 2026, as the report's table gives them (section 8, counted by
+ * scripts/docs/testing_evidence.py), and their total from docs/submission/readiness.md. The
+ * report's table is dated, so it does not move when a new test is added; docs/testing.md, which
+ * the page links as well, always has the current count.
  */
-export const TESTS = [
-  { id: 'engineCpu', count: 63 },
-  { id: 'engineGpu', count: 6 },
-  { id: 'equivalence', count: 7 },
-  { id: 'api', count: 155 },
-  { id: 'deploy', count: 27 },
-  { id: 'scripts', count: 131 },
-  { id: 'web', count: 152 },
-  { id: 'e2e', count: 58 },
-  { id: 'axe', count: 10 },
-] as const;
+export const TESTS = {
+  rows: [
+    { id: 'engine', count: 76 },
+    { id: 'api', count: 155 },
+    { id: 'web', count: 152 },
+    { id: 'e2e', count: 58 },
+    { id: 'deploy', count: 27 },
+    { id: 'scripts', count: 131 },
+  ],
+  engineGpu: 13,
+  engineEquivalence: 7,
+  engineCpu: 63,
+  axe: 10,
+  total: 599,
+} as const;

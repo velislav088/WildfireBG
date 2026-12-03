@@ -88,7 +88,7 @@
         "name": "Result",
         "text": "The probability map is stored; the browser fetches it and draws it."
       },
-      "waiting": "If every machine is busy, runs wait their turn. Your browser asks every few moments whether the result is ready.",
+      "waiting": "If every machine is busy, runs wait their turn. Your browser asks every few moments whether the result is ready. If a machine is switched off, the cluster page shows it as offline and the others serve the queue; how long that takes is measured separately.",
       "cluster": "See the machines on the cluster page"
     }
   }

@@ -76,9 +76,10 @@ test.describe('reading pages on a wide screen', () => {
       expect(levels[0]).toBe(1);
       expect(levels.filter((level) => level === 1)).toHaveLength(1);
       for (let index = 1; index < levels.length; index += 1) {
-        expect(levels[index] - levels[index - 1], `${path} skips a heading level`).toBeLessThanOrEqual(
-          1,
-        );
+        expect(
+          levels[index] - levels[index - 1],
+          `${path} skips a heading level`,
+        ).toBeLessThanOrEqual(1);
       }
       await expect(page.getByRole('banner')).toHaveCount(1);
       await expect(page.getByRole('main')).toHaveCount(1);
@@ -99,9 +100,7 @@ test.describe('reading pages on a wide screen', () => {
     await expect(page.getByRole('main')).toBeFocused();
     await page.keyboard.press('Tab');
     // The next stop is inside the content, not back in the header.
-    expect(
-      await page.evaluate(() => document.activeElement?.closest('main') !== null),
-    ).toBe(true);
+    expect(await page.evaluate(() => document.activeElement?.closest('main') !== null)).toBe(true);
   });
 
   test('the home page links to each page, and the pages link to each other', async ({ page }) => {
@@ -147,8 +146,10 @@ test.describe('reading pages on a wide screen', () => {
       const menu = page.getByRole('dialog', { name: en.commands.title });
       await expect(menu).toBeVisible();
       await page.getByRole('combobox', { name: en.commands.search }).fill(command);
-      await expect(menu.getByRole('option', { name: command, exact: true })).toBeVisible();
-      await menu.getByRole('option', { name: command, exact: true }).click();
+      await expect(
+        menu.getByRole('option', { name: `${en.commands.go} ${command}`, exact: true }),
+      ).toBeVisible();
+      await menu.getByRole('option', { name: `${en.commands.go} ${command}`, exact: true }).click();
       await expect(page).toHaveURL(new RegExp(`${path}$`));
       await expect(page.getByRole('heading', { level: 1 })).toHaveText(title);
     });
