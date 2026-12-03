@@ -280,6 +280,10 @@ Write-Output "Task '$env:WF_TASK' installed for $me."
 """
 REMOVE_TASK = """
 $ErrorActionPreference = 'Stop'
+if (-not (Get-ScheduledTask -TaskName $env:WF_TASK -ErrorAction SilentlyContinue)) {
+    Write-Output "Task '$env:WF_TASK' not installed."
+    exit 0
+}
 Unregister-ScheduledTask -TaskName $env:WF_TASK -Confirm:$false
 Write-Output "Task '$env:WF_TASK' removed."
 """

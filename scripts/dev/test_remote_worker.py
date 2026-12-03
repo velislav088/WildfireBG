@@ -99,3 +99,13 @@ def test_supervisor_restarts_the_worker_after_an_exit(
     assert launcher.serve_forever(sleeps.append, lambda: len(runs) >= 3) == 0
     assert len(runs) == 3
     assert sleeps == [launcher.RESTART_DELAY_S] * 3
+
+
+def test_remove_task_treats_a_missing_task_as_success(
+    launcher: ModuleType, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    script = launcher.REMOVE_TASK
+    # The existence check comes first and exits 0; other errors still stop the script.
+    assert script.index("Get-ScheduledTask") < script.index("Unregister-ScheduledTask")
+    assert "not installed" in script and "exit 0" in script
+    assert "$ErrorActionPreference = 'Stop'" in script
