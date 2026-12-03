@@ -1,9 +1,9 @@
 # ADR-0028: Request limits, a queue cap and the client key
 
-- **Status:** Proposed on 3 December 2026. Needs the maintainer's acceptance (contract freeze of
-  27 November); until then `docs/api.md` is unchanged.
+- **Status:** Accepted on 3 December 2026 by the maintainer in the manager session (proposed the
+  same day; contract freeze of 27 November). `docs/api.md` carries the text below.
 - **Date:** 2026-12-03
-- **Deciders:** The maintainer; proposed by Claude Code in T-077.
+- **Deciders:** Accepted by the maintainer; proposed by Claude Code in T-077.
 - **Related:** T-077, T-087, ADR-0017, ADR-0025, `docs/api.md`, `docs/security.md`
 
 ## Context

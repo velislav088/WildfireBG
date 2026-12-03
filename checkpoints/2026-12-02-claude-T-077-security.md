@@ -30,26 +30,36 @@
   under the production policy in Chromium), `deploy/check_headers.py` and a body-limit and
   container check in the CI deploy job, and a new CI job **Dependency audit**.
 - `deploy/check_proxy.py` now expects the `/64` key for its IPv6 Funnel client.
-- ADR-0028 (Proposed): the contract wording for the client key, the request limit and the queue
-  cap. `docs/api.md` is not changed.
+- ADR-0028: the contract wording for the client key, the request limit and the queue cap.
+  Accepted by the maintainer on 3 December (relayed by the manager); its text is now in the
+  Conventions of `docs/api.md`.
+- Review fixes of 3 December (independent review of #188): the queue cap is now atomic across
+  clients (one advisory lock with two integer keys, taken after the per-client lock, around the
+  count and the insert); the address sweep counts 24 hours from `finished_at`, not `created_at`;
+  `docs/security.md` says what is true for both. Changes stay inside `submit()` and
+  `forget_client_addresses()`, because another branch changes `claim()` and `requeue_expired()`.
 - Q&A entries 29c-29f in `docs/presentation/qa.md`; `SECURITY.md`, `docs/deployment-operations.md`
   and `docs/submission/readiness.md` point at the new page. No deck slide was added: the deck's
   slide files belong to the deck builder, and `docs/security.md` opens with the slide text.
 
 ## Decisions made or changed
 
-- ADR-0028: proposed, waiting for the maintainer (contract freeze of 27 November).
+- ADR-0028: accepted by the maintainer on 3 December 2026 (contract freeze of 27 November).
 
 ## Contracts touched
 
 - `docs/engine-interface.md`: none
-- `docs/api.md`: proposed change in ADR-0028 (client key, request limit, queue cap). The code uses
-  only statuses and codes the contract already lists.
+- `docs/api.md`: three Conventions bullets from ADR-0028 (client key, request limit, queue cap).
+  No new status or error code.
 - `config/spread_model.yaml`: none
 
 ## Tests and checks
 
-- `pytest` in `api/` against PostgreSQL 16: 278 passed, 3 skipped. `ruff check .`: clean.
+- `pytest` in `api/` against PostgreSQL 16: 278 passed, 3 skipped before the review fixes; see
+  the PR for the run after them. `ruff check .`: clean.
+- `test_queue_cap_holds_for_simultaneous_clients` (99 of 100 queued, eight clients at once, a
+  half-second insert trigger): 3 of 3 runs fail without the shared lock (all eight accepted) and
+  3 of 3 pass with it. The sweep test fails when the sweep measures from `created_at`.
 - `python -m unittest discover -s deploy -p 'test_*.py'`: 34 tests, OK (2 skipped). Each new
   Caddyfile test was checked by breaking the file on purpose (hash, HSTS on port 80, a deletion in
   the header block, no strict trust, a 100 MB body cap): each failed exactly its test.
@@ -68,7 +78,6 @@
 
 ## Blockers and open questions
 
-- The maintainer must accept or reject ADR-0028.
 - nftables rules for the Funnel port are still not loaded (needs root on the homelab).
 
 ## Proposals outside scope
@@ -81,7 +90,7 @@
 
 1. [manager] [WIL-111 T-077] Review and merge; deploy on the homelab and run the checks in
    `docs/security.md` ("Verify a deployment" and the client-address query).
-2. [maintainer] [WIL-111 T-077] Accept or reject ADR-0028; load the nftables rules.
+2. [maintainer] [WIL-111 T-077] Load the nftables rules for the Funnel port (needs root).
 3. [manager] [T-087] Set `WILDFIRE_RATE_LIMIT_PER_HOUR=120` in `deploy/.env` for the judging week.
 
 ## Notes for the next session

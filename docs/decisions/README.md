@@ -35,7 +35,7 @@ Format: Status, Context, Decision, Consequences, Alternatives considered.
 | [0023](ADR-0023-approximate-time-scale.md) | May the app show approximate minutes for a simulation step? | Accepted (option B) |
 | [0024](ADR-0024-arrival-time-in-the-api.md) | The arrival-time raster in the API | Accepted |
 | [0025](ADR-0025-public-cluster-telemetry.md) | Public cluster telemetry | Accepted |
-| [0028](ADR-0028-request-limits-and-client-keying.md) | Request limits, a queue cap and the client key | Proposed |
+| [0028](ADR-0028-request-limits-and-client-keying.md) | Request limits, a queue cap and the client key | Accepted |
 
 ## Numbers and status lines
 
