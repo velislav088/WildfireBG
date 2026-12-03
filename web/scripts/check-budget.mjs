@@ -15,10 +15,12 @@ import { resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { gzipSync } from 'node:zlib';
 
-// 125 since T-035, approved by the maintainer on 2 December 2026: the wind compass is rendered on
-// the first screen and its chunk now counts (FIRST_SCREEN_LAZY below). Earlier the same day the limit
-// went from 120 to 122 (T-065: the entry now knows a third route, which cost the map 0.4 KiB).
-const BUDGET_KB = 125;
+// 126 since 3 December 2026 (T-067), raised from 125 by the manager because the deployed build
+// measured 125.0 KiB on main before T-067 (the earlier 125 limit was measured on the default build,
+// about 0.5 KiB smaller); the maintainer will be told. 125 since T-035 (2 December 2026: the wind
+// compass is rendered on the first screen and its chunk counts, FIRST_SCREEN_LAZY below), 122 since
+// T-065 (the entry knows a third route), 120 before.
+const BUDGET_KB = 126;
 // Each page's chunk is found by its file name: Vite names a shared chunk by its first member.
 const PAGES = {
   map: /^assets\/App-.*\.js$/,
