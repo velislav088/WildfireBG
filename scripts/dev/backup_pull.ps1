@@ -4,19 +4,31 @@
 # `remove-task` removes it. Needs the SSH key login to the homelab. The dumps hold run
 # metadata: keep the destination folder private.
 param(
-    [ValidateSet('pull', 'install-task', 'remove-task')][string]$Command = 'pull',
+    [ValidateSet('pull', 'install-task', 'remove-task', 'show-task-args')][string]$Command = 'pull',
     [string]$Remote = 'velislav@homelab',
     [string]$RemoteDir = '~/WildfireBG/deploy/backups',
     [string]$Destination = (Join-Path $env:USERPROFILE 'WildfireBG-backups'),
-    [int]$Keep = 14
+    [ValidateRange(1, 1000)][int]$Keep = 14
 )
 $ErrorActionPreference = 'Stop'
 $TaskName = 'WildfireBG backup pull'
 
+# Quotes one value for a Windows command line (CommandLineToArgvW rules).
+function ConvertTo-WinArg([string]$v) {
+    $v = [regex]::Replace($v, '(\\*)"', '$1$1\"')
+    $v = [regex]::Replace($v, '(\\+)$', '$1$1')
+    return '"' + $v + '"'
+}
+
+function Get-TaskArguments {
+    return ("-NoProfile -ExecutionPolicy RemoteSigned -WindowStyle Hidden -File {0} pull -Remote {1} -RemoteDir {2} -Destination {3} -Keep {4}" -f
+        (ConvertTo-WinArg $PSCommandPath), (ConvertTo-WinArg $Remote), (ConvertTo-WinArg $RemoteDir),
+        (ConvertTo-WinArg $Destination), $Keep)
+}
+
 function Install-PullTask {
     $me = [System.Security.Principal.WindowsIdentity]::GetCurrent().Name
-    $arguments = "-NoProfile -ExecutionPolicy RemoteSigned -WindowStyle Hidden -File `"$PSCommandPath`" pull " +
-        "-Remote `"$Remote`" -RemoteDir `"$RemoteDir`" -Destination `"$Destination`" -Keep $Keep"
+    $arguments = Get-TaskArguments
     $action = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument $arguments
     $triggers = @(
         (New-ScheduledTaskTrigger -Daily -At '04:00'),
@@ -44,11 +56,19 @@ function Invoke-Pull {
     $log = Join-Path $Destination 'pull.log'
     function Write-PullLog($m) { Add-Content -Path $log -Value ("{0:u} {1}" -f (Get-Date), $m) }
     try {
-        $names = & ssh -o BatchMode=yes -o ConnectTimeout=20 $Remote "ls -1 $RemoteDir/wildfire-*.dump" 2>&1
+        if ($RemoteDir -notmatch '^[A-Za-z0-9._~/-]+$') { throw "RemoteDir has unsupported characters" }
+        # A leading ~/ stays unquoted so the remote shell expands it; the rest is single-quoted.
+        if ($RemoteDir -match '^~/(.*)$') { $remoteQuoted = "~/'" + $Matches[1] + "'" }
+        elseif ($RemoteDir -eq '~') { $remoteQuoted = '~' }
+        else { $remoteQuoted = "'" + $RemoteDir + "'" }
+        $names = & ssh -o BatchMode=yes -o ConnectTimeout=20 $Remote "ls -1 $remoteQuoted/wildfire-*.dump" 2>&1
         if ($LASTEXITCODE -ne 0) { throw "ssh failed: $names" }
+        $names = @($names | Where-Object { $_ })
+        if ($names.Count -eq 0) { throw "remote listing is empty; nothing pruned" }
         $copied = 0
         foreach ($n in $names) {
             $file = Split-Path -Leaf $n
+            if ($file -notmatch '^wildfire-[A-Za-z0-9._-]+\.dump$') { throw "unexpected file name: $file" }
             $target = Join-Path $Destination $file
             if (-not (Test-Path $target)) {
                 & scp -o BatchMode=yes -o ConnectTimeout=20 -q "${Remote}:$RemoteDir/$file" "$target.part"
@@ -75,5 +95,6 @@ function Invoke-Pull {
 switch ($Command) {
     'install-task' { Install-PullTask }
     'remove-task' { Remove-PullTask }
+    'show-task-args' { Write-Output (Get-TaskArguments) }
     default { Invoke-Pull }
 }
