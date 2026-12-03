@@ -110,7 +110,10 @@ class Worker:
             logger.warning(json.dumps({"event": "public_worker_heartbeat_failed"}))
 
     def sweep_retention(self) -> None:
-        """Expire old succeeded runs and delete their outputs, at most every ten minutes."""
+        """Expire old succeeded runs and delete their outputs, at most every ten minutes.
+
+        The same sweep forgets the client address of finished runs past its retention.
+        """
         now = time.monotonic()
         if (
             self._last_retention_sweep is not None
@@ -119,6 +122,11 @@ class Worker:
             return
         self._last_retention_sweep = now
         self.queue.expire_outputs(self.settings.output_retention_hours)
+        try:
+            self.queue.forget_client_addresses(self.settings.client_address_retention_hours)
+        except Exception:
+            # Housekeeping never stops computation; the next sweep tries again.
+            logger.warning(json.dumps({"event": "client_address_sweep_failed"}))
 
     def servable_landscapes(self) -> list[str]:
         """Landscapes this worker can serve, re-read every ``landscape_refresh_s`` seconds."""

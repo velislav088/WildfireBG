@@ -90,6 +90,19 @@ class Settings:
     max_request_body_bytes: int = field(
         default_factory=lambda: int(os.getenv("WILDFIRE_MAX_REQUEST_BODY_BYTES", "65536"))
     )
+    # Requests of any kind per client a minute, on average (bursts up to a sixth of it); 0 off.
+    request_limit_per_minute: int = field(
+        default_factory=lambda: int(os.getenv("WILDFIRE_REQUEST_LIMIT_PER_MINUTE", "1800"))
+    )
+    # A new run is refused with 503 while this many runs are already queued, from all clients.
+    max_queued_runs: int = field(
+        default_factory=lambda: int(os.getenv("WILDFIRE_MAX_QUEUED_RUNS", "100"))
+    )
+    # Hours after which a finished run's client address is replaced (data minimisation).
+    # At least one hour, the window of the submission limit.
+    client_address_retention_hours: float = field(
+        default_factory=lambda: float(os.getenv("WILDFIRE_CLIENT_ADDRESS_RETENTION_HOURS", "24"))
+    )
     trusted_proxies: list[str] = field(
         default_factory=lambda: [
             item.strip()
@@ -108,6 +121,15 @@ class Settings:
             raise ValueError("WILDFIRE_WORKER_PUBLIC_NAME is invalid")
         if self.max_request_body_bytes < 1:
             raise ValueError("WILDFIRE_MAX_REQUEST_BODY_BYTES must be positive")
+        if self.request_limit_per_minute < 0:
+            raise ValueError("WILDFIRE_REQUEST_LIMIT_PER_MINUTE must be 0 or more")
+        if self.max_queued_runs < 1:
+            raise ValueError("WILDFIRE_MAX_QUEUED_RUNS must be at least 1")
+        if not (
+            math.isfinite(self.client_address_retention_hours)
+            and self.client_address_retention_hours >= 1
+        ):
+            raise ValueError("WILDFIRE_CLIENT_ADDRESS_RETENTION_HOURS must be at least 1")
         if self.max_output_bytes < 1:
             raise ValueError("WILDFIRE_MAX_OUTPUT_BYTES must be positive")
         if self.output_retention_hours <= 0:

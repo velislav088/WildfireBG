@@ -11,11 +11,11 @@ skip when a dependency, device, fixture or opt-in setting is missing.
 | Engine unit, CPU (GoogleTest) | 63 | Checks spread, input validation, raster I/O, CLI behavior and determinism. Runs in CI job **Engine**. |
 | Engine unit, GPU (GoogleTest) | 6 | Checks CUDA device reporting, determinism, batching, memory and arrival recording. Runs in **GPU tests** on the self-hosted runner. |
 | CPU-versus-GPU equivalence (GoogleTest) | 7 | Compares burn probabilities and arrival outputs across seeds and landscapes. Part of the 13 GPU GoogleTest definitions in **GPU tests**. |
-| API (pytest) | 155 | Checks the HTTP contract, input limits, queue rules, worker behavior and outputs. Runs in **API**. |
-| Deployment (`deploy/test_*.py`) | 27 | Checks deployment configuration, backup/restore and worker installation. Runs in **Deployment**, which also builds images and checks a real CPU stack. |
+| API (pytest) | 170 | Checks the HTTP contract, input limits, queue rules, worker behavior and outputs. Runs in **API**. |
+| Deployment (`deploy/test_*.py`) | 34 | Checks deployment configuration, security headers, container privileges, backup/restore and worker installation. Runs in **Deployment**, which also builds images and checks a real CPU stack, its response headers and its body limit. |
 | Launchers and scripts (`scripts/**/test_*.py`) | 169 | Checks launcher lifecycle in **API**, data processing in **Engine**, and CI guards and this generator in **Repository checks**. The guard also runs in **GPU tests**. |
 | Web unit (Vitest) | 152 | Checks UI behavior, translations, API client behavior and raster handling. Runs in **Web**. |
-| End-to-end (Playwright) | 58 | Checks browser flows in Chromium with a mocked API. Runs in **Web end-to-end** and includes the axe cases below. |
+| End-to-end (Playwright) | 61 | Checks browser flows in Chromium with a mocked API. Runs in **Web end-to-end** and includes the axe cases below. |
 | Accessibility (axe in Playwright) | 10 | Checks accessibility rules in selected keyboard, locale, theme and viewport scenarios in **Web end-to-end**. Each test that invokes axe counts once. |
 | Repository checks (CI steps) | 6 | **Repository checks** enforces SPDX headers, Conventional Commit subjects on PRs and freshness of this page. It tests the GPU event guard and the input gate. |
 
@@ -34,6 +34,7 @@ Pull request or push to main
     |-- Engine (sim)                 if the sim module is present
     |-- API (api)                    if the api module is present
     |-- Web (web)                    if the web module is present
+    |-- Dependency audit (audit)     pip-audit and npm audit
     |-- Web end-to-end (web-e2e)     if the web module is present
     |-- Deployment (deploy)
     +-- GPU tests (gpu)              push to main + sim present + GPU input gate

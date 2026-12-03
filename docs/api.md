@@ -18,6 +18,12 @@ Changing this contract needs an ADR and maintainer approval.
 - `WILDFIRE_RATE_LIMIT_PER_HOUR` limits new runs per client address in a
   rolling hour (default 30). At the limit, the API returns `429 rate_limited`
   with `Retry-After: 3600` in seconds.
+- A client is one IPv4 address or one IPv6 `/64` network.
+- `WILDFIRE_REQUEST_LIMIT_PER_MINUTE` limits requests of any kind per client
+  (default 1,800 a minute). Above it, the API returns `429 rate_limited` with
+  `Retry-After` in seconds.
+- When `WILDFIRE_MAX_QUEUED_RUNS` runs are queued (default 100), `POST /v1/runs`
+  returns `503 service_unavailable` with `Retry-After: 60`.
 - OpenAPI lists the shared error response model for `404`, `409`, `422`,
   `429` and `503`. The error code identifies the cause.
 

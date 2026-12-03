@@ -217,7 +217,7 @@ skip when a dependency, device, fixture or opt-in setting is missing.
 | Engine unit, GPU (GoogleTest) | {gpu - equivalence} | Checks CUDA device reporting, determinism, batching, memory and arrival recording. Runs in **GPU tests** on the self-hosted runner. |
 | CPU-versus-GPU equivalence (GoogleTest) | {equivalence} | Compares burn probabilities and arrival outputs across seeds and landscapes. Part of the {gpu} GPU GoogleTest definitions in **GPU tests**. |
 | API (pytest) | {api} | Checks the HTTP contract, input limits, queue rules, worker behavior and outputs. Runs in **API**. |
-| Deployment (`deploy/test_*.py`) | {deploy} | Checks deployment configuration, backup/restore and worker installation. Runs in **Deployment**, which also builds images and checks a real CPU stack. |
+| Deployment (`deploy/test_*.py`) | {deploy} | Checks deployment configuration, security headers, container privileges, backup/restore and worker installation. Runs in **Deployment**, which also builds images and checks a real CPU stack, its response headers and its body limit. |
 | Launchers and scripts (`scripts/**/test_*.py`) | {scripts} | Checks launcher lifecycle in **API**, data processing in **Engine**, and CI guards and this generator in **Repository checks**. The guard also runs in **GPU tests**. |
 | Web unit (Vitest) | {vitest} | Checks UI behavior, translations, API client behavior and raster handling. Runs in **Web**. |
 | End-to-end (Playwright) | {e2e} | Checks browser flows in Chromium with a mocked API. Runs in **Web end-to-end** and includes the axe cases below. |
@@ -239,6 +239,7 @@ Pull request or push to main
     |-- Engine (sim)                 if the sim module is present
     |-- API (api)                    if the api module is present
     |-- Web (web)                    if the web module is present
+    |-- Dependency audit (audit)     pip-audit and npm audit
     |-- Web end-to-end (web-e2e)     if the web module is present
     |-- Deployment (deploy)
     +-- GPU tests (gpu)              push to main + sim present + GPU input gate
