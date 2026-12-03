@@ -336,7 +336,7 @@ describe('numbers', () => {
           // A whole number, not part of a longer one: "5" is not found inside "500" or "0.5".
           const escaped = value.replace(spaces, ' ').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
           expect(text, `${name} (${language}) does not show "${value}"`).toMatch(
-            new RegExp(`(?<!\\d|\\d[.,])${escaped}(?!\\d|[.,]\\d)`),
+            new RegExp(`(?<!\\d|\\d[.,])${escaped}${/\d$/.test(value) ? '(?!\\d|[.,]\\d)' : ''}`),
           );
         }
         unmount();
