@@ -25,7 +25,8 @@
 - `docs/presentation/numbers.bg.md`: current test counts and ADR count, and rows for the lease,
   claim delay, engine timeout, takeover, load test, request limits, address retention and the
   JavaScript budget.
-- `docs/submission/readiness.md`: 26 records, 682 test definitions, seven CI jobs, 12 axe tests,
+- `docs/submission/readiness.md`: 26 records, 682 test definitions next to the dated 599 (the method
+  page test in `web/src/test/learn.test.tsx` reads "599 test definitions" from this file), seven CI jobs, 12 axe tests,
   budget 126 KiB, load measured in a short series, 60 questions.
 
 ## Decisions made or changed
