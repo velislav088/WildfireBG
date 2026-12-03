@@ -1,7 +1,8 @@
 # Demo scenarios and offline fallback (T-027)
 
-The demo runs on the maintainer's laptop from the local stack (T-017), so a bad network or a
-sleeping laptop does not stop it. Everything here uses the Kresna tile unless said otherwise.
+The defence demo can run on the public site (<https://homelab.tail2580a5.ts.net>, workers on three
+machines) or on the maintainer's laptop from the local stack (T-017), so a bad network or an
+unreachable home server does not stop it. Everything here uses the Kresna tile unless said otherwise.
 Measured numbers come from [`docs/demo/README.md`](demo/README.md) and from the engine runs
 described under scenario 3. Anything not measured yet is
 marked **to record at rehearsal**, and must be filled in before the demo.
@@ -40,7 +41,7 @@ Open the printed web address. Stop with `./scripts/dev/demo.ps1 stop`.
 | Landscape | Kresna Gorge |
 | Ignition | Forest near the tile centre, 41.80225 N, 23.15231 E (fuel class 3) |
 | Wind | 6 m/s toward 225° (the default) |
-| Ensemble | 500 members, 400 steps (fixed by the app) |
+| Ensemble | 500 members, 400 steps (the Standard length; Short is 100 and Long 1000) |
 
 **Expected result (recorded, run `run_735b542547d9461e977e184c955af621`):** a 512 × 512 overlay
 renders in about 8.5 s on the CPU and about 4.4 s on the GPU. Probability is highest at the
@@ -102,36 +103,7 @@ $body = @{
 Invoke-RestMethod -Method Post -Uri http://127.0.0.1:8000/v1/runs -ContentType 'application/json' -Body $body
 ```
 
-**Expected look (measured, see below):** with the same ignition, the burned area stretches
-toward the wind and grows under the stronger wind.
-
-| Wind | Expected burned area | Area with p ≥ 0.5 | Probability centroid moves |
-|---|---|---|---|
-| A: 6 m/s toward 225° | 2,942 ha | 3,058 ha | 2.0 km toward 244° |
-| B: 12 m/s toward 90° | 3,379 ha | 3,629 ha | 2.3 km toward 81° |
-
-The centroid follows the wind within about 20°; the rest is terrain and fuel. Keep speed at or
-below 30 m/s, the API limit.
-
-## Scenario 3: duration
-
-**Question it answers:** how far the fire gets in a shorter or longer time.
-
-The web app always sends `max_steps: 400`. There is no duration control in the interface, so
-this scenario is run against the API, and the resulting run is then opened in the app at its
-run address. Whether to add a duration control is a maintainer decision (see below).
-
-```powershell
-# Adjust the port if .env changed it. Replace max_steps to compare 100, 400 and 1000.
-$body = @{
-  landscape_id = 'kresna'
-  ignition     = @{ lat = 41.80225; lon = 23.15231 }
-  wind         = @{ speed_ms = 6; toward_deg = 225 }
-  ensemble_size = 500
-  max_steps    = 100
-} | ConvertTo-Json -Depth 4
-Invoke-RestMethod -Method Post -Uri http://127.0.0.1:8000/v1/runs -ContentType 'application/json' -Body $body
-```
+### Measured durations
 
 **Expected look (measured, see below):** wind 6 m/s toward 225°, same ignition.
 
@@ -182,11 +154,29 @@ growth curve.
   reduced motion nothing plays by itself.
 - Older runs, or an engine without the arrival-time raster, show the static result as before.
 
+## Scenario 5: the cluster and the current wind
+
+**Question it answers:** which machine computed my run, and can the wind be filled in from real
+weather?
+
+- After a run, the line under the result says when it was computed, on which worker and device and in
+  how long; the list below it keeps the last five runs of the session. Choosing one redraws its overlay.
+- Open `/cluster` (a link on the home page and in the command menu, Ctrl+K). It shows the completed
+  simulations, the simulated fires and the queue length, one card per machine (Homelab CPU, Homelab
+  GTX 1660, Laptop RTX 5050) with its state and median time, and a bar chart of the median times. The
+  page refreshes every five seconds. A machine that is switched off shows as offline; the others keep
+  serving the queue. The "N times faster" line appears only when both a processor and a graphics card
+  have a median.
+- On the map, the wind compass sets the direction (arrow keys, eight presets). **Use the current wind
+  here** reads the current wind at the ignition point from Open-Meteo (CC BY 4.0) and fills both fields;
+  it needs the network, changes nothing if the request fails, and the number can be edited afterwards.
+
 ## Offline and failure fallbacks
 
 | Problem | What to do |
 |---|---|
-| No network | The stack is local, so runs still work. Map tiles may be blank. Use the screenshots in `docs/demo/screenshots/` if the map matters. |
+| No network | The stack is local, so runs still work. Map tiles may be blank, and "Use the current wind here" does not work: type the wind. Use the screenshots in `docs/demo/screenshots/` if the map matters. |
+| Public site unreachable | Check `/v1/health` on the public address; if it fails, start the local stack as above. The local stack needs nothing from the home server. |
 | Laptop was asleep | Run `status`. If it is not healthy, `stop`, then `start`. Data is kept with `stop -KeepData`. |
 | GPU missing or busy | Set `WILDFIRE_ENGINE_DEVICE=auto` so the worker falls back to the CPU, or `cpu` to force it. The result is the same, only slower. |
 | A run fails | Show the translated error message, then run a smaller ensemble through the API, or show a recorded run from `docs/demo/runs.json`. |
