@@ -5,6 +5,7 @@ import shutil
 import sys
 import threading
 import time
+from collections.abc import Callable
 from pathlib import Path
 from uuid import uuid4
 
@@ -23,6 +24,14 @@ OUTPUT_NAMES = ("burn_probability.tif", "run_manifest.json")
 OPTIONAL_OUTPUT_NAMES = (ARRIVAL_TIME_FILE,)
 # Housekeeping that removes expired outputs runs at most this often per worker.
 RETENTION_SWEEP_INTERVAL_S = 600.0
+# After a database or network failure the worker loop waits 1 s, then doubles up to 15 s.
+BACKOFF_FIRST_S = 1.0
+BACKOFF_MAX_S = 15.0
+
+
+def backoff_delay(failures: int) -> float:
+    """Wait before retry number ``failures`` (1 for the first): 1, 2, 4, 8, 15, 15 ... seconds."""
+    return min(BACKOFF_MAX_S, BACKOFF_FIRST_S * 2 ** min(max(0, failures - 1), 10))
 
 
 class Heartbeat:
@@ -40,6 +49,8 @@ class Heartbeat:
         self.lease_seconds = lease_seconds
         self.interval = lease_seconds / 3
         self.lost = False
+        # Monotonic time of the last confirmed lease (the claim, then each renewal).
+        self.confirmed_at = time.monotonic()
         self._stop = threading.Event()
         self._thread = threading.Thread(target=self._beat, name="heartbeat", daemon=True)
 
@@ -58,9 +69,14 @@ class Heartbeat:
                     self.lost = True
                     logger.warning(json.dumps({"event": "lease_lost", "id": self.run["id"]}))
                     return
+                self.confirmed_at = time.monotonic()
             except Exception:
                 # Network or database trouble: keep trying, keep the engine running.
                 logger.warning(json.dumps({"event": "lease_renew_failed", "id": self.run["id"]}))
+                if not self.lost and time.monotonic() - self.confirmed_at >= self.lease_seconds:
+                    # The lease has run out on the database side too: finish will be refused.
+                    self.lost = True
+                    logger.warning(json.dumps({"event": "lease_lost", "id": self.run["id"]}))
 
 
 class RegistryHeartbeat:
@@ -87,8 +103,14 @@ class RegistryHeartbeat:
 
 class Worker:
     def __init__(
-        self, queue: Queue, engine: Engine, landscapes: Landscapes, settings: Settings
+        self,
+        queue: Queue,
+        engine: Engine,
+        landscapes: Landscapes,
+        settings: Settings,
+        sleep: Callable[[float], None] = time.sleep,
     ) -> None:
+        self.sleep = sleep
         self.queue = queue
         self.engine = engine
         self.landscapes = landscapes
@@ -157,6 +179,42 @@ class Worker:
             outputs[name] = path.read_bytes()
         return outputs, None
 
+    def finish_with_retry(
+        self,
+        run: dict,
+        error: ApiError | None,
+        outputs: dict[str, bytes] | None,
+        confirmed_at: float,
+    ) -> bool:
+        """Record the outcome, retrying through a database outage while the lease can still hold.
+
+        The lease lasts ``lease_seconds`` after its last confirmation. Past that the database
+        refuses the result anyway, so the run is abandoned here and requeued by whichever worker
+        reaches the queue next (ADR-0019). Returns the ``accepted`` answer of ``finish``.
+        """
+        deadline = confirmed_at + self.settings.lease_seconds
+        failures = 0
+        while True:
+            try:
+                return self.queue.finish(run, error, outputs)
+            except Exception as exc:
+                failures += 1
+                logger.warning(
+                    json.dumps(
+                        {
+                            "event": "run_finish_failed",
+                            "id": run["id"],
+                            "error": type(exc).__name__,
+                            "failures": failures,
+                        }
+                    )
+                )
+                delay = backoff_delay(failures)
+                if time.monotonic() + delay >= deadline:
+                    logger.warning(json.dumps({"event": "run_abandoned_locally", "id": run["id"]}))
+                    return False
+                self.sleep(delay)
+
     def once(self) -> bool:
         self.queue.requeue_expired(self.settings.max_attempts)
         self.sweep_retention()
@@ -172,7 +230,7 @@ class Worker:
         error = None
         outputs = None
         out = self.settings.runs_dir / run["id"] / run["lease_token"]
-        with Heartbeat(self.queue, run, self.settings.lease_seconds):
+        with Heartbeat(self.queue, run, self.settings.lease_seconds) as heartbeat:
             try:
                 landscape = self.landscapes.get(run["request"]["landscape_id"])
                 out.mkdir(parents=True)
@@ -188,11 +246,13 @@ class Worker:
                 # Never include request bodies, seeds, command lines or credentials in logs.
                 error = ApiError(code=ErrorCode.engine_error, message="Engine run failed")
                 outputs = None
-        # Outputs and the state change are one transaction; a lost lease stores nothing.
-        accepted = self.queue.finish(run, error, outputs)
-        if not self.settings.keep_run_files:
-            # The outcome is recorded. The engine log and request stay beside the directory.
-            shutil.rmtree(out, ignore_errors=True)
+        try:
+            # Outputs and the state change are one transaction; a lost lease stores nothing.
+            accepted = self.finish_with_retry(run, error, outputs, heartbeat.confirmed_at)
+        finally:
+            if not self.settings.keep_run_files:
+                # The outcome is recorded. The engine log and request stay beside the directory.
+                shutil.rmtree(out, ignore_errors=True)
         logger.info(
             json.dumps(
                 {
@@ -206,6 +266,41 @@ class Worker:
             )
         )
         return True
+
+
+def run_forever(
+    worker: Worker,
+    sleep: Callable[[float], None] = time.sleep,
+    should_stop: Callable[[], bool] = lambda: False,
+) -> None:
+    """Claim and compute runs for ever. A failed iteration never ends the process.
+
+    A database or network failure is logged as ``worker_loop_failed`` and retried with a capped
+    exponential backoff; ``worker_loop_recovered`` is logged when an iteration works again.
+    """
+    failures = 0
+    while not should_stop():
+        try:
+            busy = worker.once()
+        except Exception as exc:
+            # Only the exception class is logged: libpq messages can carry connection details.
+            failures += 1
+            logger.warning(
+                json.dumps(
+                    {
+                        "event": "worker_loop_failed",
+                        "error": type(exc).__name__,
+                        "failures": failures,
+                    }
+                )
+            )
+            sleep(backoff_delay(failures))
+            continue
+        if failures:
+            logger.warning(json.dumps({"event": "worker_loop_recovered", "failures": failures}))
+            failures = 0
+        if not busy:
+            sleep(1)
 
 
 def main() -> None:
@@ -223,9 +318,7 @@ def main() -> None:
         settings,
     )
     with RegistryHeartbeat(worker):
-        while True:
-            if not worker.once():
-                time.sleep(1)
+        run_forever(worker)
 
 
 if __name__ == "__main__":

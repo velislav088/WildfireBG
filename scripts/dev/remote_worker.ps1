@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 param(
-    [ValidateSet('start', 'stop', 'status')][string]$Command = 'status',
+    [ValidateSet('start', 'stop', 'status', 'install-task', 'remove-task')][string]$Command = 'status',
     [switch]$WhatIf
 )
 $ErrorActionPreference = 'Stop'
