@@ -374,11 +374,15 @@ describe('session history in the app', () => {
     fireEvent.change(screen.getByLabelText('Wind speed'), { target: { value: '12' } });
     fireEvent.click(screen.getByRole('button', { name: 'Run simulation' }));
     await screen.findByText(/^Computed/);
-    const buttons = within(screen.getByRole('region', { name: 'Recent runs' })).getAllByRole(
-      'button',
-    );
-    expect(buttons).toHaveLength(1);
-    expect(buttons[0]).toHaveTextContent('12 m/s toward');
+    // The list is written after the result is shown, in a later render; on a slow runner the
+    // stored row can still be there when "Computed" appears, so wait for the list itself.
+    await waitFor(() => {
+      const buttons = within(screen.getByRole('region', { name: 'Recent runs' })).getAllByRole(
+        'button',
+      );
+      expect(buttons).toHaveLength(1);
+      expect(buttons[0]).toHaveTextContent('12 m/s toward');
+    });
   });
 
   it('does not keep the demo history across a reload', async () => {
