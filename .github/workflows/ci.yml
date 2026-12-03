@@ -67,6 +67,8 @@ jobs:
         run: python3 -m unittest discover -s scripts/ci -p test_gpu_runner_guard.py -v
       - name: GPU input gate regression tests
         run: python3 -m unittest discover -s scripts/ci -p test_gpu_input_gate.py -v
+      - name: Failover benchmark script tests
+        run: python3 -m unittest discover -s scripts/bench -p test_failover.py -v
       - name: Testing evidence page
         run: |
           python scripts/docs/testing_evidence.py --check
