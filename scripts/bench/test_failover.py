@@ -218,14 +218,13 @@ class Client(unittest.TestCase):
         self.assertGreaterEqual(self.post_times[1], 3.0)
 
     def test_restore_keeps_polling_through_a_long_get_429(self):
-        listings = [one_worker(ts(i)) for i in range(1, 12)]
+        listings = [one_worker(f"v{i}") for i in range(1, 12)]
         api, calls, _ = self.api(http_error(429, "3600"), *listings)
         result = failover.restore_worker(
             api,
             "A",
             "start A",
             60.0,
-            ts(0),
             run=lambda command: (0, 0.1),
             sleep=self.clock.sleep,
             clock=self.clock,
@@ -291,117 +290,114 @@ class FakeWorkers:
         return self.listing()
 
 
-def ts(n):
-    """An API-style UTC timestamp n seconds into the test day."""
-    return f"2026-12-02T20:{n // 60:02d}:{n % 60:02d}Z"
-
-
 def one_worker(seen, state="online"):
     return {"items": [{"name": "A", "state": state, "heartbeat_age_s": 1.0, "last_seen_at": seen}]}
 
 
 class Restore(unittest.TestCase):
-    def restore(self, codes, listing, before=None, timeout=60.0):
+    def restore(self, codes, listing, timeout=90.0):
         clock = FakeClock()
-        calls = []
+        calls, polls = [], []
 
         def run(command):
             calls.append(command)
             return codes[min(len(calls), len(codes)) - 1], 0.1
 
+        def workers():
+            polls.append(clock.t)
+            return listing(clock)
+
         result = failover.restore_worker(
-            FakeWorkers(lambda: listing(clock)),
+            FakeWorkers(workers),
             "A",
             "start A",
             timeout,
-            before,
             run=run,
             sleep=clock.sleep,
             clock=clock,
         )
-        return result, calls
+        return result, calls, polls
 
-    def test_stale_value_never_confirms_even_with_a_future_timestamp(self):
-        result, calls = self.restore([0], lambda c: one_worker("2999-01-01T00:00:00Z"), ts(0))
+    def test_stale_cached_value_repeated_never_confirms(self):
+        # Even with a timestamp far in the future: it never changes.
+        result, calls, _ = self.restore([0], lambda c: one_worker("2999-01-01T00:00:00Z"))
         self.assertIsNone(result)
-        self.assertEqual(len(calls), 3)  # restarted three times, then reported
+        self.assertEqual(len(calls), 1)  # started once, then reported (no endless restarts)
 
-    def test_value_equal_to_before_never_counts(self):
-        def listing(clock):  # the old value, then one new value, then the old value again
-            return one_worker(ts(10) if clock.t < 4 or clock.t > 8 else ts(11))
-
-        result, _ = self.restore([0], listing, before=ts(10))
-        self.assertIsNone(result)
-
-    def test_cached_older_value_then_final_pre_stop_value_is_not_a_restore(self):
-        # The case of the review: a heartbeat landed while stopping. The cache first shows an
-        # older value, then the final pre-stop value. Neither is newer than the baseline
-        # (the newest of the last reads), so a worker that never came back is not confirmed.
-        def listing(clock):
-            return one_worker(ts(9) if clock.t < 4 else ts(10))
-
-        result, _ = self.restore([0], listing, before=ts(10))
-        self.assertIsNone(result)
-
-    def test_two_distinct_values_older_than_the_baseline_never_confirm(self):
-        result, _ = self.restore([0], lambda c: one_worker(ts(1 + int(c.t) % 5)), before=ts(30))
-        self.assertIsNone(result)
-
-    def test_missing_or_invalid_baseline_never_confirms(self):
-        for before in (None, "not a time", "2026-12-02T20:00:10"):  # the last has no zone
-            result, calls = self.restore([0], lambda c: one_worker(ts(10 + int(c.t))), before)
-            self.assertIsNone(result)
-            self.assertEqual(len(calls), 3)  # still started
-
-    def test_two_distinct_new_values_confirm(self):
-        def listing(clock):
-            return one_worker(ts(10) if clock.t < 4 else ts(11) if clock.t < 20 else ts(12))
-
-        result, calls = self.restore([0], listing, before=ts(10))
+    def test_a_value_that_changes_after_the_wait_confirms(self):
+        result, calls, polls = self.restore([0], lambda c: one_worker("v1" if c.t < 20 else "v2"))
         self.assertIsNotNone(result)
         self.assertEqual(len(calls), 1)
+        self.assertGreaterEqual(polls[0], 10.0)  # nothing is read before the settle wait
+        gaps = [b - a for a, b in zip(polls, polls[1:])]
+        self.assertTrue(all(gap >= 5.5 - 1e-9 for gap in gaps), gaps)  # one GET per 5.5 s
 
-    def test_offline_values_are_ignored(self):
-        def listing(clock):
-            return one_worker(ts(20 + int(clock.t) % 30), state="offline")
-
-        result, _ = self.restore([0], listing, before=ts(10))
+    def test_a_change_before_the_wait_ends_does_not_count(self):
+        result, _, _ = self.restore([0], lambda c: one_worker("a" if c.t < 5 else "b"))
         self.assertIsNone(result)
 
+    def test_offline_readings_are_ignored(self):
+        result, _, _ = self.restore([0], lambda c: one_worker(f"v{int(c.t)}", state="offline"))
+        self.assertIsNone(result)
+
+    def test_start_that_exits_zero_but_worker_never_returns_is_reported(self):
+        err = io.StringIO()
+        pending = {"A"}
+        clock = FakeClock()
+        with (
+            mock.patch.object(failover, "shell", lambda c, timeout_s=120.0: (0, 0.1)),
+            mock.patch.object(failover.time, "sleep", clock.sleep),
+            mock.patch.object(failover.time, "monotonic", clock),
+            mock.patch("sys.stderr", err),
+        ):
+            left = failover.restore_all(
+                FakeWorkers(lambda: one_worker("frozen")),
+                {"A": ("stop A", "start A")},
+                pending,
+                ["A"],
+                90.0,
+            )
+        self.assertEqual(left, ["A"])
+        self.assertIn("WORKER STILL STOPPED: A. Start it by hand: start A", err.getvalue())
+        with mock.patch.object(failover, "takeover", lambda api, args: {"unrestored": left, "records": []}):
+            with mock.patch("sys.stderr", io.StringIO()), mock.patch("sys.stdout", io.StringIO()):
+                self.assertEqual(failover.main(["takeover", "--victim", "A::x::y"]), 3)
+
+    def test_api_down_during_restore_keeps_trying_until_the_deadline(self):
+        def down(clock):
+            raise failover.BenchError("GET /v1/workers: HTTP 503")
+
+        result, calls, polls = self.restore([0], down, timeout=90.0)
+        self.assertIsNone(result)
+        self.assertGreater(len(polls), 10)  # tried again and again
+        self.assertGreaterEqual(polls[-1], 85.0)  # until about the deadline
+        self.assertEqual(len(calls), 1)
+
     def test_restart_fails_once_then_succeeds(self):
-        result, calls = self.restore([1, 0], lambda c: one_worker(ts(20 + int(c.t))), ts(10))
+        result, calls, _ = self.restore([1, 0], lambda c: one_worker("v1" if c.t < 30 else "v2"))
         self.assertIsNotNone(result)
         self.assertEqual(calls, ["start A", "start A"])
 
     def test_restart_always_fails(self):
-        result, calls = self.restore([1], lambda c: one_worker(ts(20 + int(c.t))), ts(10))
+        result, calls, _ = self.restore([1], lambda c: one_worker("v1"))
         self.assertIsNone(result)
         self.assertEqual(len(calls), 3)
 
-    def test_baseline_is_the_newest_of_the_last_two_reads(self):
-        reads = iter([one_worker(ts(5)), one_worker(ts(9))])
-        api = FakeWorkers(lambda: next(reads))
-        with mock.patch.object(failover.time, "sleep", lambda s: None):
-            self.assertEqual(failover.read_baselines(api, ["A"]), {"A": ts(9)})
-
-    def test_no_baseline_means_the_worker_is_not_stopped(self):
-        class Down(FakeRunApi):
+    def test_victim_not_online_skips_the_attempt_and_stops_nothing(self):
+        class Offline(FakeRunApi):
             def workers(self):
-                raise failover.BenchError("GET /v1/workers: HTTP 503")
+                return {"items": [{"name": "A", "state": "offline", "heartbeat_age_s": 90}]}
 
             def submit(self, body):
-                raise AssertionError("must not submit without a baseline")
+                raise AssertionError("must not submit")
 
         stopped = []
-        with (
-            mock.patch.object(failover, "shell", lambda c, timeout_s=120.0: stopped.append(c)),
-            mock.patch.object(failover.time, "sleep", lambda s: None),
-        ):
+        with mock.patch.object(failover, "shell", lambda c, timeout_s=120.0: stopped.append(c)):
             result = failover.one_takeover(
-                Down(), namespace(), {"A": ("stop A", "start A")}, 1, {}
+                Offline(), namespace(), {"A": ("stop A", "start A")}, 1, set()
             )
-        self.assertEqual(result["outcome"], "skipped: no baseline")
-        self.assertEqual(stopped, [])  # nothing was stopped
+        self.assertEqual(result["outcome"], "skipped: victim not online")
+        self.assertEqual(stopped, [])
 
 
 class Fake429Stack:
@@ -519,7 +515,7 @@ class Interrupt(unittest.TestCase):
         return fake
 
     def test_keyboard_interrupt_after_stop_still_restarts(self):
-        pending = {}
+        pending = set()
         with (
             mock.patch.object(failover, "shell", self.fake_shell(True, [])),
             mock.patch.object(failover.time, "sleep", lambda s: None),
@@ -529,10 +525,10 @@ class Interrupt(unittest.TestCase):
                 FakeRunApi(), namespace(), {"A": ("stop A", "start A")}, 1, pending
             )
         self.assertIn("start A", self.commands)
-        self.assertEqual(pending, {})
+        self.assertEqual(pending, set())
 
     def test_failed_restart_is_retried_then_reported(self):
-        pending = {"A": "old"}
+        pending = {"A"}
         err = io.StringIO()
         with (
             mock.patch.object(failover, "shell", self.fake_shell(False, [1] * 6)),
@@ -553,7 +549,7 @@ class Interrupt(unittest.TestCase):
         def interrupted(command, timeout_s=120.0):
             raise KeyboardInterrupt
 
-        pending = {"A": "old"}
+        pending = {"A"}
         with (
             mock.patch.object(failover, "shell", interrupted),
             mock.patch("sys.stderr", err),
@@ -563,7 +559,7 @@ class Interrupt(unittest.TestCase):
                 FakeRunApi(True), {"A": ("stop A", "start A")}, pending, ["A"], 1.0
             )
         text = err.getvalue()
-        self.assertEqual(pending, {"A": "old"})  # not confirmed restored
+        self.assertEqual(pending, {"A"})  # not confirmed restored
         self.assertGreaterEqual(text.count("Start it by hand: start A"), 2)  # before and after
         self.assertLess(text.index("RESTORING"), text.index("NOT CONFIRMED"))
 

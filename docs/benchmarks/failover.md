@@ -183,13 +183,15 @@ python scripts/bench/failover.py --members 2000 --steps 1000 --out out takeover 
   --victim "Homelab GTX 1660::<stop command>::<start command>"
 ```
 
-The script runs each stopped worker's start command in a `finally` block (also after Ctrl-C),
-retries a failing start three times, and counts a worker as restored only when it is online and its `last_seen_at` has taken two new
-values, both newer than the newest value read before the stop (timestamps are compared only with
-each other, never with the local clock; a cached or stale value is not newer). A worker is not
-stopped at all unless two readings of its heartbeat were possible first; the attempt is then recorded
-as "skipped: no baseline", polling for up to 60 s. It prints the manual start commands first, so Ctrl-C during the restart still
-leaves them on the screen. A worker that stays down is reported on stderr with the command to start it by
-hand, and the exit code is 3. Any `429` with a `Retry-After` above 10 s, on a POST or a GET, stops all submissions at once
-(exit code 2); a shorter one is waited out by all threads together. While a long one is active, only
-the restore polling goes on, at one GET every 10 s. Unit tests: `python -m unittest discover -s scripts/bench`.
+The script runs each stopped worker's start command in a `finally` block (also after Ctrl-C) and
+retries a failing start three times. It does not trust any value from before the stop and compares
+no clocks: after a start that exits 0 it waits 10 s (longer than the API's 5 s cache), then reads
+`GET /v1/workers` once every 5.5 s. The first online reading of the worker is `first`; the worker
+counts as restored only when a later reading shows a different `last_seen_at` (a stopped worker's
+value never changes). It gives up at `--restore-timeout` (90 s). It prints the manual start commands
+first, so Ctrl-C during the restart still leaves them on the screen, and a worker that stays down is
+reported on stderr with the command to start it by hand (exit code 3). An attempt is skipped
+("skipped: victim not online") if a victim is not online beforehand, so nothing is stopped then. Any
+`429` with a `Retry-After` above 10 s, on a POST or a GET, stops all submissions at once (exit code 2);
+a shorter one is waited out by all threads together. While a long one is active, only the restore
+polling goes on, at one GET every 10 s. Unit tests: `python -m unittest discover -s scripts/bench`.
