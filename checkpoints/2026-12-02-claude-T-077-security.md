@@ -4,7 +4,7 @@
 - **Session length:** about 6 hours over 2 and 3 December, with a break for the usage reset
 - **Sprint:** 3
 - **Branch(es):** `feat/T-077-security-hardening`
-- **PR(s):** see the PR for WIL-111
+- **PR(s):** #188
 
 ## Done this session
 
