@@ -9,7 +9,7 @@ import en from '../src/i18n/locales/en/common.json' with { type: 'json' };
 import enHome from '../src/i18n/locales/en/home.json' with { type: 'json' };
 import enCluster from '../src/i18n/locales/en/cluster.json' with { type: 'json' };
 import bgCluster from '../src/i18n/locales/bg/cluster.json' with { type: 'json' };
-import { mockApi } from './mockApi';
+import { jurorCluster, mockApi, mockCluster } from './mockApi';
 
 interface WorkerFixture {
   name: string;
@@ -106,7 +106,31 @@ test.describe('cluster page', () => {
     await expect(page.getByTestId('total-members')).toHaveText('8,200');
     await expect(page.getByTestId('queue-length')).toHaveText('2');
     await expect(page.getByTestId('compare')).toBeVisible();
-    await expect(page.getByTestId('compare-verdict')).toContainText('16');
+    // 41 s against 2.6 s is not ranked: the runs behind the two medians may differ in size.
+    await expect(page.getByTestId('compare-verdict')).not.toContainText('16');
+  });
+
+  // T-094: the juror's data of 3 December 2026. The processor's 20 ms median came from one tiny
+  // run; it must not read as the fastest machine, and the totals must reconcile with the cards.
+  test('the juror case shows no ranking and reconciles the totals', async ({ page }) => {
+    await mockCluster(page, jurorCluster);
+    await page.goto('/cluster');
+    await expect(page.getByTestId('worker')).toHaveCount(3);
+    await expect(page.locator('.cluster-bar-fill')).toHaveCount(0);
+    const rows = page.getByTestId('compare-row');
+    await expect(rows).toHaveCount(3);
+    for (const row of await rows.all()) {
+      await expect(row).toContainText(enCluster.cluster.compare.notComparable);
+    }
+    await expect(page.getByTestId('compare')).not.toContainText('20 ms');
+    await expect(page.getByTestId('total-runs')).toHaveText('44');
+    await expect(page.getByTestId('runs-split')).toContainText('By the machines below: 38.');
+    await expect(page.getByTestId('runs-split')).toContainText('Not on their cards: 6 (');
+    await expect(page.getByTestId('worker').first()).toContainText(
+      enCluster.cluster.machines.unverified,
+    );
+    const results = await new AxeBuilder({ page }).analyze();
+    expect(results.violations).toEqual([]);
   });
 
   test('a machine that stops is shown offline within seconds, without a reload', async ({

@@ -1,7 +1,19 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Pure helpers for the cluster page: what a device is, how long a run took, which machine is
-// fastest. They take no state, so the tests can call them directly.
+// Pure helpers for the cluster page: what a device is, how long a run took, how the finished runs
+// split between the listed machines. They take no state, so the tests can call them directly.
+// There is deliberately no "fastest machine" helper (T-094): the API does not say how large each
+// machine's runs were, and a median over runs of different sizes ranks machines wrongly (the
+// processor once looked fastest from a single 20 ms run).
 import type { Worker } from '../api/types';
+
+/**
+ * The measured like-for-like speed-up of the CUDA engine over one CPU thread on the RTX 5050 laptop
+ * GPU: the same simulation on both (report section 4). The same values as `FACTS` in
+ * src/home/content.ts; src/test/cluster-format.test.ts checks that they agree. They are copied,
+ * not imported: a chunk shared by the home and cluster pages would add its name to the entry
+ * script that the map loads (npm run check:budget).
+ */
+export const MEASURED_SPEEDUP = { low: 9.8, high: 13.4 } as const;
 
 export type DeviceKind = 'cpu' | 'gpu' | 'unknown';
 
@@ -55,30 +67,17 @@ export function formatClock(epochMs: number, language: string): string {
   }).format(epochMs);
 }
 
-export interface Fastest {
-  cpu: Worker | null;
-  gpu: Worker | null;
-  /** Median time of the fastest processor divided by that of the fastest graphics card. */
-  ratio: number | null;
-}
-
-/** The fastest machine of each kind among those with a verified median runtime. */
-export function fastest(workers: Worker[]): Fastest {
-  const pick = (kind: DeviceKind): Worker | null =>
-    workers
-      .filter((worker) => deviceKind(worker.device) === kind && worker.median_run_ms !== null)
-      .reduce<Worker | null>(
-        (best, worker) =>
-          best === null || (worker.median_run_ms as number) < (best.median_run_ms as number)
-            ? worker
-            : best,
-        null,
-      );
-  const cpu = pick('cpu');
-  const gpu = pick('gpu');
-  const ratio =
-    cpu && gpu && (gpu.median_run_ms as number) > 0
-      ? (cpu.median_run_ms as number) / (gpu.median_run_ms as number)
-      : null;
-  return { cpu, gpu, ratio };
+/**
+ * How the total of GET /v1/stats splits between the machines listed by GET /v1/workers and the
+ * rest. Both count the same retained successful runs, but a machine's count covers only runs
+ * captured under its current public name, and only machines seen in the last seven days are
+ * listed (docs/api.md). Runs by a renamed or removed machine, or by one without a public name,
+ * count in the total and on no card. The two answers are cached separately for a few seconds, so
+ * a run that finished between them also shows as a difference (the page's text gives causes only
+ * as examples), and the listed sum may briefly exceed the total; the rest is then zero, never
+ * negative.
+ */
+export function splitRuns(total: number, workers: Worker[]): { listed: number; other: number } {
+  const listed = workers.reduce((sum, worker) => sum + worker.completed_runs, 0);
+  return { listed, other: Math.max(0, total - listed) };
 }

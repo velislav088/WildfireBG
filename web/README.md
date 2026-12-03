@@ -17,7 +17,9 @@ against the [English report](../docs/report/report.md).
 The cluster page (`src/cluster/`, text in `src/i18n/locales/*/cluster.json`, styles in
 `src/cluster/cluster.css`) reads `GET /v1/workers` and `GET /v1/stats` every five seconds. It
 pauses while the tab is hidden and asks at once when the tab returns. It shows the totals, one
-card per machine, and a bar per machine with its median time per simulation. A failed refresh
+card per machine with its median time per simulation, and how the total splits between the listed
+machines and the rest. It does not rank machines by those medians: the API does not say how large
+each machine's simulations were (T-094). A failed refresh
 keeps the last data and says so; with no data it shows an error with a retry button. Without an
 API (the in-app demo) it shows sample data from `src/cluster/demoData.ts`.
 

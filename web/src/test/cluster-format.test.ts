@@ -1,7 +1,18 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import { describe, expect, it } from 'vitest';
 import type { Worker } from '../api/types';
-import { deviceKind, fastest, formatDuration, gpuName } from '../cluster/format';
+import {
+  deviceKind,
+  formatDuration,
+  gpuName,
+  MEASURED_SPEEDUP,
+  splitRuns,
+} from '../cluster/format';
+import { FACTS } from '../home/content';
+
+it('quotes the same measured speed-up as the home page', () => {
+  expect(MEASURED_SPEEDUP).toEqual({ low: FACTS.speedupLow, high: FACTS.speedupHigh });
+});
 
 function worker(name: string, device: string | null, median: number | null): Worker {
   return {
@@ -76,44 +87,29 @@ describe('formatDuration', () => {
   });
 });
 
-describe('fastest', () => {
-  it('picks the fastest processor and the fastest graphics card and divides their medians', () => {
-    const result = fastest([
-      worker('a', 'cpu', 40000),
-      worker('b', 'cpu', 30000),
-      worker('c', 'cuda:RTX A', 4000),
-      worker('d', 'cuda:RTX B', 3000),
-      worker('e', null, 100),
-    ]);
-    expect(result.cpu?.name).toBe('b');
-    expect(result.gpu?.name).toBe('d');
-    expect(result.ratio).toBe(10);
+describe('splitRuns', () => {
+  const ran = (name: string, runs: number): Worker => ({
+    ...worker(name, null, null),
+    completed_runs: runs,
   });
 
-  it('ignores workers without a median', () => {
-    const result = fastest([
-      worker('a', 'cpu', null),
-      worker('b', 'cpu', 20000),
-      worker('c', 'cuda:RTX', null),
-    ]);
-    expect(result.cpu?.name).toBe('b');
-    expect(result.gpu).toBeNull();
-    expect(result.ratio).toBeNull();
+  it('splits the total of the juror case into the listed machines and the rest', () => {
+    // 3 December 2026: /v1/stats said 44, the three cards said 1 + 22 + 15 (T-094).
+    expect(splitRuns(44, [ran('cpu', 1), ran('gtx', 22), ran('rtx', 15)])).toEqual({
+      listed: 38,
+      other: 6,
+    });
   });
 
-  it('has no ratio when the processor is missing', () => {
-    const result = fastest([worker('c', 'cuda:RTX', 3000)]);
-    expect(result.cpu).toBeNull();
-    expect(result.ratio).toBeNull();
+  it('has no rest when the cards add up to the total', () => {
+    expect(splitRuns(37, [ran('a', 22), ran('b', 15)])).toEqual({ listed: 37, other: 0 });
   });
 
-  it('has no ratio when the graphics card median is zero', () => {
-    const result = fastest([worker('a', 'cpu', 5000), worker('c', 'cuda:RTX', 0)]);
-    expect(result.gpu?.name).toBe('c');
-    expect(result.ratio).toBeNull();
+  it('never reports a negative rest when the cards briefly count more', () => {
+    expect(splitRuns(36, [ran('a', 22), ran('b', 15)])).toEqual({ listed: 37, other: 0 });
   });
 
-  it('handles an empty list', () => {
-    expect(fastest([])).toEqual({ cpu: null, gpu: null, ratio: null });
+  it('counts every run as the rest when no machine is listed', () => {
+    expect(splitRuns(5, [])).toEqual({ listed: 0, other: 5 });
   });
 });

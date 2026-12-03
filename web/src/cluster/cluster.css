@@ -180,47 +180,32 @@
   overflow-wrap: anywhere;
 }
 
-/* ---- CPU against GPU: one bar per machine, drawn from real medians ---- */
-.cluster-bars {
+/*
+ * ---- Processor and graphics card (T-094): one row per machine, no bars. The live medians mix
+ * runs of different sizes, so nothing is ranked; the measured benchmark below is the comparison.
+ */
+.cluster-compare {
   display: grid;
-  gap: var(--space-3);
+  gap: var(--space-2);
   margin: var(--space-4) 0 0;
-  padding: 0;
-  list-style: none;
+  max-width: 62ch;
 }
-.cluster-bars li {
-  display: grid;
-  grid-template-columns: minmax(96px, 168px) minmax(0, 1fr) minmax(56px, auto);
-  align-items: center;
-  gap: var(--space-3);
+.cluster-compare div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-4);
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--rule);
 }
-.cluster-bar-name {
-  overflow-wrap: anywhere;
-  font-size: var(--text-md);
-}
-.cluster-bar-track {
-  display: block;
-  height: var(--space-4);
-  border-radius: var(--radius-sm);
-  background: var(--fill);
-}
-.cluster-bar-fill {
-  display: block;
-  height: 100%;
-  border-radius: var(--radius-sm);
-}
-.cluster-bar-gpu {
-  background: var(--action);
-}
-.cluster-bar-cpu,
-.cluster-bar-unknown {
-  background: var(--ink-3);
-}
-.cluster-bar-value {
+.cluster-compare dt {
   font-size: var(--text-md);
   font-weight: 600;
-  text-align: end;
-  font-variant-numeric: tabular-nums;
+}
+.cluster-compare dd {
+  margin: 0;
+  color: var(--ink-2);
+  font-size: var(--text-md);
 }
 .cluster-verdict {
   margin: var(--space-4) 0 0;
@@ -243,12 +228,5 @@
   }
   .cluster-worker {
     padding: var(--space-4);
-  }
-  .cluster-bars li {
-    grid-template-columns: minmax(0, 1fr) auto;
-  }
-  .cluster-bar-track {
-    grid-column: 1 / -1;
-    grid-row: 2;
   }
 }

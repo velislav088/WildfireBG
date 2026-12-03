@@ -13,7 +13,14 @@ import bg from '../i18n/locales/bg/cluster.json';
 import { Link } from '../router';
 import LanguageSelect from '../ui/LanguageSelect';
 import ThemeButton from '../ui/ThemeButton';
-import { deviceKind, fastest, formatClock, formatDuration, gpuName } from './format';
+import {
+  deviceKind,
+  formatClock,
+  formatDuration,
+  gpuName,
+  MEASURED_SPEEDUP,
+  splitRuns,
+} from './format';
 import { useCluster } from './useCluster';
 import './cluster.css';
 
@@ -62,11 +69,9 @@ export default function Cluster({ api }: { api: Api }): JSX.Element {
     if (changes.length) setAnnouncement(changes.join(' '));
   }, [workers, t]);
 
-  const best = workers ? fastest(workers) : null;
-  const timed = (workers ?? [])
-    .filter((worker) => worker.median_run_ms !== null)
-    .sort((a, b) => (a.median_run_ms as number) - (b.median_run_ms as number));
-  const slowest = timed.length ? (timed[timed.length - 1].median_run_ms as number) : 0;
+  const split = workers && stats ? splitRuns(stats.computed_runs, workers) : null;
+  const decimal = (value: number): string =>
+    new Intl.NumberFormat(language, { maximumFractionDigits: 1 }).format(value);
   const clock = updatedAt === null ? '' : formatClock(updatedAt, language);
 
   return (
@@ -142,6 +147,14 @@ export default function Cluster({ api }: { api: Api }): JSX.Element {
                   <dd data-testid="queue-length">{number(stats.queue_length)}</dd>
                 </div>
               </dl>
+              {split !== null && split.other > 0 && (
+                <p className="cluster-note" data-testid="runs-split">
+                  {t('cluster.totals.split', {
+                    listed: number(split.listed),
+                    other: number(split.other),
+                  })}
+                </p>
+              )}
             </section>
 
             <section className="home-section" aria-labelledby="cluster-machines">
@@ -219,36 +232,22 @@ export default function Cluster({ api }: { api: Api }): JSX.Element {
             <section className="home-section" aria-labelledby="cluster-compare">
               <h2 id="cluster-compare">{t('cluster.compare.title')}</h2>
               <p className="cluster-caption">{t('cluster.compare.caption')}</p>
-              {timed.length > 0 && (
-                <ul className="cluster-bars" data-testid="compare">
-                  {timed.map((worker) => {
-                    const kind = deviceKind(worker.device);
-                    const ms = worker.median_run_ms as number;
-                    return (
-                      <li key={worker.name}>
-                        <span className="cluster-bar-name">{worker.name}</span>
-                        <span className="cluster-bar-track" aria-hidden="true">
-                          <span
-                            className={`cluster-bar-fill cluster-bar-${kind}`}
-                            style={{
-                              width: `${slowest > 0 ? Math.max(2, (ms / slowest) * 100) : 2}%`,
-                            }}
-                          />
-                        </span>
-                        <span className="cluster-bar-value">{formatDuration(ms, language)}</span>
-                      </li>
-                    );
-                  })}
-                </ul>
+              {/* No bars and no ranking (T-094): the medians above mix runs of different sizes. */}
+              {workers.length > 0 && (
+                <dl className="cluster-compare" data-testid="compare">
+                  {workers.map((worker) => (
+                    <div key={worker.name} data-testid="compare-row">
+                      <dt>{worker.name}</dt>
+                      <dd>{t('cluster.compare.notComparable')}</dd>
+                    </div>
+                  ))}
+                </dl>
               )}
               <p className="cluster-verdict" data-testid="compare-verdict">
-                {best?.ratio != null
-                  ? t('cluster.compare.faster', {
-                      ratio: new Intl.NumberFormat(language, {
-                        maximumFractionDigits: best.ratio < 10 ? 1 : 0,
-                      }).format(best.ratio),
-                    })
-                  : t('cluster.compare.needBoth')}
+                {t('cluster.compare.measured', {
+                  low: decimal(MEASURED_SPEEDUP.low),
+                  high: decimal(MEASURED_SPEEDUP.high),
+                })}
               </p>
             </section>
 
