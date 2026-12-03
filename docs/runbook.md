@@ -26,6 +26,11 @@ verified synthetic/Kresna landscape build and checksum recovery, Funnel setup,
 **logs, queue depth and disk checks**, and **secret rotation**. The supported environment
 and service boundaries are in [`deploy/README.md`](../deploy/README.md).
 
+On the homelab, since 3 December 2026, the user crontab runs `bash deploy/backup.sh` from
+`~/WildfireBG` daily at 03:15 (`15 3 * * *`, homelab local time), appending output to
+`~/.local/state/wildfirebg/backup.log`. Check it with `crontab -l`, that log and
+`ls deploy/backups`. The dumps are on the same disk; a copy is pulled to the laptop (below).
+
 Backups: a daily cron at 03:15 on the homelab keeps seven dumps. The maintainer's laptop
 pulls them with `scripts/dev/backup_pull.ps1` (scheduled task "WildfireBG backup pull" at
 04:00 and at logon, keeps 14, log `pull.log` in the destination folder). Install it with
@@ -380,6 +385,10 @@ long run. Once the stack is back and the lease expires, a polling worker should
 requeue the run for another attempt or record `engine_error` at the attempt
 limit. Check the run state and the `run_requeued` or `run_abandoned` log entry
 on the worker that handled the expired lease. Record what happened.
+
+Measured on 3 December 2026: after a real homelab reboot the containers were healthy in about 24 s
+and all three workers were online without human action; a real power cut with a run in flight was
+not tested ([`docs/benchmarks/restart.md`](benchmarks/restart.md)).
 
 ### Update, rotate credentials, or remove the service
 

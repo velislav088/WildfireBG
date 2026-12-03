@@ -259,6 +259,7 @@ or diff is unavailable. GPU tests run only on pushes to `main`.
 | GTX 1660, GPU-labelled CTest suite | 17 of 17 entries passed, with 0 skipped. | [GTX 1660 results](model/benchmarks.md#second-gpu-gtx-1660-sm_75) |
 | Submission check on the Kresna tile | 500 members. CPU 5.1 s, GPU 1.9 s. The rasters were byte-identical. | [Submission checkpoint](../checkpoints/2026-11-29-claude-submission-texts.md#done-this-session) |
 | T-038 worker failover and takeover | Kresna, 2000 members, 1000 steps, stop 1 s after the claim. 2 December, before the fix: 2 of 4 takeovers finished (52 s), 2 failed on the CPU worker. 3 December, after the fix: 4 of 4 finished on the other GPU worker in 52.4 to 53.1 s, none on the CPU. No claim of ten successful takeovers. | [Failover](benchmarks/failover.md) |
+| M-26 restart and power-cut | 3 December: PostgreSQL killed with `kill -9` during a 2000x1000 run, recovered within 1 s and the run finished; GPU worker SIGKILL, restarted by systemd; real homelab reboot, containers healthy in about 24 s, all three workers online, smoke test passed. Not tested: a real power cut with a run in flight, a reboot of the laptop. | [Restart](benchmarks/restart.md) |
 """
 
 
