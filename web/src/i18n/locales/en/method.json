@@ -1,0 +1,112 @@
+{
+  "method": {
+    "title": "Method and validation",
+    "lede": "What has been checked, how, and what came out. Every number on this page is copied from a file in the project's repository, and the file is named under it.",
+    "seconds": "{{value}} s",
+    "summary": {
+      "title": "In short",
+      "same": "The graphics card computes exactly the same maps as the simple processor version.",
+      "fast": "It does so {{low}} to {{high}} times faster than one processor thread.",
+      "kresna": "Compared with one real fire, the model matched poorly. It is not validated.",
+      "tests": "Every change is tested automatically before it is merged."
+    },
+    "equal": {
+      "title": "The graphics card computes the same model",
+      "text": "{{scenarios}} test scenarios were run on both the processor and the graphics card, each with {{seeds}} seeds: {{runs}} runs of {{members}} simulated fires. The required tolerance was a difference of at most {{tolerance}} in the burn probability of any cell.",
+      "caption": "Largest difference in burn probability between processor and graphics card, over the three seeds",
+      "scenario": "Scenario",
+      "stresses": "What it tests",
+      "difference": "Largest difference",
+      "scenarios": {
+        "flat": {
+          "name": "Flat",
+          "text": "Fuel and random draws only: grass, flat, calm"
+        },
+        "wind": {
+          "name": "Wind",
+          "text": "The wind factor: grass, flat, strong wind toward the east"
+        },
+        "slope": {
+          "name": "Slope",
+          "text": "Uphill and downhill: grass on a ridge, calm"
+        },
+        "mixed": {
+          "name": "Mixed fuel",
+          "text": "All five fuel classes, flat, wind toward the north-east"
+        },
+        "kresna": {
+          "name": "Kresna tile",
+          "text": "Real elevation and land cover, wind toward the north-east"
+        }
+      },
+      "second": "No cell differed in any run on the RTX 5050 laptop GPU. The same runs on a second, older graphics card, a GTX 1660 under Linux, gave the same result.",
+      "canFail": "The test can fail: a deliberate {{change}}% change to the wind factor on the graphics card gave differences of {{low}} to {{high}}.",
+      "notAccuracy": "Equal is not the same as correct. This shows that the fast version computes the same model as the simple one. Two versions that agree perfectly can both be wrong about real fires."
+    },
+    "speed": {
+      "title": "Speed",
+      "text": "{{cells}} × {{cells}} cells, {{members}} simulated fires, {{steps}} steps; the median of {{runs}} runs of the whole command-line program.",
+      "caption": "RTX 5050 laptop GPU against one thread of an AMD Ryzen 7 260",
+      "landscape": "Landscape",
+      "wind": "Wind",
+      "cpu": "Processor",
+      "gpu": "Graphics card",
+      "speedup": "Faster by",
+      "ms": "{{value}} m/s",
+      "times": "{{value}}×",
+      "landscapes": {
+        "generated": "Generated hills",
+        "synthetic": "Synthetic hills"
+      },
+      "app": "In the web app the gain is smaller. On the Kresna tile the engine took {{gpu}} s on the graphics card against {{cpu}} s on the processor, and the browser waited {{browserGpu}} s against {{browserCpu}} s. The browser's wait also includes the queue, the files and the network.",
+      "threads": "A processor version that uses several threads would narrow the gap. It was not built or measured."
+    },
+    "kresna": {
+      "title": "The Kresna Gorge fire of 2017",
+      "observed": "The burned area of the August 2017 fire was rebuilt by the project from two Sentinel-2 satellite images, one before and one after: {{area}} ha. A published study of the same fire found {{reference}} ha with the same index from another pair of images. The choice of threshold alone moves the area by about {{shift}} ha.",
+      "runs": "The settings of {{runs}} runs were written down before running them. The main run started at an assumed ignition point near the village of Mechkul, with a {{speed}} m/s wind toward {{toward}}° and {{steps}} steps.",
+      "jaccard": "The score is the overlap (the Jaccard index): the area that both the model and the real fire burned, divided by the area that either burned. 1 is a perfect match, 0 no overlap at all.",
+      "overlap": {
+        "primary": "Main run",
+        "best": "Best of the planned runs",
+        "fitted": "Fitted afterwards"
+      },
+      "caption": "Overlap with the observed burned area, at a burn probability of 0.5 or more. The scale runs from 0 to 1.",
+      "result": "The main run scored {{primary}}; the best planned run {{best}} (wind toward {{bestToward}}°). The predicted area was about the right size, {{low}} to {{high}} ha against {{observed}} ha, but in the wrong place: the assumed ignition cell lies about {{km}} km outside the real scar.",
+      "fitted": "In a separate experiment the ignition, the wind and the length were searched for after the burned area was known: {{runs}} engine runs, {{gpu}} s on the graphics card and {{cpu}} s on the processor, with identical results. The best overlap was {{jaccard}}, with a predicted area about twice the real one. That shows how close the model can get when it is helped. It is a fit, not a validation.",
+      "verdict": "This is a poor match, not a validation. One fire is one sample, no wind record was available, the real ignition point is not known, and the observed area itself is uncertain by about {{percent}}%. No parameter of the model was changed to improve the score."
+    },
+    "time": {
+      "title": "How long is a step?",
+      "text": "The model's step has no fixed length in time. A comparison with a published grassland model found plausible speeds at moderate and strong wind if a step lasts about {{seconds}} s, but too fast a spread in calm air. Shrub and forest could not be checked. The app uses this scale and calls it approximate."
+    },
+    "tests": {
+      "title": "Automatic tests",
+      "text": "Every change goes through a pull request, and continuous integration runs the tests before it can be merged. The graphics card tests run on the maintainer's own machine.",
+      "caption": "Test definitions in the source code on 2 December 2026. One definition can run as several cases, for example in both languages.",
+      "kind": "What is tested",
+      "count": "Tests",
+      "kinds": {
+        "engineCpu": "Engine on the processor: spread, inputs, files, repeatability",
+        "engineGpu": "Engine on the graphics card",
+        "equivalence": "Processor against graphics card",
+        "api": "API server: the interface, limits, queue and workers",
+        "deploy": "Deployment: configuration, backup and restore",
+        "scripts": "Data scripts and launchers",
+        "web": "Web app: unit tests",
+        "e2e": "Web app in a real browser",
+        "axe": "Of those, accessibility checks"
+      }
+    },
+    "limits": {
+      "title": "Known limitations",
+      "provisional": "The model's numbers are provisional, chosen for a readable demonstration, and not fitted to real fires.",
+      "notValidated": "It is not validated: the one comparison with a real fire matched poorly.",
+      "weather": "No real weather: one steady wind set by you, no wind shaped by the terrain, no change over time, one moisture value for the whole map.",
+      "time": "A step is not a measured unit of time; the minutes shown are an estimate.",
+      "physics": "No embers jumping ahead of the fire and no crown fire.",
+      "fuel": "The fuel of each cell comes from a land-cover table that is an assumption, and on the real tile the fuel map is coarser than the cells.",
+      "threshold": "Small changes to the numbers can switch a fire from dying out to filling the map. Results are scenarios, not forecasts."
+    }
+  }
+}

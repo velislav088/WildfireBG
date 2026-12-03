@@ -16,10 +16,21 @@ function leaves(value, path = '', result = new Map()) {
 }
 
 try {
-  // common.json is the first screen's text; home.json and cluster.json are the pages', loaded with their page.
+  // common.json is the first screen's text; the other files are a page's or a part's, loaded with it
+  // (learn, guide, how and method are the reading pages of T-067).
   const load = (language) => {
     const merged = new Map();
-    for (const file of ['common', 'home', 'cluster', 'history', 'wind']) {
+    for (const file of [
+      'common',
+      'home',
+      'cluster',
+      'history',
+      'wind',
+      'learn',
+      'guide',
+      'how',
+      'method',
+    ]) {
       const parsed = JSON.parse(
         readFileSync(
           new URL(`../src/i18n/locales/${language}/${file}.json`, import.meta.url),

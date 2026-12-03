@@ -144,9 +144,18 @@ export default function Home(): JSX.Element {
         <nav className="home-section" aria-labelledby="home-links">
           <h2 id="home-links">{t('home.links.title')}</h2>
           <ul className="home-links">
-            <li>
-              <Link to="/cluster">{t('home.links.cluster')}</Link>
-            </li>
+            {(
+              [
+                ['guide', '/guide'],
+                ['how', '/how-it-works'],
+                ['method', '/method'],
+                ['cluster', '/cluster'],
+              ] as const
+            ).map(([key, to]) => (
+              <li key={key}>
+                <Link to={to}>{t(`home.links.${key}`)}</Link>
+              </li>
+            ))}
             {(['source', 'report', 'data', 'licence'] as const).map((key) => (
               <li key={key}>
                 <a href={LINKS[key]} rel="noreferrer">

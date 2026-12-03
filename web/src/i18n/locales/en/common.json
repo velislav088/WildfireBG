@@ -114,6 +114,9 @@
     "run": "Simulation",
     "go": "Go to",
     "cluster": "Cluster page",
+    "guide": "Guide",
+    "how": "How it works",
+    "method": "Method and validation",
     "language": "Language"
   },
   "undo": {

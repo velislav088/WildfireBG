@@ -1,0 +1,95 @@
+{
+  "how": {
+    "title": "How the model works",
+    "lede": "A simple rule for how fire passes from cell to cell, played out hundreds of times with different random numbers, then counted. Here is each part in plain words.",
+    "grid": {
+      "title": "The landscape is a grid",
+      "text": "The map is cut into square cells, {{metres}} m across on the real Kresna Gorge tile, which has {{cells}} × {{cells}} of them. Each cell knows its height and one of {{classes}} fuel classes.",
+      "assumption": "Height and land cover come from satellite data. Which land cover counts as which fuel is an assumption of the project: no checked fuel map of Bulgaria is available.",
+      "fuels": {
+        "none": "Does not burn: water, bare ground, towns",
+        "grass": "Grass",
+        "shrub": "Shrub",
+        "forest": "Forest",
+        "crop": "Low cropland"
+      }
+    },
+    "step": {
+      "title": "The fire moves in steps",
+      "text": "In each step, every burning cell tries to set fire to each of its {{neighbours}} neighbours. Each try succeeds at random. Its chance depends on four things:",
+      "factors": {
+        "fuel": {
+          "name": "Fuel.",
+          "text": "Each fuel class has its own base chance. A cell burns for a few steps, longer for heavier fuel, and then is burned out."
+        },
+        "moisture": {
+          "name": "Moisture.",
+          "text": "One number for the whole map scales every chance down. It stands in for how dry the fuel is."
+        },
+        "wind": {
+          "name": "Wind.",
+          "text": "A neighbour the wind blows toward is more likely to catch; one behind the wind is less likely."
+        },
+        "slope": {
+          "name": "Slope.",
+          "text": "Fire climbs more easily than it runs downhill."
+        }
+      },
+      "cap": "The four are multiplied together, and the chance is never above {{max}}.",
+      "example": "For example, grass on flat ground in calm air catches with a chance of {{calm}} per step, and about {{wind}} when a {{speed}} m/s wind blows straight toward it.",
+      "caption": "A burning cell and its eight neighbours, with the wind blowing to the right. Longer arrows: a higher chance to pass the fire on."
+    },
+    "many": {
+      "title": "Many fires make one map",
+      "text": "Because every try is random, one simulated fire is only one of many possible fires. So the app plays out {{members}} of them from the same point and the same wind, and counts, for each cell, in how many it burned. That share is the burn probability you see on the map.",
+      "monteCarlo": "Answering a question by repeating a random experiment many times and counting the outcomes is called the Monte Carlo method.",
+      "member": "Fire {{n}}",
+      "share": "Share of all {{n}}",
+      "caption": "A toy version of the rule, drawn by your browser: three of {{n}} simulated fires from the same point with the wind toward the right, and the share of all {{n}} that reached each cell. It is an illustration, not the engine's output.",
+      "meaning": "The share says how likely a cell is to burn under this model and these assumptions. It is not the chance that a real fire burns there."
+    },
+    "repeat": {
+      "title": "The same answer every time",
+      "text": "Each random number is computed from the run's seed, the simulated fire, the step, the burning cell and the neighbour, and from nothing else. So a run can be repeated exactly, and the graphics card draws the very same numbers as the processor."
+    },
+    "gpu": {
+      "title": "Why a graphics card",
+      "text": "The simulated fires never affect one another, and in each step every burning cell does the same short calculation. A processor core does these one after another. A graphics card runs thousands of small threads at once, which is the shape of this work.",
+      "cpu": "Processor, one thread",
+      "gpu": "Graphics card, RTX 5050 laptop",
+      "seconds": "{{value}} s",
+      "caption": "One engine benchmark: the synthetic hills landscape, wind 6 m/s, {{members}} simulated fires of {{steps}} steps. Over four such benchmarks the graphics card was {{low}} to {{high}} times faster than one processor thread."
+    },
+    "cpu": {
+      "title": "Why a processor version as well",
+      "text": "A fast parallel program full of random numbers is hard to check on its own. So the model was first written as a simple program for the processor, the reference. The graphics card version has to give the same map, cell for cell, and in every comparison so far it has.",
+      "backup": "The processor version also keeps the site working when no graphics card is online: it is slower, but the answer is the same."
+    },
+    "flow": {
+      "title": "From your click to the map",
+      "text": "The site is several programs on several machines, which talk only through documented interfaces.",
+      "browser": {
+        "name": "Your browser",
+        "text": "The web app sends the point, the wind and the length."
+      },
+      "api": {
+        "name": "API server",
+        "text": "Checks the request, finds the cell and chooses the seed."
+      },
+      "queue": {
+        "name": "Queue",
+        "text": "The run waits in a database until a worker takes it."
+      },
+      "workers": {
+        "name": "Workers",
+        "text": "Programs on several machines. The first free one runs the engine on its graphics card or processor."
+      },
+      "result": {
+        "name": "Result",
+        "text": "The probability map is stored; the browser fetches it and draws it."
+      },
+      "waiting": "If every machine is busy, runs wait their turn. Your browser asks every few moments whether the result is ready.",
+      "cluster": "See the machines on the cluster page"
+    }
+  }
+}

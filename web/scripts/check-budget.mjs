@@ -17,11 +17,20 @@ const PAGES = {
   map: /^assets\/App-.*\.js$/,
   home: /^assets\/Home-.*\.js$/,
   cluster: /^assets\/Cluster-.*\.js$/,
+  // The three reading pages (T-067) share one lazy frame, Learn, and each loads its own chunk.
+  guide: /^assets\/Learn-.*\.js$/,
+  how: /^assets\/Learn-.*\.js$/,
+  method: /^assets\/Learn-.*\.js$/,
 };
 // Chunks that a page loads on demand but renders on its first screen, before any result exists.
 // They are requested at once, so they count. WindControls (T-035) is the wind step's compass and
 // presets in /map. Chunks that appear only with a result (the decoder, the time control) do not.
-const FIRST_SCREEN_LAZY = { map: [/^assets\/WindControls-.*\.js$/] };
+const FIRST_SCREEN_LAZY = {
+  map: [/^assets\/WindControls-.*\.js$/],
+  guide: [/^assets\/Guide-.*\.js$/],
+  how: [/^assets\/HowItWorks-.*\.js$/],
+  method: [/^assets\/Method-.*\.js$/],
+};
 const dist = new URL('../dist/', import.meta.url);
 const manifest = JSON.parse(readFileSync(new URL('.vite/manifest.json', dist), 'utf8'));
 

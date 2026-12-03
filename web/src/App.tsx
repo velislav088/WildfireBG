@@ -478,12 +478,19 @@ export default function App({ api, mock = false }: Props): JSX.Element {
       disabled: !raster,
       run: clearResult,
     },
-    {
-      id: 'cluster',
+    ...(
+      [
+        ['cluster', '/cluster'],
+        ['guide', '/guide'],
+        ['how', '/how-it-works'],
+        ['method', '/method'],
+      ] as const
+    ).map(([id, to]) => ({
+      id,
       group: t('commands.go'),
-      label: t('commands.cluster'),
-      run: () => navigate('/cluster'),
-    },
+      label: t(`commands.${id}`),
+      run: () => navigate(to),
+    })),
     ...(['en', 'bg'] as const).map((language) => ({
       id: `language-${language}`,
       group: t('commands.language'),

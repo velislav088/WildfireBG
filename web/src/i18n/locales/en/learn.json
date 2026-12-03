@@ -1,0 +1,18 @@
+{
+  "learn": {
+    "skip": "Skip to the content",
+    "homeLink": "Home page",
+    "navLabel": "About the app",
+    "onwardLabel": "Continue reading",
+    "pages": {
+      "guide": "Guide",
+      "how": "How it works",
+      "method": "Method and validation"
+    },
+    "previous": "Previous",
+    "next": "Next",
+    "openMap": "Open the map",
+    "loading": "Loading the page…",
+    "source": "Source:"
+  }
+}
