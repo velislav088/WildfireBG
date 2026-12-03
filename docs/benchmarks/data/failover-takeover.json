@@ -1,0 +1,12 @@
+{
+  "note": "Rebuilt from the progress lines of scripts/bench/failover.py. The series was stopped after 4 of 10 attempts on purpose (shared rate-limit quota), so the script never wrote its own file. takeover_s is seconds from the stop command returning until the same run reached a final state.",
+  "date": "2026-12-02",
+  "base_url": "https://homelab.tail2580a5.ts.net",
+  "request": {"landscape_id": "kresna", "ensemble_size": 2000, "max_steps": 1000},
+  "attempts": [
+    {"index": 1, "victim": "Laptop RTX 5050", "claim_to_stop_s": 0.883, "reclaimed_by": "Homelab CPU", "takeover_s": 164.86, "outcome": "failed", "restored_s": 6.2},
+    {"index": 2, "victim": "Homelab GTX 1660", "claim_to_stop_s": 0.561, "reclaimed_by": "Laptop RTX 5050", "takeover_s": 52.514, "outcome": "ok", "restored_s": 6.1},
+    {"index": 3, "victim": "Laptop RTX 5050", "claim_to_stop_s": 1.287, "reclaimed_by": "Homelab CPU", "takeover_s": 164.047, "outcome": "failed", "restored_s": 6.8},
+    {"index": 4, "victim": "Laptop RTX 5050", "claim_to_stop_s": 1.333, "reclaimed_by": "Homelab GTX 1660", "takeover_s": 52.136, "outcome": "ok", "restored_s": 6.4}
+  ]
+}
