@@ -75,9 +75,7 @@ for (const [language, locale, history] of [
     async function runNumber(page: Page, n: number): Promise<void> {
       await page.getByRole('application', { name: locale.map.label }).click();
       await page.getByRole('button', { name: locale.controls.run }).click();
-      await expect(
-        page.getByText(locale.status.runId.replace('{{id}}', `run_e2e_${n}`)),
-      ).toBeVisible();
+      await expect(page.getByText(locale.status.runId.replace('{{id}}', `e2e_${n}`))).toBeVisible();
       await expect(page.getByText(locale.status.succeeded, { exact: true })).toBeVisible();
       await expect(page.locator('.probability-image')).toBeVisible();
       await expect(line(page).locator('time')).toHaveAttribute(
@@ -182,7 +180,7 @@ for (const [language, locale, history] of [
           await page.getByRole('application', { name: locale.map.label }).click();
           await page.getByRole('button', { name: locale.controls.run }).click();
           await expect(
-            page.getByText(locale.status.runId.replace('{{id}}', `run_e2e_${n}`)),
+            page.getByText(locale.status.runId.replace('{{id}}', `e2e_${n}`)),
           ).toBeVisible();
           await expect(page.locator('.run-line time')).toHaveAttribute(
             'datetime',

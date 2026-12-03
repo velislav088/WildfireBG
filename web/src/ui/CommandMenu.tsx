@@ -40,8 +40,16 @@ export default function CommandMenu({ commands, onClose }: Props): JSX.Element {
 
   useEffect(() => {
     const element = dialog.current;
+    // The control that opened the menu gets focus back when it closes, unless the chosen
+    // command has already moved focus somewhere else (a field, the map).
+    const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     if (element && !element.open) element.showModal?.();
-    return () => element?.close?.();
+    return () => {
+      element?.close?.();
+      const focused = document.activeElement;
+      const lost = !focused || focused === document.body || element?.contains(focused);
+      if (lost && opener?.isConnected && opener !== document.body) opener.focus();
+    };
   }, []);
   useEffect(() => setActive(0), [query]);
   useEffect(() => {

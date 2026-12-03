@@ -213,7 +213,7 @@ describe('session history in the app', () => {
     await screen.findByRole('button', { name: 'Run simulation' });
     fireEvent.click(screen.getByText('test map click'));
     fireEvent.click(screen.getByRole('button', { name: 'Run simulation' }));
-    await screen.findByText(new RegExp(`run_mock_${count}`));
+    await screen.findByText(new RegExp(`Run mock_${count}`));
     await waitFor(() => expect(screen.getByTestId('probability-layer')).toBeInTheDocument());
     await screen.findByText(/^Computed/);
   }
@@ -238,7 +238,7 @@ describe('session history in the app', () => {
     render(<App api={api} />);
     await runOnce(1);
     fireEvent.click(screen.getByRole('button', { name: 'Run simulation' }));
-    await screen.findByText(/run_mock_2/);
+    await screen.findByText(/Run mock_2/);
     await waitFor(() =>
       expect(document.querySelector('.run-line time')).toHaveAttribute(
         'datetime',
@@ -253,7 +253,7 @@ describe('session history in the app', () => {
     const list = within(screen.getByRole('region', { name: 'Recent runs' }));
     expect(list.getAllByRole('button')).toHaveLength(2);
     fireEvent.click(list.getAllByRole('button')[1]);
-    await screen.findByText(/run_mock_1/);
+    await screen.findByText(/Run mock_1/);
     await waitFor(() => expect(screen.getByTestId('probability-layer')).toBeInTheDocument());
     // No third submission: the run was opened, not computed again.
     expect(api.submits).toBe(2);
@@ -288,7 +288,7 @@ describe('session history in the app', () => {
         expect(screen.getByRole('button', { name: 'Run simulation' })).toBeEnabled(),
       );
       fireEvent.click(screen.getByRole('button', { name: 'Run simulation' }));
-      await screen.findByText(new RegExp(`run_mock_${count}`));
+      await screen.findByText(new RegExp(`Run mock_${count}`));
       await waitFor(() =>
         expect(
           within(screen.getByRole('region', { name: 'Recent runs' })).getAllByRole('button')[0],
@@ -307,7 +307,7 @@ describe('session history in the app', () => {
     render(<App api={api} />);
     await runOnce(1);
     fireEvent.click(screen.getByRole('button', { name: 'Run simulation' }));
-    await screen.findByText(/run_mock_2/);
+    await screen.findByText(/Run mock_2/);
     await waitFor(() =>
       expect(document.querySelector('.run-line time')).toHaveAttribute(
         'datetime',
@@ -334,7 +334,7 @@ describe('session history in the app', () => {
     render(<App api={api} />);
     await runOnce(1);
     fireEvent.click(screen.getByRole('button', { name: 'Run simulation' }));
-    await screen.findByText(/run_mock_2/);
+    await screen.findByText(/Run mock_2/);
     await waitFor(() =>
       expect(document.querySelector('.run-line time')).toHaveAttribute(
         'datetime',

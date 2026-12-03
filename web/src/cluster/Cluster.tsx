@@ -91,6 +91,22 @@ export default function Cluster({ api }: { api: Api }): JSX.Element {
           <ThemeButton />
         </div>
       </header>
+      {/* The same row of page links as under the map (T-095), so the reading pages are one click away. */}
+      <nav className="home-main page-links cluster-pages" aria-label={t('app.pages')}>
+        {(
+          [
+            ['/', 'commands.home'],
+            ['/guide', 'commands.guide'],
+            ['/how-it-works', 'commands.how'],
+            ['/method', 'commands.method'],
+            ['/map', 'app.map'],
+          ] as const
+        ).map(([to, key]) => (
+          <Link key={to} to={to}>
+            {t(key)}
+          </Link>
+        ))}
+      </nav>
 
       <main className="home-main">
         <section className="cluster-intro" aria-labelledby="cluster-title">

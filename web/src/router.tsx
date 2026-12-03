@@ -1,12 +1,15 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // A small router: the home page at "/", the map app at "/map", the cluster page at "/cluster" and
 // three reading pages (T-067): "/guide", "/how-it-works" and "/method". No dependency: the history
-// API is enough. Anything else is the home page.
+// API is enough. Any other path is the not-found page (T-095); a static server still answers
+// it with HTTP 200, since every path serves index.html.
 import { useSyncExternalStore, type AnchorHTMLAttributes, type MouseEvent } from 'react';
 
-export type Route = 'home' | 'map' | 'cluster' | 'guide' | 'how' | 'method';
+export type Route = 'home' | 'map' | 'cluster' | 'guide' | 'how' | 'method' | 'notFound';
 
 const ROUTES: Record<string, Route> = {
+  '': 'home',
+  '/index.html': 'home',
   '/map': 'map',
   '/cluster': 'cluster',
   '/guide': 'guide',
@@ -15,7 +18,7 @@ const ROUTES: Record<string, Route> = {
 };
 
 export function routeOf(pathname: string): Route {
-  return ROUTES[pathname.replace(/\/+$/, '')] ?? 'home';
+  return ROUTES[pathname.replace(/\/+$/, '')] ?? 'notFound';
 }
 
 const NAVIGATE = 'wildfirebg:navigate';

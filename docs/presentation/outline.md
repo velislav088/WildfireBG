@@ -19,7 +19,7 @@ all read it. Questions and answers: [`qa.md`](qa.md). What is real and what is s
 | 4 | The model | A burning cell tries its 8 neighbours; wind and slope change the odds | A 3 × 3 block; the formula assembles; the wind rises to 6 m/s and p goes 0.135 to about 0.21; uphill and downhill | 1:00 |
 | 5 | Live demo | Point, wind, map | The app's three steps fill in turn; switch to the app (key D: the in-deck simulation) | 2:00 |
 | 6 | Distributed system | Web, REST API, queue and workers, joined only by contracts | A job travels to the queue; two workers claim jobs with SKIP LOCKED; one disappears and its job returns (an illustration; the real site has three workers, shown live on `/cluster`) | 1:00 |
-| 7 | CPU first, then GPU | The GPU computes the same model, faster | The two engines' maps fill side by side; 15 / 15 equal; a planted 5 % error is caught (0.16 to 0.23); 9.8 to 13.4×; 241 s against 2,172 s | 1:00 |
+| 7 | CPU first, then GPU | The GPU computes the same model, faster | The two engines' maps fill side by side; 15 / 15 equal; a planted 5 % error is caught (0.16 to 0.23); 9.8 to 13.4× on synthetic landscapes; 241 s against 2,172 s | 1:00 |
 | 8 | Kresna 2017 | A poor comparison, not a validation | Our map, then the real scar beside it; the gap of about 1 km; Jaccard 0.00, 0.11, 0.23 | 1:00 |
 | 9 | Engineering | Tested, secured, standard | 76, 155, 152 and 58 test definitions count up; security and standards | 0:30 |
 | 10 | Limits | Said before the jury asks | What the model does not do; what comes next | 0:30 |

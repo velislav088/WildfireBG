@@ -5,7 +5,9 @@
 export const FACTS = {
   /** Members of the ensemble in the web app (report section 2). */
   members: 500,
-  /** Speed-up of the CUDA engine over one CPU thread, RTX 5050 laptop GPU (report section 4). */
+  /** Speed-up of the CUDA engine over one CPU thread, RTX 5050 laptop GPU (report section 4).
+   *  Measured on the generated and synthetic-01 test landscapes, so the text says so (T-095); on
+   *  the real Kresna tile the gap is smaller (docs/testing.md). */
   speedupLow: 9.8,
   speedupHigh: 13.4,
   /** CPU and CUDA runs compared, and the largest difference found (report section 4). */
@@ -31,4 +33,6 @@ export const LINKS = {
   report: `${REPOSITORY}/blob/main/docs/report/report.md`,
   data: `${REPOSITORY}/blob/main/docs/data/ATTRIBUTION.md`,
   licence: `${REPOSITORY}/blob/main/LICENSE`,
+  /** The API's own interactive documentation, served by the API on the same host (deploy/Caddyfile). */
+  api: '/docs',
 } as const;

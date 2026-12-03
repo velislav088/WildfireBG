@@ -7,6 +7,8 @@ import en from '../src/i18n/locales/en/common.json' with { type: 'json' };
 import bg from '../src/i18n/locales/bg/common.json' with { type: 'json' };
 import enHome from '../src/i18n/locales/en/home.json' with { type: 'json' };
 import bgHome from '../src/i18n/locales/bg/home.json' with { type: 'json' };
+import enNotFound from '../src/i18n/locales/en/notFound.json' with { type: 'json' };
+import bgNotFound from '../src/i18n/locales/bg/notFound.json' with { type: 'json' };
 import { mockApi } from './mockApi';
 
 for (const [language, home] of [
@@ -129,4 +131,51 @@ test.describe('home: the ignition marker is on the ignition point of the image',
       expect(Math.abs(marker.y + marker.height / 2 - y)).toBeLessThanOrEqual(1);
     });
   }
+});
+
+test.describe('unknown address, page links and favicon (T-095)', () => {
+  for (const [language, locale, notFound] of [
+    ['en', en, enNotFound],
+    ['bg', bg, bgNotFound],
+  ] as const) {
+    test.describe(language, () => {
+      test.use({ locale: language, viewport: { width: 360, height: 780 } });
+      test('an unknown path shows the not-found page, passes axe, and leads home', async ({
+        page,
+      }) => {
+        await mockApi(page);
+        await page.goto('/no-such-page');
+        await expect(page.getByRole('heading', { level: 1 })).toHaveText(notFound.notFound.title);
+        await expect(page).toHaveTitle(`${locale.app.title}: ${notFound.notFound.title}`);
+        expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+        await page.getByRole('link', { name: notFound.notFound.home }).click();
+        await expect(page).toHaveURL(/\/$/);
+      });
+    });
+  }
+
+  test.describe('map', () => {
+    test.use({ locale: 'en', viewport: { width: 1280, height: 800 } });
+    test('names itself in the tab and links to the reading pages without a reload', async ({
+      page,
+    }) => {
+      await mockApi(page);
+      await page.goto('/map');
+      await expect(page.getByLabel(en.controls.landscape)).toHaveValue('synthetic-01');
+      await expect(page).toHaveTitle(`${en.app.title}: ${en.app.map}`);
+      const pages = page.getByRole('navigation', { name: en.app.pages });
+      await expect(pages.getByRole('link')).toHaveCount(5);
+      await pages.getByRole('link', { name: en.commands.home }).click();
+      await expect(page).toHaveURL(/\/$/);
+      await expect(page.getByRole('heading', { level: 1 })).toHaveText(enHome.home.title);
+    });
+
+    test('the favicon is the SVG brand mark', async ({ page, request }) => {
+      await page.goto('/');
+      await expect(page.locator('link[rel="icon"]')).toHaveAttribute('href', '/favicon.svg');
+      const icon = await request.get('/favicon.svg');
+      expect(icon.status()).toBe(200);
+      expect(icon.headers()['content-type']).toContain('image/svg+xml');
+    });
+  });
 });

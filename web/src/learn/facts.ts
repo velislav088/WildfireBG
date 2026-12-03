@@ -123,24 +123,25 @@ export const KRESNA = {
 } as const;
 
 /**
- * Test definitions on 2 December 2026, as the report's table gives them (section 8, counted by
- * scripts/docs/testing_evidence.py), and their total from docs/submission/readiness.md. The
- * report's table is dated, so it does not move when a new test is added; docs/testing.md, which
- * the page links as well, always has the current count.
+ * Test definitions on 3 December 2026, as docs/testing.md gave them that day (counted by
+ * scripts/docs/testing_evidence.py); docs/submission/readiness.md quotes the same dated snapshot
+ * and src/test/learn.test.tsx checks the two against each other. A snapshot does not move when a
+ * test is added; docs/testing.md, which the page links, always has the current count. The
+ * report's own table (section 8) is an earlier snapshot, of 2 December.
  */
 export const TESTS = {
-  date: '2026-12-02',
+  date: '2026-12-03',
   rows: [
     { id: 'engine', count: 76 },
-    { id: 'api', count: 155 },
-    { id: 'web', count: 152 },
-    { id: 'e2e', count: 58 },
-    { id: 'deploy', count: 27 },
-    { id: 'scripts', count: 131 },
+    { id: 'api', count: 178 },
+    { id: 'web', count: 170 },
+    { id: 'e2e', count: 73 },
+    { id: 'deploy', count: 34 },
+    { id: 'scripts', count: 178 },
   ],
   engineGpu: 13,
   engineEquivalence: 7,
   engineCpu: 63,
-  axe: 10,
-  total: 599,
+  axe: 14,
+  total: 709,
 } as const;

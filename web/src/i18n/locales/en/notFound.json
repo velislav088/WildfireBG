@@ -1,0 +1,8 @@
+{
+  "notFound": {
+    "title": "Page not found",
+    "text": "There is no page at this address. Check the link, or start again from the home page.",
+    "home": "Go to the home page",
+    "map": "Open the map"
+  }
+}
