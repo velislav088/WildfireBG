@@ -26,6 +26,12 @@ verified synthetic/Kresna landscape build and checksum recovery, Funnel setup,
 **logs, queue depth and disk checks**, and **secret rotation**. The supported environment
 and service boundaries are in [`deploy/README.md`](../deploy/README.md).
 
+Backups: a daily cron at 03:15 on the homelab keeps seven dumps. The maintainer's laptop
+pulls them with `scripts/dev/backup_pull.ps1` (scheduled task "WildfireBG backup pull" at
+04:00 and at logon, keeps 14, log `pull.log` in the destination folder). Install it with
+`powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File scripts/dev/backup_pull.ps1 install-task`
+(`remove-task` removes it). The dumps hold run metadata: keep the folder private.
+
 The maintainer enables Docker and `tailscaled` at boot. After reboot, run
 `tailscale funnel status` and check `/v1/health` on the public HTTPS URL from outside the
 tailnet. Leave the optional tailnet PostgreSQL bind disabled for unattended startup unless
