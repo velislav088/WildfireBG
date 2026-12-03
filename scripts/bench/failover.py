@@ -148,12 +148,28 @@ def worker_online(workers: dict, name: str, max_heartbeat_age_s: float = 30.0) -
     return False
 
 
+def parse_stamp(text: str | None) -> datetime | None:
+    """Parse an API ``last_seen_at``. Only ever compared with other API timestamps."""
+    try:
+        value = datetime.fromisoformat(text) if text else None
+    except (ValueError, TypeError):
+        return None
+    return value if value is not None and value.tzinfo else None
+
+
 def heartbeat_value(workers: dict, name: str) -> str | None:
-    """``last_seen_at`` of ``name`` when it is listed as online or busy, else None."""
+    """A valid ``last_seen_at`` of ``name`` when it is online or busy, else None."""
     for item in workers.get("items", []):
         if item.get("name") == name and item.get("state") in ("online", "busy"):
-            return item.get("last_seen_at")
+            value = item.get("last_seen_at")
+            return value if parse_stamp(value) is not None else None
     return None
+
+
+def latest_stamp(*values: str | None) -> str | None:
+    """The newest valid timestamp among ``values`` (by parsed value), or None."""
+    valid = [v for v in values if parse_stamp(v) is not None]
+    return max(valid, key=parse_stamp) if valid else None
 
 
 def classify_takeover(victim: str, claimed_by: str | None, final: dict | None) -> str:
@@ -427,12 +443,13 @@ def restore_worker(
 ) -> float | None:
     """Start a stopped worker and wait until it is seen heartbeating again.
 
-    No clocks are compared. ``before`` is the worker's ``last_seen_at`` recorded just before the
-    stop. After the start command exits 0 the worker counts as restored when it is online or busy
-    and its ``last_seen_at`` has taken TWO distinct values, both different from ``before``: a
-    live worker heartbeats every 15 s, while a stale or cached value never changes. Polling goes
-    on until ``timeout_s``. A failed start is retried up to ``attempts`` times with a pause.
-    Returns seconds until confirmed, or None.
+    No local clock is compared. ``before`` is the newest ``last_seen_at`` read before the stop.
+    After the start command exits 0 the worker counts as restored when it is online or busy and
+    its ``last_seen_at`` has taken TWO distinct values, both strictly newer than ``before`` (as
+    parsed timestamps, compared only with each other): a live worker heartbeats every 15 s, a
+    stale or cached value never changes or is not newer. Without a valid ``before`` nothing is
+    confirmed (the worker is still started). Polling goes on until ``timeout_s``. A failed start
+    is retried up to ``attempts`` times with a pause. Returns seconds until confirmed, or None.
     """
     run, sleep, clock = run or shell, sleep or time.sleep, clock or time.monotonic
     began = clock()
@@ -443,10 +460,16 @@ def restore_worker(
         if code != 0:
             continue
         restarted, seen = clock(), []
+        floor = parse_stamp(before)
         while True:
             try:
                 value = heartbeat_value(api.workers(), name)
-                if value is not None and value != before and value not in seen:
+                if (
+                    floor is not None
+                    and value is not None
+                    and parse_stamp(value) > floor
+                    and value not in seen
+                ):
                     seen.append(value)
                 if len(seen) >= 2:
                     return clock() - began
@@ -490,12 +513,42 @@ def result_evidence(api: Api, run_id: str, final: dict) -> dict:
     }
 
 
+BASELINE_SPACING_S = 5.5  # longer than the API's 5 s cache, so two reads differ if it moves
+
+
+def read_baselines(api: Api, names, reads: int = 3) -> dict[str, str]:
+    """Newest ``last_seen_at`` of the last two valid reads, per worker; absent if unreadable.
+
+    Up to ``reads`` reads, spaced past the API cache. A worker needs two valid reads, or the
+    caller must not stop it (nothing could prove its return).
+    """
+    seen: dict[str, list[str]] = {name: [] for name in names}
+    for attempt in range(reads):
+        if attempt:
+            time.sleep(BASELINE_SPACING_S)
+        try:
+            listing = api.workers()
+        except BenchError:
+            continue
+        for name in names:
+            value = heartbeat_value(listing, name)
+            if value is not None:
+                seen[name].append(value)
+        if all(len(values) >= 2 for values in seen.values()):
+            break
+    return {n: latest_stamp(*v[-2:]) for n, v in seen.items() if len(v) >= 2}
+
+
 def one_takeover(
     api: Api, args: argparse.Namespace, victims: dict, index: int, pending: dict
 ) -> dict:
     result: dict = {"index": index, "date": now_utc(), "outcome": "failed"}
     body = run_body(args.landscape, args.members, args.steps)
     stopped = ""
+    baselines = read_baselines(api, victims)
+    if len(baselines) < len(victims):  # never stop a worker whose return cannot be proved
+        result["outcome"] = "skipped: no baseline"
+        return result
     try:
         t_submit = time.monotonic()
         run_id = api.submit(body)["id"]
@@ -515,11 +568,12 @@ def one_takeover(
         result["claim_wait_s"] = round(t_claim - t_submit, 3)
         if claimed_by in victims:
             stopped = claimed_by
-            try:  # needs a confirmed restart, even if the stop is interrupted
-                before = heartbeat_value(api.workers(), stopped)
+            try:  # one more read right before the stop; the baseline is the newest of all
+                fresh = heartbeat_value(api.workers(), stopped)
             except BenchError:
-                before = None
-            pending[stopped] = before
+                fresh = None
+            # needs a confirmed restart, even if the stop is interrupted
+            pending[stopped] = latest_stamp(baselines[stopped], fresh)
             code, stop_s = shell(victims[claimed_by][0])
             t_stop = time.monotonic()
             result["stop_exit"], result["stop_cmd_s"] = code, round(stop_s, 3)

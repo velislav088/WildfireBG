@@ -218,14 +218,14 @@ class Client(unittest.TestCase):
         self.assertGreaterEqual(self.post_times[1], 3.0)
 
     def test_restore_keeps_polling_through_a_long_get_429(self):
-        listings = [one_worker(f"v{i}") for i in range(1, 12)]
+        listings = [one_worker(ts(i)) for i in range(1, 12)]
         api, calls, _ = self.api(http_error(429, "3600"), *listings)
         result = failover.restore_worker(
             api,
             "A",
             "start A",
             60.0,
-            None,
+            ts(0),
             run=lambda command: (0, 0.1),
             sleep=self.clock.sleep,
             clock=self.clock,
@@ -291,6 +291,11 @@ class FakeWorkers:
         return self.listing()
 
 
+def ts(n):
+    """An API-style UTC timestamp n seconds into the test day."""
+    return f"2026-12-02T20:{n // 60:02d}:{n % 60:02d}Z"
+
+
 def one_worker(seen, state="online"):
     return {"items": [{"name": "A", "state": state, "heartbeat_age_s": 1.0, "last_seen_at": seen}]}
 
@@ -317,41 +322,86 @@ class Restore(unittest.TestCase):
         return result, calls
 
     def test_stale_value_never_confirms_even_with_a_future_timestamp(self):
-        result, calls = self.restore([0], lambda c: one_worker("2999-01-01T00:00:00Z"), "old")
+        result, calls = self.restore([0], lambda c: one_worker("2999-01-01T00:00:00Z"), ts(0))
         self.assertIsNone(result)
         self.assertEqual(len(calls), 3)  # restarted three times, then reported
 
     def test_value_equal_to_before_never_counts(self):
         def listing(clock):  # the old value, then one new value, then the old value again
-            return one_worker("X" if clock.t < 4 or clock.t > 8 else "Y")
+            return one_worker(ts(10) if clock.t < 4 or clock.t > 8 else ts(11))
 
-        result, _ = self.restore([0], listing, before="X")
+        result, _ = self.restore([0], listing, before=ts(10))
         self.assertIsNone(result)
+
+    def test_cached_older_value_then_final_pre_stop_value_is_not_a_restore(self):
+        # The case of the review: a heartbeat landed while stopping. The cache first shows an
+        # older value, then the final pre-stop value. Neither is newer than the baseline
+        # (the newest of the last reads), so a worker that never came back is not confirmed.
+        def listing(clock):
+            return one_worker(ts(9) if clock.t < 4 else ts(10))
+
+        result, _ = self.restore([0], listing, before=ts(10))
+        self.assertIsNone(result)
+
+    def test_two_distinct_values_older_than_the_baseline_never_confirm(self):
+        result, _ = self.restore([0], lambda c: one_worker(ts(1 + int(c.t) % 5)), before=ts(30))
+        self.assertIsNone(result)
+
+    def test_missing_or_invalid_baseline_never_confirms(self):
+        for before in (None, "not a time", "2026-12-02T20:00:10"):  # the last has no zone
+            result, calls = self.restore([0], lambda c: one_worker(ts(10 + int(c.t))), before)
+            self.assertIsNone(result)
+            self.assertEqual(len(calls), 3)  # still started
 
     def test_two_distinct_new_values_confirm(self):
         def listing(clock):
-            return one_worker("X" if clock.t < 4 else "Y" if clock.t < 20 else "Z")
+            return one_worker(ts(10) if clock.t < 4 else ts(11) if clock.t < 20 else ts(12))
 
-        result, calls = self.restore([0], listing, before="X")
+        result, calls = self.restore([0], listing, before=ts(10))
         self.assertIsNotNone(result)
         self.assertEqual(len(calls), 1)
 
     def test_offline_values_are_ignored(self):
         def listing(clock):
-            return one_worker(f"v{int(clock.t)}", state="offline")
+            return one_worker(ts(20 + int(clock.t) % 30), state="offline")
 
-        result, _ = self.restore([0], listing, before="X")
+        result, _ = self.restore([0], listing, before=ts(10))
         self.assertIsNone(result)
 
     def test_restart_fails_once_then_succeeds(self):
-        result, calls = self.restore([1, 0], lambda c: one_worker(f"v{int(c.t)}"))
+        result, calls = self.restore([1, 0], lambda c: one_worker(ts(20 + int(c.t))), ts(10))
         self.assertIsNotNone(result)
         self.assertEqual(calls, ["start A", "start A"])
 
     def test_restart_always_fails(self):
-        result, calls = self.restore([1], lambda c: one_worker(f"v{int(c.t)}"))
+        result, calls = self.restore([1], lambda c: one_worker(ts(20 + int(c.t))), ts(10))
         self.assertIsNone(result)
         self.assertEqual(len(calls), 3)
+
+    def test_baseline_is_the_newest_of_the_last_two_reads(self):
+        reads = iter([one_worker(ts(5)), one_worker(ts(9))])
+        api = FakeWorkers(lambda: next(reads))
+        with mock.patch.object(failover.time, "sleep", lambda s: None):
+            self.assertEqual(failover.read_baselines(api, ["A"]), {"A": ts(9)})
+
+    def test_no_baseline_means_the_worker_is_not_stopped(self):
+        class Down(FakeRunApi):
+            def workers(self):
+                raise failover.BenchError("GET /v1/workers: HTTP 503")
+
+            def submit(self, body):
+                raise AssertionError("must not submit without a baseline")
+
+        stopped = []
+        with (
+            mock.patch.object(failover, "shell", lambda c, timeout_s=120.0: stopped.append(c)),
+            mock.patch.object(failover.time, "sleep", lambda s: None),
+        ):
+            result = failover.one_takeover(
+                Down(), namespace(), {"A": ("stop A", "start A")}, 1, {}
+            )
+        self.assertEqual(result["outcome"], "skipped: no baseline")
+        self.assertEqual(stopped, [])  # nothing was stopped
 
 
 class Fake429Stack:
