@@ -357,7 +357,7 @@ describe('numbers', () => {
           minimumFractionDigits: digits,
           maximumFractionDigits: digits,
         }).format(value);
-      const clean = (text: string | null): string => (text ?? '').replace(/[  ]/g, ' ');
+      const clean = (text: string | null): string => (text ?? '').replace(/[\u00a0\u202f]/g, ' ');
       const inOrder = (text: string, values: string[], what: string): void => {
         let from = 0;
         for (const value of values) {
