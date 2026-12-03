@@ -134,14 +134,14 @@ export const TESTS = {
   rows: [
     { id: 'engine', count: 76 },
     { id: 'api', count: 178 },
-    { id: 'web', count: 165 },
-    { id: 'e2e', count: 72 },
+    { id: 'web', count: 170 },
+    { id: 'e2e', count: 73 },
     { id: 'deploy', count: 34 },
     { id: 'scripts', count: 178 },
   ],
   engineGpu: 13,
   engineEquivalence: 7,
   engineCpu: 63,
-  axe: 13,
-  total: 703,
+  axe: 14,
+  total: 709,
 } as const;
