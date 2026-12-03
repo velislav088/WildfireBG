@@ -8,6 +8,7 @@ import json
 import sys
 import unittest
 import urllib.error
+from unittest import mock
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
@@ -141,7 +142,8 @@ class Client(unittest.TestCase):
     def test_429_waits_then_retries_with_same_key(self):
         api, calls, sleeps = self.api(http_error(429, "5"), {"id": "run_1"})
         self.assertEqual(api.submit({"a": 1}), {"id": "run_1"})
-        self.assertEqual(sleeps, [5.0])
+        self.assertEqual(len(sleeps), 1)
+        self.assertAlmostEqual(sleeps[0], 5.0, delta=0.5)
         self.assertEqual(api.rate_limit_waits, 1)
         self.assertEqual(
             calls[0].get_header("Idempotency-key"), calls[1].get_header("Idempotency-key")
@@ -153,6 +155,9 @@ class Client(unittest.TestCase):
             api.submit({})
         self.assertIn("3600", str(raised.exception))
         self.assertEqual((len(calls), sleeps), (1, []))
+        with self.assertRaises(failover.RateLimited):  # nothing more is sent
+            api.submit({})
+        self.assertEqual(len(calls), 1)
 
     def test_other_errors_are_sanitized(self):
         api, _, _ = self.api(http_error(503))
@@ -163,6 +168,233 @@ class Client(unittest.TestCase):
     def test_rejects_credentials_in_url(self):
         with self.assertRaises(failover.BenchError):
             failover.Api("https://user:pw@example.test")
+
+
+LISTING_FRESH = {
+    "items": [
+        {"name": n, "state": "online", "heartbeat_age_s": 0.2} for n in ("A", "B", "Homelab CPU")
+    ]
+}
+
+
+class FakeClock:
+    def __init__(self):
+        self.now = 0.0
+
+    def __call__(self):
+        return self.now
+
+    def sleep(self, seconds):
+        self.now += seconds
+
+
+class FakeWorkers:
+    """api.workers() for restore tests: ``listing`` is a function of the fake time."""
+
+    def __init__(self, listing):
+        self.listing = listing
+
+    def workers(self):
+        return self.listing()
+
+
+class Restore(unittest.TestCase):
+    def restore(self, codes, listing, **kw):
+        clock = FakeClock()
+        calls = []
+
+        def run(command):
+            calls.append(command)
+            return codes[min(len(calls), len(codes)) - 1], 0.1
+
+        result = failover.restore_worker(
+            FakeWorkers(lambda: listing(clock)),
+            "A",
+            "start A",
+            30.0,
+            run=run,
+            sleep=clock.sleep,
+            clock=clock,
+            **kw,
+        )
+        return result, calls
+
+    def test_restored_since_ignores_old_heartbeat(self):
+        item = {"name": "A", "state": "online", "heartbeat_age_s": 60.0}
+        self.assertFalse(failover.restored_since({"items": [item]}, "A", 5.0))
+        item["heartbeat_age_s"] = 2.0
+        self.assertTrue(failover.restored_since({"items": [item]}, "A", 5.0))
+        self.assertFalse(failover.restored_since({"items": [item]}, "B", 5.0))
+
+    def test_restart_fails_once_then_succeeds(self):
+        result, calls = self.restore([1, 0], lambda clock: LISTING_FRESH)
+        self.assertIsNotNone(result)
+        self.assertEqual(calls, ["start A", "start A"])
+
+    def test_restart_always_fails(self):
+        result, calls = self.restore([1], lambda clock: LISTING_FRESH)
+        self.assertIsNone(result)
+        self.assertEqual(len(calls), 3)
+
+    def test_stale_heartbeat_is_not_a_restore(self):
+        # The stopped worker's last heartbeat keeps getting older, never newer than the start.
+        def listing(clock):
+            age = 20.0 + clock.now
+            return {"items": [{"name": "A", "state": "online", "heartbeat_age_s": age}]}
+
+        result, calls = self.restore([0], listing)
+        self.assertIsNone(result)
+        self.assertEqual(len(calls), 3)  # retried
+
+    def test_heartbeat_after_restart_counts(self):
+        def listing(clock):  # the first heartbeat after the start arrives 6 s later
+            age = 50.0 + clock.now if clock.now < 6 else 1.0
+            return {"items": [{"name": "A", "state": "online", "heartbeat_age_s": age}]}
+
+        result, calls = self.restore([0], listing)
+        self.assertIsNotNone(result)
+        self.assertEqual(len(calls), 1)
+
+
+class Fake429Stack:
+    """A fake HTTP layer: every POST is answered 429 with a long Retry-After."""
+
+    def __init__(self):
+        self.posts = 0
+
+    def opener(self, request, timeout):
+        if request.get_method() == "POST":
+            self.posts += 1
+            raise http_error(429, "3600")
+        if request.full_url.endswith("/v1/workers"):
+            return Response(json.dumps(LISTING_FRESH).encode())
+        raise http_error(404)
+
+
+def namespace(**kw):
+    base = dict(
+        landscape="kresna",
+        members=10,
+        steps=10,
+        poll=0.001,
+        runs=20,
+        concurrency=4,
+        stagger=0.0,
+        timeout=5.0,
+        repeat=10,
+        victim=[("A", "stop A", "start A")],
+        expect=["A", "B"],
+        claim_timeout=1.0,
+        takeover_timeout=1.0,
+        restore_timeout=1.0,
+        pause=0.0,
+    )
+    base.update(kw)
+    return argparse.Namespace(**base)
+
+
+class Orchestration(unittest.TestCase):
+    def test_load_stops_submitting_after_a_long_retry_after(self):
+        stack = Fake429Stack()
+        api = failover.Api("https://example.test", opener=stack.opener)
+        result = failover.load(api, namespace())
+        self.assertLessEqual(stack.posts, 4)  # at most the runs already in flight
+        self.assertIsNotNone(result["aborted"])
+        self.assertLess(result["submitted"], 20)
+
+    def test_main_exits_non_zero_on_long_retry_after(self):
+        stack = Fake429Stack()
+        api = failover.Api("https://example.test", opener=stack.opener)
+        with (
+            mock.patch.object(failover, "Api", lambda url: api),
+            mock.patch("sys.stderr", io.StringIO()),
+            mock.patch("sys.stdout", io.StringIO()),
+        ):
+            code = failover.main(["load", "--runs", "20", "--concurrency", "2", "--stagger", "0"])
+        self.assertEqual(code, 2)
+        self.assertLessEqual(stack.posts, 2)
+
+    def test_takeover_stops_after_first_429_and_restores(self):
+        stack = Fake429Stack()
+        api = failover.Api("https://example.test", opener=stack.opener)
+        with (
+            mock.patch.object(failover.time, "sleep", lambda s: None),
+            mock.patch("sys.stdout", io.StringIO()),
+        ):
+            result = failover.takeover(api, namespace())
+        self.assertEqual(stack.posts, 1)
+        self.assertEqual(result["attempts"], 1)
+        self.assertIsNotNone(result["aborted"])
+        self.assertEqual(result["unrestored"], [])
+
+
+class FakeRunApi:
+    """api for one_takeover: a run claimed by A, then finished by B after the stop."""
+
+    base = "https://example.test"
+    halted = None
+
+    def __init__(self, stopped=False):
+        self.stopped = stopped
+
+    def submit(self, body):
+        return {"id": "run_1"}
+
+    def run(self, run_id):
+        if not self.stopped:
+            return {"state": "running", "worker": "A"}
+        return {"state": "succeeded", "worker": "B", "seed": 1}
+
+    def workers(self):
+        return LISTING_FRESH
+
+    def request(self, method, path, body=None, raw=False):
+        return b"{}" if "manifest" in path else b"II*\x00data"
+
+
+class Interrupt(unittest.TestCase):
+    def setUp(self):
+        self.commands = []
+
+    def fake_shell(self, interrupt_stop, start_codes):
+        def fake(command, timeout_s=120.0):
+            self.commands.append(command)
+            if command == "stop A":
+                if interrupt_stop:
+                    raise KeyboardInterrupt
+                return 0, 0.1
+            return (start_codes.pop(0) if start_codes else 0), 0.1
+
+        return fake
+
+    def test_keyboard_interrupt_after_stop_still_restarts(self):
+        pending = set()
+        with (
+            mock.patch.object(failover, "shell", self.fake_shell(True, [])),
+            mock.patch.object(failover.time, "sleep", lambda s: None),
+            self.assertRaises(KeyboardInterrupt),
+        ):
+            failover.one_takeover(
+                FakeRunApi(), namespace(), {"A": ("stop A", "start A")}, 1, pending
+            )
+        self.assertIn("start A", self.commands)
+        self.assertEqual(pending, set())
+
+    def test_failed_restart_is_retried_then_reported(self):
+        pending = {"A"}
+        err = io.StringIO()
+        with (
+            mock.patch.object(failover, "shell", self.fake_shell(False, [1] * 6)),
+            mock.patch.object(failover.time, "sleep", lambda s: None),
+            mock.patch("sys.stderr", err),
+        ):
+            left = failover.restore_all(
+                FakeRunApi(True), {"A": ("stop A", "start A")}, pending, ["A"], 1.0
+            )
+        self.assertEqual(left, ["A"])
+        self.assertIn("WORKER STILL STOPPED: A", err.getvalue())
+        self.assertIn("start A", err.getvalue())
+        self.assertGreaterEqual(self.commands.count("start A"), 3)
 
 
 if __name__ == "__main__":

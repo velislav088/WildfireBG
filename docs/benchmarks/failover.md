@@ -135,28 +135,33 @@ progress lines and do not include it.
 - If the slow processor picks it up, a large run can take minutes or fail. That is a known
   weakness and is not shown live.
 
-## Demo script (safe to show)
+## Demo script
 
-Three steps, only with all three workers shown online on the cluster page, with the room warned
-that it takes about a minute. Use the standard run, not the largest.
+**Status: not yet safe to show live.** The only request size measured is 2000 members and 1000
+steps. At that size, 2 of 4 takeovers succeeded (52 s) and 2 failed (about 164 s) because the
+Homelab CPU took the requeued run. A request of 1000 members was **not measured**. No setup has
+been measured 10 of 10, so nothing below promises a result.
 
-1. **Show the cluster page** (`/cluster`): three machines online. Say what each is.
-2. **Start a run and stop one graphics-card worker while it works.** Because a standard 500 by
-   400 run takes under a second on a GPU, use the largest request (2000 members, 1000 steps; about
-   8 s) so there is time to stop the machine. Stop the laptop worker with the command above
-   (about 1 s). The page shows it offline within about a minute.
-3. **Wait about 55 to 60 s.** The same run finishes on another machine. Say clearly that the
-   lease takes 45 s by design (it avoids declaring a slow worker dead), and then start the stopped
-   worker again.
+Show failover live only when a GPU worker is guaranteed to take over. That means either the claim
+rule has been fixed (proposal above), or the Homelab CPU worker is stopped for the demo while both
+GPU workers stay online. Neither configuration has been measured 10 of 10. Rehearse it first, and
+count it as safe only after a series of your own with no failure.
 
-Not measured: a smaller request for the demo. The manager allowed at most two extra runs at 1000
-members; they were not made, because the four results above were enough to build this page and the
-shared quota was needed for the jury. A 1000-member request would need to be measured before it is
-recommended. As measured, even a run that the CPU can finish still costs at least the lease time.
+With that precondition met, the steps are:
+
+1. **Show the cluster page** (`/cluster`): the machines that should run are online. Say what each is.
+2. **Start a run of the measured size (2000 members, 1000 steps, about 8 s on a GPU) and stop the
+   worker that claims it.** A standard 500 by 400 run takes under a second on a GPU, so only a
+   large run leaves time to stop the machine. Stop it with the command above (about 1 s). The page
+   shows it offline within about a minute.
+3. **Wait.** In the two successful measurements the same run finished on another GPU 52 s after
+   the stop. Say that the lease takes 45 s by design (it avoids declaring a slow worker dead), and
+   start the stopped worker again afterwards. A run that ends on the CPU is not a demo; stop and
+   explain.
 
 ## Do not show live if
 
-- The cluster page does not show all three machines online and the GPU workers' heartbeat is
+- The cluster page does not show every machine you expect online, or a GPU worker's heartbeat is
   older than 15 s.
 - You cannot control which worker takes over. Today the Homelab CPU takes a requeued run about
   half the time, and then a large run fails or takes over two minutes (2 of 4 attempts). Switch the
@@ -178,5 +183,8 @@ python scripts/bench/failover.py --members 2000 --steps 1000 --out out takeover 
   --victim "Homelab GTX 1660::<stop command>::<start command>"
 ```
 
-The script keeps every stopped worker's start command and runs it in a `finally` block, then waits
-for all three names in `GET /v1/workers`. Unit tests: `python -m unittest discover -s scripts/bench`.
+The script runs each stopped worker's start command in a `finally` block (also after Ctrl-C),
+retries a failing start three times, and counts a worker as restored only when its heartbeat is newer
+than the restart. A worker that stays down is reported on stderr with the command to start it by
+hand, and the exit code is 3. A `429` with a `Retry-After` above 10 s stops all submissions at once
+(exit code 2); a shorter one is waited out by all threads together. Unit tests: `python -m unittest discover -s scripts/bench`.

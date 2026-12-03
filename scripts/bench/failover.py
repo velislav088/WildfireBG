@@ -57,6 +57,10 @@ class BenchError(Exception):
     """A measurement could not continue; the message says why and is safe to print."""
 
 
+class RateLimited(BenchError):
+    """The API answered 429 with a Retry-After too long to wait for. Stop submitting."""
+
+
 # ---------------------------------------------------------------- pure helpers
 
 
@@ -143,6 +147,25 @@ def worker_online(workers: dict, name: str, max_heartbeat_age_s: float = 30.0) -
     return False
 
 
+def restored_since(
+    workers: dict, name: str, since_restart_s: float, margin_s: float = 1.0
+) -> bool:
+    """True when ``name`` is online or busy and its heartbeat is NEWER than the restart.
+
+    The server reports ``heartbeat_age_s``. A heartbeat sent before the restart command
+    returned is older than the time that has passed since then, so an old heartbeat of the
+    stopped worker never counts as restored. Only server-side ages are compared, so a skew
+    between this machine's clock and the server's does not matter.
+    """
+    for item in workers.get("items", []):
+        if item.get("name") == name:
+            return (
+                item.get("state") in ("online", "busy")
+                and item.get("heartbeat_age_s", 1e9) <= max(0.0, since_restart_s) + margin_s
+            )
+    return False
+
+
 def classify_takeover(victim: str, claimed_by: str | None, final: dict | None) -> str:
     """One word for the outcome of a takeover attempt.
 
@@ -181,8 +204,9 @@ class Api:
         *,
         opener: Callable | None = None,
         sleep: Callable[[float], None] = time.sleep,
-        max_retry_wait_s: float = 120.0,
+        max_retry_wait_s: float = 10.0,
         timeout_s: float = 20.0,
+        clock: Callable[[], float] = time.monotonic,
     ) -> None:
         parts = urllib.parse.urlsplit(base_url)
         if parts.scheme not in ("http", "https") or not parts.hostname or parts.query:
@@ -195,6 +219,9 @@ class Api:
         self.max_retry_wait_s = max_retry_wait_s
         self.timeout_s = timeout_s
         self.rate_limit_waits = 0
+        self.clock = clock
+        self.halted: str | None = None  # set by a long 429: nothing more is submitted
+        self._cooldown_until = 0.0  # shared by all threads after a short 429
         self._lock = threading.Lock()
 
     def request(self, method: str, path: str, body: dict | None = None, *, raw: bool = False):
@@ -202,11 +229,16 @@ class Api:
         headers = {"Accept": "application/json", "User-Agent": USER_AGENT}
         data = None
         if body is not None:
+            if self.halted:  # one long Retry-After stops every later submission
+                raise RateLimited(self.halted)
             data = json.dumps(body).encode()
             headers["Content-Type"] = "application/json"
             # One key per intended run: a retry after a 429 cannot queue a second run.
             headers["Idempotency-Key"] = uuid4().hex
         for attempt in range(4):
+            remaining = self._cooldown_until - self.clock()
+            if remaining > 0:
+                self.sleep(remaining)
             request = urllib.request.Request(
                 self.base + path, data=data, headers=headers, method=method
             )
@@ -222,13 +254,16 @@ class Api:
                 if status == 429:
                     wait = parse_retry_after(retry_after)
                     if wait > self.max_retry_wait_s or attempt == 3:
-                        raise BenchError(
+                        message = (
                             f"{method} {path}: rate limited, Retry-After {wait:g} s "
                             f"(limit for waiting {self.max_retry_wait_s:g} s)"
-                        ) from None
+                        )
+                        with self._lock:
+                            self.halted = self.halted or message
+                        raise RateLimited(message) from None
                     with self._lock:
                         self.rate_limit_waits += 1
-                    self.sleep(wait)
+                        self._cooldown_until = max(self._cooldown_until, self.clock() + wait)
                     continue
                 raise BenchError(f"{method} {path}: HTTP {status}") from None
             except (OSError, ValueError) as exc:
@@ -301,6 +336,8 @@ def load(api: Api, args: argparse.Namespace) -> dict:
     with ThreadPoolExecutor(max_workers=args.concurrency) as pool:
         futures = []
         for _ in range(args.runs):
+            if api.halted:
+                break
             futures.append(pool.submit(one_load_run, api, body, args.poll, args.timeout))
             time.sleep(args.stagger)
         records = [f.result() for f in futures]
@@ -312,6 +349,8 @@ def load(api: Api, args: argparse.Namespace) -> dict:
         "base_url": api.base,
         "request": body,
         "runs": args.runs,
+        "submitted": len(records),
+        "aborted": api.halted,
         "concurrency": args.concurrency,
         "wall_s": round(wall, 3),
         "completed": completed,
@@ -357,6 +396,46 @@ def wait_workers_online(api: Api, names, timeout_s: float, poll_s: float = 3.0) 
         time.sleep(poll_s)
 
 
+def restore_worker(
+    api: Api,
+    name: str,
+    start_command: str,
+    timeout_s: float,
+    *,
+    run: Callable[[str], tuple[int, float]] | None = None,
+    sleep: Callable[[float], None] = time.sleep,
+    clock: Callable[[], float] = time.monotonic,
+    attempts: int = 3,
+    pause_s: float = 5.0,
+    poll_s: float = 3.0,
+) -> float | None:
+    """Start a stopped worker and wait for a heartbeat sent AFTER the start.
+
+    The start command must exit 0 and the heartbeat must be newer than the restart (an old
+    heartbeat from before the stop does not count). A failed attempt is retried up to
+    ``attempts`` times with a pause. Returns seconds until confirmed, or None.
+    """
+    run = run or shell
+    began = clock()
+    for attempt in range(attempts):
+        if attempt:
+            sleep(pause_s)
+        code, _ = run(start_command)
+        if code != 0:
+            continue
+        restarted = clock()
+        while True:
+            try:
+                if restored_since(api.workers(), name, clock() - restarted):
+                    return clock() - began
+            except BenchError:
+                pass
+            if clock() - restarted > timeout_s:
+                break
+            sleep(poll_s)
+    return None
+
+
 def watch_after_stop(api: Api, run_id: str, claimed_by: str, t_stop: float, args) -> dict:
     """Poll the run after the stop until it ends; return the takeover milestones."""
     out: dict = {"requeued_s": None, "reclaimed_s": None, "reclaimed_by": None}
@@ -389,7 +468,9 @@ def result_evidence(api: Api, run_id: str, final: dict) -> dict:
     }
 
 
-def one_takeover(api: Api, args: argparse.Namespace, victims: dict, index: int) -> dict:
+def one_takeover(
+    api: Api, args: argparse.Namespace, victims: dict, index: int, pending: set
+) -> dict:
     result: dict = {"index": index, "date": now_utc(), "outcome": "failed"}
     body = run_body(args.landscape, args.members, args.steps)
     stopped = ""
@@ -412,6 +493,7 @@ def one_takeover(api: Api, args: argparse.Namespace, victims: dict, index: int) 
         result["claim_wait_s"] = round(t_claim - t_submit, 3)
         if claimed_by in victims:
             stopped = claimed_by
+            pending.add(stopped)  # needs a confirmed restart, even if the stop is interrupted
             code, stop_s = shell(victims[claimed_by][0])
             t_stop = time.monotonic()
             result["stop_exit"], result["stop_cmd_s"] = code, round(stop_s, 3)
@@ -438,23 +520,30 @@ def one_takeover(api: Api, args: argparse.Namespace, victims: dict, index: int) 
         result["error"] = str(exc)
     finally:
         if stopped:
-            code, _ = shell(victims[stopped][1])
-            result["start_exit"] = code
-            back = wait_workers_online(api, [stopped], args.restore_timeout)
+            back = restore_worker(api, stopped, victims[stopped][1], args.restore_timeout)
             result["restored_s"] = None if back is None else round(back, 1)
+            if back is not None:
+                pending.discard(stopped)
     return result
 
 
-def restore_all(api: Api, victims: dict, expected, timeout_s: float) -> None:
-    """Start every worker that is not online, then wait for all expected ones."""
-    try:
-        listing = api.workers()
-    except BenchError:
-        listing = {}
-    for name, (_, start) in victims.items():
-        if not worker_online(listing, name):
-            shell(start)
-    wait_workers_online(api, expected, timeout_s)
+def restore_all(api: Api, victims: dict, pending: set, expected, timeout_s: float) -> list[str]:
+    """Start again every worker whose restart is not confirmed; return the names still down.
+
+    A still-down worker is reported loudly on stderr with the command to start it by hand.
+    """
+    for name in sorted(pending):
+        if restore_worker(api, name, victims[name][1], timeout_s) is not None:
+            pending.discard(name)
+    for name in sorted(pending):
+        print(
+            f"WORKER STILL STOPPED: {name}. Start it by hand: {victims[name][1]}",
+            file=sys.stderr,
+            flush=True,
+        )
+    if not pending:
+        wait_workers_online(api, expected, timeout_s)
+    return sorted(pending)
 
 
 def takeover(api: Api, args: argparse.Namespace) -> dict:
@@ -463,24 +552,31 @@ def takeover(api: Api, args: argparse.Namespace) -> dict:
         raise BenchError("give at least one --victim NAME::STOP::START")
     expected = args.expect or list(DEFAULT_EXPECTED)
     records: list[dict] = []
+    pending: set[str] = set()
+    unrestored: list[str] = []
     try:
         for index in range(1, args.repeat + 1):
             if wait_workers_online(api, expected, args.restore_timeout) is None:
                 raise BenchError(f"before attempt {index}: not all of {expected} are online")
-            record = one_takeover(api, args, victims, index)
+            record = one_takeover(api, args, victims, index, pending)
             records.append(record)
             print(json.dumps({k: record.get(k) for k in SUMMARY_KEYS}), flush=True)
+            if api.halted:  # a long Retry-After: stop at once, no further submissions
+                break
             time.sleep(args.pause)
     finally:
-        # Whatever happened above, no worker stays stopped.
-        restore_all(api, victims, expected, args.restore_timeout)
+        # Whatever happened above (error, Ctrl-C), no worker stays stopped.
+        unrestored = restore_all(api, victims, pending, expected, args.restore_timeout)
     good = [r for r in records if r["outcome"] == "ok" and "takeover_s" in r]
     return {
         "kind": "takeover",
         "date": now_utc(),
         "base_url": api.base,
         "request": run_body(args.landscape, args.members, args.steps),
+        "requested_attempts": args.repeat,
         "attempts": len(records),
+        "aborted": api.halted,
+        "unrestored": unrestored,
         "samples": len(good),
         "takeover_s": summarize([r["takeover_s"] for r in good]),
         "reclaimed_s": summarize([r["reclaimed_s"] for r in good if r.get("reclaimed_s")]),
@@ -546,6 +642,13 @@ def main(argv: list[str] | None = None) -> int:
         return 1
     write_outputs(result, args.out)
     print(json.dumps({k: v for k, v in result.items() if k != "records"}, indent=2))
+    if result.get("aborted"):
+        done = result.get("attempts", result.get("submitted"))
+        print(f"FAIL stopped early after {done} submissions: {result['aborted']}", file=sys.stderr)
+        return 2
+    if result.get("unrestored"):
+        print(f"FAIL workers still stopped: {result['unrestored']}", file=sys.stderr)
+        return 3
     return 0
 
 
