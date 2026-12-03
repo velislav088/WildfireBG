@@ -7,7 +7,10 @@ are unvalidated educational estimates.
 
 ![Burn-probability map from a completed simulation in Kresna Gorge](docs/report/figures/figure-2-overlay.png)
 
-The public address will be listed in the submission and in the repository description once the site is up.
+**Try it: <https://homelab.tail2580a5.ts.net>** (home page `/`, map `/map`, live cluster `/cluster`).
+It runs on the author's home server behind a Tailscale Funnel, with no custom domain. Three workers
+share one queue: a CPU worker and a GTX 1660 GPU worker on the server, and an RTX 5050 GPU worker on a
+laptop over the Tailscale network. If the laptop is off, the others serve the queue.
 
 [English report](docs/report/report.md) · [Bulgarian report](docs/report/bg/report.md)
 
@@ -73,8 +76,8 @@ See the [deployment guide](deploy/README.md) for hosting and backups and the
 
 For an end-to-end health check, run `python scripts/smoke.py <base-url>`; the native stack
 also needs `--web-url` for its separate web port. The script and the temporary public uptime
-watch are described in the [runbook](docs/runbook.md#smoke-script-and-uptime-history-t-023).
-Public monitoring stays disabled until the repository variable `PUBLIC_BASE_URL` is set.
+watch (every 30 minutes) are described in the [runbook](docs/runbook.md#smoke-script-and-uptime-history-t-023).
+The watch skips itself until the repository variable `PUBLIC_BASE_URL` is set to the public address.
 
 ## Licence and data
 
@@ -85,7 +88,8 @@ The code is licensed under the [GNU General Public License v3.0 or later](LICENS
   European Union and ESA. All rights reserved.
 - Land cover from Copernicus Global Land Service, Land Cover 100 m, collection 3,
   epoch 2019, Buchhorn et al., CC BY 4.0.
-- Weather context from Open-Meteo, CC BY 4.0. Simulations use the wind set by the user.
+- Weather context from Open-Meteo, CC BY 4.0: the map can fill the wind fields once with the current
+  wind at the ignition point. Simulations use the wind in the fields, which the user can change.
 - Map tiles © OpenStreetMap contributors.
 - The historical Kresna fire perimeter contains modified Copernicus Sentinel data 2017.
 

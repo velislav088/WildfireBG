@@ -21,7 +21,7 @@ and its appendix.
 | Fire physics | A cellular automaton with three factors (fuel, wind, slope), not a physical fire model. |
 | Parameters | Provisional, chosen for a readable demo, not fitted to real fires. |
 | Fuel | Land-cover classes mapped to five fuel classes by an assumed table. |
-| Wind | One constant speed and direction, set by the user. No weather data, no wind shaped by terrain. |
+| Wind | One constant speed and direction per run, set by the user. A button can fill it once with the current wind from Open-Meteo; the model does not read weather over time or wind shaped by terrain. |
 | Moisture | One constant multiplier for the whole map. |
 | Time | A step is about 12 seconds, a rough scale from one grass model (good to about a factor of two, not checked for forest). Not a calibrated amount of time. |
 | Missing behaviour | No embers jumping ahead, no crown fire. |

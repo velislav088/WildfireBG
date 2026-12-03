@@ -1,15 +1,8 @@
-# WildfireBG: project report (draft)
+# WildfireBG: project report
 
-> **Draft status (T-022, Linear WIL-40).** This is the core report, about 5 pages. Extended
-> explanations and evidence are in the [appendix](appendix.md). **The split is provisional:** the
-> reglament decision M-08 (WIL-41) will fix the length, format and language, and the split will be
-> adjusted then. Open items are marked **[TODO]**.
->
-> **Still needed from the maintainer:** (1) M-08 (WIL-41): maximum length, required sections, format,
-> language and where to submit, quoted from the reglament. (2) M-09 (WIL-42), by 26 November: "go" to run
-> the Kresna 2017 comparison on the prepared perimeter (section 6), or "cut" with the reason. (3) T-014
-> (WIL-39): the public address once it is live and checked. (4) One read-through, marking every sentence
-> you cannot explain (Q&A preparation, T-026).
+> **Status, 2 December 2026.** This is the English source of the Bulgarian documentation
+> ([`bg/report.md`](bg/report.md), Appendix 1 of the regulations); extended explanations and evidence are
+> in the [appendix](appendix.md). A fact changes here first, then in the Bulgarian texts (ADR-0020).
 >
 > **Rule:** every number is copied from a file in the repository and links to it. Computed values
 > say so where they appear.
@@ -36,6 +29,11 @@ ensembles on a GPU.
 
 What it is **not**: an operational forecast. Every output is an unvalidated educational estimate
 (section 6). It has no user accounts, and no language model runs inside the simulation.
+
+**Where to try it.** The public site is <https://homelab.tail2580a5.ts.net> (the home page `/`, the map
+`/map` and the cluster page `/cluster`). It is served from the author's home server through a Tailscale
+Funnel, with no custom domain ([ADR-0022](../decisions/ADR-0022-homelab-host-and-tunnel.md), section 3).
+The project is called WildfireBG.
 
 ## 2. The model and its limits
 
@@ -88,8 +86,10 @@ and the GPU can draw exactly the numbers the CPU draws, in any order (section 4)
 - **Parameters are provisional and uncalibrated**, chosen for a readable demonstration, not fitted to
   observed fires.
 - **Not validated** against any fire yet (section 6).
-- **No live weather.** One constant wind set by the user; no wind over terrain, no weather time series,
-  no fuel moisture per cell.
+- **No weather over time.** One constant wind per run, set by the user. A button, "Use the current wind
+  here", fills the two wind fields once from the Open-Meteo forecast API (CC BY 4.0) for the ignition
+  point; the model then uses the number in the field, as it would a typed one. No wind over terrain, no
+  weather time series, no fuel moisture per cell.
 - **A step is not a calibrated unit of time.** The app shows an approximate time next to the step
   (12 s per step, "≈ 80 min" for 400 steps). "The time scale is a rough estimate from one grass-fire model at wind of 3 to 12 m/s, good to about a factor of two. Forest has not been checked; for Kresna Gorge it is far too short, because the real fire lasted days."
   ([appendix A](appendix.md#a-the-model-in-detail)).
@@ -106,10 +106,11 @@ Three modules talk only through documented contracts
 ![Figure 1: WildfireBG architecture](figures/architecture.svg)
 
 *Figure 1. Components and contracts. The web app calls the API server over HTTP. The API server and
-a separate worker process share PostgreSQL. The worker runs the `wildfire-sim` engine as a
-subprocess, which reads the model parameters and the landscape and writes the run output that the
-API server serves. The worker passes `--device cpu` or `--device cuda` according to the operator's
-device policy. A text version is in [appendix B](appendix.md#b-architecture-in-detail).*
+the worker processes share PostgreSQL; there can be several workers, on one or several machines. A worker
+runs the `wildfire-sim` engine as a subprocess, which reads the model parameters and the landscape
+and writes the run output that the API server serves. The worker passes `--device cpu` or
+`--device cuda` according to the operator's device policy. A text version is in
+[appendix B](appendix.md#b-architecture-in-detail).*
 
 - **Engine (`sim/`, C++17).** The command-line program `wildfire-sim run` reads a request, the model
   parameters and a landscape, and writes `burn_probability.tif` and a `run_manifest.json` that records
@@ -117,10 +118,22 @@ device policy. A text version is in [appendix B](appendix.md#b-architecture-in-d
 - **API (`api/`, Python and FastAPI).** Validates requests, converts the clicked point to a grid cell,
   chooses the seed and queues the run in PostgreSQL. A separate worker claims the run, starts the engine
   and records the result ([API contract](../api.md), [API README](../../api/README.md)).
-- **Web (`web/`, React, Vite, Leaflet).** The map, the wind controls, polling and the probability
-  overlay; after a run, a time slider plays the fire's growth with the expected burned area so far.
-  All interface text goes through translation keys
+- **Web (`web/`, React, Vite, Leaflet).** Three pages: the home page `/`, the map `/map` and the
+  cluster page `/cluster`. The map has the wind controls (a compass with presets and the "use the
+  current wind here" button), polling and the probability overlay; after a run, a result line says when,
+  on which worker and device and in how long it was computed, a list keeps the last five runs of the
+  session, and a time slider plays the fire's growth with the expected burned area so far. The cluster
+  page shows the live workers and totals (below). All interface text goes through translation keys
   ([web README](../../web/README.md), [ADR-0005](../decisions/ADR-0005-english-repository-and-i18n-ui.md)).
+- **Workers on three machines.** The public site is served by three real workers that share one
+  PostgreSQL queue: a CPU worker in a container on the home server ("Homelab CPU"); a GPU worker on the
+  same server, a GTX 1660, run as a systemd user service ("Homelab GTX 1660"); and a GPU worker on the
+  author's laptop, an RTX 5050, which reaches the database over the Tailscale network ("Laptop RTX
+  5050"). The public names come from `WILDFIRE_WORKER_PUBLIC_NAME`
+  ([ADR-0025](../decisions/ADR-0025-public-cluster-telemetry.md)); `GET /v1/workers` lists them with their
+  state and `GET /v1/stats` gives the totals ([API contract](../api.md#get-v1workers)). All three
+  answered on 2 December 2026. A machine that is switched off shows as offline and the queue is
+  served by the others.
 - **Device.** The operator, not the web user, chooses `cpu` (default), `cuda` or `auto` (GPU, with a
   logged fallback to the CPU when CUDA is unavailable). Each run reports the device it used
   ([ADR-0015](../decisions/ADR-0015-api-engine-device.md), [appendix B](appendix.md#b-architecture-in-detail)).
@@ -216,7 +229,8 @@ and settlements) but not validated ([appendix D](appendix.md#d-data-in-detail)).
 
 **Required attribution**, quoted exactly from
 [`docs/data/ATTRIBUTION.md`](../data/ATTRIBUTION.md#text-for-the-app-footer). Open-Meteo (D4) is
-credited there, but the model does not use its data: wind is set by the user.
+credited there. The model does not read its data: the app only fills the wind field from it when the
+user presses "Use the current wind here", and wind is otherwise set by the user.
 
 > Elevation: produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and
 > Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved.
@@ -293,6 +307,10 @@ This section quotes the Jaccard numbers of [validation.md](../model/validation.m
 
 The demo runs locally with one command ([runbook](../runbook.md#run-the-demo-locally)):
 
+0. **With Docker only:** `docker compose -f deploy/docker-compose.yml up -d --build` starts PostgreSQL,
+   the API, a CPU worker and the web app on the synthetic landscape; open <http://127.0.0.1:8180>
+   ([deployment guide](../../deploy/README.md)). The steps below are the native route, which also gives
+   the GPU engine and the Kresna tile.
 1. **Prerequisites, once:** Python 3.12+, Node 20+, a C++ compiler, CMake and PostgreSQL 16. Install the
    API and web dependencies and build the engine
    ([runbook](../runbook.md#prerequisites-once-per-clean-checkout)). The CUDA engine is an optional build
@@ -314,13 +332,19 @@ from which the API lists every landscape that has a manifest
 automated pull requests ([`.github/dependabot.yml`](../../.github/dependabot.yml)) that pass the same checks
 as every other change. The operating steps are in the [runbook](../runbook.md).
 
-There is no public deployment: the demonstration runs live at the defence, and the code is public at
-github.com/velislav088/WildfireBG.
+**Public site.** <https://homelab.tail2580a5.ts.net> runs the same Compose stack on the home server,
+published by Tailscale Funnel; the host and its risks are in
+[ADR-0022](../decisions/ADR-0022-homelab-host-and-tunnel.md) and the
+[operations guide](../deployment-operations.md). [`scripts/smoke.py`](../../scripts/smoke.py) checks health,
+the landscapes, a small run and the web root ([runbook](../runbook.md#smoke-script-and-uptime-history-t-023)),
+and a scheduled workflow ([`uptime.yml`](../../.github/workflows/uptime.yml)) runs it every 30 minutes once the
+repository variable `PUBLIC_BASE_URL` is set. The code is public at github.com/velislav088/WildfireBG.
+If the site or the network fails at the defence, the same demo runs locally with one command.
 
 ## 8. How it was built
 
 **Decisions are written down.** Each lasting technical choice has a short decision record (ADR) with
-its context, the options and the consequences: 15 so far, from the licence (GPL-3.0-or-later,
+its context, the options and the consequences: 25 so far, from the licence (GPL-3.0-or-later,
 [ADR-0002](../decisions/ADR-0002-license-gpl-3.md)) to the CPU reference before CUDA
 ([ADR-0008](../decisions/ADR-0008-cpu-reference-before-cuda.md)) and the repeatable random draws
 ([ADR-0013](../decisions/ADR-0013-counter-based-rng.md)) ([`docs/decisions/`](../decisions/)).
@@ -333,19 +357,24 @@ only through a decision record and the maintainer's approval
 replaced on its own as long as it keeps its contract.
 
 **Every change is tested before it is merged.** Each change goes through a pull request, and continuous
-integration runs five jobs on it: repository checks (licence headers and commit messages), the engine
-(C++, CMake, GoogleTest), the API (Python, pytest), the web app (TypeScript, Vitest) and the browser
-end-to-end tests (Playwright) ([`.github/workflows/ci.yml`](../../.github/workflows/ci.yml)). A sixth
-job runs the GPU tests on a self-hosted runner with the maintainer's GPU, and is skipped when that
-machine is offline. Test results on `main`, run on 29 November 2026 (the API and browser counts are from the CI run
-on `main`, the others from a local run):
+integration runs six jobs on it: repository checks (licence headers, commit messages and the freshness of the
+testing page), the engine (C++, CMake, GoogleTest), the API (Python, pytest), the web app (TypeScript,
+Vitest), the browser end-to-end tests (Playwright, with axe accessibility checks) and the deployment
+(images built and a real CPU stack started) ([`.github/workflows/ci.yml`](../../.github/workflows/ci.yml)).
+A seventh job runs the GPU tests on a self-hosted runner with the maintainer's GPU after a merge to
+`main` that changes an engine input, and is skipped when that machine is offline. The numbers below are
+test **definitions** counted from the source by
+[`scripts/docs/testing_evidence.py`](../../scripts/docs/testing_evidence.py) and checked for freshness in CI
+([`docs/testing.md`](../testing.md)); parametrised tests run as more cases than definitions.
 
-| Part | Framework | Test cases |
-|------|-----------|------------|
-| Engine and data scripts (`sim/tests/`, CTest) | GoogleTest (75, 13 of them on the GPU) and script tests (15) | 90 |
-| API (`api/tests/`) | pytest | 216 |
-| Web app (`web/src/`) | Vitest | 120 |
-| Browser flows (`web/e2e/`) | Playwright | 73 |
+| Part | Framework | Test definitions |
+|------|-----------|------------------|
+| Engine (`sim/tests/`) | GoogleTest: 63 on the CPU, 13 on the GPU (7 of them compare CPU and GPU) | 76 |
+| API (`api/tests/`) | pytest | 155 |
+| Web app (`web/src/`) | Vitest | 152 |
+| Browser flows (`web/e2e/`) | Playwright, 10 of them with axe | 58 |
+| Deployment (`deploy/test_*.py`) | pytest | 27 |
+| Launchers and scripts (`scripts/**/test_*.py`) | pytest | 131 |
 
 **Work is tracked and handed over in writing.** Tasks, owners and due dates are tracked in Linear, and
 the maintainer decides scope and approves contract changes. Each work session ends with a written
@@ -376,6 +405,7 @@ GIS program can open them.
 | 9 to 10 November | The observed 2017 Kresna burned area from Sentinel-2, the comparison and a sensitivity sweep; the redesigned map app; the arrival-time raster; the Bulgarian report |
 | 12 to 17 November | The check on a second GPU (GTX 1660); run outputs in PostgreSQL; queue rules for workers on several machines; the arrival-time route; the approximate time scale |
 | 29 November | A check of the whole history before the repository was made public; the builder of the Bulgarian slide deck; the time slider, which plays the fire's growth over the run |
+| 30 November to 2 December | The Docker and Tailscale Funnel deployment on the home server; the laptop and the GTX 1660 as workers of the same queue; the cluster API and the `/cluster` page; the home page; the wind compass and the current wind; the result line and the session history; the smoke script and the uptime workflow |
 
 **Roles.** The author chose the problem and the scope, decides every technical choice and contract change,
 directs and reviews the work, and tests the application. Much of the code and the text was written by two
@@ -384,9 +414,9 @@ request that passes the automated checks and a review before it is merged.
 
 ## 9. Future work
 
-- **Validation** against the Kresna 2017 fire (T-011), and calibration of the parameters if it shows
-  a clear bias.
-- **Weather:** wind that varies over time from historical or forecast data, and fuel moisture per cell.
+- **A fair validation:** the comparison with the Kresna 2017 fire is done and poor (section 6); a fair
+  test needs a surveyed ignition point and a wind record, and calibration only if it shows a clear bias.
+- **Weather:** wind that varies over time from historical or forecast data (today the app only fills one constant wind from the current forecast), and fuel moisture per cell.
 - **Physics:** spotting, crown fire, and wind adjusted to terrain.
 - **Fuel map:** a verified Bulgarian fuel-model map instead of the land-cover table.
 - **Coverage and placement:** more Bulgarian tiles, and an overlay drawn from exact projected bounds.
