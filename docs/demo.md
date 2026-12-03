@@ -163,10 +163,11 @@ weather?
   how long; the list below it keeps the last five runs of the session. Choosing one redraws its overlay.
 - Open `/cluster` (a link on the home page and in the command menu, Ctrl+K). It shows the completed
   simulations, the simulated fires and the queue length, one card per machine (Homelab CPU, Homelab
-  GTX 1660, Laptop RTX 5050) with its state and median time, and a bar chart of the median times. The
-  page refreshes every five seconds. A machine that is switched off shows as offline; the others keep
-  serving the queue. The "N times faster" line appears only when both a processor and a graphics card
-  have a median.
+  GTX 1660, Laptop RTX 5050) with its state and median time. Under the totals a line says how many of
+  the finished simulations the listed machines did and how many earlier or unnamed workers did. The
+  live medians are not ranked (machines get simulations of different sizes, T-094); the comparison
+  section quotes the measured 9.8 to 13.4 times speed-up instead. The page refreshes every five
+  seconds. A machine that is switched off shows as offline; the others keep serving the queue.
 - On the map, the wind compass sets the direction (arrow keys, eight presets). **Use the current wind
   here** reads the current wind at the ignition point from Open-Meteo (CC BY 4.0) and fills both fields;
   it needs the network, changes nothing if the request fails, and the number can be edited afterwards.

@@ -5,7 +5,86 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import type { Page, Route } from '@playwright/test';
-import type { Landscape, Point, RunRequest } from '../src/api/types';
+import type { Landscape, Point, RunRequest, Stats, Worker } from '../src/api/types';
+
+/**
+ * The live cluster as a juror saw it on 3 December 2026 (T-094): the processor's median comes from
+ * one tiny run, so it looks fastest; its device is null because it restarted after that run; and
+ * the machines list 38 finished runs while the totals count 44, because 6 processor runs carry no
+ * listed public name. GET /v1/workers and GET /v1/stats answered exactly this.
+ */
+export const jurorCluster: { workers: Worker[]; stats: Stats } = {
+  workers: [
+    {
+      name: 'Homelab CPU',
+      device: null,
+      state: 'online',
+      last_seen_at: '2026-12-03T19:12:02Z',
+      heartbeat_age_s: 10,
+      offline_since: null,
+      completed_runs: 1,
+      median_run_ms: 20,
+    },
+    {
+      name: 'Homelab GTX 1660',
+      device: 'cuda:NVIDIA GeForce GTX 1660',
+      state: 'online',
+      last_seen_at: '2026-12-03T19:11:59Z',
+      heartbeat_age_s: 13,
+      offline_since: null,
+      completed_runs: 22,
+      median_run_ms: 611,
+    },
+    {
+      name: 'Laptop RTX 5050',
+      device: 'cuda:NVIDIA GeForce RTX 5050 Laptop GPU',
+      state: 'online',
+      last_seen_at: '2026-12-03T19:12:00Z',
+      heartbeat_age_s: 12,
+      offline_since: null,
+      completed_runs: 15,
+      median_run_ms: 1465,
+    },
+  ],
+  stats: {
+    computed_runs: 44,
+    members_simulated: 30310,
+    queue_length: 0,
+    devices: [
+      { device: 'cpu', computed_runs: 7, members_simulated: 710, share: 7 / 44 },
+      {
+        device: 'cuda:NVIDIA GeForce GTX 1660',
+        computed_runs: 22,
+        members_simulated: 18800,
+        share: 22 / 44,
+      },
+      {
+        device: 'cuda:NVIDIA GeForce RTX 5050 Laptop GPU',
+        computed_runs: 15,
+        members_simulated: 10800,
+        share: 15 / 44,
+      },
+    ],
+  },
+};
+
+/** Answers GET /v1/workers and GET /v1/stats with `cluster`; register after `mockApi` to win. */
+export async function mockCluster(
+  page: Page,
+  cluster: { workers: Worker[]; stats: Stats } = jurorCluster,
+): Promise<void> {
+  await page.route(
+    (url) => url.pathname === '/v1/workers' || url.pathname === '/v1/stats',
+    (route) =>
+      json(
+        route,
+        200,
+        new URL(route.request().url()).pathname === '/v1/workers'
+          ? { items: cluster.workers }
+          : cluster.stats,
+      ),
+  );
+}
 
 export const landscape: Landscape = {
   id: 'synthetic-01',

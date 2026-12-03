@@ -8,7 +8,8 @@
       "title": "Computed so far",
       "runs": "Simulations finished",
       "members": "Simulated fires",
-      "queue": "Simulations waiting"
+      "queue": "Simulations waiting",
+      "split": "By the machines below: {{listed}}. By machines no longer listed, renamed or without a public name: {{other}}."
     },
     "machines": {
       "title": "Machines",
@@ -19,21 +20,21 @@
         "offline": "Offline"
       },
       "device": "Device",
-      "completed": "Simulations finished",
-      "median": "Median time per simulation",
+      "completed": "Finished under this name",
+      "median": "Median time per simulation, any size",
       "noneYet": "No finished simulation yet",
       "lastSeen": "Last heard from",
       "offlineSince": "Offline since",
       "ago": "{{time}} ago",
       "cpu": "Processor (CPU)",
       "gpu": "Graphics card: {{name}}",
-      "unverified": "Device not verified yet"
+      "unverified": "Shown after its next finished simulation"
     },
     "compare": {
       "title": "Processor and graphics card",
-      "caption": "Median time per simulation, from real runs on each machine.",
-      "faster": "The fastest graphics card finishes a simulation {{ratio}} times faster than the fastest processor.",
-      "needBoth": "The comparison appears once a processor and a graphics card have each finished a simulation."
+      "caption": "A fair speed comparison needs simulations of the same size on each machine. The server does not yet say how large each machine's simulations were, and a short simulation takes a fraction of the time of a long one, so the times above are not ranked against each other.",
+      "notComparable": "Not enough comparable simulations yet",
+      "measured": "Measured with the same simulation on both: on an RTX 5050 laptop GPU the engine ran {{low}} to {{high}} times faster than one CPU thread."
     },
     "status": {
       "loading": "Loading the cluster…",

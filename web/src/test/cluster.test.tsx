@@ -91,7 +91,11 @@ it('shows both machines with state, device, finished runs and median time', asyn
   expect(cpu).toHaveTextContent('Idle');
   expect(cpu).toHaveTextContent('Processor (CPU)');
   expect(cpu).toHaveTextContent(/41\s*sec/);
-  expect(screen.getByTestId('compare-verdict')).toHaveTextContent('16 times faster');
+  // The 41 s and 2.6 s medians are not ranked against each other (T-094).
+  expect(screen.getByTestId('compare-verdict')).not.toHaveTextContent('16');
+  expect(screen.getByTestId('compare-verdict')).toHaveTextContent(
+    'Measured with the same simulation on both',
+  );
 });
 
 it('formats the totals for the language', async () => {
@@ -115,7 +119,8 @@ it('says so when no machine has reported in', async () => {
   await tick(0);
   expect(screen.getByTestId('cluster-empty')).toBeInTheDocument();
   expect(screen.queryAllByTestId('worker')).toHaveLength(0);
-  expect(screen.getByTestId('compare-verdict')).toHaveTextContent('appears once');
+  expect(screen.queryByTestId('compare')).not.toBeInTheDocument();
+  expect(screen.getByTestId('compare-verdict')).toHaveTextContent('9.8 to 13.4 times faster');
 });
 
 it('shows an alert with a retry button when the first request fails', async () => {
@@ -233,11 +238,87 @@ it('treats a request that never answers as a failure and keeps polling', async (
   expect(screen.getAllByTestId('worker')).toHaveLength(2);
 });
 
-it('draws bars without NaN when every median is zero', async () => {
-  const zero = [worker({ name: 'a', median_run_ms: 0 }), worker({ name: 'b', median_run_ms: 0 })];
-  render(<Cluster api={ok(zero).api} />);
+// The live cluster as a juror saw it on 3 December 2026 (web/e2e/mockApi.ts, jurorCluster).
+const JUROR_WORKERS = [
+  worker({
+    name: 'Homelab CPU',
+    device: null,
+    state: 'online',
+    completed_runs: 1,
+    median_run_ms: 20,
+  }),
+  worker({
+    name: 'Homelab GTX 1660',
+    device: 'cuda:NVIDIA GeForce GTX 1660',
+    state: 'online',
+    completed_runs: 22,
+    median_run_ms: 611,
+  }),
+  worker({
+    name: 'Laptop RTX 5050',
+    device: 'cuda:NVIDIA GeForce RTX 5050 Laptop GPU',
+    state: 'online',
+    completed_runs: 15,
+    median_run_ms: 1465,
+  }),
+];
+const JUROR_STATS: Stats = {
+  computed_runs: 44,
+  members_simulated: 30310,
+  queue_length: 0,
+  devices: [],
+};
+
+function juror(): Api {
+  return {
+    workers: vi.fn(() => Promise.resolve(JUROR_WORKERS)),
+    stats: vi.fn(() => Promise.resolve(JUROR_STATS)),
+  } as unknown as Api;
+}
+
+it('never ranks machines by medians of runs of different sizes', async () => {
+  render(<Cluster api={juror()} />);
   await tick(0);
-  const bars = screen.getByTestId('compare').querySelectorAll<HTMLElement>('.cluster-bar-fill');
-  expect(bars).toHaveLength(2);
-  bars.forEach((bar) => expect(bar.style.width).toBe('2%'));
+  const compare = screen.getByTestId('compare');
+  expect(compare.querySelectorAll('.cluster-bar-fill')).toHaveLength(0);
+  const rows = within(compare).getAllByTestId('compare-row');
+  expect(rows).toHaveLength(3);
+  rows.forEach((row) => expect(row).toHaveTextContent('Not enough comparable simulations yet'));
+  // The 20 ms of a single tiny processor run is not presented as the fastest machine.
+  expect(compare).not.toHaveTextContent('20 ms');
+  const verdict = screen.getByTestId('compare-verdict');
+  expect(verdict).toHaveTextContent('RTX 5050 laptop GPU the engine ran 9.8 to 13.4 times faster');
+  expect(verdict).not.toHaveTextContent('appears once');
+});
+
+it('says when a device will be known instead of calling it unverified', async () => {
+  render(<Cluster api={juror()} />);
+  await tick(0);
+  const [cpu, gtx] = screen.getAllByTestId('worker');
+  expect(cpu).toHaveTextContent('Shown after its next finished simulation');
+  expect(cpu).not.toHaveTextContent('Processor (CPU)');
+  expect(gtx).toHaveTextContent('Graphics card: NVIDIA GeForce GTX 1660');
+});
+
+it('reconciles the total with the machine cards', async () => {
+  render(<Cluster api={juror()} />);
+  await tick(0);
+  expect(screen.getByTestId('total-runs')).toHaveTextContent('44');
+  expect(screen.getByTestId('runs-split')).toHaveTextContent(
+    'By the machines below: 38. By machines no longer listed, renamed or without a public name: 6.',
+  );
+  await act(async () => {
+    await i18n.changeLanguage('bg');
+  });
+  expect(screen.getByTestId('runs-split')).toHaveTextContent('От машините по-долу: 38.');
+  expect(screen.getByTestId('runs-split')).toHaveTextContent('публично име: 6.');
+});
+
+it('shows no split when the machine cards add up to the total', async () => {
+  const stats = vi.fn(() => Promise.resolve({ ...JUROR_STATS, computed_runs: 38 }));
+  const api = { workers: vi.fn(() => Promise.resolve(JUROR_WORKERS)), stats } as unknown as Api;
+  render(<Cluster api={api} />);
+  await tick(0);
+  expect(screen.getByTestId('total-runs')).toHaveTextContent('38');
+  expect(screen.queryByTestId('runs-split')).not.toBeInTheDocument();
 });
