@@ -128,8 +128,10 @@ several that reach the same PostgreSQL. The rules for several workers:
   fewer than `WILDFIRE_MAX_ATTEMPTS` claims (3), and after that it fails with `engine_error`, so no
   run retries for ever.
 - **GPU first.** A worker claims only runs queued for at least `WILDFIRE_WORKER_CLAIM_DELAY_S`
-  seconds. The always-on CPU worker uses a few seconds, a GPU worker uses 0. A requeued run keeps
-  its original queue time and is not delayed again.
+  seconds, counted from `runs.queued_at`: the time the run was submitted or, after a lease expired,
+  the time it was requeued. The always-on CPU worker uses a few seconds, a GPU worker uses 0. A
+  requeued run is delayed again, so a surviving GPU worker is first to take over a run from a dead
+  one. Fair order still follows `created_at`.
 - **Landscape-aware claims.** A worker claims only runs for landscapes it can serve: both rasters
   exist and their SHA-256 match the `checksums` pinned in `manifest.json`. The list is re-read every
   `WILDFIRE_LANDSCAPE_REFRESH_S` seconds (hashing reads the rasters, so not per claim). The check

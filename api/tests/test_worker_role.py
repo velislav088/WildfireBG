@@ -135,6 +135,14 @@ def test_worker_role_processes_and_expires_runs(
 
     with worker_queue.connect() as conn:
         assert conn.execute("SELECT current_user").fetchone()["current_user"] == ROLE_NAME
+    # The role claims with a delay and requeues an expired run, which both use queued_at.
+    requeued_id = owner.submit(request, {}, 3, "test", 10)["id"]
+    assert worker_queue.claim(lease_seconds=60, claim_delay_s=3) is None
+    assert worker_queue.claim(lease_seconds=0.01, claim_delay_s=0)["id"] == requeued_id
+    time.sleep(0.1)
+    assert worker_queue.requeue_expired() == 1
+    assert worker_queue.claim(lease_seconds=60, claim_delay_s=3) is None
+    assert worker_queue.claim(lease_seconds=60, claim_delay_s=0)["id"] == requeued_id
     denied = (
         "INSERT INTO runs (id, state, request, engine_request, seed, client_address)"
         " VALUES ('denied', 'queued', '{}', '{}', 1, 'test')",

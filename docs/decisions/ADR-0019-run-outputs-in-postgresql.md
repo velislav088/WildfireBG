@@ -70,6 +70,10 @@ on `main` (37061e0) shows four gaps for that topology:
   seconds (default 0). The CPU worker on the VM sets 3. GPU workers keep 0.
 - With a GPU worker idle, it takes the run within its one-second poll. With no GPU worker, or a
   busy one, the CPU worker takes the run after the delay. No priority column, no heartbeat table.
+- Addendum (3 Dec, WIL-70): the delay counts from `runs.queued_at` (migration 0006), set at
+  submission and again when an expired run is requeued, not from `created_at`. Measured on the
+  real stack, a run requeued after a GPU worker died was older than the delay, so the CPU worker
+  raced the surviving GPU worker and sometimes won. Claim order still follows `created_at`.
 
 ### 5. Landscape-aware claims
 
