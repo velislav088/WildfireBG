@@ -73,7 +73,9 @@ export function formatClock(epochMs: number, language: string): string {
  * captured under its current public name, and only machines seen in the last seven days are
  * listed (docs/api.md). Runs by a renamed or removed machine, or by one without a public name,
  * count in the total and on no card. The two answers are cached separately for a few seconds, so
- * the listed sum may briefly exceed the total; the rest is then zero, never negative.
+ * a run that finished between them also shows as a difference (the page's text gives causes only
+ * as examples), and the listed sum may briefly exceed the total; the rest is then zero, never
+ * negative.
  */
 export function splitRuns(total: number, workers: Worker[]): { listed: number; other: number } {
   const listed = workers.reduce((sum, worker) => sum + worker.completed_runs, 0);

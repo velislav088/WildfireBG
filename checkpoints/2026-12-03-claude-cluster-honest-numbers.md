@@ -26,15 +26,19 @@ unchanged.
   because it claims 3 s after the graphics cards) and the GTX 1660 (stopped and started in the
   takeover tests); not checked on the homelab database. ADR-0025 says "Before a worker has a verified device, return
   null", per process instance, so keeping or back-filling the device is a semantic change of an
-  accepted ADR, not a tiny safe fix. API left alone. The card now says "Shown after its next
-  finished simulation" (bg: "Ще се покаже след следващата ѝ завършена симулация"). The name "CPU"
-  is not used to guess the device.
+  accepted ADR, not a tiny safe fix. API left alone. The card now says "Shown once a finished
+  simulation reports its device" (bg: "Ще се покаже, когато завършена симулация съобщи
+  устройството си"); `Queue.finish` can accept a successful run without device metadata, so the
+  text promises no more than that. The name "CPU" is not used to guess the device.
 - **P1, 44 against 1 + 22 + 15 = 38.** `/v1/stats` counts every retained successful run;
   `/v1/workers` counts runs per public name captured on the run, and lists only machines seen in
   the last seven days. Six CPU runs (stats: cpu 7) carry no listed public name (legacy runs before
   ADR-0025 or a process without a registered name). The page keeps both numbers and adds one line
-  under the totals: "By the machines below: 38. By machines no longer listed, renamed or without a
-  public name: 6." (`splitRuns` in `web/src/cluster/format.ts`, never negative; hidden when zero).
+  under the totals: "By the machines below: 38. Not on their cards: 6 (for example from machines
+  no longer listed or without a public name, or finished since the cards were refreshed)."
+  The causes are only examples, because the two endpoints are cached separately (Codex review of
+  #197) and a run finishing between them also makes a difference (`splitRuns` in
+  `web/src/cluster/format.ts`, never negative; hidden when zero; unit test for 39 against 38).
   The card label is now "Finished under this name".
 - Tests: unit tests for `splitRuns`, the measured speed-up matching `FACTS`, the juror case
   (no ranking, honest device text, the split in en and bg, no split when the sums agree). E2E: a
@@ -58,7 +62,7 @@ unchanged.
 
 ## Tests and checks
 
-- `npx vitest run`: 21 files, 218 tests passed.
+- `npx vitest run`: 21 files, 219 tests passed.
 - `npx playwright test` on a private port (4311): 128 passed, 2 failed (the known `sheet.e2e.ts`
   cases that hardcode 4173). Cluster e2e including axe: 0 violations.
 - `npm run lint`, `npm run typecheck`, `npm run check:locales` (415 keys), `npm run check:tokens`: pass.

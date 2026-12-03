@@ -125,7 +125,7 @@ test.describe('cluster page', () => {
     await expect(page.getByTestId('compare')).not.toContainText('20 ms');
     await expect(page.getByTestId('total-runs')).toHaveText('44');
     await expect(page.getByTestId('runs-split')).toContainText('By the machines below: 38.');
-    await expect(page.getByTestId('runs-split')).toContainText('without a public name: 6.');
+    await expect(page.getByTestId('runs-split')).toContainText('Not on their cards: 6 (');
     await expect(page.getByTestId('worker').first()).toContainText(
       enCluster.cluster.machines.unverified,
     );

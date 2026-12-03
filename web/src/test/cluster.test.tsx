@@ -295,7 +295,7 @@ it('says when a device will be known instead of calling it unverified', async ()
   render(<Cluster api={juror()} />);
   await tick(0);
   const [cpu, gtx] = screen.getAllByTestId('worker');
-  expect(cpu).toHaveTextContent('Shown after its next finished simulation');
+  expect(cpu).toHaveTextContent('Shown once a finished simulation reports its device');
   expect(cpu).not.toHaveTextContent('Processor (CPU)');
   expect(gtx).toHaveTextContent('Graphics card: NVIDIA GeForce GTX 1660');
 });
@@ -305,13 +305,26 @@ it('reconciles the total with the machine cards', async () => {
   await tick(0);
   expect(screen.getByTestId('total-runs')).toHaveTextContent('44');
   expect(screen.getByTestId('runs-split')).toHaveTextContent(
-    'By the machines below: 38. By machines no longer listed, renamed or without a public name: 6.',
+    'By the machines below: 38. Not on their cards: 6 (for example',
   );
   await act(async () => {
     await i18n.changeLanguage('bg');
   });
   expect(screen.getByTestId('runs-split')).toHaveTextContent('От машините по-долу: 38.');
-  expect(screen.getByTestId('runs-split')).toHaveTextContent('публично име: 6.');
+  expect(screen.getByTestId('runs-split')).toHaveTextContent('Извън картите им: 6 (например');
+});
+
+// The two answers are cached separately (api service), so a run that finished between them makes
+// the total one higher. The text must not claim a cause: it only gives examples.
+it('words a difference of one run from cache timing neutrally', async () => {
+  const stats = vi.fn(() => Promise.resolve({ ...JUROR_STATS, computed_runs: 39 }));
+  const api = { workers: vi.fn(() => Promise.resolve(JUROR_WORKERS)), stats } as unknown as Api;
+  render(<Cluster api={api} />);
+  await tick(0);
+  const split = screen.getByTestId('runs-split');
+  expect(split).toHaveTextContent('By the machines below: 38. Not on their cards: 1 (for example');
+  expect(split).toHaveTextContent('or finished since the cards were refreshed');
+  expect(split).not.toHaveTextContent('renamed');
 });
 
 it('shows no split when the machine cards add up to the total', async () => {

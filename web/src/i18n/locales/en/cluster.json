@@ -9,7 +9,7 @@
       "runs": "Simulations finished",
       "members": "Simulated fires",
       "queue": "Simulations waiting",
-      "split": "By the machines below: {{listed}}. By machines no longer listed, renamed or without a public name: {{other}}."
+      "split": "By the machines below: {{listed}}. Not on their cards: {{other}} (for example from machines no longer listed or without a public name, or finished since the cards were refreshed)."
     },
     "machines": {
       "title": "Machines",
@@ -28,7 +28,7 @@
       "ago": "{{time}} ago",
       "cpu": "Processor (CPU)",
       "gpu": "Graphics card: {{name}}",
-      "unverified": "Shown after its next finished simulation"
+      "unverified": "Shown once a finished simulation reports its device"
     },
     "compare": {
       "title": "Processor and graphics card",
