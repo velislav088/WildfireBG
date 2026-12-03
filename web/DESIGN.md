@@ -345,9 +345,9 @@ budget of 126 KiB. Screenshots: `docs/demo/screenshots/learn-v1/`.
   sentence, "Go to the home page" (`.button-primary`) and "Open the map". It is a lazy chunk with
   its own text file (`notFound.json`). The server still answers it with HTTP 200, as it answers
   every path with `index.html`.
-- **The map links to the other pages** in a quiet row above the credits in its footer (`.page-links`,
-  `--action-text`, `--text-xs`, 44 px targets). It reuses the command menu's labels; the map's
-  first screen grew by 0.27 KiB (deployment build 125.251 to 125.525 KiB).
+- **The map and the cluster page link to the other pages** in a quiet row (`.page-links`): above the credits in the map footer, under the header on `/cluster`. It uses
+  `--action-text`, `--text-xs` and 44 px targets, and the command menu's labels; the map's
+  first screen grew by 0.28 KiB (deployment build 125.251 to 125.535 KiB).
 - **Every tab title is "WildfireBG: page",** the map's included ("WildfireBG: Map").
 - **The favicon is the brand mark** on a sage-12 tile with a sage-1 outline and an orange-9 ember
   (`public/favicon.svg`), one version for both themes; the innermost ring is left out so it reads at

@@ -14,6 +14,10 @@
 .cluster a.brand:hover .wordmark {
   text-decoration: underline;
 }
+/* The row of page links under the header (T-095): the map's .page-links, in the page's column. */
+.cluster .cluster-pages {
+  padding-bottom: 0;
+}
 
 .cluster-intro {
   display: grid;

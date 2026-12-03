@@ -335,3 +335,13 @@ it('shows no split when the machine cards add up to the total', async () => {
   expect(screen.getByTestId('total-runs')).toHaveTextContent('38');
   expect(screen.queryByTestId('runs-split')).not.toBeInTheDocument();
 });
+
+it('links to the home page and the reading pages under its header', () => {
+  render(<Cluster api={ok().api} />);
+  const pages = screen.getByRole('navigation', { name: 'Pages' });
+  expect(within(pages).getByRole('link', { name: 'Home page' })).toHaveAttribute('href', '/');
+  const links = within(pages)
+    .getAllByRole('link')
+    .map((link) => link.getAttribute('href'));
+  expect(links).toEqual(['/', '/guide', '/how-it-works', '/method', '/map']);
+});

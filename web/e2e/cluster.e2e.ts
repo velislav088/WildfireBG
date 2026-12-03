@@ -247,7 +247,10 @@ test.describe('cluster navigation', () => {
     await page.getByRole('link', { name: enHome.home.links.cluster }).click();
     await expect(page).toHaveURL(/\/cluster$/);
     await expect(page.getByTestId('worker')).toHaveCount(2);
-    await page.getByRole('link', { name: enCluster.cluster.homeLink }).click();
+    // The brand, not the "Home page" link in the row of page links under the header.
+    await page
+      .getByRole('link', { name: `${en.app.title}: ${enCluster.cluster.homeLink}` })
+      .click();
     await expect(page).toHaveURL(/\/$/);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(enHome.home.title);
     expect(await page.evaluate(() => (window as unknown as { marker?: number }).marker)).toBe(1);
