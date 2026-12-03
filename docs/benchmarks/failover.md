@@ -184,7 +184,9 @@ python scripts/bench/failover.py --members 2000 --steps 1000 --out out takeover 
 ```
 
 The script runs each stopped worker's start command in a `finally` block (also after Ctrl-C),
-retries a failing start three times, and counts a worker as restored only when its heartbeat is newer
-than the restart. A worker that stays down is reported on stderr with the command to start it by
+retries a failing start three times, and counts a worker as restored only when the API shows it online with
+`last_seen_at` later than the moment the start command returned (not a cached older heartbeat),
+polling for up to 60 s. It prints the manual start commands first, so Ctrl-C during the restart still
+leaves them on the screen. A worker that stays down is reported on stderr with the command to start it by
 hand, and the exit code is 3. A `429` with a `Retry-After` above 10 s stops all submissions at once
 (exit code 2); a shorter one is waited out by all threads together. Unit tests: `python -m unittest discover -s scripts/bench`.

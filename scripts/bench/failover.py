@@ -147,21 +147,30 @@ def worker_online(workers: dict, name: str, max_heartbeat_age_s: float = 30.0) -
     return False
 
 
-def restored_since(
-    workers: dict, name: str, since_restart_s: float, margin_s: float = 1.0
-) -> bool:
-    """True when ``name`` is online or busy and its heartbeat is NEWER than the restart.
+def parse_utc(text: str | None) -> datetime | None:
+    """Parse the API's ISO 8601 UTC timestamp (``...Z``); None when missing or invalid."""
+    try:
+        value = datetime.fromisoformat(text) if text else None
+    except ValueError:
+        return None
+    return value if value is not None and value.tzinfo else None
 
-    The server reports ``heartbeat_age_s``. A heartbeat sent before the restart command
-    returned is older than the time that has passed since then, so an old heartbeat of the
-    stopped worker never counts as restored. Only server-side ages are compared, so a skew
-    between this machine's clock and the server's does not matter.
+
+def restored_since(workers: dict, name: str, restarted_at: datetime) -> bool:
+    """True when ``name`` is online or busy and its ``last_seen_at`` is after ``restarted_at``.
+
+    ``heartbeat_age_s`` is not used: the API may serve a cached answer up to five seconds old,
+    whose heartbeat can predate the restart. Only a timestamp strictly newer than the moment the
+    start command returned proves the new process has announced itself. The two clocks (this
+    machine and the server) are assumed to agree to about a second.
     """
     for item in workers.get("items", []):
         if item.get("name") == name:
+            seen = parse_utc(item.get("last_seen_at"))
             return (
                 item.get("state") in ("online", "busy")
-                and item.get("heartbeat_age_s", 1e9) <= max(0.0, since_restart_s) + margin_s
+                and seen is not None
+                and seen > restarted_at
             )
     return False
 
@@ -224,21 +233,33 @@ class Api:
         self._cooldown_until = 0.0  # shared by all threads after a short 429
         self._lock = threading.Lock()
 
+    def _wait_turn(self, submitting: bool) -> None:
+        """Sleep in short slices until the shared cooldown has passed.
+
+        The halt flag and the cooldown deadline are read again after every slice, because
+        another thread may have extended the cooldown or halted everything meanwhile.
+        """
+        while True:
+            with self._lock:
+                halted, deadline = self.halted, self._cooldown_until
+            if submitting and halted:
+                raise RateLimited(halted)
+            remaining = deadline - self.clock()
+            if remaining <= 0:
+                return
+            self.sleep(min(remaining, 0.5))
+
     def request(self, method: str, path: str, body: dict | None = None, *, raw: bool = False):
         """Return parsed JSON (or bytes when ``raw``). Honour a short 429, raise on the rest."""
         headers = {"Accept": "application/json", "User-Agent": USER_AGENT}
         data = None
         if body is not None:
-            if self.halted:  # one long Retry-After stops every later submission
-                raise RateLimited(self.halted)
             data = json.dumps(body).encode()
             headers["Content-Type"] = "application/json"
             # One key per intended run: a retry after a 429 cannot queue a second run.
             headers["Idempotency-Key"] = uuid4().hex
         for attempt in range(4):
-            remaining = self._cooldown_until - self.clock()
-            if remaining > 0:
-                self.sleep(remaining)
+            self._wait_turn(method == "POST")
             request = urllib.request.Request(
                 self.base + path, data=data, headers=headers, method=method
             )
@@ -258,8 +279,9 @@ class Api:
                             f"{method} {path}: rate limited, Retry-After {wait:g} s "
                             f"(limit for waiting {self.max_retry_wait_s:g} s)"
                         )
-                        with self._lock:
-                            self.halted = self.halted or message
+                        if method == "POST":  # one long Retry-After stops all submissions
+                            with self._lock:
+                                self.halted = self.halted or message
                         raise RateLimited(message) from None
                     with self._lock:
                         self.rate_limit_waits += 1
@@ -405,15 +427,16 @@ def restore_worker(
     run: Callable[[str], tuple[int, float]] | None = None,
     sleep: Callable[[float], None] = time.sleep,
     clock: Callable[[], float] = time.monotonic,
+    now: Callable[[], datetime] = lambda: datetime.now(timezone.utc),
     attempts: int = 3,
     pause_s: float = 5.0,
     poll_s: float = 3.0,
 ) -> float | None:
-    """Start a stopped worker and wait for a heartbeat sent AFTER the start.
+    """Start a stopped worker and wait until the API shows a heartbeat AFTER the start.
 
-    The start command must exit 0 and the heartbeat must be newer than the restart (an old
-    heartbeat from before the stop does not count). A failed attempt is retried up to
-    ``attempts`` times with a pause. Returns seconds until confirmed, or None.
+    The start command must exit 0, then ``last_seen_at`` must be later than the time the command
+    returned (see ``restored_since``); polling goes on until ``timeout_s``. A failed attempt is
+    retried up to ``attempts`` times with a pause. Returns seconds until confirmed, or None.
     """
     run = run or shell
     began = clock()
@@ -423,10 +446,10 @@ def restore_worker(
         code, _ = run(start_command)
         if code != 0:
             continue
-        restarted = clock()
+        restarted, restarted_at = clock(), now()
         while True:
             try:
-                if restored_since(api.workers(), name, clock() - restarted):
+                if restored_since(api.workers(), name, restarted_at):
                     return clock() - began
             except BenchError:
                 pass
@@ -530,17 +553,24 @@ def one_takeover(
 def restore_all(api: Api, victims: dict, pending: set, expected, timeout_s: float) -> list[str]:
     """Start again every worker whose restart is not confirmed; return the names still down.
 
-    A still-down worker is reported loudly on stderr with the command to start it by hand.
+    The manual start commands are printed to stderr FIRST, so that an interruption of the
+    restart (Ctrl-C, even twice) still leaves the recovery instructions on the screen.
     """
-    for name in sorted(pending):
-        if restore_worker(api, name, victims[name][1], timeout_s) is not None:
-            pending.discard(name)
-    for name in sorted(pending):
-        print(
-            f"WORKER STILL STOPPED: {name}. Start it by hand: {victims[name][1]}",
-            file=sys.stderr,
-            flush=True,
-        )
+
+    def say(prefix: str) -> None:
+        for name in sorted(pending):
+            command = victims[name][1]
+            print(f"{prefix}: {name}. Start it by hand: {command}", file=sys.stderr, flush=True)
+
+    say("RESTORING (if this is interrupted, the worker stays stopped)")
+    try:
+        for name in sorted(pending):
+            if restore_worker(api, name, victims[name][1], timeout_s) is not None:
+                pending.discard(name)
+    except BaseException:
+        say("WORKER NOT CONFIRMED RESTORED")
+        raise
+    say("WORKER STILL STOPPED")
     if not pending:
         wait_workers_online(api, expected, timeout_s)
     return sorted(pending)
@@ -627,7 +657,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--expect", action="append", help="worker that must be online (repeatable)")
     p.add_argument("--claim-timeout", type=positive(float), default=60.0)
     p.add_argument("--takeover-timeout", type=positive(float), default=400.0)
-    p.add_argument("--restore-timeout", type=positive(float), default=180.0)
+    p.add_argument("--restore-timeout", type=positive(float), default=60.0)
     p.add_argument("--pause", type=float, default=10.0, help="seconds between attempts")
     return parser
 
