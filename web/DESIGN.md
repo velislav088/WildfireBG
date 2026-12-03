@@ -255,7 +255,7 @@ and the map is unchanged. The menu is rendered only while it is open.
 
 | Measure                                   | Budget    | How it is checked                         |
 | ----------------------------------------- | --------- | ----------------------------------------- |
-| First-screen JavaScript, each page (gzip) | ≤ 125 KiB | `npm run build && npm run check:budget`   |
+| First-screen JavaScript, each page (gzip) | ≤ 126 KiB | `npm run check:budget` (deployment build) |
 | Lighthouse mobile performance, demo page  | ≥ 90      | Lighthouse 13, mobile preset, median of 5 |
 | Cumulative layout shift on load           | 0         | Lighthouse                                |
 | Frame rate of any animation (laptop)      | ≥ 50 fps  | rAF frame timing during each animation    |
@@ -267,6 +267,13 @@ small change does not need another decision; the aim of the budget is unchanged.
 approved a second rise on the same day, 2 December 2026, to 125 KiB (T-035): the wind compass is
 rendered on the first screen, so its chunk is now counted, and with it and the run history the map
 measures 124.5 KiB (home 72.7, cluster 72.5).
+
+On 3 December 2026 (T-067) the manager raised the limit from 125 to 126 KiB, and the maintainer will
+be told. The check now builds and measures the deployment build itself (`VITE_API_BASE_URL=/`, as
+`deploy/Dockerfile.web` does), because that is what visitors get; the 125 limit had been measured on
+the default build (no API address, demo mode), which is about 0.5 KiB smaller. Measured on the
+deployment build, the map was already 125.039 KiB on main before T-067 (124.510 on the default
+build); with T-067 it is 125.253 (124.754).
 
 **How the budget is met:**
 
@@ -313,3 +320,21 @@ the marker, and takes no pointer events. Everything is loaded on demand, in its 
 (`wind.json`). The compass is on the first screen, so `npm run check:budget` now counts its chunk (`FIRST_SCREEN_LAZY`); the wind work adds about 3.5 KiB gzip to the map's first screen (`WindControls` 3.1, the arrow in the map chunk about 0.4). Tab order in the wind step: speed,
 direction, the compass, the first preset (one stop for the group), the Open-Meteo link, then the
 length group (the button joins when there is an ignition point).
+
+### Reading pages: guide, how it works, method (T-067)
+
+Three pages share the home page's frame (`.home`, `.home-header`, `.home-main`, `.home-section`)
+and add a row of page links (the current one on `--fill-hover`, `aria-current="page"`), a skip link
+that appears on focus, and a way on (previous, next, open the map). The guide's steps are a real
+sequence, so they are numbered like the home page's. Drawings are small inline SVGs coloured with
+the tokens, so both themes work; they are decorative and the text carries everything they show.
+Ember marks only the ignition point (and the progress bar of a run). Viridis appears only where it
+shows a probability (the legend, the probability drawing and the toy ensemble). The fuel classes use
+jade steps 6, 9 and 11 for grass, shrub and forest and sage for cropland and what does not burn.
+The toy ensemble on "How it works" is computed in the browser by a tiny version of the step rule
+and says so; none of its numbers are the model's. Tables use tabular numerals and right-aligned
+numbers. On a phone everything stacks to one column and fits 360 px; every link is at least 44 px
+high. Everything (frame, pages, text, styles) loads on demand: the entry grew by 0.18 KiB gzip
+(the three route names and three command labels in both languages) and the map's first screen by
+0.2 KiB (deployment build 125.039 to 125.253 KiB; default build 124.510 to 124.754), within the
+budget of 126 KiB. Screenshots: `docs/demo/screenshots/learn-v1/`.

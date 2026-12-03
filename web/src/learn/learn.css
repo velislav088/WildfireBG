@@ -1,0 +1,687 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+/*
+ * The three reading pages (T-067): guide, how it works, method and validation. Their own
+ * stylesheet, loaded with them; tokens of tokens.css only (`npm run check:tokens` checks this
+ * file). The frame is the home page's (.home, .home-header, .home-main, .home-section).
+ * Ember marks the ignition point and nothing else; probability colours appear only where they
+ * show a probability (web/DESIGN.md).
+ */
+
+/* ---- Frame ---- */
+.learn a.brand {
+  min-height: var(--target);
+  color: var(--ink);
+  text-decoration: none;
+}
+.learn a.brand:hover .wordmark {
+  text-decoration: underline;
+}
+.learn-header {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+}
+.learn-nav ul {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.learn-nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--target);
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-full);
+  color: var(--ink-2);
+  font-size: var(--text-md);
+  font-weight: 500;
+  text-decoration: none;
+  transition: background-color var(--dur-short) var(--ease-out);
+}
+.learn-nav a:hover {
+  background: var(--fill);
+  color: var(--ink);
+}
+.learn-nav a[aria-current='page'] {
+  background: var(--fill-hover);
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.skip-link {
+  position: absolute;
+  top: var(--space-2);
+  left: var(--space-2);
+  z-index: 10;
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--target);
+  padding: 0 var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--action);
+  color: var(--action-ink);
+  font-weight: 600;
+  text-decoration: none;
+  transform: translateY(-200%);
+}
+.skip-link:focus {
+  transform: none;
+}
+.learn-main:focus {
+  outline: none;
+}
+
+.learn-loading {
+  padding: var(--space-7) 0;
+  color: var(--ink-3);
+}
+
+.learn-intro {
+  max-width: 62ch;
+  padding: var(--space-6) 0 var(--space-2);
+}
+.learn-intro .home-title,
+.learn-intro .home-lede {
+  margin: 0;
+}
+.learn-intro .home-lede {
+  margin-top: var(--space-4);
+}
+
+/* ---- Text ---- */
+.learn h2 {
+  margin: 0;
+}
+.learn-prose {
+  max-width: 64ch;
+}
+.learn-prose p,
+.learn-prose ul {
+  margin: var(--space-3) 0 0;
+}
+.learn-list {
+  display: grid;
+  gap: var(--space-2);
+  padding-left: var(--space-5);
+}
+.learn-list strong {
+  font-weight: 600;
+}
+.learn-caveat {
+  padding-left: var(--space-3);
+  border-left: 2px solid var(--rule);
+  color: var(--ink-2);
+}
+.learn-source {
+  margin: var(--space-3) 0 0;
+  color: var(--ink-3);
+  font-size: var(--text-sm);
+}
+.learn-source a,
+.learn-more {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--target);
+  color: var(--action-text);
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.learn-more {
+  font-size: var(--text-md);
+}
+
+/* A short boxed list near the top: what the app is not, the method in short. */
+.learn-not,
+.learn-summary {
+  max-width: 64ch;
+  margin-top: var(--space-6);
+  padding: var(--space-4) var(--space-5) var(--space-2);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+.learn-not h2,
+.learn-summary h2 {
+  font-size: var(--text-lg);
+}
+.learn-not ul,
+.learn-summary ul {
+  display: grid;
+  gap: var(--space-2);
+  margin: var(--space-3) 0 var(--space-2);
+  padding-left: var(--space-5);
+}
+
+/* ---- The guide's steps: text, then the drawing of the control ---- */
+.learn-steps {
+  display: grid;
+  gap: var(--space-6);
+  margin: var(--space-5) 0 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+}
+.learn-step {
+  display: grid;
+  grid-template-columns: minmax(0, 60ch) minmax(0, 240px);
+  align-items: start;
+  gap: var(--space-5);
+  max-width: 880px;
+  counter-increment: step;
+}
+.learn-step-text::before {
+  content: counter(step);
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  margin-bottom: var(--space-3);
+  border-radius: var(--radius-round);
+  background: var(--action);
+  color: var(--action-ink);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+.learn-step h3 {
+  font-size: var(--text-lg);
+}
+.learn-step p {
+  margin: var(--space-2) 0 0;
+  max-width: 60ch;
+  color: var(--ink-2);
+}
+.learn-legend {
+  max-width: 280px;
+  margin-top: var(--space-3);
+}
+.learn-legend .legend {
+  display: block;
+}
+.learn-legend .legend-ticks {
+  display: flex;
+  justify-content: space-between;
+}
+
+.learn-terms {
+  display: grid;
+  gap: var(--space-4);
+  margin: var(--space-4) 0 0;
+  max-width: 880px;
+}
+.learn-terms div {
+  display: grid;
+  grid-template-columns: minmax(0, 220px) minmax(0, 1fr);
+  gap: var(--space-1) var(--space-5);
+}
+.learn-terms dt {
+  font-weight: 600;
+}
+.learn-terms dd {
+  margin: 0;
+  color: var(--ink-2);
+}
+.learn-terms dd .learn-more {
+  display: flex;
+}
+
+/* ---- Drawings (SVG). Colours come from the tokens, so both themes work. ---- */
+.learn-drawing {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.learn-drawing .d-frame {
+  fill: var(--field);
+  stroke: var(--rule);
+}
+.d-contour ellipse {
+  fill: none;
+  stroke: var(--rule);
+  stroke-width: 1.5;
+}
+.d-outline {
+  fill: none;
+  stroke: var(--action);
+  stroke-width: 2;
+  stroke-dasharray: 6 4;
+}
+.d-ember {
+  fill: var(--ember);
+  stroke: var(--marker-ring);
+  stroke-width: 2.5;
+}
+.d-pointer {
+  fill: var(--ink);
+  stroke: var(--marker-ring);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
+.d-dial {
+  fill: var(--surface);
+  stroke: var(--field-border);
+}
+.d-tick {
+  stroke: var(--ink-3);
+  stroke-width: 2;
+}
+.d-needle {
+  stroke: var(--action);
+  stroke-width: 4;
+  stroke-linecap: round;
+}
+.d-needle-head,
+.d-hub {
+  fill: var(--action);
+}
+.d-button {
+  fill: var(--action);
+}
+.d-track {
+  fill: var(--fill-hover);
+}
+.d-progress {
+  fill: var(--ember);
+}
+.d-progress-tint,
+.d-marker {
+  fill: var(--action);
+}
+.d-thumb {
+  fill: var(--surface);
+  stroke: var(--action);
+  stroke-width: 2;
+}
+.d-axis {
+  stroke: var(--rule);
+}
+.d-curve {
+  fill: none;
+  stroke: var(--ink-2);
+  stroke-width: 2.5;
+}
+.d-row {
+  fill: var(--surface);
+  stroke: var(--rule);
+}
+.d-row.is-chosen {
+  fill: var(--fill);
+  stroke: var(--action);
+}
+.d-line {
+  fill: var(--ink-3);
+}
+.d-line.is-faint {
+  fill: var(--rule);
+}
+
+/* Fuel classes: from pale to dark green, grey for what does not burn. */
+.d-fuel {
+  stroke: var(--paper);
+  stroke-width: 0.6;
+}
+.d-fuel-none {
+  fill: var(--sage-9);
+  background: var(--sage-9);
+}
+.d-fuel-crop {
+  fill: var(--sage-5);
+  background: var(--sage-5);
+}
+.d-fuel-grass {
+  fill: var(--jade-6);
+  background: var(--jade-6);
+}
+.d-fuel-shrub {
+  fill: var(--jade-9);
+  background: var(--jade-9);
+}
+.d-fuel-forest {
+  fill: var(--jade-11);
+  background: var(--jade-11);
+}
+.learn-key {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: var(--space-2) var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.learn-key li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.learn-swatch {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  border: 1px solid var(--field-border);
+  border-radius: var(--radius-sm);
+}
+
+.d-cell {
+  fill: var(--surface);
+  stroke: var(--rule);
+}
+.d-cell.is-burning {
+  fill: var(--ember);
+}
+.d-arrow {
+  stroke: var(--ink-2);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+}
+.d-arrow-head {
+  fill: var(--ink-2);
+}
+.d-wind line {
+  stroke: var(--action);
+  stroke-width: 3;
+}
+.d-wind path {
+  fill: var(--action);
+}
+
+/* ---- Figures ---- */
+.learn-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 320px);
+  align-items: start;
+  gap: var(--space-6);
+}
+.learn-figure {
+  margin: var(--space-4) 0 0;
+  padding: var(--space-4);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-xl);
+  background: var(--surface);
+  max-width: 640px;
+}
+.learn-split .learn-figure {
+  margin-top: 0;
+}
+.learn-figure figcaption {
+  margin-top: var(--space-3);
+  color: var(--ink-3);
+  font-size: var(--text-sm);
+}
+
+/* The toy ensemble: three fires, then their share. */
+.learn-toys {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) auto minmax(0, 1.6fr);
+  align-items: center;
+  gap: var(--space-3);
+}
+.learn-toy-cell {
+  display: grid;
+  gap: var(--space-1);
+  color: var(--ink-2);
+  font-size: var(--text-xs);
+}
+.learn-toy {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: var(--radius-sm);
+}
+.d-toy-ground {
+  fill: var(--fill);
+}
+.d-toy-burned {
+  fill: var(--ink-3);
+}
+.d-toy-start {
+  fill: var(--ember);
+}
+.learn-toy-equals {
+  color: var(--ink-3);
+  font-size: var(--text-xl);
+}
+
+/* Bars: speed, overlap. */
+.learn-bars {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.learn-bars li {
+  display: grid;
+  grid-template-columns: minmax(96px, 200px) minmax(0, 1fr) minmax(56px, auto);
+  align-items: center;
+  gap: var(--space-3);
+}
+.learn-bar-name {
+  font-size: var(--text-md);
+}
+.learn-bar-track {
+  display: block;
+  height: var(--space-4);
+  border-radius: var(--radius-sm);
+  background: var(--fill);
+}
+.learn-bar-fill {
+  display: block;
+  height: 100%;
+  border-radius: var(--radius-sm);
+}
+.learn-bar-fill.is-gpu {
+  background: var(--action);
+}
+.learn-bar-fill.is-cpu {
+  background: var(--ink-3);
+}
+.learn-bar-value {
+  font-size: var(--text-md);
+  font-weight: 600;
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+
+/* The parts of the system, in the order a request passes through them. */
+.learn-flow {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: var(--space-5);
+  margin: var(--space-5) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.learn-flow-part {
+  position: relative;
+  padding: var(--space-4);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+.learn-flow-part.is-workers {
+  border-color: var(--action);
+}
+.learn-flow-part h3 {
+  font-size: var(--text-md);
+  font-weight: 650;
+}
+.learn-flow-part p {
+  margin: var(--space-1) 0 0;
+  color: var(--ink-2);
+  font-size: var(--text-sm);
+}
+/* The connector: a short line with a head, in the gap after each part. */
+.learn-flow-part:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  right: calc(-1 * var(--space-5));
+  width: var(--space-5);
+  height: 2px;
+  background: var(--field-border);
+}
+
+/* Tables: equivalence, speed, tests. */
+.learn-table-wrap {
+  max-width: 880px;
+  margin-top: var(--space-4);
+}
+.learn-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-md);
+}
+.learn-table caption {
+  padding-bottom: var(--space-2);
+  color: var(--ink-3);
+  font-size: var(--text-sm);
+  text-align: start;
+}
+.learn-table th,
+.learn-table td {
+  padding: var(--space-2) var(--space-3) var(--space-2) 0;
+  border-bottom: 1px solid var(--rule);
+  text-align: start;
+  vertical-align: top;
+}
+.learn-table thead th {
+  color: var(--ink-2);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+.learn-table tbody th {
+  font-weight: 600;
+}
+.learn-table td {
+  color: var(--ink-2);
+}
+.learn-table .is-number {
+  padding-right: 0;
+  padding-left: var(--space-3);
+  text-align: end;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.learn-table td.is-number {
+  color: var(--ink);
+}
+
+/* ---- The way on ---- */
+.learn-onward {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: var(--space-3);
+  margin-top: var(--space-7);
+  padding-top: var(--space-5);
+  border-top: 1px solid var(--rule);
+}
+.learn-onward-link {
+  display: grid;
+  align-content: center;
+  min-width: 200px;
+  min-height: var(--target);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  color: var(--ink);
+  text-decoration: none;
+  transition: background-color var(--dur-short) var(--ease-out);
+}
+.learn-onward-link:hover {
+  background: var(--fill);
+}
+.learn-onward-link.is-next {
+  text-align: end;
+}
+.learn-onward-kind {
+  color: var(--ink-3);
+  font-size: var(--text-sm);
+}
+.learn-onward-title {
+  color: var(--action-text);
+  font-size: var(--text-lg);
+  font-weight: 600;
+}
+.learn-map {
+  margin-left: auto;
+  align-self: center;
+}
+
+/* ---- Narrow screens ---- */
+@media (max-width: 900px) {
+  .learn-header {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .learn-nav {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+  .learn-nav ul {
+    justify-content: flex-start;
+  }
+  .learn-flow {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-4);
+    max-width: 420px;
+  }
+  .learn-flow-part:not(:last-child)::after {
+    top: auto;
+    right: auto;
+    bottom: calc(-1 * var(--space-4));
+    left: var(--space-6);
+    width: 2px;
+    height: var(--space-4);
+  }
+}
+@media (max-width: 760px) {
+  .learn-step,
+  .learn-split {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-3);
+  }
+  .learn-step .learn-drawing {
+    max-width: 240px;
+  }
+  .learn-split .learn-figure {
+    margin-top: var(--space-2);
+  }
+  .learn-terms div {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .learn-toys {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .learn-toy-equals {
+    display: none;
+  }
+  .learn-toy-cell.is-share {
+    grid-column: 1 / -1;
+    max-width: 240px;
+  }
+}
+@media (max-width: 560px) {
+  .learn-bars li {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .learn-bar-track {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+  .learn-table {
+    font-size: var(--text-sm);
+  }
+  .learn-table .is-number {
+    white-space: normal;
+  }
+  .learn-onward-link {
+    flex: 1 1 100%;
+  }
+  .learn-map {
+    margin-left: 0;
+  }
+}

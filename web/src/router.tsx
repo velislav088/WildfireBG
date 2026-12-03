@@ -1,13 +1,21 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// A three-page router: the home page at "/", the map app at "/map" and the cluster page at
-// "/cluster". No dependency: the history API is enough. Anything else is the home page.
+// A small router: the home page at "/", the map app at "/map", the cluster page at "/cluster" and
+// three reading pages (T-067): "/guide", "/how-it-works" and "/method". No dependency: the history
+// API is enough. Anything else is the home page.
 import { useSyncExternalStore, type AnchorHTMLAttributes, type MouseEvent } from 'react';
 
-export type Route = 'home' | 'map' | 'cluster';
+export type Route = 'home' | 'map' | 'cluster' | 'guide' | 'how' | 'method';
+
+const ROUTES: Record<string, Route> = {
+  '/map': 'map',
+  '/cluster': 'cluster',
+  '/guide': 'guide',
+  '/how-it-works': 'how',
+  '/method': 'method',
+};
 
 export function routeOf(pathname: string): Route {
-  const path = pathname.replace(/\/+$/, '');
-  return path === '/map' ? 'map' : path === '/cluster' ? 'cluster' : 'home';
+  return ROUTES[pathname.replace(/\/+$/, '')] ?? 'home';
 }
 
 const NAVIGATE = 'wildfirebg:navigate';

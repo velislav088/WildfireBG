@@ -1,0 +1,541 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// The reading pages (T-067): routes, the frame, each page in both languages, and every number
+// checked against the repository file it is copied from.
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { afterEach, describe, expect, it } from 'vitest';
+import { act, render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import Learn from '../learn/Learn';
+import Guide from '../learn/Guide';
+import HowItWorks from '../learn/HowItWorks';
+import Method from '../learn/Method';
+import {
+  DEFINITIONS,
+  EQUIVALENCE,
+  KRESNA,
+  MODEL,
+  SOURCES,
+  SPEED,
+  TESTS,
+  sourceUrl,
+} from '../learn/facts';
+import { routeOf } from '../router';
+import i18n from '../i18n';
+
+afterEach(async () => {
+  window.history.pushState(null, '', '/');
+  await act(async () => {
+    await i18n.changeLanguage('en');
+  });
+});
+
+const root = resolve(__dirname, '../../..');
+const read = (path: string): string => readFileSync(resolve(root, path), 'utf8');
+const en = (value: number, digits = 0): string =>
+  new Intl.NumberFormat('en', {
+    minimumFractionDigits: digits,
+    maximumFractionDigits: digits,
+  }).format(value);
+
+describe('routes', () => {
+  it('maps the three paths to their pages, with or without a trailing slash', () => {
+    expect(routeOf('/guide')).toBe('guide');
+    expect(routeOf('/how-it-works/')).toBe('how');
+    expect(routeOf('/method')).toBe('method');
+    expect(routeOf('/map')).toBe('map');
+    expect(routeOf('/cluster')).toBe('cluster');
+    expect(routeOf('/')).toBe('home');
+    expect(routeOf('/Guide')).toBe('home');
+    expect(routeOf('/constructor')).toBe('home');
+  });
+});
+
+// Numbers. Three guards together: (1) every value in facts.ts is in its source file; (2) every
+// value a page shows is rendered from facts.ts, in English and Bulgarian; (3) no locale string of
+// the pages holds a digit of its own, so a number cannot be typed into the text and drift.
+const WORDS: Record<number, string> = { 5: 'five', 11: 'eleven' };
+const word = (value: number): string => WORDS[value] ?? `(no word for ${value})`;
+const list = (values: readonly number[]): string =>
+  `${values.slice(0, -1).join(', ')} and ${values[values.length - 1]}`;
+
+describe('numbers', () => {
+  it('every value in facts.ts is in its source file, with the same value', () => {
+    const report = read(SOURCES.report);
+    const benchmarks = read(SOURCES.benchmarks);
+    const validation = read(SOURCES.validation);
+    const cases: [string, string, string][] = [
+      ['cell size', report, `(${en(MODEL.cellMetres)} m on the real tile)`],
+      [
+        'grid',
+        report,
+        `${en(MODEL.gridCells)} × ${en(MODEL.gridCells)} cells of ${MODEL.cellMetres} m`,
+      ],
+      ['neighbours', report, `among its ${en(MODEL.neighbours)} neighbours`],
+      ['fuel classes', report, `${word(MODEL.fuelClasses)} fuel classes`],
+      ['cap', report, `\`max_ignition_probability\` ${en(MODEL.maxProbability, 2)}`],
+      ['grass calm', report, `p = ${en(MODEL.grassCalm, 3)} per step`],
+      [
+        'grass wind',
+        report,
+        `about ${en(MODEL.grassWind, 2)} with a ${en(MODEL.grassWindSpeed)} m/s`,
+      ],
+      ['members', report, `(${en(MODEL.members)} in the web app`],
+      ['step', report, `${en(MODEL.stepSeconds)} s per step`],
+      [
+        'example',
+        report,
+        `burned in ${MODEL.exampleBurned} of ${MODEL.exampleOf} members has probability ${(MODEL.examplePercent / 100).toFixed(2)}`,
+      ],
+      [
+        'wind range',
+        read('web/src/i18n/locales/en/common.json'),
+        `${MODEL.windMin} to ${MODEL.windMax} m/s`,
+      ],
+      ['undo', read('web/DESIGN.md'), `for ${MODEL.undoSeconds} s`],
+      ['history', report, `keeps the last ${word(MODEL.historyRuns)} runs`],
+      ['runs', report, `All ${EQUIVALENCE.runs} runs gave identical maps`],
+      [
+        'seeds',
+        report,
+        `each with seeds ${list(EQUIVALENCE.seeds)} and ${EQUIVALENCE.members} members`,
+      ],
+      ['tolerance', report, `≤ ${en(EQUIVALENCE.tolerance, 2)}`],
+      ['difference', report, `maximum difference ${EQUIVALENCE.maxDifference}`],
+      [
+        'broken',
+        benchmarks,
+        `differences of ${en(EQUIVALENCE.brokenLow, 2)} to ${en(EQUIVALENCE.brokenHigh, 2)}`,
+      ],
+      ['broken change', report, `deliberate ${EQUIVALENCE.brokenChangePercent} %`],
+      ['benchmark set-up', report, `${SPEED.steps} steps, median of ${SPEED.runsForMedian} runs`],
+      ['speed-up low', read('web/src/home/content.ts'), `speedupLow: ${SPEED.speedupLow}`],
+      ['speed-up high', read('web/src/home/content.ts'), `speedupHigh: ${SPEED.speedupHigh}`],
+      [
+        'figure',
+        report,
+        `| ${SPEED.figureWind} m/s | ${SPEED.cpuSeconds.toFixed(2)} s | ${SPEED.gpuSeconds.toFixed(3)} s |`,
+      ],
+      ['app engine gpu', report, `took ${SPEED.appEngineGpu} s`],
+      ['app engine cpu', report, `against ${SPEED.appEngineCpu} s on the CPU`],
+      ['app browser', report, `waited ${SPEED.appBrowserGpu} s against ${SPEED.appBrowserCpu} s`],
+      ['year', report, `Kresna ${KRESNA.year} burned area`],
+      ['observed', report, `**${en(KRESNA.observedHa, 1)} ha**`],
+      ['reference', report, `${en(KRESNA.referenceHa)} ha |`],
+      ['threshold shift', report, `by about ${KRESNA.thresholdShiftHa} ha`],
+      ['planned', report, `${word(KRESNA.plannedRuns)} runs whose settings were written down`],
+      [
+        'primary run',
+        report,
+        `${KRESNA.primaryWind} m/s wind toward ${KRESNA.primaryToward}° and ${KRESNA.primarySteps} steps`,
+      ],
+      [
+        'primary',
+        report,
+        `**${en(KRESNA.primaryJaccard, 2)}** at the ${KRESNA.threshold} threshold`,
+      ],
+      ['best', report, `**${en(KRESNA.bestJaccard, 2)}** (wind toward ${KRESNA.bestToward}°)`],
+      [
+        'best, validation',
+        validation,
+        `**${KRESNA.bestJaccard.toFixed(3)}** at ${KRESNA.threshold} (wind toward ${KRESNA.bestToward}°)`,
+      ],
+      [
+        'predicted',
+        report,
+        `about ${en(KRESNA.predictedLowHa)} to ${en(KRESNA.predictedHighHa)} ha against ${en(KRESNA.observedShortHa)} ha`,
+      ],
+      ['offset', report, `about ${KRESNA.ignitionOffsetKm} km outside the real scar`],
+      [
+        'fitted runs',
+        report,
+        `${en(KRESNA.fittedRuns)} engine runs: ${KRESNA.fittedGpuSeconds} s of engine time on the GPU, ${en(KRESNA.fittedCpuSeconds)} s on the CPU`,
+      ],
+      [
+        'fitted',
+        report,
+        `**${en(KRESNA.fittedJaccard, 2)}** at the\n${KRESNA.threshold} threshold`,
+      ],
+      ['uncertainty', report, `about ${KRESNA.areaUncertaintyPercent} percent`],
+      ['plausibility', read(SOURCES.plausibility), `about ${MODEL.stepSeconds} s`],
+      [
+        'engine split',
+        report,
+        `${TESTS.engineCpu} on the CPU, ${TESTS.engineGpu} on the GPU (${TESTS.engineEquivalence} of them compare`,
+      ],
+      ['axe', report, `Playwright, ${TESTS.axe} of them with axe`],
+      ['total', read('docs/submission/readiness.md'), `${TESTS.total} test definitions`],
+      [
+        'tests date',
+        report,
+        `Status, ${new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(TESTS.date))}`,
+      ],
+    ];
+    expect(EQUIVALENCE.runs).toBe(EQUIVALENCE.scenarios.length * EQUIVALENCE.seeds.length);
+    // The speed table: every row, and no other row.
+    const speedRows = report
+      .split('\n')
+      .filter((line) => / m\/s \| [\d.]+ s \| [\d.]+ s \| \*\*/.test(line));
+    expect(speedRows).toHaveLength(SPEED.rows.length);
+    for (const row of SPEED.rows) {
+      cases.push([
+        `speed row ${row.landscape} ${row.wind}`,
+        report,
+        `| ${row.wind} m/s | ${row.cpu.toFixed(2)} s | ${row.gpu.toFixed(3)} s | **${row.speedup.toFixed(1)}×** |`,
+      ]);
+    }
+    const lows = SPEED.rows.map((row) => row.speedup);
+    expect([Math.min(...lows), Math.max(...lows)]).toEqual([SPEED.speedupLow, SPEED.speedupHigh]);
+    // The test table: the report's dated rows, in order, and their total.
+    const counts = report.split('\n').filter((line) => /^\| [^|]*\(`[^|]*`\) \|/.test(line));
+    const tested = TESTS.rows.map(({ count }) => count);
+    expect(counts.map((line) => Number(line.split('|').at(-2)?.trim()))).toEqual(tested);
+    expect(tested.reduce((sum, count) => sum + count, 0)).toBe(TESTS.total);
+    const lengths = read('web/src/App.tsx');
+    for (const steps of MODEL.lengths)
+      cases.push([`length ${steps}`, lengths, `steps: ${steps} }`]);
+    for (const [name, text, needle] of cases) {
+      expect(text, `${name}: "${needle}" is not in its source`).toContain(needle);
+    }
+  });
+
+  it('no locale string of the pages holds a number of its own', () => {
+    // Product names that contain digits are names, not numbers.
+    const names = /RTX 5050|GTX 1660|Ryzen 7 260|Sentinel-2/g;
+    const strings = (value: unknown, path: string, out: [string, string][]): [string, string][] => {
+      if (typeof value === 'string') out.push([path, value]);
+      else if (value && typeof value === 'object')
+        for (const [key, child] of Object.entries(value)) strings(child, `${path}.${key}`, out);
+      return out;
+    };
+    for (const language of ['en', 'bg']) {
+      for (const file of ['learn', 'guide', 'how', 'method']) {
+        const parsed: unknown = JSON.parse(read(`web/src/i18n/locales/${language}/${file}.json`));
+        for (const [path, text] of strings(parsed, `${language}/${file}`, [])) {
+          const bare = text.replace(/\{\{\w+\}\}/g, '').replace(names, '');
+          expect(bare, `${path} has a typed number; use a value from facts.ts`).not.toMatch(/\d/);
+        }
+      }
+    }
+  });
+
+  const shown = (language: string) => {
+    const f = (value: number, digits = 0): string =>
+      new Intl.NumberFormat(language, {
+        minimumFractionDigits: digits,
+        maximumFractionDigits: digits,
+      }).format(value);
+    return {
+      guide: [
+        f(MODEL.windMin),
+        f(MODEL.windMax),
+        ...MODEL.lengths.map((value) => f(value)),
+        f(MODEL.members),
+        f(MODEL.stepSeconds),
+        f(MODEL.undoSeconds),
+        f(MODEL.historyRuns),
+        `${f(MODEL.examplePercent)}%`,
+        f(MODEL.exampleBurned),
+        f(MODEL.exampleOf),
+        ...DEFINITIONS.compass.map((value) => `${f(value)}°`),
+        `${f(DEFINITIONS.east)}°`,
+        f(DEFINITIONS.hectareSide),
+        ...DEFINITIONS.legend.map((value) => `${f(value)}%`),
+      ],
+      how: [
+        f(MODEL.cellMetres),
+        `${f(MODEL.gridCells)} × ${f(MODEL.gridCells)}`,
+        f(MODEL.fuelClasses),
+        f(MODEL.neighbours),
+        f(MODEL.maxProbability, 2),
+        f(MODEL.grassCalm, 3),
+        f(MODEL.grassWind, 2),
+        `${f(MODEL.grassWindSpeed)} m/s`,
+        f(MODEL.members),
+        `${f(SPEED.cpuSeconds, 2)} s`,
+        `${f(SPEED.gpuSeconds, 3)} s`,
+        `${f(SPEED.figureWind)} m/s`,
+        f(SPEED.rows.length),
+        f(SPEED.steps),
+        f(SPEED.speedupLow, 1),
+        f(SPEED.speedupHigh, 1),
+      ],
+      method: [
+        f(SPEED.speedupLow, 1),
+        f(SPEED.speedupHigh, 1),
+        f(EQUIVALENCE.scenarios.length),
+        f(EQUIVALENCE.seeds.length),
+        f(EQUIVALENCE.runs),
+        f(EQUIVALENCE.members),
+        f(EQUIVALENCE.tolerance, 2),
+        `${f(EQUIVALENCE.brokenChangePercent)}%`,
+        f(EQUIVALENCE.brokenLow, 2),
+        f(EQUIVALENCE.brokenHigh, 2),
+        `${f(MODEL.gridCells)} × ${f(MODEL.gridCells)}`,
+        f(SPEED.steps),
+        f(SPEED.runsForMedian),
+        ...SPEED.rows.flatMap((row) => [
+          `${f(row.wind)} m/s`,
+          `${f(row.cpu, 2)} s`,
+          `${f(row.gpu, 3)} s`,
+          f(row.speedup, 1),
+        ]),
+        `${f(SPEED.appEngineGpu, 2)} s`,
+        `${f(SPEED.appEngineCpu, 2)} s`,
+        `${f(SPEED.appBrowserGpu, 1)} s`,
+        `${f(SPEED.appBrowserCpu, 1)} s`,
+        String(KRESNA.year),
+        `${f(KRESNA.observedHa, 1)} ha`,
+        `${f(KRESNA.referenceHa)} ha`,
+        `${f(KRESNA.thresholdShiftHa)} ha`,
+        f(KRESNA.plannedRuns),
+        `${f(KRESNA.primaryWind)} m/s`,
+        `${f(KRESNA.primaryToward)}°`,
+        f(KRESNA.primarySteps),
+        f(KRESNA.primaryJaccard, 2),
+        f(KRESNA.bestJaccard, 2),
+        `${f(KRESNA.bestToward)}°`,
+        f(KRESNA.threshold, 1),
+        f(KRESNA.predictedLowHa),
+        f(KRESNA.predictedHighHa),
+        `${f(KRESNA.observedShortHa)} ha`,
+        `${f(KRESNA.ignitionOffsetKm)} km`,
+        f(KRESNA.fittedRuns),
+        `${f(KRESNA.fittedGpuSeconds)} s`,
+        `${f(KRESNA.fittedCpuSeconds)} s`,
+        f(KRESNA.fittedJaccard, 2),
+        `${f(KRESNA.areaUncertaintyPercent)}%`,
+        f(MODEL.stepSeconds),
+        ...TESTS.rows.map(({ count }) => f(count)),
+        f(TESTS.engineCpu),
+        f(TESTS.engineGpu),
+        f(TESTS.engineEquivalence),
+        f(TESTS.axe),
+        f(TESTS.total),
+        f(DEFINITIONS.overlapPerfect),
+        f(DEFINITIONS.overlapNone),
+      ],
+    };
+  };
+
+  for (const language of ['en', 'bg'] as const) {
+    it(`each page shows the values of facts.ts (${language})`, async () => {
+      await act(async () => {
+        await i18n.changeLanguage(language);
+      });
+      const expected = shown(language);
+      for (const [name, Page] of [
+        ['guide', Guide],
+        ['how', HowItWorks],
+        ['method', Method],
+      ] as const) {
+        const { container, unmount } = render(<Page />);
+        const spaces = /[\u00a0\u202f]/g;
+        const text = (container.textContent ?? '').replace(spaces, ' ');
+        for (const value of expected[name]) {
+          // A whole number, not part of a longer one: "5" is not found inside "500" or "0.5".
+          const escaped = value.replace(spaces, ' ').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+          expect(text, `${name} (${language}) does not show "${value}"`).toMatch(
+            new RegExp(`(?<!\\d|\\d[.,])${escaped}${/\d$/.test(value) ? '(?!\\d|[.,]\\d)' : ''}`),
+          );
+        }
+        unmount();
+      }
+    });
+  }
+
+  // The whole-page check above can be masked by the same number elsewhere on the page, so the
+  // Method page's figures are also checked where they belong: in their paragraph, in order, and in
+  // their table cell.
+  for (const language of ['en', 'bg'] as const) {
+    it(`method: each figure is in its own paragraph or cell (${language})`, async () => {
+      await act(async () => {
+        await i18n.changeLanguage(language);
+      });
+      const f = (value: number, digits = 0): string =>
+        new Intl.NumberFormat(language, {
+          minimumFractionDigits: digits,
+          maximumFractionDigits: digits,
+        }).format(value);
+      const clean = (text: string | null): string => (text ?? '').replace(/[\u00a0\u202f]/g, ' ');
+      const inOrder = (text: string, values: string[], what: string): void => {
+        let from = 0;
+        for (const value of values) {
+          const at = text.indexOf(clean(value), from);
+          expect(at, `${what} (${language}): "${value}" missing or out of order`).toBeGreaterThan(
+            -1,
+          );
+          from = at + value.length;
+        }
+      };
+      render(<Method />);
+      inOrder(
+        clean(screen.getByTestId('method-equal-text').textContent),
+        [
+          f(EQUIVALENCE.scenarios.length),
+          f(EQUIVALENCE.seeds.length),
+          f(EQUIVALENCE.runs),
+          f(EQUIVALENCE.members),
+          f(EQUIVALENCE.tolerance, 2),
+        ],
+        'equivalence',
+      );
+      inOrder(
+        clean(screen.getByTestId('method-kresna-result').textContent),
+        [
+          f(KRESNA.primaryJaccard, 2),
+          f(KRESNA.bestJaccard, 2),
+          `${f(KRESNA.bestToward)}°`,
+          f(KRESNA.predictedLowHa),
+          f(KRESNA.predictedHighHa),
+          f(KRESNA.observedShortHa),
+          f(KRESNA.ignitionOffsetKm),
+        ],
+        'Kresna result',
+      );
+      const cells = (caption: RegExp): string[][] =>
+        within(screen.getByRole('table', { name: caption }))
+          .getAllByRole('row')
+          .slice(1)
+          .map((row) =>
+            within(row)
+              .getAllByRole('cell')
+              .map((cell) => clean(cell.textContent)),
+          );
+      const speed = cells(language === 'en' ? /RTX 5050 laptop GPU/ : /RTX 5050 за лаптоп/);
+      expect(speed).toEqual(
+        SPEED.rows.map((row) => [
+          clean(`${f(row.wind)} m/s`),
+          clean(`${f(row.cpu, 2)} s`),
+          clean(`${f(row.gpu, 3)} s`),
+          expect.stringContaining(f(row.speedup, 1)),
+        ]),
+      );
+      const tests = cells(language === 'en' ? /Test definitions/ : /Дефиниции на тестове/);
+      expect(tests).toEqual([...TESTS.rows.map(({ count }) => [f(count)]), [f(TESTS.total)]]);
+    });
+  }
+
+  it('cites files that exist', () => {
+    for (const path of Object.values(SOURCES)) expect(() => read(path)).not.toThrow();
+    expect(sourceUrl('report')).toBe(
+      'https://github.com/velislav088/WildfireBG/blob/main/docs/report/report.md',
+    );
+  });
+});
+
+describe('the frame', () => {
+  it('marks the current page, offers the next one and skips to the content', async () => {
+    window.history.pushState(null, '', '/how-it-works');
+    render(<Learn page="how" />);
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'How the model works' }),
+    ).toBeInTheDocument();
+    const nav = screen.getByRole('navigation', { name: 'About the app' });
+    expect(within(nav).getByRole('link', { name: 'How it works' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
+    expect(within(nav).getByRole('link', { name: 'Guide' })).not.toHaveAttribute('aria-current');
+    const onward = screen.getByRole('navigation', { name: 'Continue reading' });
+    expect(within(onward).getByRole('link', { name: /Previous\s*Guide/ })).toHaveAttribute(
+      'href',
+      '/guide',
+    );
+    expect(
+      within(onward).getByRole('link', { name: /Next\s*Method and validation/ }),
+    ).toHaveAttribute('href', '/method');
+    expect(screen.getByRole('link', { name: 'Skip to the content' })).toHaveAttribute(
+      'href',
+      '#learn-main',
+    );
+    expect(screen.getByRole('main')).toHaveAttribute('id', 'learn-main');
+    expect(document.title).toBe('WildfireBG: How it works');
+  });
+
+  it('changes page without a reload', async () => {
+    window.history.pushState(null, '', '/guide');
+    const { rerender } = render(<Learn page="guide" />);
+    await screen.findByRole('heading', { level: 1, name: 'How to use the map' });
+    await userEvent.click(screen.getByRole('link', { name: /Next\s*How it works/ }));
+    expect(window.location.pathname).toBe('/how-it-works');
+    rerender(<Learn page="how" />);
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'How the model works' }),
+    ).toBeInTheDocument();
+  });
+});
+
+describe('the pages', () => {
+  it('guide: seven steps, what it is not, and the meaning of the numbers, in both languages', async () => {
+    render(<Guide />);
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('How to use the map');
+    const steps = screen.getByRole('heading', { level: 2, name: 'Step by step' })
+      .parentElement as HTMLElement;
+    expect(within(steps).getAllByRole('heading', { level: 3 })).toHaveLength(7);
+    expect(screen.getByText(/It is not a forecast\./)).toBeInTheDocument();
+    expect(screen.getByText(/It is not an official tool\./)).toBeInTheDocument();
+    expect(screen.getByText(/from 0 to 30\./)).toBeInTheDocument();
+    expect(screen.getByText(/100, 400 or 1,000 steps/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'What has been checked, and how' })).toHaveAttribute(
+      'href',
+      '/method',
+    );
+    await act(async () => {
+      await i18n.changeLanguage('bg');
+    });
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(
+      'Как да използвате картата',
+    );
+    expect(screen.getByText(/То не е прогноза\./)).toBeInTheDocument();
+    expect(screen.getByText(/всеки симулиран пожар: 100, 400 или 1000./)).toBeInTheDocument();
+  });
+
+  it('how it works: the model, the toy ensemble and the parts of the system', async () => {
+    const { container } = render(<HowItWorks />);
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('How the model works');
+    expect(screen.getByText(/chance of 0\.135 per step, and about 0\.21/)).toBeInTheDocument();
+    expect(screen.getByText(/never above 0\.95/)).toBeInTheDocument();
+    // The toy ensemble: three fires and their share, all drawn, none empty.
+    const toys = container.querySelectorAll('svg.learn-toy');
+    expect(toys).toHaveLength(4);
+    for (const toy of toys) expect(toy.querySelectorAll('rect').length).toBeGreaterThan(5);
+    expect(screen.getAllByRole('heading', { level: 3 })).toHaveLength(5);
+    expect(screen.getByText('5.15 s')).toBeInTheDocument();
+    expect(screen.getByText('0.383 s')).toBeInTheDocument();
+    await act(async () => {
+      await i18n.changeLanguage('bg');
+    });
+    expect(screen.getByText('5,15 s')).toBeInTheDocument();
+    expect(screen.getByText(/метод „Монте Карло“/)).toBeInTheDocument();
+  });
+
+  it('method: tables, the Kresna result as it came out, and a source under each part', async () => {
+    render(<Method />);
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Method and validation');
+    const tables = screen.getAllByRole('table');
+    expect(tables).toHaveLength(3);
+    expect(within(tables[0]).getAllByRole('row')).toHaveLength(6);
+    expect(within(tables[1]).getByRole('cell', { name: '13.4×' })).toBeInTheDocument();
+    expect(
+      screen.getByText(/The main run scored 0\.00; the best planned run 0\.11/),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/This is a poor match, not a validation\./)).toBeInTheDocument();
+    expect(screen.getByText(/2,175\.6 ha/)).toBeInTheDocument();
+    const sources = screen.getAllByRole('link', { name: /^docs\// });
+    expect(sources.map((link) => link.textContent)).toEqual([
+      SOURCES.benchmarks,
+      SOURCES.report,
+      SOURCES.validation,
+      SOURCES.plausibility,
+      SOURCES.report,
+      SOURCES.testing,
+      SOURCES.spreadModel,
+    ]);
+    await act(async () => {
+      await i18n.changeLanguage('bg');
+    });
+    expect(screen.getByText(/2175,6 ha/)).toBeInTheDocument();
+    expect(screen.getByText(/Това е слабо съвпадение, а не валидиране\./)).toBeInTheDocument();
+  });
+});

@@ -139,6 +139,8 @@ jobs:
       - run: npm run typecheck
       - run: npm test -- --run
       - run: npm run build
+      # First-screen JavaScript budget, measured on the deployment build (web/DESIGN.md).
+      - run: npm run check:budget
 
   audit:
     name: Dependency audit (pip-audit, npm audit)

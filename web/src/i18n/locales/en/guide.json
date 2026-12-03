@@ -1,0 +1,93 @@
+{
+  "guide": {
+    "title": "How to use the map",
+    "lede": "Seven steps take you from an empty map to a result you can read. Each step below shows the control it is about.",
+    "not": {
+      "title": "What this app is not",
+      "forecast": "It is not a forecast. It does not know where a real fire is burning or what the weather is doing there.",
+      "official": "It is not an official tool. Do not use it to decide what to do during a real fire; follow the fire service and the authorities.",
+      "validated": "It is not validated. The one comparison with a real fire matched poorly.",
+      "weather": "It is a simple model: one steady wind, no embers jumping ahead and no crown fire.",
+      "more": "What has been checked, and how"
+    },
+    "steps": {
+      "title": "Step by step",
+      "landscape": {
+        "title": "Choose a landscape",
+        "text": "The first step lists the landscapes the model has data for. Synthetic hills is a made-up test terrain. Kresna Gorge is real terrain in south-west Bulgaria, built from satellite elevation and land-cover data. The map moves to the landscape you choose."
+      },
+      "ignition": {
+        "title": "Click where the fire starts",
+        "text": "Click or tap a point inside the landscape. Water, bare ground and towns cannot catch fire; the app says so if you pick one.",
+        "more": "With a keyboard, move the map with the arrow keys and press Enter to choose the point under the crosshair."
+      },
+      "wind": {
+        "title": "Set the wind",
+        "text": "Speed is in metres per second, from {{windMin}} to {{windMax}}. Direction is where the wind blows toward, in degrees clockwise from north: {{east}}° blows toward the east. A weather report names the opposite side, where the wind comes from.",
+        "more": "Drag the compass needle or choose one of the eight directions under it. After you choose a point, \"Use the current wind here\" fills in the wind at that place now, from Open-Meteo. You can change it afterwards."
+      },
+      "run": {
+        "title": "Run the simulation",
+        "text": "Short, Standard and Long let each simulated fire last {{short}}, {{standard}} or {{long}} steps. Press \"Run simulation\" or Ctrl+Enter.",
+        "more": "The run waits in a queue until a machine is free, then {{members}} simulated fires are computed. A bar shows that it is in progress."
+      },
+      "read": {
+        "title": "Read the probability map",
+        "text": "Each cell is coloured by the share of simulated fires that reached it. Yellow means nearly all of them, teal about half, dark purple only a few. Cells that no simulated fire reached stay clear. The orange dot is the ignition point.",
+        "more": "The opacity slider lets the map show through the colours."
+      },
+      "time": {
+        "title": "Watch it spread",
+        "text": "Press Play, or drag the slider, to see the spread step by step. Two readouts give the expected burned area so far and the area added in the last tenth of the run.",
+        "more": "The time shown next to each step is a rough estimate (about {{seconds}} seconds per step for grass), good to about a factor of two. It has not been checked for forest."
+      },
+      "history": {
+        "title": "Go back to an earlier run",
+        "text": "Recent runs lists the last {{history}} runs of this visit: when, where and on which machine each was computed, and how long it took. Choose one to show its result again. Nothing is computed a second time."
+      }
+    },
+    "numbers": {
+      "title": "What the numbers mean",
+      "probability": {
+        "term": "Burn probability",
+        "text": "The share of the {{members}} simulated fires in which a cell burned. {{percent}}% means {{burned}} of {{of}}. It describes the model under the chosen wind, not the chance that a real fire burns there."
+      },
+      "wind": {
+        "term": "Wind: m/s and degrees",
+        "text": "Speed in metres per second. Direction in degrees clockwise from north, toward which the wind blows: {{n}}° north, {{e}}° east, {{s}}° south, {{w}}° west."
+      },
+      "steps": {
+        "term": "Steps and time",
+        "text": "The model moves in steps. A step is not a measured span of time; the minutes shown are an estimate, good to about a factor of two."
+      },
+      "area": {
+        "term": "Expected burned area (ha)",
+        "text": "The burn probability of every cell, added up and multiplied by the area of a cell. One hectare is {{side}} m by {{side}} m."
+      },
+      "computed": {
+        "term": "Computed on and in",
+        "text": "Which machine computed the run (a graphics card or a processor) and how long it took there. When the time was measured in your browser instead, the list says so."
+      }
+    },
+    "extras": {
+      "title": "Also useful",
+      "commands": {
+        "term": "Command menu",
+        "text": "Ctrl+K (⌘K on a Mac), or the button on the map, opens a list of commands: landscape, wind, run, language and the pages of the site. Type to filter, Enter to choose."
+      },
+      "undo": {
+        "term": "Undo",
+        "text": "Clearing a result, or replacing it with a new one, can be undone for {{undo}} seconds with the Undo button or Ctrl+Z."
+      },
+      "language": {
+        "term": "Language and theme",
+        "text": "The switches at the top change the language (English or Bulgarian) and the colours (system, light or dark). Your choice is remembered."
+      },
+      "cluster": {
+        "term": "The machines",
+        "text": "The cluster page shows which machines compute the simulations and how fast each one is.",
+        "link": "Open the cluster page"
+      }
+    }
+  }
+}

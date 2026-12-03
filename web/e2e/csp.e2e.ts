@@ -96,6 +96,22 @@ test('home, map with a run and the wind arrow, and the cluster page run under th
   expect(violations).toEqual([]);
 });
 
+test('the reading pages run under the policy, figures and all', async ({ page }) => {
+  const violations = await enforce(page);
+  const errors: string[] = [];
+  page.on('console', (message) => {
+    if (message.type() === 'error') errors.push(message.text());
+  });
+  for (const path of ['/guide', '/how-it-works', '/method']) {
+    await page.goto(path);
+    await expect(page.locator('#learn-main h1')).toBeVisible();
+    // The drawings, the toy ensemble and the bars are coloured and sized through the DOM.
+    await expect(page.locator('#learn-main :is(svg, .learn-figure)').first()).toBeVisible();
+  }
+  expect(violations).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
 test('the check works: an inline style is reported under the policy', async ({ page }) => {
   const violations = await enforce(page);
   await mockApi(page);
