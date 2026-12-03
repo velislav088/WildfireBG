@@ -15,8 +15,13 @@ source.
   вероятност за изгаряне, симулирани пожари.
 - Section 4.2 states the roles honestly, including the use of AI coding agents under the author's
   direction. The checkbox of Appendix 4 is the maintainer's decision (M-25), not this file's.
-- No `[TODO ...]` marker is open since 29 November. The address line was replaced by the repository link
-  (there is no public deployment); the test counts are from the run of 29 November.
+- No `[TODO ...]` marker is open. The address is the public site (Tailscale Funnel, no domain); the test
+  counts are the definitions of `docs/testing.md`, not results of a run. Terms: a simulation (симулация) is one
+  submitted run, as in the interface; the 500 random fires inside it are "симулирани пожари".
+- Figure 3 (`figures/cluster-page.png`) is a screenshot of the live `/cluster` page of 2 December 2026. Retake it
+  before printing if the laptop is on and all three machines should show as running.
+- Phone and e-mail placeholders for the maintainer: `{{author_phone}}`, `{{author_email}}`, `{{mentor_phone}}`,
+  `{{mentor_email}}` (fill `contacts.local.json`).
 - **Phone numbers and e-mail addresses are never committed.** The text holds `{{author_phone}}`,
   `{{author_email}}`, `{{mentor_phone}}` and `{{mentor_email}}`. The build fills them from
   `contacts.local.json` (untracked; the shape is in `contacts.example.json`) or from the file named by
