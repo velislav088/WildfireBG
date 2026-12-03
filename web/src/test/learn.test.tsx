@@ -330,10 +330,13 @@ describe('numbers', () => {
         ['method', Method],
       ] as const) {
         const { container, unmount } = render(<Page />);
-        const text = (container.textContent ?? '').replace(/ | /g, ' ');
+        const spaces = /[\u00a0\u202f]/g;
+        const text = (container.textContent ?? '').replace(spaces, ' ');
         for (const value of expected[name]) {
-          expect(text, `${name} (${language}) does not show "${value}"`).toContain(
-            value.replace(/ | /g, ' '),
+          // A whole number, not part of a longer one: "5" is not found inside "500" or "0.5".
+          const escaped = value.replace(spaces, ' ').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+          expect(text, `${name} (${language}) does not show "${value}"`).toMatch(
+            new RegExp(`(?<!\\d|\\d[.,])${escaped}(?!\\d|[.,]\\d)`),
           );
         }
         unmount();
