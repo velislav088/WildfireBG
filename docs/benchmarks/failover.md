@@ -2,14 +2,26 @@
 
 Measured proof of "distributed" on the deployed stack: how the queue behaves under load, and what
 happens when a worker dies in the middle of a run. Task T-038 (Linear WIL-70). Measured on
-2 December 2026 against the public stack. Raw data is in
+2 December 2026 (load and takeover, before the fix) and again on 3 December 2026 (takeover, after
+the fix) against the public stack. Raw data is in
 [`data/`](data/); the script is [`scripts/bench/failover.py`](../../scripts/bench/failover.py).
 
-**Summary.** Twelve runs at concurrency four all succeeded in 8.5 s, 85 runs a minute. When a
-graphics-card worker died mid-run, another graphics card finished the same run 52 s later, in
-both cases we saw. When the processor worker won the takeover, the run did **not** finish
-(about 164 s, then failed) in both cases we saw. The series was stopped at 4 of 10 attempts on
-purpose, so **no claim of ten successful takeovers is made**.
+**Summary.** Twelve runs at concurrency four all succeeded in 8.5 s, 85 runs a minute. Two
+takeover series were measured, with the same setup (Kresna, 2000 members, 1000 steps).
+
+- **2 December, before the fix.** When a graphics-card worker died mid-run, another graphics card
+  finished the same run 52 s later, in both cases we saw. When the processor worker won the
+  takeover, the run did **not** finish (about 164 s, then failed) in both cases we saw. The series
+  was stopped at 4 of 10 attempts on purpose.
+- **3 December, after the fix.** The claim delay of the CPU worker now counts from the requeue,
+  not from creation ([ADR-0019](../decisions/ADR-0019-run-outputs-in-postgresql.md) section 4,
+  PR [#189](https://github.com/velislav088/WildfireBG/pull/189), migration 0006 `queued_at`).
+  In 4 of 4 attempts the other graphics-card worker took the run over and finished it in 52.4 to
+  53.1 s (median 52.6 s). The CPU worker took no run.
+
+Counted from the data, 6 takeovers by a graphics card finished (2 on 2 December, 4 on
+3 December), and none of the 4 after the fix went to the CPU. That is a small series: **no claim
+of ten successful takeovers is made.**
 
 ## Method
 
@@ -47,8 +59,8 @@ purpose, so **no claim of ten successful takeovers is made**.
   strictly: the laptop was stopped three times, the GTX 1660 once.
 - **Limits of the measurement.** Times are taken on the client with a 0.25 s poll through the
   Funnel, so each is good to about half a second. The API allows 30 submissions per client per
-  hour, which is why the series is short. Two calibration runs, 12 load runs and 4 takeover
-  runs were submitted.
+  hour, which is why the series is short. On 2 December two calibration runs, 12 load runs and
+  4 takeover runs were submitted; on 3 December 4 takeover runs.
 
 ## Load results
 
@@ -68,7 +80,7 @@ than the GTX 1660 here (1.36 s against 0.61 s of compute); we did not investigat
 from the CPU, which needs about 8.5 s for a 500-member run (`docs/demo.md`). One run of the largest
 size (2000 members, 1000 steps) took 7.9 s of compute on the laptop.
 
-## Takeover results
+## Takeover results, 2 December (before the fix)
 
 Request: Kresna, 2000 members, 1000 steps. Stop issued about 1 s after the claim.
 
@@ -87,6 +99,33 @@ Successful takeovers (n = 2): min 52.1 s, median 52.3 s, max 52.5 s. Failed (n =
 consistent, so the manager stopped the series. Two of four attempts failed. Nothing here shows
 ten successful takeovers, and the live demo must not claim it.
 
+## Takeover results, 3 December (after the fix)
+
+Measured on 3 December 2026 at 15:48 UTC, after PR #189 was deployed on the homelab and both GPU
+workers were restarted on the new code. Same setup as above: Kresna, 2000 members, 1000 steps,
+4 attempts, victims Laptop RTX 5050 and Homelab GTX 1660, stop about 1 s after the claim.
+
+| # | Worker stopped | Took over | Stop to final state | Outcome | Stopped worker back online |
+|---|---|---|---|---|---|
+| 1 | Laptop RTX 5050 | Homelab GTX 1660 | 52.4 s | ok | 16.3 s |
+| 2 | Laptop RTX 5050 | Homelab GTX 1660 | 52.6 s | ok | 21.9 s |
+| 3 | Laptop RTX 5050 | Homelab GTX 1660 | 53.1 s | ok | 16.8 s |
+| 4 | Homelab GTX 1660 | Laptop RTX 5050 | 52.7 s | ok | 16.7 s |
+
+4 of 4 finished (`succeeded`, a valid GeoTIFF each time). `takeover_s`: min 52.393, median 52.642,
+mean 52.683, max 53.054 (n = 4). The run was back in the queue and claimed 44.0 to 45.0 s after
+the stop. The CPU worker took no run. The stopped worker was online again after 16 to 22 s (the
+2 December column was 6 s; the two restore times are not comparable). Raw rows:
+[`data/failover-takeover-after-fix.csv`](data/failover-takeover-after-fix.csv) and
+[`.json`](data/failover-takeover-after-fix.json), written by the script itself; they include the
+SHA-256 of each raster.
+
+What this shows and what it does not. With both GPU workers online, the requeued run went to the
+other graphics card 4 times in 4. The CPU worker now waits 3 s after the *requeue*, and a free GPU
+worker claims within a second, so the CPU does not get the run. Four attempts do not show ten of
+ten, and only the case where a GPU worker is free was measured. The 2 December failures remain
+recorded above as they were.
+
 ### Why a takeover cannot be faster than about 30 to 45 s
 
 A worker that dies stops renewing its lease. The lease is 45 s and renewed every 15 s, so it
@@ -95,7 +134,7 @@ return the run to the queue and a worker claim it. The successful takeovers took
 44 s for the lease, about 8 s for the second computation of the whole run. A takeover starts
 the run over from step one; the first worker's progress is lost.
 
-### What happened in the failures (finding)
+### What happened in the failures on 2 December (finding)
 
 In attempts 1 and 3 the Homelab CPU claimed the requeued run. The 3 s claim delay that keeps
 the processor behind the graphics cards compares the **run's age** with the delay. A requeued
@@ -108,7 +147,11 @@ plus the 120 s engine timeout. Hypothesis: the run hit the engine timeout and en
 Whichever the cause, a takeover by the processor can fail or take minutes. The queue worked as
 designed; the rule for who takes a requeued run was not designed for a long run.
 
-**Proposed fix, for the manager to decide (not in `api/` here).** Either
+**Fix.** Option (a) below was made in PR #189: the delay is measured from `runs.queued_at`,
+which is set again on every requeue. The text that follows is the proposal as written on
+2 December.
+
+**Proposed fix, as written on 2 December.** Either
 (a) change the claim rule so that the CPU worker also waits when a GPU worker is online, for
 requeued runs (for example, measure the delay from the last requeue, not from `created_at`), or
 (b) keep the rule and show failover only with a request small enough for the CPU to finish in
@@ -123,6 +166,15 @@ tolerance, not bit for bit ([benchmarks](../model/benchmarks.md)). The script st
 of `burn_probability.tif` for every run it completes, but the rows above were rebuilt from the
 progress lines and do not include it.
 
+### Known limits
+
+- If the CPU worker ever wins a requeued run, a large run still needs about the 120 s engine
+  timeout and can fail. After the fix this can happen only when no GPU worker is free (both away
+  or busy). That case was not measured.
+- Four attempts after the fix is a small series. It does not show that the CPU can never win.
+- A takeover still restarts the run from step one and takes about 52 s.
+- Live failover is still not recommended on stage; show the recorded data.
+
 ## What the numbers mean (plain language)
 
 - Many runs at once are no problem: twelve simulations of the standard size finished in under
@@ -132,41 +184,36 @@ progress lines and do not include it.
 - If a graphics-card worker is switched off in the middle of a run, the run is not lost: another
   worker picks it up and finishes it. It takes about a minute (lease 45 s, then the run is
   computed again).
-- If the slow processor picks it up, a large run can take minutes or fail. That is a known
-  weakness and is not shown live.
+- Since 3 December the slow processor waits behind a free graphics card also for a requeued run
+  (4 of 4 takeovers went to a graphics card). If no graphics card is free and the processor picks
+  it up, a large run can take minutes or fail. That limit remains and is not shown live.
 
 ## Demo script
 
-**Status: not yet safe to show live.** The only request size measured is 2000 members and 1000
-steps. At that size, 2 of 4 takeovers succeeded (52 s) and 2 failed (about 164 s) because the
-Homelab CPU took the requeued run. A request of 1000 members was **not measured**. No setup has
-been measured 10 of 10, so nothing below promises a result.
+**Status: show the recorded data; live failover is not recommended.** Two series exist for the
+only size measured (2000 members, 1000 steps): 2 of 4 takeovers succeeded on 2 December, before
+the fix, and 4 of 4 on 3 December, after it. A request of 1000 members was **not measured**. No
+setup has been measured 10 of 10, so nothing below promises a result.
 
-Show failover live only when a GPU worker is guaranteed to take over. That means either the claim
-rule has been fixed (proposal above), or the Homelab CPU worker is stopped for the demo while both
-GPU workers stay online. Neither configuration has been measured 10 of 10. Rehearse it first, and
-count it as safe only after a series of your own with no failure.
-
-With that precondition met, the steps are:
+If the team still decides to show it live, do it only with both GPU workers online, rehearse it
+first, and count it as safe only after a series of your own with no failure. The steps are:
 
 1. **Show the cluster page** (`/cluster`): the machines that should run are online. Say what each is.
 2. **Start a run of the measured size (2000 members, 1000 steps, about 8 s on a GPU) and stop the
    worker that claims it.** A standard 500 by 400 run takes under a second on a GPU, so only a
    large run leaves time to stop the machine. Stop it with the command above (about 1 s). The page
    shows it offline within about a minute.
-3. **Wait.** In the two successful measurements the same run finished on another GPU 52 s after
-   the stop. Say that the lease takes 45 s by design (it avoids declaring a slow worker dead), and
-   start the stopped worker again afterwards. A run that ends on the CPU is not a demo; stop and
-   explain.
+3. **Wait.** In the six successful measurements the same run finished on another GPU 52 to 53 s
+   after the stop. Say that the lease takes 45 s by design (it avoids declaring a slow worker
+   dead), and start the stopped worker again afterwards. A run that ends on the CPU is not a demo;
+   stop and explain.
 
 ## Do not show live if
 
 - The cluster page does not show every machine you expect online, or a GPU worker's heartbeat is
   older than 15 s.
-- You cannot control which worker takes over. Today the Homelab CPU takes a requeued run about
-  half the time, and then a large run fails or takes over two minutes (2 of 4 attempts). Switch the
-  Homelab CPU worker off only if you accept losing the safety net, or ask the manager for fix (a)
-  above first.
+- No other GPU worker is free to take the run. Then the Homelab CPU can take the requeued run, and
+  a large run fails or takes over two minutes (as in 2 of 4 attempts on 2 December).
 - The audience cannot wait a minute. A takeover is never faster than about 30 to 45 s.
 - A GPU job is running on the laptop's CI runner, or the jury is using the site (each takeover run
   uses submission quota that is shared by clients behind the Funnel, 30 an hour).
