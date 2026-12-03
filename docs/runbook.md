@@ -375,6 +375,10 @@ requeue the run for another attempt or record `engine_error` at the attempt
 limit. Check the run state and the `run_requeued` or `run_abandoned` log entry
 on the worker that handled the expired lease. Record what happened.
 
+Measured on 3 December 2026: after a real homelab reboot the containers were healthy in about 24 s
+and all three workers were online without human action; a real power cut with a run in flight was
+not tested ([`docs/benchmarks/restart.md`](benchmarks/restart.md)).
+
 ### Update, rotate credentials, or remove the service
 
 Let current runs finish and stop the native worker before deployed migrations
