@@ -344,6 +344,78 @@ describe('numbers', () => {
     });
   }
 
+  // The whole-page check above can be masked by the same number elsewhere on the page, so the
+  // Method page's figures are also checked where they belong: in their paragraph, in order, and in
+  // their table cell.
+  for (const language of ['en', 'bg'] as const) {
+    it(`method: each figure is in its own paragraph or cell (${language})`, async () => {
+      await act(async () => {
+        await i18n.changeLanguage(language);
+      });
+      const f = (value: number, digits = 0): string =>
+        new Intl.NumberFormat(language, {
+          minimumFractionDigits: digits,
+          maximumFractionDigits: digits,
+        }).format(value);
+      const clean = (text: string | null): string => (text ?? '').replace(/[  ]/g, ' ');
+      const inOrder = (text: string, values: string[], what: string): void => {
+        let from = 0;
+        for (const value of values) {
+          const at = text.indexOf(clean(value), from);
+          expect(at, `${what} (${language}): "${value}" missing or out of order`).toBeGreaterThan(
+            -1,
+          );
+          from = at + value.length;
+        }
+      };
+      render(<Method />);
+      inOrder(
+        clean(screen.getByTestId('method-equal-text').textContent),
+        [
+          f(EQUIVALENCE.scenarios.length),
+          f(EQUIVALENCE.seeds.length),
+          f(EQUIVALENCE.runs),
+          f(EQUIVALENCE.members),
+          f(EQUIVALENCE.tolerance, 2),
+        ],
+        'equivalence',
+      );
+      inOrder(
+        clean(screen.getByTestId('method-kresna-result').textContent),
+        [
+          f(KRESNA.primaryJaccard, 2),
+          f(KRESNA.bestJaccard, 2),
+          `${f(KRESNA.bestToward)}°`,
+          f(KRESNA.predictedLowHa),
+          f(KRESNA.predictedHighHa),
+          f(KRESNA.observedShortHa),
+          f(KRESNA.ignitionOffsetKm),
+        ],
+        'Kresna result',
+      );
+      const cells = (caption: RegExp): string[][] =>
+        within(screen.getByRole('table', { name: caption }))
+          .getAllByRole('row')
+          .slice(1)
+          .map((row) =>
+            within(row)
+              .getAllByRole('cell')
+              .map((cell) => clean(cell.textContent)),
+          );
+      const speed = cells(language === 'en' ? /RTX 5050 laptop GPU/ : /RTX 5050 за лаптоп/);
+      expect(speed).toEqual(
+        SPEED.rows.map((row) => [
+          clean(`${f(row.wind)} m/s`),
+          clean(`${f(row.cpu, 2)} s`),
+          clean(`${f(row.gpu, 3)} s`),
+          expect.stringContaining(f(row.speedup, 1)),
+        ]),
+      );
+      const tests = cells(language === 'en' ? /Test definitions/ : /Дефиниции на тестове/);
+      expect(tests).toEqual([...TESTS.rows.map(({ count }) => [f(count)]), [f(TESTS.total)]]);
+    });
+  }
+
   it('cites files that exist', () => {
     for (const path of Object.values(SOURCES)) expect(() => read(path)).not.toThrow();
     expect(sourceUrl('report')).toBe(

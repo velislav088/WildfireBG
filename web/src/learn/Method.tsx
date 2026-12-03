@@ -56,7 +56,7 @@ export default function Method(): JSX.Element {
       <section className="home-section" aria-labelledby="method-equal">
         <div className="learn-prose">
           <h2 id="method-equal">{t('method.equal.title')}</h2>
-          <p>
+          <p data-testid="method-equal-text">
             {t('method.equal.text', {
               scenarios: number(EQUIVALENCE.scenarios.length),
               seeds: number(EQUIVALENCE.seeds.length),
@@ -205,7 +205,7 @@ export default function Method(): JSX.Element {
           </figcaption>
         </figure>
         <div className="learn-prose">
-          <p>
+          <p data-testid="method-kresna-result">
             {t('method.kresna.result', {
               primary: number(KRESNA.primaryJaccard, 2),
               best: number(KRESNA.bestJaccard, 2),
