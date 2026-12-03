@@ -31,7 +31,7 @@ BACKOFF_MAX_S = 15.0
 
 def backoff_delay(failures: int) -> float:
     """Wait before retry number ``failures`` (1 for the first): 1, 2, 4, 8, 15, 15 ... seconds."""
-    return min(BACKOFF_MAX_S, BACKOFF_FIRST_S * 2 ** max(0, failures - 1))
+    return min(BACKOFF_MAX_S, BACKOFF_FIRST_S * 2 ** min(max(0, failures - 1), 10))
 
 
 class Heartbeat:

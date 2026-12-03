@@ -26,6 +26,7 @@ class Outage:
 
 def test_backoff_doubles_to_a_cap() -> None:
     assert [backoff_delay(n) for n in range(1, 8)] == [1, 2, 4, 8, 15, 15, 15]
+    assert backoff_delay(1025) == backoff_delay(10**6) == 15
 
 
 def test_worker_loop_survives_database_outage_and_then_claims(

@@ -252,36 +252,47 @@ def serve_forever(
     return 0
 
 
-def task_command(arguments: list[str]) -> int:
+def task_command(script: str, environment: dict[str, str]) -> int:
+    """Run a Task Scheduler script as the current user, without elevation."""
     result = subprocess.run(
-        ["schtasks", *arguments], capture_output=True, text=True, check=False
+        ["powershell.exe", "-NoProfile", "-NonInteractive", "-Command", script],
+        capture_output=True,
+        text=True,
+        check=False,
+        env={**os.environ, **environment},
     )
-    # schtasks messages carry only the task name, never the worker configuration.
+    # Messages carry only the task name, never the worker configuration.
     print((result.stdout or result.stderr).strip())
     return result.returncode
+
+
+INSTALL_TASK = """
+$ErrorActionPreference = 'Stop'
+$me = [System.Security.Principal.WindowsIdentity]::GetCurrent().Name
+$action = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument $env:WF_ARGS
+$trigger = New-ScheduledTaskTrigger -AtLogOn -User $me
+$principal = New-ScheduledTaskPrincipal -UserId $me -LogonType Interactive -RunLevel Limited
+$settings = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries `
+    -StartWhenAvailable -RestartCount 3 -RestartInterval (New-TimeSpan -Minutes 1)
+Register-ScheduledTask -TaskName $env:WF_TASK -Action $action -Trigger $trigger `
+    -Principal $principal -Settings $settings -Force | Out-Null
+Write-Output "Task '$env:WF_TASK' installed for $me."
+"""
+REMOVE_TASK = """
+$ErrorActionPreference = 'Stop'
+Unregister-ScheduledTask -TaskName $env:WF_TASK -Confirm:$false
+Write-Output "Task '$env:WF_TASK' removed."
+"""
 
 
 def install_task() -> int:
     """Start the worker at every logon of this Windows user (restarts after a power cut)."""
     script = ROOT / "scripts/dev/remote_worker.ps1"
-    action = (
-        f"powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -WindowStyle Hidden "
+    arguments = (
+        "-NoProfile -ExecutionPolicy RemoteSigned -WindowStyle Hidden "
         f'-File "{script}" start'
     )
-    return task_command(
-        [
-            "/Create",
-            "/F",
-            "/SC",
-            "ONLOGON",
-            "/RL",
-            "LIMITED",
-            "/TN",
-            TASK_NAME,
-            "/TR",
-            action,
-        ]
-    )
+    return task_command(INSTALL_TASK, {"WF_TASK": TASK_NAME, "WF_ARGS": arguments})
 
 
 def main() -> int:
@@ -301,7 +312,7 @@ def main() -> int:
     if args.command == "install-task":
         return install_task()
     if args.command == "remove-task":
-        return task_command(["/Delete", "/F", "/TN", TASK_NAME])
+        return task_command(REMOVE_TASK, {"WF_TASK": TASK_NAME})
     try:
         if not RUNTIME.resolve().is_relative_to(ROOT):
             raise DemoError(
