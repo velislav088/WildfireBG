@@ -78,3 +78,10 @@ test('the home page replays the run and never loads three.js before the relief',
   const three = scripts.filter((url) => /\/assets\/TerrainView-[^/]*\.js/.test(url));
   expect(three.length).toBe(mode === '3d' ? 1 : 0);
 });
+
+test('a relief that cannot load leaves a sentence, not a blank figure', async ({ page }) => {
+  await page.route('**/terrain/kresna/**', (route) => route.fulfill({ status: 404 }));
+  await page.goto('/kresna');
+  await expect(page.locator('.terrain')).toHaveAttribute('data-mode', 'poster');
+  await expect(page.locator('.terrain-fallback')).toHaveText(enKresna.kresna.figure.fallback);
+});

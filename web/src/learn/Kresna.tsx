@@ -48,6 +48,7 @@ export default function Kresna(): JSX.Element {
         <Terrain
           className="kresna-terrain"
           label={t('kresna.figure.alt', { year })}
+          fallback={t('kresna.figure.fallback')}
           layers={{ step: prediction ? KRESNA.primarySteps : -1, scar, ignition: true }}
           onReady={(_, how) => setMode(how)}
         />

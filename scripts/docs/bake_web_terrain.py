@@ -74,7 +74,10 @@ def bake(deck: Path, out: Path) -> dict:
     out.mkdir(parents=True, exist_ok=True)
     encode_u16((elevation - low) / (high - low) * 65535).save(out / "height.png", optimize=True)
     encode_u8(fuel).save(out / "fuel.png", optimize=True)
-    encode_u8(probability * 255).save(out / "probability.png", optimize=True)
+    # Eight bits would round the rarest burned cells to 0 and hide them from the replay, so a cell
+    # that burned at least once is never stored below 1.
+    p8 = np.where(probability > 0, np.maximum(1, np.rint(probability * 255)), 0)
+    encode_u8(p8).save(out / "probability.png", optimize=True)
     encode_u16(np.where(arrival < 0, 0, arrival * 100 + 1)).save(out / "arrival.png", optimize=True)
 
     scale = 1 / FACTOR

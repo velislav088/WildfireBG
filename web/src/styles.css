@@ -1415,7 +1415,8 @@ kbd {
   aspect-ratio: 1;
   border-radius: var(--radius-lg);
   background: var(--paper);
-  touch-action: none;
+  /* A vertical swipe scrolls the page; TerrainView sets the same on its canvas. */
+  touch-action: pan-y;
 }
 .terrain-poster,
 .terrain-canvas {
@@ -1428,6 +1429,17 @@ kbd {
 .terrain-poster {
   object-fit: contain;
   image-rendering: pixelated;
+}
+.terrain-fallback {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  padding: var(--space-5);
+  color: var(--ink-3);
+  font-size: var(--text-sm);
+  text-align: center;
 }
 .terrain-3d {
   cursor: grab;

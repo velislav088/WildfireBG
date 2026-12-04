@@ -361,9 +361,11 @@ budget of 126 KiB. Screenshots: `docs/demo/screenshots/learn-v1/`.
   `/kresna` ("The Kresna fire", the fourth reading page) show the tile as a lit diorama
   (three.js), with the main run's burn probability draped over it. On the home page the run replays
   once on arrival, by its mean arrival time, and then waits for the play button or the time slider
-  (`formatMoment`, so the time scale still has one home). Under reduced motion it neither replays
-  nor turns, and the ignition's pulse stops. On `/kresna` the observed 2017 burned area is a dashed
-  `--ink` line over the prediction, with switches for both layers.
+  (`formatMoment`, so the time scale still has one home). The relief turns and the ignition pulses
+  only while the replay plays, so Pause stops every motion; under reduced motion nothing replays,
+  turns or pulses. `/kresna` never moves on its own. Its observed 2017 burned area is a dashed
+  `--ink` line over the prediction, with switches for both layers. A vertical swipe on the relief
+  scrolls the page (`touch-action: pan-y`).
 - **The data is static, not the API's.** The API serves no elevation (contract v1), so
   `scripts/docs/bake_web_terrain.py` bakes the deck's engine data into `public/terrain/kresna/`
   (182 KiB): 256 × 256 cells of 60 m, the 16-bit values packed as two 8-bit channels because a
@@ -376,4 +378,5 @@ budget of 126 KiB. Screenshots: `docs/demo/screenshots/learn-v1/`.
   after it (`requestIdleCallback`), and three.js is imported only when WebGL is there and the device
   is not weak (`canUse3d`), as its own chunk (about 125 KiB gzip) outside every first screen. Without
   it the same texture is drawn flat, so both views say the same thing. The wheel scrolls the page,
-  never the relief; dragging turns it.
+  never the relief; dragging turns it. If the data cannot load the still stays, and `/kresna`, which
+  has no still, says so in a sentence. The fetches are in `src/api/terrain.ts`.

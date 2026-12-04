@@ -11,6 +11,7 @@
       "legend": "Burn probability of the main run",
       "scarKey": "Dashed line: the area burned in {{year}}, from satellite images",
       "ignitionKey": "Orange dot: the assumed ignition point",
+      "fallback": "The relief could not load. Reload the page to try again; the numbers below do not depend on it.",
       "caption": "Main run: wind {{speed}} m/s toward {{toward}}°, {{steps}} steps.",
       "drag": "Drag to turn the relief."
     },

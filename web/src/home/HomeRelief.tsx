@@ -65,7 +65,7 @@ export default function HomeRelief({
         poster={figure}
         label={t('home.figure.alt')}
         layers={{ step, scar: false, ignition: mode === 'flat' }}
-        autoRotate
+        moving={playing}
         onReady={ready}
         onShown={setCells}
       />

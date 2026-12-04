@@ -38,8 +38,11 @@ const EXAGGERATION = 1.6;
 const FLOOR = -14;
 
 export interface ViewOptions {
-  /** Turn slowly until the visitor moves the camera; never under reduced motion. */
-  autoRotate?: boolean;
+  /**
+   * Turn slowly and pulse the ignition while true (the home replay is playing), until the visitor
+   * moves the camera; never under reduced motion. Off, the relief only moves when it is dragged.
+   */
+  motion?: boolean;
   onPick?: (cell: { row: number; col: number }) => void;
 }
 
@@ -63,6 +66,7 @@ export default class TerrainView {
   private dirty = true;
   private visible = true;
   private moved = false;
+  private motion: boolean;
 
   constructor(
     private readonly host: HTMLElement,
@@ -71,6 +75,7 @@ export default class TerrainView {
     private readonly options: ViewOptions = {},
   ) {
     const { rows, cols } = land;
+    this.motion = Boolean(options.motion);
     this.renderer = new WebGLRenderer({ antialias: true });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     this.renderer.outputColorSpace = SRGBColorSpace;
@@ -130,6 +135,9 @@ export default class TerrainView {
     // The wheel scrolls the page, not the relief: a page must never trap the reader's scroll.
     this.controls.enableZoom = false;
     this.controls.autoRotateSpeed = 0.35;
+    // OrbitControls sets touch-action: none, which traps a phone's scroll and pinch zoom on the
+    // relief. A vertical swipe scrolls the page; a sideways drag still turns the relief.
+    this.renderer.domElement.style.touchAction = 'pan-y';
     this.controls.addEventListener('start', () => {
       this.moved = true;
     });
@@ -302,12 +310,18 @@ export default class TerrainView {
     this.frame = requestAnimationFrame(this.loop);
     if (!this.visible || document.visibilityState !== 'visible') return;
     const still = this.reduced.matches;
-    this.controls.autoRotate = Boolean(this.options.autoRotate && !still && !this.moved);
+    const moving = this.motion && !still;
+    this.controls.autoRotate = moving && !this.moved;
     let busy = this.controls.update() || this.controls.autoRotate;
-    if (!still) {
+    if (moving) {
       const k = (t / 1600) % 1;
       this.ring.scale.setScalar(1 + k * 2.2);
       this.ring.material.opacity = 0.7 * (1 - k);
+      busy = true;
+    } else if (this.ring.scale.x !== 1) {
+      // Stopped: the ring rests at its first frame.
+      this.ring.scale.setScalar(1);
+      this.ring.material.opacity = 0.7;
       busy = true;
     }
     if (busy || this.dirty) {
@@ -315,6 +329,12 @@ export default class TerrainView {
       this.dirty = false;
     }
   };
+
+  /** Starts or stops the turning and the pulse (the replay's play and pause). */
+  setMotion(on: boolean): void {
+    this.motion = on;
+    this.dirty = true;
+  }
 
   dispose(): void {
     cancelAnimationFrame(this.frame);

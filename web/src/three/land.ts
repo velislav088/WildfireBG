@@ -4,6 +4,7 @@
 // (docs/api.md, contract v1), so these files are the only source of relief. Nothing here imports
 // three.js: the decoding, the hillshade and the replay arithmetic are plain functions, tested in
 // src/test/land.test.ts, and the first screen of a page pays for none of the 3D code.
+import { fetchTerrainImage, fetchTerrainMeta, terrainBase } from '../api/terrain';
 import { colorRamp } from '../map/colorRamp';
 
 /** A ring of the observed scar as [row, column] points, in continuous cell coordinates. */
@@ -114,9 +115,7 @@ export function hectares(cells: number, cellSize: number): number {
 }
 
 async function pixels(url: string, count: number): Promise<Uint8ClampedArray> {
-  const response = await fetch(url);
-  if (!response.ok) throw new Error(`${url}: HTTP ${response.status}`);
-  const bitmap = await createImageBitmap(await response.blob(), {
+  const bitmap = await createImageBitmap(await fetchTerrainImage(url), {
     colorSpaceConversion: 'none',
     premultiplyAlpha: 'none',
   });
@@ -138,10 +137,8 @@ export function loadLand(name = 'kresna'): Promise<Land> {
   let pending = cache.get(name);
   if (!pending) {
     pending = (async () => {
-      const base = `${import.meta.env.BASE_URL}terrain/${name}/`;
-      const response = await fetch(`${base}meta.json`);
-      if (!response.ok) throw new Error(`${base}meta.json: HTTP ${response.status}`);
-      const meta = (await response.json()) as LandMeta;
+      const base = terrainBase(name);
+      const meta = (await fetchTerrainMeta(base)) as LandMeta;
       const n = meta.rows * meta.cols;
       const [height, fuel, probability, arrival] = await Promise.all([
         pixels(`${base}height.png`, n),

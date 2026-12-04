@@ -2,7 +2,9 @@
 // A landscape in relief (T-088). The poster (a still of the same run) is the first paint and stays
 // as the fallback when the data cannot load. Then the baked terrain loads, and with WebGL on a
 // capable device three.js is imported on demand (TerrainView.ts); without it the same texture is
-// drawn flat. Reduced motion stops the turning and the pulse; the replay step is the parent's.
+// drawn flat. The relief turns and its ignition pulses only while `moving` (the replay plays), and
+// never under reduced motion; the replay step is the parent's. Without a poster, a load that fails
+// leaves the `fallback` sentence in its place.
 import { useEffect, useRef, useState } from 'react';
 import { Composer, type Layers } from './compose';
 import { canUse3d, loadLand, type Land } from './land';
@@ -13,8 +15,11 @@ export type TerrainMode = 'loading' | '3d' | 'flat' | 'poster';
 export interface TerrainProps {
   layers: Layers;
   poster?: string;
+  /** Shown when the data cannot load and there is no poster. */
+  fallback?: string;
   label: string;
-  autoRotate?: boolean;
+  /** Turn and pulse while true: the replay is playing. */
+  moving?: boolean;
   /** Force the flat view, as a test or a weak device would get it. */
   flat?: boolean;
   onReady?: (land: Land, mode: TerrainMode) => void;
@@ -44,8 +49,9 @@ function drawFlat(canvas: HTMLCanvasElement, composer: Composer): void {
 export default function Terrain({
   layers,
   poster,
+  fallback,
   label,
-  autoRotate = false,
+  moving = false,
   flat = false,
   onReady,
   onShown,
@@ -57,8 +63,8 @@ export default function Terrain({
   const composer = useRef<Composer | null>(null);
   const view = useRef<TerrainViewType | null>(null);
   const [mode, setMode] = useState<TerrainMode>('loading');
-  const latest = useRef({ layers, onReady, onShown, onPick });
-  latest.current = { layers, onReady, onShown, onPick };
+  const latest = useRef({ layers, onReady, onShown, onPick, moving });
+  latest.current = { layers, onReady, onShown, onPick, moving };
 
   const paint = (): void => {
     const c = composer.current;
@@ -83,7 +89,7 @@ export default function Terrain({
             const { default: TerrainView } = await import('./TerrainView');
             if (cancelled || !host.current) return;
             view.current = new TerrainView(host.current, land, composer.current, {
-              autoRotate,
+              motion: latest.current.moving,
               onPick: (cell) => latest.current.onPick?.(cell),
             });
             next = '3d';
@@ -106,8 +112,12 @@ export default function Terrain({
       composer.current = null;
     };
     // The view is built once per mount; options are read through `latest`.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [flat]);
+
+  // Play and pause.
+  useEffect(() => {
+    view.current?.setMotion(moving);
+  }, [moving, mode]);
 
   // Redraw when the layers or the mode change.
   useEffect(() => {
@@ -146,17 +156,20 @@ export default function Terrain({
   }, [mode]);
 
   const live = mode === '3d' || mode === 'flat';
+  // A failed load with no poster shows a sentence, which a screen reader must read: no img role.
+  const failed = !poster && mode === 'poster' && Boolean(fallback);
   return (
     <div
       ref={host}
       className={`terrain terrain-${mode}${className ? ` ${className}` : ''}`}
-      role="img"
-      aria-label={label}
+      role={failed ? undefined : 'img'}
+      aria-label={failed ? undefined : label}
       data-mode={mode}
     >
       {poster && !live ? (
         <img className="terrain-poster" src={poster} alt="" decoding="async" />
       ) : null}
+      {failed ? <p className="terrain-fallback">{fallback}</p> : null}
       {mode === 'flat' ? <canvas ref={flatCanvas} className="terrain-canvas" /> : null}
     </div>
   );
