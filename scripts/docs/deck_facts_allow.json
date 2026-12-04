@@ -3,6 +3,17 @@
   "numbers": {
     "48": "slide 2 shows 48 real members of the demo ensemble as small multiples (bake_deck_data.THUMBS)",
     "120": "demo notes: stop the time slider at about step 120 (about 24 min); the step is in docs/demo.md, scenario 4",
-    "0,25": "the model slide's illustrative uphill slope (tan s), stated on the slide as an example input, not a report figure"
+    "0,25": "the model slide's illustrative uphill slope (tan s), stated on the slide as an example input, not a report figure",
+    "2027": "the title slide's school year 2026/2027 of the tournament",
+    "202": "the HTTP status 202 Accepted of POST /v1/runs (docs/api.md)",
+    "45": "a worker counts as gone after a 45 s old heartbeat (docs/api.md)",
+    "11449": "stack slide: lines of Python in the repository, counted on 4 December 2026",
+    "5515": "stack slide: lines of TypeScript, counted on 4 December 2026",
+    "4295": "stack slide: lines of JavaScript, counted on 4 December 2026",
+    "3805": "stack slide: lines of C++ and CUDA, counted on 4 December 2026",
+    "2636": "stack slide: lines of CSS, counted on 4 December 2026",
+    "694": "stack slide: lines of shell, PowerShell and SQL, counted on 4 December 2026",
+    "441": "close slide: the sum of the engineering slide's source test counts 76 + 155 + 152 + 58 (docs/testing.md)",
+    "42": "the demo ensemble's seed (bake_deck_data.py, meta.json demo.seed), named in the footnotes"
   }
 }

@@ -45,7 +45,8 @@ def _key(value: float) -> float:
 
 def _fields(slide: dict) -> list:
     return [("title", slide.get("title", "")), ("kicker", slide.get("kicker", "")), ("notes", slide.get("notes", ""))] + [
-        (f"text.{k}", v) for k, v in slide.get("text", {}).items()]
+        (f"text.{k}", v) for k, v in slide.get("text", {}).items()] + [
+        (f"foot.{i}", v) for i, v in enumerate(slide.get("foot", []))]
 
 
 HEDGES = {"само", "просто", "точно", "съвсем", "непременно"}

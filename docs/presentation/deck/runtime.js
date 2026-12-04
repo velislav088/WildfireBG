@@ -279,6 +279,17 @@
       stage.appendChild(el);
       const ctx = { copy: c, data: Deck.data, meta: Deck.meta, lib: Deck.lib, deck: Deck, index };
       const instance = def.mount(el, ctx);
+      // Footnotes: where the slide's numbers come from.
+      if (Array.isArray(c.foot) && c.foot.length) {
+        const ol = document.createElement('ol');
+        ol.className = 'footnotes';
+        for (const f of c.foot) {
+          const li = document.createElement('li');
+          li.textContent = f;
+          ol.appendChild(li);
+        }
+        el.appendChild(ol);
+      }
       if (c.seconds > 0) {
         const folio = document.createElement('div');
         folio.className = 'folio';

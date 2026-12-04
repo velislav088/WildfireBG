@@ -59,11 +59,16 @@ async function openDeck(browser, { width = 1920, height = 1080, reduced = false,
 }
 
 const state = (page) => page.evaluate(() => window.Deck.state());
-// Settled: no animation loop of the deck and no CSS transition or animation still running.
+// Settled: no animation loop of the deck and no CSS transition or animation still running. An
+// ambient loop (infinite iterations: the live dot, the system slide's wires) never ends, so it is not waited for.
 const settle = (page) =>
   page
     .waitForFunction(
-      () => window.Deck.state().loops === 0 && document.getAnimations().every((a) => a.playState !== 'running'),
+      () =>
+        window.Deck.state().loops === 0 &&
+        document
+          .getAnimations()
+          .every((a) => a.playState !== 'running' || a.effect?.getTiming().iterations === Infinity),
       null,
       { timeout: 30000 },
     )
