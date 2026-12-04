@@ -80,9 +80,9 @@
     "keyboardHelp": "Use arrow keys to move the map and + or − to zoom. Press Enter or Space to choose the point at the centre crosshair. You can also click the map. Tab moves to the zoom controls."
   },
   "relief": {
-    "label": "Relief of the landscape with the burn probability. Click the relief to choose an ignition point; the flat map also works from the keyboard.",
+    "label": "Relief in 3D with the burn probability. Click the relief to choose an ignition point; the flat map also works from the keyboard.",
     "loading": "Loading the relief…",
-    "switch": "View of the landscape",
+    "switch": "Map view",
     "flat": "Map",
     "relief": "3D relief",
     "use2017": "Use the assumed 2017 ignition point"

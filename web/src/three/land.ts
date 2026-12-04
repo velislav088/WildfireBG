@@ -14,6 +14,8 @@ export interface LandMeta {
   rows: number;
   cols: number;
   cell_size_m: number;
+  /** The grid's projection, `EPSG:326NN` (WGS 84 / UTM north). */
+  crs: string;
   bounds_utm: [number, number, number, number];
   elevation: { min: number; max: number };
   ignition: { row: number; col: number };

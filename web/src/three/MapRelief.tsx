@@ -7,17 +7,18 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { Point } from '../api/types';
-import type { Bounds } from '../map/bounds';
 import type { DecodedRaster } from '../map/decoder';
 import { applyFrame } from '../map/frame';
-import { cellToPoint, pointToCell } from './cells';
+import { cellToPoint, pointToPosition, reliefGrid, type Cell, type ReliefGrid } from './cells';
 import { Composer } from './compose';
 import { canUse3d, loadLand, type Land } from './land';
 import type TerrainViewType from './TerrainView';
 
 interface Props {
   landscape: string;
-  bounds: Bounds;
+  /** The landscape's own grid, which the baked relief halves. */
+  rows: number;
+  cols: number;
   point: Point | null;
   windSpeed: number | null;
   windToward: number | null;
@@ -29,7 +30,7 @@ interface Props {
 }
 
 export default function MapRelief(props: Props): JSX.Element {
-  const { landscape, bounds, point, windSpeed, windToward, raster, opacity } = props;
+  const { landscape, point, windSpeed, windToward, raster, opacity } = props;
   const { t } = useTranslation();
   const host = useRef<HTMLDivElement>(null);
   const composer = useRef<Composer | null>(null);
@@ -61,6 +62,7 @@ export default function MapRelief(props: Props): JSX.Element {
     void (async () => {
       try {
         const loaded = await loadLand(landscape);
+        if (!reliefGrid(loaded.meta)) throw new Error('The relief is not in UTM.');
         const { default: TerrainView } = await import('./TerrainView');
         if (cancelled || !host.current) return;
         composer.current = new Composer(loaded);
@@ -68,7 +70,7 @@ export default function MapRelief(props: Props): JSX.Element {
           zoom: true,
           onPick: (cell) => {
             const now = latest.current;
-            now.onSelect(cellToPoint(now.bounds, loaded.rows, loaded.cols, cell));
+            now.onSelect(landscapePoint(loaded, now.rows, now.cols, cell));
           },
         });
         setLand(loaded);
@@ -135,8 +137,9 @@ export default function MapRelief(props: Props): JSX.Element {
 
   useEffect(() => {
     if (!land) return;
-    view.current?.setIgnition(point ? pointToCell(bounds, land.rows, land.cols, point) : null);
-  }, [land, point, bounds]);
+    const grid = reliefGrid(land.meta) as ReliefGrid;
+    view.current?.setIgnition(point ? pointToPosition(grid, point) : null);
+  }, [land, point]);
 
   useEffect(() => {
     if (land) view.current?.setWind(windSpeed, windToward);
@@ -202,14 +205,12 @@ export function ReliefSwitch({
 /** Chooses the ignition point assumed for the 2017 fire, the one the deck and /kresna use. */
 export function ReliefIgnition({
   landscape,
-  bounds,
   rows,
   cols,
   disabled,
   onSelect,
 }: {
   landscape: string;
-  bounds: Bounds;
   /** The landscape's own grid, which the baked relief halves. */
   rows: number;
   cols: number;
@@ -229,21 +230,30 @@ export function ReliefIgnition({
       cancelled = true;
     };
   }, [landscape]);
-  if (!land) return null;
-  const factor = rows / land.rows;
-  const { row, col } = land.meta.ignition;
+  if (!land || !reliefGrid(land.meta)) return null;
   return (
     <button
       type="button"
       className="quiet-button relief-ignition"
       disabled={disabled}
-      onClick={() =>
-        onSelect(
-          cellToPoint(bounds, rows, cols, { row: row * factor, col: col * (cols / land.cols) }),
-        )
-      }
+      onClick={() => onSelect(landscapePoint(land, rows, cols, land.meta.ignition))}
     >
       {t('relief.use2017')}
     </button>
   );
+}
+
+/**
+ * A cell of the relief as a point on the landscape's own grid. The bake halves the grid, so the
+ * centre of a relief cell is a corner of four landscape cells; the point is put in the north-west
+ * one's centre, so the engine never has to choose between two cells.
+ */
+function landscapePoint(land: Land, rows: number, cols: number, cell: Cell): Point {
+  const grid = reliefGrid(land.meta, rows, cols) as ReliefGrid;
+  const fr = rows / land.rows;
+  const fc = cols / land.cols;
+  return cellToPoint(grid, {
+    row: Math.floor(cell.row * fr + (fr - 1) / 2),
+    col: Math.floor(cell.col * fc + (fc - 1) / 2),
+  });
 }

@@ -20,8 +20,12 @@ export async function twoLandscapes(page: Page): Promise<void> {
             ...landscape,
             id: 'kresna',
             name: 'Kresna Gorge',
-            origin: { lat: 41.87, lon: 23.05 },
-            bounds: { south: 41.852752, west: 23.05, north: 41.87, east: 23.073162 },
+            // The real grid (512 x 512 cells of 30 m in UTM 34N), so the baked relief and its
+            // assumed 2017 ignition point fall inside it (T-088).
+            rows: 512,
+            cols: 512,
+            origin: { lat: 41.870869, lon: 23.059604 },
+            bounds: { south: 41.72916, west: 23.055179, north: 41.870869, east: 23.244562 },
           },
         ],
       }),

@@ -638,7 +638,6 @@ export default function App({ api, mock = false }: Props): JSX.Element {
                         <Suspense fallback={null}>
                           <ReliefIgnition
                             landscape={landscape}
-                            bounds={view}
                             rows={item.rows}
                             cols={item.cols}
                             disabled={busy}
@@ -851,7 +850,8 @@ export default function App({ api, mock = false }: Props): JSX.Element {
           <Suspense fallback={null}>
             <MapRelief
               landscape={landscape}
-              bounds={view}
+              rows={item.rows}
+              cols={item.cols}
               point={point}
               windSpeed={speed.trim() !== '' && Number(speed) >= 0 ? Number(speed) : null}
               windToward={windToward}
