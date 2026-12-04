@@ -113,22 +113,24 @@ test.describe('home: the document language', () => {
   });
 });
 
-test.describe('home: the ignition marker is on the ignition point of the image', () => {
+// T-088 replaced the still and its ignition dot with the relief, which draws the ignition itself.
+test.describe('home: the relief replaces the still and fits the figure', () => {
   test.use({ locale: 'en' });
   for (const width of [360, 760, 1280]) {
     test(`${width} px`, async ({ page }) => {
       await page.setViewportSize({ width, height: 800 });
       await mockApi(page);
       await page.goto('/');
-      const image = page.locator('.home-figure-frame img');
-      await expect(image).toBeVisible();
-      const picture = (await image.boundingBox())!;
-      const marker = (await page.locator('.home-ignition').boundingBox())!;
-      // The point in the figure is (199, 123) of 312 x 305; the marker's centre must lie on it.
-      const x = picture.x + (picture.width * 199) / 312;
-      const y = picture.y + (picture.height * 123) / 305;
-      expect(Math.abs(marker.x + marker.width / 2 - x)).toBeLessThanOrEqual(1);
-      expect(Math.abs(marker.y + marker.height / 2 - y)).toBeLessThanOrEqual(1);
+      const relief = page.locator('.home-figure .terrain');
+      await expect(relief).toHaveAttribute('data-mode', /^(3d|flat)$/);
+      await expect(page.locator('.terrain-poster')).toHaveCount(0);
+      const figure = (await page.locator('.home-figure').boundingBox())!;
+      const box = (await relief.boundingBox())!;
+      expect(box.width).toBeGreaterThan(0);
+      expect(box.x + box.width).toBeLessThanOrEqual(figure.x + figure.width + 1);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+        true,
+      );
     });
   }
 });

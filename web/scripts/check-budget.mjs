@@ -30,6 +30,8 @@ const PAGES = {
   guide: /^assets\/Learn-.*\.js$/,
   how: /^assets\/Learn-.*\.js$/,
   method: /^assets\/Learn-.*\.js$/,
+  // Kresna 2017 (T-088) is a fourth reading page in the same frame.
+  kresna: /^assets\/Learn-.*\.js$/,
 };
 // Chunks that a page loads on demand but renders on its first screen, before any result exists.
 // They are requested at once, so they count. WindControls (T-035) is the wind step's compass and
@@ -39,6 +41,7 @@ const FIRST_SCREEN_LAZY = {
   guide: [/^assets\/Guide-.*\.js$/],
   how: [/^assets\/HowItWorks-.*\.js$/],
   method: [/^assets\/Method-.*\.js$/],
+  kresna: [/^assets\/Kresna-.*\.js$/],
 };
 const web = fileURLToPath(new URL('..', import.meta.url));
 const given = process.argv.indexOf('--dist');

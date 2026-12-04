@@ -1408,27 +1408,88 @@ kbd {
   background: var(--surface);
   box-shadow: var(--shadow-float);
 }
-.home-figure-frame {
-  /* As large as the image and no larger, so the ignition marker's percentages are the image's. */
+/* The relief (T-088): a square stage; the poster fills it until the terrain is drawn. */
+.terrain {
   position: relative;
-  width: fit-content;
-  max-width: 100%;
-  margin-inline: auto;
+  overflow: hidden;
+  aspect-ratio: 1;
+  border-radius: var(--radius-lg);
+  background: var(--paper);
+  /* A vertical swipe scrolls and a pinch zooms the page; TerrainView sets the same on its canvas. */
+  touch-action: pan-y pinch-zoom;
 }
-.home-figure-frame img {
+.terrain-poster,
+.terrain-canvas {
+  position: absolute;
+  inset: 0;
   display: block;
-  max-width: 100%;
-  height: auto;
+  width: 100%;
+  height: 100%;
+}
+.terrain-poster {
+  object-fit: contain;
   image-rendering: pixelated;
 }
-.home-ignition {
+.terrain-fallback {
   position: absolute;
-  width: 14px;
-  height: 14px;
-  transform: translate(-50%, -50%);
-  border: 2px solid var(--marker-ring);
+  inset: 0;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  padding: var(--space-5);
+  color: var(--ink-3);
+  font-size: var(--text-sm);
+  text-align: center;
+}
+.terrain-3d {
+  cursor: grab;
+}
+.terrain-3d:active {
+  cursor: grabbing;
+}
+.relief-replay {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  margin-top: var(--space-4);
+}
+.relief-play {
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--field-border);
   border-radius: var(--radius-round);
-  background: var(--ember);
+  background: var(--field);
+  color: var(--ink);
+  cursor: pointer;
+}
+.relief-play:hover {
+  background: var(--fill-hover);
+}
+.relief-play svg {
+  width: var(--space-4);
+  height: var(--space-4);
+  fill: currentColor;
+}
+.relief-time input {
+  width: 100%;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  accent-color: var(--action);
+}
+.relief-readout {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-4);
+  color: var(--ink-2);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
 }
 .home-legend {
   margin-top: var(--space-4);

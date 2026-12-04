@@ -8,7 +8,12 @@
       "alt": "Burn probability around an ignition point in the Kresna Gorge: yellow where nearly every simulated fire arrived, dark purple where few did.",
       "caption": "Kresna Gorge. {{members}} simulated fires, wind {{speed}} m/s toward {{direction}}°.",
       "legend": "Burn probability",
-      "ignition": "Ignition point"
+      "ignition": "Ignition point",
+      "play": "Play the spread",
+      "pause": "Pause",
+      "time": "Time since ignition",
+      "area": "{{area}} ha reached by at least one run",
+      "drag": "Drag to turn the relief."
     },
     "how": {
       "title": "How it works",
@@ -40,6 +45,7 @@
       "guide": "Guide: how to use the map",
       "how": "How the model works",
       "method": "Method and validation",
+      "kresna": "The Kresna Gorge fire of 2017, in relief",
       "cluster": "Watch the cluster compute",
       "title": "Read more",
       "source": "Source code",
