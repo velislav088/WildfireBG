@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// The frame of the three reading pages (T-067): the guide, how the model works, and the method
-// and its validation. The frame (header, page links, the way on) is one lazy chunk; each page is
-// another, with its own text file. The home and map pages load none of it (src/Root.tsx).
+// The frame of the reading pages (T-067, T-088): the guide, how the model works, the method and its
+// validation, and the Kresna 2017 comparison. The frame (header, page links, the way on) is one lazy
+// chunk; each page is another, with its own text file. The home and map pages load none of it
+// (src/Root.tsx).
 import { Suspense, lazy, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import i18n from '../i18n';
@@ -15,19 +16,21 @@ import './learn.css';
 i18n.addResourceBundle('en', 'translation', en, true, true);
 i18n.addResourceBundle('bg', 'translation', bg, true, true);
 
-export type LearnPage = 'guide' | 'how' | 'method';
+export type LearnPage = 'guide' | 'how' | 'method' | 'kresna';
 
 export const PAGE_PATHS: Record<LearnPage, string> = {
   guide: '/guide',
   how: '/how-it-works',
   method: '/method',
+  kresna: '/kresna',
 };
-const ORDER: LearnPage[] = ['guide', 'how', 'method'];
+const ORDER: LearnPage[] = ['guide', 'how', 'method', 'kresna'];
 
 const PAGES = {
   guide: lazy(() => import('./Guide')),
   how: lazy(() => import('./HowItWorks')),
   method: lazy(() => import('./Method')),
+  kresna: lazy(() => import('./Kresna')),
 };
 
 export default function Learn({ page }: { page: LearnPage }): JSX.Element {

@@ -1,0 +1,163 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// A landscape in relief (T-088). The poster (a still of the same run) is the first paint and stays
+// as the fallback when the data cannot load. Then the baked terrain loads, and with WebGL on a
+// capable device three.js is imported on demand (TerrainView.ts); without it the same texture is
+// drawn flat. Reduced motion stops the turning and the pulse; the replay step is the parent's.
+import { useEffect, useRef, useState } from 'react';
+import { Composer, type Layers } from './compose';
+import { canUse3d, loadLand, type Land } from './land';
+import type TerrainViewType from './TerrainView';
+
+export type TerrainMode = 'loading' | '3d' | 'flat' | 'poster';
+
+export interface TerrainProps {
+  layers: Layers;
+  poster?: string;
+  label: string;
+  autoRotate?: boolean;
+  /** Force the flat view, as a test or a weak device would get it. */
+  flat?: boolean;
+  onReady?: (land: Land, mode: TerrainMode) => void;
+  onShown?: (cells: number) => void;
+  onPick?: (cell: { row: number; col: number }) => void;
+  className?: string;
+}
+
+function drawFlat(canvas: HTMLCanvasElement, composer: Composer): void {
+  const host = canvas.parentElement;
+  if (!host) return;
+  const w = host.clientWidth;
+  const h = host.clientHeight;
+  if (!w || !h) return;
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  canvas.width = w * dpr;
+  canvas.height = h * dpr;
+  const g = canvas.getContext('2d')!;
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  g.clearRect(0, 0, w, h);
+  const s = Math.min(w / composer.canvas.width, h / composer.canvas.height);
+  const dw = composer.canvas.width * s;
+  const dh = composer.canvas.height * s;
+  g.drawImage(composer.canvas, (w - dw) / 2, (h - dh) / 2, dw, dh);
+}
+
+export default function Terrain({
+  layers,
+  poster,
+  label,
+  autoRotate = false,
+  flat = false,
+  onReady,
+  onShown,
+  onPick,
+  className,
+}: TerrainProps): JSX.Element {
+  const host = useRef<HTMLDivElement>(null);
+  const flatCanvas = useRef<HTMLCanvasElement>(null);
+  const composer = useRef<Composer | null>(null);
+  const view = useRef<TerrainViewType | null>(null);
+  const [mode, setMode] = useState<TerrainMode>('loading');
+  const latest = useRef({ layers, onReady, onShown, onPick });
+  latest.current = { layers, onReady, onShown, onPick };
+
+  const paint = (): void => {
+    const c = composer.current;
+    if (!c) return;
+    c.draw(latest.current.layers);
+    latest.current.onShown?.(c.shown);
+    if (view.current) view.current.refresh();
+    else if (flatCanvas.current) drawFlat(flatCanvas.current, c);
+  };
+
+  // Load once, after the first paint.
+  useEffect(() => {
+    let cancelled = false;
+    const start = async (): Promise<void> => {
+      try {
+        const land = await loadLand();
+        if (cancelled || !host.current) return;
+        composer.current = new Composer(land);
+        let next: TerrainMode = 'flat';
+        if (!flat && canUse3d()) {
+          try {
+            const { default: TerrainView } = await import('./TerrainView');
+            if (cancelled || !host.current) return;
+            view.current = new TerrainView(host.current, land, composer.current, {
+              autoRotate,
+              onPick: (cell) => latest.current.onPick?.(cell),
+            });
+            next = '3d';
+          } catch {
+            next = 'flat';
+          }
+        }
+        setMode(next);
+        latest.current.onReady?.(land, next);
+      } catch {
+        if (!cancelled) setMode('poster');
+      }
+    };
+    const idle = window.requestIdleCallback ?? ((fn: () => void) => window.setTimeout(fn, 1));
+    idle(() => void start());
+    return () => {
+      cancelled = true;
+      view.current?.dispose();
+      view.current = null;
+      composer.current = null;
+    };
+    // The view is built once per mount; options are read through `latest`.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [flat]);
+
+  // Redraw when the layers or the mode change.
+  useEffect(() => {
+    if (mode === '3d' || mode === 'flat') paint();
+  }, [mode, layers.step, layers.scar, layers.ignition]);
+
+  // The flat view follows the size of its box.
+  useEffect(() => {
+    if (mode !== 'flat' || !host.current) return;
+    const observer = new ResizeObserver(() => {
+      if (flatCanvas.current && composer.current) drawFlat(flatCanvas.current, composer.current);
+    });
+    observer.observe(host.current);
+    return () => observer.disconnect();
+  }, [mode]);
+
+  // The theme: the page's choice (data-theme) or the system's.
+  useEffect(() => {
+    if (mode !== '3d' && mode !== 'flat') return;
+    const retheme = (): void => {
+      composer.current?.retheme();
+      view.current?.retheme();
+      paint();
+    };
+    const observer = new MutationObserver(retheme);
+    observer.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['data-theme'],
+    });
+    const media = window.matchMedia('(prefers-color-scheme: dark)');
+    media.addEventListener('change', retheme);
+    return () => {
+      observer.disconnect();
+      media.removeEventListener('change', retheme);
+    };
+  }, [mode]);
+
+  const live = mode === '3d' || mode === 'flat';
+  return (
+    <div
+      ref={host}
+      className={`terrain terrain-${mode}${className ? ` ${className}` : ''}`}
+      role="img"
+      aria-label={label}
+      data-mode={mode}
+    >
+      {poster && !live ? (
+        <img className="terrain-poster" src={poster} alt="" decoding="async" />
+      ) : null}
+      {mode === 'flat' ? <canvas ref={flatCanvas} className="terrain-canvas" /> : null}
+    </div>
+  );
+}

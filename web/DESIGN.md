@@ -354,3 +354,26 @@ budget of 126 KiB. Screenshots: `docs/demo/screenshots/learn-v1/`.
   16 px.
 - **The command menu gives focus back** to the control that opened it when it closes without
   running a command that moves focus.
+
+### The relief (T-088)
+
+- **One bold moment: the Kresna tile in relief.** The home page's figure and the new page
+  `/kresna` ("The Kresna fire", the fourth reading page) show the tile as a lit diorama
+  (three.js), with the main run's burn probability draped over it. On the home page the run replays
+  once on arrival, by its mean arrival time, and then waits for the play button or the time slider
+  (`formatMoment`, so the time scale still has one home). Under reduced motion it neither replays
+  nor turns, and the ignition's pulse stops. On `/kresna` the observed 2017 burned area is a dashed
+  `--ink` line over the prediction, with switches for both layers.
+- **The data is static, not the API's.** The API serves no elevation (contract v1), so
+  `scripts/docs/bake_web_terrain.py` bakes the deck's engine data into `public/terrain/kresna/`
+  (182 KiB): 256 × 256 cells of 60 m, the 16-bit values packed as two 8-bit channels because a
+  canvas reads PNGs at 8 bits.
+- **Colours.** Ember is the ignition marker; viridis is the probability; `--ink` draws the wind arrow
+  and the scar; the diorama's sides are `--rule` and the clear colour is `--paper`, read from the
+  tokens at run time and again on a theme change. The fuel tint under the hillshade is a data colour,
+  like viridis, and never appears in the chrome.
+- **Loading.** The still of the same run (`home-result.png`) is the first paint. The terrain loads
+  after it (`requestIdleCallback`), and three.js is imported only when WebGL is there and the device
+  is not weak (`canUse3d`), as its own chunk (about 125 KiB gzip) outside every first screen. Without
+  it the same texture is drawn flat, so both views say the same thing. The wheel scrolls the page,
+  never the relief; dragging turns it.

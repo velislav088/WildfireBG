@@ -39,10 +39,11 @@ const en = (value: number, digits = 0): string =>
   }).format(value);
 
 describe('routes', () => {
-  it('maps the three paths to their pages, with or without a trailing slash', () => {
+  it('maps the reading paths to their pages, with or without a trailing slash', () => {
     expect(routeOf('/guide')).toBe('guide');
     expect(routeOf('/how-it-works/')).toBe('how');
     expect(routeOf('/method')).toBe('method');
+    expect(routeOf('/kresna/')).toBe('kresna');
     expect(routeOf('/map')).toBe('map');
     expect(routeOf('/cluster')).toBe('cluster');
     expect(routeOf('/')).toBe('home');
@@ -217,7 +218,7 @@ describe('numbers', () => {
       return out;
     };
     for (const language of ['en', 'bg']) {
-      for (const file of ['learn', 'guide', 'how', 'method']) {
+      for (const file of ['learn', 'guide', 'how', 'method', 'kresna']) {
         const parsed: unknown = JSON.parse(read(`web/src/i18n/locales/${language}/${file}.json`));
         for (const [path, text] of strings(parsed, `${language}/${file}`, [])) {
           const bare = text.replace(/\{\{\w+\}\}/g, '').replace(names, '');
@@ -544,5 +545,21 @@ describe('the pages', () => {
     });
     expect(screen.getByText(/2175,6 ha/)).toBeInTheDocument();
     expect(screen.getByText(/Това е слабо съвпадение, а не валидиране\./)).toBeInTheDocument();
+  });
+});
+
+describe('the Kresna page (T-088)', () => {
+  it('shows the observed and predicted areas and the three scores, from facts.ts', async () => {
+    const { default: Kresna } = await import('../learn/Kresna');
+    render(<Kresna />);
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(String(KRESNA.year));
+    expect(screen.getByText(`${en(KRESNA.observedShortHa)} ha`)).toBeInTheDocument();
+    expect(
+      screen.getByText(`${en(KRESNA.predictedLowHa)} to ${en(KRESNA.predictedHighHa)} ha`),
+    ).toBeInTheDocument();
+    for (const value of [KRESNA.primaryJaccard, KRESNA.bestJaccard, KRESNA.fittedJaccard])
+      expect(screen.getByText(en(value, 2))).toBeInTheDocument();
+    // jsdom has no WebGL and no terrain files: the relief stays a labelled placeholder.
+    expect(screen.getByRole('img', { name: /Relief of the Kresna Gorge/ })).toBeInTheDocument();
   });
 });

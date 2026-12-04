@@ -24,9 +24,6 @@ export const FACTS = {
   overlapBest: 0.11,
 } as const;
 
-/** Where the ignition of the hero figure lies in the image, as fractions of its width and height. */
-export const FIGURE_IGNITION = { x: 199 / 312, y: 123 / 305 } as const;
-
 const REPOSITORY = 'https://github.com/velislav088/WildfireBG';
 export const LINKS = {
   source: REPOSITORY,

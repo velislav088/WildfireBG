@@ -6,12 +6,11 @@ import { useTranslation } from 'react-i18next';
 import i18n from '../i18n';
 import en from '../i18n/locales/en/home.json';
 import bg from '../i18n/locales/bg/home.json';
-import { legendGradient } from '../map/colorRamp';
 import { Link } from '../router';
 import LanguageSelect from '../ui/LanguageSelect';
 import ThemeButton from '../ui/ThemeButton';
-import figure from '../assets/home-result.png';
-import { FACTS, FIGURE_IGNITION, LINKS } from './content';
+import { FACTS, LINKS } from './content';
+import HomeRelief from './HomeRelief';
 
 // The home page's text is its own file, loaded with the page and not with the first screen.
 i18n.addResourceBundle('en', 'translation', en, true, true);
@@ -65,37 +64,7 @@ export default function Home(): JSX.Element {
               <p className="home-disclaimer">{t('home.disclaimer')}</p>
             </div>
           </div>
-          <figure className="home-figure">
-            <div className="home-figure-frame">
-              <img
-                src={figure}
-                alt={t('home.figure.alt')}
-                width={312}
-                height={305}
-                decoding="async"
-              />
-              <span
-                className="home-ignition"
-                role="img"
-                aria-label={t('home.figure.ignition')}
-                style={{ left: `${FIGURE_IGNITION.x * 100}%`, top: `${FIGURE_IGNITION.y * 100}%` }}
-              />
-            </div>
-            <div className="home-legend" role="img" aria-label={t('home.figure.legend')}>
-              <span className="legend" style={{ background: legendGradient }} />
-              <span className="legend-ticks">
-                <span>{format(0)}%</span>
-                <span>{format(100)}%</span>
-              </span>
-            </div>
-            <figcaption>
-              {t('home.figure.caption', {
-                members: format(FACTS.members),
-                speed: format(FACTS.figureWindSpeed),
-                direction: format(FACTS.figureWindToward),
-              })}
-            </figcaption>
-          </figure>
+          <HomeRelief format={format} />
         </section>
 
         <section className="home-section" aria-labelledby="home-how">
@@ -149,6 +118,7 @@ export default function Home(): JSX.Element {
                 ['guide', '/guide'],
                 ['how', '/how-it-works'],
                 ['method', '/method'],
+                ['kresna', '/kresna'],
                 ['cluster', '/cluster'],
               ] as const
             ).map(([key, to]) => (
