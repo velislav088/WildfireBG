@@ -1819,11 +1819,15 @@ html.frames .gpu-facts {
 html.print .k-live::before {
   animation: none;
 }
+/* The .pptx frames (build_pptx.py) keep only the drawings: the text, and the arrows between the
+   stack slide's columns, go back on top as real PowerPoint text; the footnotes as their own box. */
 html.frames .k-head,
 html.frames .k-props,
 html.frames .k-card,
 html.frames .k-glass,
-html.frames .k-steps {
+html.frames .k-steps,
+html.frames .stack-flow,
+html.frames .footnotes {
   visibility: hidden;
 }
 

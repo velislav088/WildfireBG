@@ -30,18 +30,23 @@ RULE = RGBColor(0xD7, 0xDA, 0xD9)
 # Where each slide's text sits on the stage (as in deck.css), and which copy keys it shows.
 LEFT, RIGHT, FULL = (72, 72, 760), (1088, 72, 760), (72, 72, 1776)
 LAYOUT = {
-    "open": (RIGHT, ["lead", "byline"]),
-    "problem": (LEFT, ["lead", "body", "hero", "caption", "honest"]),
+    "title": (LEFT, ["tagline", ("author", "klass"), ("school", "town"), ("supLabel", "supervisor"), "event", "year",
+                     "category"]),
+    "open": (RIGHT, ["lead", "byline", "place", "wind"]),
+    "problem": (LEFT, ["lead", "body", "hero", "caption", ("f0", "f0d"), ("f1", "f1d"), ("f2", "f2d"), "honest"]),
     "ensemble": (RIGHT, ["one", "two", "many", "count", "note"]),
     "model": (LEFT, ["lead", "formula", "calm", "windy", "uphill", "computed"]),
-    "demo": (LEFT, ["lead", ("s1", "s1d"), ("s2", "s2d"), ("s3", "s3d"), "cue", "fallback"]),
-    "system": (LEFT, ["lead", "b0", "b1", "b2", "b3"]),
-    "gpu": (LEFT, ["lead", ("b1hero", "b1"), ("b2hero", "b2"), ("b3hero", "b3"), "fit", "honest"]),
-    "kresna": (RIGHT, ["lead", "scar", "jaccard", ("j0", "v0"), ("j1", "v1"), ("j2", "v2"), "area", "verdict"]),
+    "demo": (LEFT, ["lead", ("s1", "s1d"), ("s2", "s2d"), ("s3", "s3d"), "w1", "w2", "w3", "cue", "fallback"]),
+    "system": (LEFT, ["lead", ("s1", "s1d"), ("s2", "s2d"), ("s3", "s3d"), ("s4", "s4d")]),
+    "stack": (FULL, ["lead", ("web", "webLang"), ("api", "apiLang"), ("engine", "engineLang"), ("data", "dataLang"),
+                     ("qa", "qaWhere"), "src"]),
+    "gpu": (LEFT, ["lead", "case", ("b1hero", "b1"), ("b2hero", "b2"), ("b3hero", "b3"), "fit", "honest"]),
+    "kresna": (RIGHT, ["lead", "scar", ("gap", "gapNote"), "jaccard", ("j0", "v0"), ("j1", "v1"), ("j2", "v2"), "area",
+                       "verdict"]),
     "engineering": (FULL, [("n1", "l1"), ("n2", "l2"), ("n3", "l3"), ("n4", "l4"), "tests", "hSec", "sec1", "sec2",
                            "sec3", "hStd", ("std1", "std2", "std3", "std4", "std5")]),
-    "limits": (FULL, ["hLimits", "i1", "i2", "i3", "i4", "i5", "hNext", "x1", "x2", "x3", "x4"]),
-    "close": (RIGHT, ["url", "licence"]),
+    "limits": (FULL, ["lead", "hLimits", "i1", "i2", "i3", "i4", "i5", "hNext", "x1", "x2", "x3", "x4"]),
+    "close": (RIGHT, [("n1", "l1"), ("n2", "l2"), ("n3", "l3"), ("n4", "l4"), "url", "licence"]),
     "b1": (FULL, ["i1", "i2", "i3", "i4", "i5", "i6"]),
     "b2": (FULL, ["hReal", "r1", "r2", "r3", "r4", "r5", "hSimple", "s1", "s2", "s3", "s4", "s5"]),
     "b3": (FULL, ["i1", "i2", "i3", "i4"]),
@@ -59,10 +64,11 @@ def load_copy() -> list:
 
 
 def line(text: dict, key) -> str:
+    # Lists in the copy are "|"-separated (the stack slide's languages): one line, comma-separated.
     if isinstance(key, tuple):
         sep = ", " if len(key) > 2 else ": "
-        return sep.join(text[k] for k in key)
-    return text[key]
+        return sep.join(text[k].replace("|", ", ") for k in key)
+    return text[key].replace("|", ", ")
 
 
 def add_slide(deck, c: dict, frame: Path | None) -> None:
@@ -73,7 +79,8 @@ def add_slide(deck, c: dict, frame: Path | None) -> None:
         slide.shapes.add_picture(str(frame), 0, 0, width=W, height=H)
     (x, y, w), keys = LAYOUT.get(c["id"], (FULL, []))
     lines = [line(c["text"], k) for k in keys if (all(i in c["text"] for i in k) if isinstance(k, tuple) else k in c["text"])]
-    height = H - 2 * Emu(int(72 * PX))
+    # Leave the foot of the slide to the footnotes.
+    height = H - 2 * Emu(int(72 * PX)) - (Emu(int(40 * PX)) if c.get("foot") else 0)
     if (x, y, w) != FULL:
         panel = slide.shapes.add_shape(MSO_SHAPE.ROUNDED_RECTANGLE, Emu(int(x * PX)), Emu(int(y * PX)),
                                        Emu(int(w * PX)), height)
@@ -98,6 +105,20 @@ def add_slide(deck, c: dict, frame: Path | None) -> None:
         r = p.add_run()
         r.text = text
         r.font.name, r.font.size, r.font.color.rgb = FONT, Pt(size), INK2
+    foot = c.get("foot") or []
+    if foot:
+        # The footnotes, numbered as on the stage, in a box under the text (deck.css: .footnotes).
+        note = slide.shapes.add_textbox(Emu(int(60 * PX)), H - Emu(int(76 * PX)), W - Emu(int(240 * PX)),
+                                        Emu(int(60 * PX)))
+        note.text_frame.word_wrap = True
+        # A surface fill keeps the notes legible where the frame has a map under them.
+        note.fill.solid()
+        note.fill.fore_color.rgb = SURFACE
+        for i, text in enumerate(foot, 1):
+            p = note.text_frame.paragraphs[0] if i == 1 else note.text_frame.add_paragraph()
+            r = p.add_run()
+            r.text = f"{i} {text}"
+            r.font.name, r.font.size, r.font.color.rgb = FONT, Pt(9), INK2
     slide.notes_slide.notes_text_frame.text = c["notes"]
 
 
