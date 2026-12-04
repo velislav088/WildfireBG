@@ -78,6 +78,8 @@ export interface Layers {
   step: number;
   scar: boolean;
   ignition: boolean;
+  /** A run's result from the map page, already in the burn-probability colours, on the same extent. */
+  result?: { source: CanvasImageSource; opacity: number } | null;
 }
 
 /** Draws the scar rings, in cell units multiplied by `scale`. Each point is [row, column]. */
@@ -129,6 +131,12 @@ export class Composer {
     this.shown = paintReplay(land, layers.step, this.image.data);
     this.overlay.getContext('2d')!.putImageData(this.image, 0, 0);
     g.drawImage(this.overlay, 0, 0, this.canvas.width, this.canvas.height);
+    if (layers.result) {
+      g.save();
+      g.globalAlpha = layers.result.opacity;
+      g.drawImage(layers.result.source, 0, 0, this.canvas.width, this.canvas.height);
+      g.restore();
+    }
     if (layers.scar) {
       g.save();
       drawRings(g, land.meta.scar.rings, scale);

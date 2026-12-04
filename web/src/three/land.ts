@@ -176,19 +176,5 @@ export function loadLand(name = 'kresna'): Promise<Land> {
   return pending;
 }
 
-/** WebGL is there and the device is not a weak one; a projector laptop gets the flat view. */
-export function canUse3d(): boolean {
-  if (typeof window === 'undefined' || typeof document === 'undefined') return false;
-  const nav = navigator as Navigator & { deviceMemory?: number };
-  if (
-    (nav.deviceMemory !== undefined && nav.deviceMemory <= 2) ||
-    (nav.hardwareConcurrency || 4) <= 2
-  )
-    return false;
-  try {
-    const canvas = document.createElement('canvas');
-    return Boolean(canvas.getContext('webgl2') ?? canvas.getContext('webgl'));
-  } catch {
-    return false;
-  }
-}
+// Kept in cells.ts, which the map page's first screen loads without the rest of this module.
+export { canUse3d } from './cells';
