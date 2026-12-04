@@ -32,6 +32,24 @@
 
 - none (no ADR). The 3D data is static and baked; the API contract is unchanged.
 
+## Review and merge (evening of 4 December)
+
+Both pull requests were reviewed by Codex (`codex exec -s read-only`) and merged by squash under
+"Merging until 4 December" with green checks: #200 (deck, WIL-137) and #201 (relief, WIL-130),
+three rounds each. #202 (opentelemetry-api below 1.46) unblocked CI first.
+
+- #200: the `.pptx` export now follows the redesign. `build_pptx.py` has a layout for every slide,
+  the stack slide lists each part's tools and the lines per language, footnotes go in their own box,
+  and the body size is chosen so the text fits above them (`fit`). `html.frames` hides the text
+  columns of the problem, demo, Kresna and limits slides; the GPU engine cards keep their maps.
+- #201: the relief turns and pulses only while the replay plays (`/kresna` never moves on its own);
+  `touch-action: pan-y pinch-zoom`; the bake stores every burned cell as at least 1, so the finished
+  replay reaches the 5,453 ha of `meta.json` (`test_bake_web_terrain.py`); `/kresna` shows a sentence
+  when the terrain cannot load; the fetches are in `web/src/api/terrain.ts`.
+- Answered, not changed: rotating the relief needs a pointer (Codex, non-blocking). The rotation is
+  decorative; the replay's play button, time slider and the `/kresna` checkboxes carry the content.
+- A Codex run started in the background without `< /dev/null` waits on stdin forever.
+
 ## Contracts touched
 
 - `docs/engine-interface.md`: none
@@ -42,7 +60,8 @@
 
 - Deck: `deck_facts.py` OK; `test_deck_facts.py` and `test_build_deck.py` 20 passed;
   `check_js_model.mjs` PASS; `check_deck.mjs --no-shots` (all four sizes, light and dark) 31/31 passed.
-  `test_build_pptx.py` was not run: it needs `build_deck.py --frames` first.
+  After the review: `build_deck.py --frames`, then `test_build_pptx.py`, `test_build_deck.py` and
+  `test_deck_facts.py` 29 passed; all 16 exported slides checked by eye in PowerPoint.
 - Web: lint, typecheck, `vitest` 232 passed, `check:tokens`, `check:locales` (457 keys),
   `check:budget` (home 78.2, kresna 78.9, map 125.6 of 126 KiB gzip). Playwright: the new
   `e2e/kresna.e2e.ts` (the phone cases allow 60 s: software WebGL is slow headless) with
@@ -53,7 +72,6 @@
 
 - The map's first screen is at 125.6 of 126 KiB: the next byte added to the entry needs a decision
   on the budget.
-- Agents may merge only until 4 December: both pull requests wait for the maintainer.
 
 ## Proposals outside scope
 
@@ -62,10 +80,10 @@
 
 ## Next three actions
 
-1. [maintainer] [WIL-130 T-088] Review and merge the website PR, then deploy and smoke-test `/` and
-   `/kresna` on the public URL, once with WebGL turned off.
-2. [maintainer] [WIL-137 T-091] Review and merge the deck PR; rehearse on the projector laptop.
-3. [claude] Render the deck frames (`build_deck.py --frames`) and run `test_build_pptx.py`.
+1. [maintainer] Deploy `main` and smoke-test `/` and `/kresna` on the public URL, once with WebGL
+   turned off.
+2. [maintainer] Rehearse the deck on the projector laptop; open the exported `.pptx` once.
+3. [maintainer] From 5 December every merge is the maintainer's: agents only open pull requests.
 
 ## Notes for the next session
 
