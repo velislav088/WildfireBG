@@ -43,6 +43,8 @@ export interface ViewOptions {
    * moves the camera; never under reduced motion. Off, the relief only moves when it is dragged.
    */
   motion?: boolean;
+  /** Let the wheel and a pinch zoom the relief (the map page, which has no page to scroll). */
+  zoom?: boolean;
   onPick?: (cell: { row: number; col: number }) => void;
 }
 
@@ -58,6 +60,7 @@ export default class TerrainView {
   private readonly ring: Mesh<RingGeometry, MeshBasicMaterial>;
   private readonly emberMaterial = new MeshBasicMaterial();
   private readonly arrowMaterial = new MeshLambertMaterial();
+  private readonly arrow = new Group();
   private readonly mesh: Mesh;
   private readonly resizeObserver: ResizeObserver;
   private readonly visibility: IntersectionObserver;
@@ -132,8 +135,8 @@ export default class TerrainView {
     this.controls.minDistance = 120;
     this.controls.maxDistance = 900;
     this.controls.enablePan = false;
-    // The wheel scrolls the page, not the relief: a page must never trap the reader's scroll.
-    this.controls.enableZoom = false;
+    // On a reading page the wheel scrolls the page, never the relief; only the map page zooms.
+    this.controls.enableZoom = Boolean(options.zoom);
     this.controls.autoRotateSpeed = 0.35;
     // OrbitControls sets touch-action: none, which traps a phone's scroll and pinch zoom on the
     // relief. A vertical swipe scrolls and a pinch zooms the page; a sideways drag turns the relief.
@@ -232,20 +235,32 @@ export default class TerrainView {
 
   /** The wind as an arrow floating over the north-west corner, pointing where the wind blows. */
   private addWind(): void {
-    const { speed_ms, toward_deg } = this.land.meta.wind;
-    if (speed_ms <= 0) return;
     const shaft = new Mesh(new CylinderGeometry(1.2, 1.2, 36, 12), this.arrowMaterial);
     shaft.rotation.x = Math.PI / 2;
     const tip = new Mesh(new ConeGeometry(4.4, 12, 16), this.arrowMaterial);
     tip.rotation.x = -Math.PI / 2;
     tip.position.z = -24;
-    const arrow = new Group();
-    arrow.add(shaft, tip);
-    // Toward 0 degrees is north, which is -z here; the angle turns clockwise seen from above.
-    arrow.rotation.y = -(toward_deg * Math.PI) / 180;
+    this.arrow.add(shaft, tip);
     const { rows, cols } = this.land;
-    arrow.position.copy(this.world(rows * 0.1, cols * 0.1, 40));
-    this.scene.add(arrow);
+    this.arrow.position.copy(this.world(rows * 0.1, cols * 0.1, 40));
+    this.scene.add(this.arrow);
+    const { speed_ms, toward_deg } = this.land.meta.wind;
+    this.setWind(speed_ms, toward_deg);
+  }
+
+  /** Points the arrow where the wind blows; hides it in calm air or when the wind is not valid. */
+  setWind(speed: number | null, toward: number | null): void {
+    this.arrow.visible = speed !== null && toward !== null && speed > 0;
+    // Toward 0 degrees is north, which is -z here; the angle turns clockwise seen from above.
+    if (toward !== null) this.arrow.rotation.y = -(toward * Math.PI) / 180;
+    this.dirty = true;
+  }
+
+  /** Moves the ignition marker to a cell of the baked grid, or hides it. */
+  setIgnition(cell: { row: number; col: number } | null): void {
+    this.marker.visible = cell !== null;
+    if (cell) this.marker.position.copy(this.world(cell.row, cell.col));
+    this.dirty = true;
   }
 
   private bindPick(): void {

@@ -8,6 +8,7 @@ import type { Api, Landscape, Point } from './api/types';
 import MapView from './map/MapView';
 import OverlayControls from './map/OverlayControls';
 import { gridBounds, insideBounds, type Bounds } from './map/bounds';
+import { canUse3d, RELIEF_LANDSCAPES } from './three/cells';
 import type { DecodedRaster } from './map/decoder';
 import CommandMenu, { type Command } from './ui/CommandMenu';
 import { Link, navigate } from './router';
@@ -68,6 +69,11 @@ const WindControls = lazy(() => import('./map/WindControls'));
 // The result line and the list of recent runs load with the first result (T-037).
 const RunLine = lazy(() => import('./history/RunHistory').then((m) => ({ default: m.RunLine })));
 const RunList = lazy(() => import('./history/RunHistory').then((m) => ({ default: m.RunList })));
+// The relief of a landscape with baked terrain (T-088): its own chunk, and three.js after it.
+const relief = () => import('./three/MapRelief');
+const MapRelief = lazy(relief);
+const ReliefSwitch = lazy(() => relief().then((m) => ({ default: m.ReliefSwitch })));
+const ReliefIgnition = lazy(() => relief().then((m) => ({ default: m.ReliefIgnition })));
 
 function useMedia(query: string): boolean {
   const [matches, setMatches] = useState(() => window.matchMedia?.(query).matches ?? false);
@@ -89,6 +95,8 @@ export default function App({ api, mock = false }: Props): JSX.Element {
   const [landscapes, setLandscapes] = useState<Landscape[]>(() => cached ?? []);
   const [landscape, setLandscape] = useState(() => cached?.[0]?.id ?? '');
   const [point, setPoint] = useState<Point | null>(null);
+  // Without WebGL the relief is never mounted: the flat map is the view from the first paint.
+  const [reliefOn, setReliefOn] = useState(canUse3d);
   const [speed, setSpeed] = useState('6');
   const [direction, setDirection] = useState('225');
   const [simSteps, setSimSteps] = useState<number>(DEFAULT_STEPS);
@@ -171,6 +179,12 @@ export default function App({ api, mock = false }: Props): JSX.Element {
   }, [landscapes, landscape]);
 
   viewRef.current = view;
+  const item = landscapes.find((value) => value.id === landscape);
+  const hasRelief = view !== null && item !== undefined && RELIEF_LANDSCAPES.includes(landscape);
+  const windToward =
+    direction.trim() !== '' && Number(direction) >= 0 && Number(direction) <= 360
+      ? Number(direction)
+      : null;
 
   const snapshot = (): Snapshot => ({ landscape, point, run, submitted, raster });
   function offerUndo(message: string): void {
@@ -620,6 +634,17 @@ export default function App({ api, mock = false }: Props): JSX.Element {
                             })
                           : t('controls.selectPoint')}
                       </p>
+                      {hasRelief && view && (
+                        <Suspense fallback={null}>
+                          <ReliefIgnition
+                            landscape={landscape}
+                            rows={item.rows}
+                            cols={item.cols}
+                            disabled={busy}
+                            onSelect={select}
+                          />
+                        </Suspense>
+                      )}
                     </div>
                   </li>
                   <li className={stepClass(2)}>
@@ -821,22 +846,40 @@ export default function App({ api, mock = false }: Props): JSX.Element {
         </aside>
       </div>
       <main className="map-panel">
-        <MapView
-          view={view}
-          viewPending={landscapes.length === 0 && !errorCode}
-          point={point}
-          windToward={
-            direction.trim() !== '' && Number(direction) >= 0 && Number(direction) <= 360
-              ? Number(direction)
-              : null
-          }
-          onSelect={select}
-          raster={raster}
-          opacity={opacity}
-          onError={showError}
-        />
+        {hasRelief && view && reliefOn ? (
+          <Suspense fallback={null}>
+            <MapRelief
+              landscape={landscape}
+              rows={item.rows}
+              cols={item.cols}
+              point={point}
+              windSpeed={speed.trim() !== '' && Number(speed) >= 0 ? Number(speed) : null}
+              windToward={windToward}
+              raster={raster}
+              opacity={opacity}
+              onSelect={select}
+              onUnavailable={() => setReliefOn(false)}
+            />
+          </Suspense>
+        ) : (
+          <MapView
+            view={view}
+            viewPending={landscapes.length === 0 && !errorCode}
+            point={point}
+            windToward={windToward}
+            onSelect={select}
+            raster={raster}
+            opacity={opacity}
+            onError={showError}
+          />
+        )}
         {raster && <p className="map-notice">{t('app.notice')}</p>}
         <div className="map-actions">
+          {hasRelief && (
+            <Suspense fallback={null}>
+              <ReliefSwitch on={reliefOn} onChange={setReliefOn} />
+            </Suspense>
+          )}
           <button
             type="button"
             className="map-button command-trigger"

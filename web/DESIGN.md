@@ -255,7 +255,7 @@ and the map is unchanged. The menu is rendered only while it is open.
 
 | Measure                                   | Budget    | How it is checked                         |
 | ----------------------------------------- | --------- | ----------------------------------------- |
-| First-screen JavaScript, each page (gzip) | ≤ 126 KiB | `npm run check:budget` (deployment build) |
+| First-screen JavaScript, each page (gzip) | ≤ 131 KiB | `npm run check:budget` (deployment build) |
 | Lighthouse mobile performance, demo page  | ≥ 90      | Lighthouse 13, mobile preset, median of 5 |
 | Cumulative layout shift on load           | 0         | Lighthouse                                |
 | Frame rate of any animation (laptop)      | ≥ 50 fps  | rAF frame timing during each animation    |
@@ -274,6 +274,12 @@ be told. The check now builds and measures the deployment build itself (`VITE_AP
 the default build (no API address, demo mode), which is about 0.5 KiB smaller. Measured on the
 deployment build, the map was already 125.039 KiB on main before T-067 (124.510 on the default
 build); with T-067 it is 125.253 (124.754).
+
+On 5 December 2026 (T-088) the limit was raised from 126 to 131 KiB for the relief on the map page:
+Kresna, the landscape the live API lists first, now opens as a relief, so the relief's own chunk
+(the switch, the 2017 ignition button, the cell projection and the texture composer) is on the
+map's first screen, and it measures 130.971 KiB on the deployment build. three.js (about 125 KiB)
+stays out of every first screen.
 
 **How the budget is met:**
 
@@ -380,3 +386,14 @@ budget of 126 KiB. Screenshots: `docs/demo/screenshots/learn-v1/`.
   it the same texture is drawn flat, so both views say the same thing. The wheel scrolls the page,
   never the relief; dragging turns it. If the data cannot load the still stays, and `/kresna`, which
   has no still, says so in a sentence. The fetches are in `src/api/terrain.ts`.
+- **On the map page.** For a landscape with a baked relief (`RELIEF_LANDSCAPES` in
+  `src/three/cells.ts`, today only Kresna) the stage shows the relief instead of the flat map, in the
+  part of the stage the floating panel leaves free. A click on the relief chooses the ignition point;
+  the run's result, in the overlay's colours and opacity, is draped over it and follows the time
+  control. The wind arrow follows the wind fields. Here the wheel zooms, because the stage is not a
+  reading page. A switch beside the command button (`Map` / `3D relief`, `aria-pressed`) goes back to
+  the flat map, which stays the way to choose a point by keyboard and the view without WebGL (the
+  switch is then not shown). The ignition step offers the assumed 2017 ignition point as a button.
+  A point and a cell of the relief are converted through the bake's UTM grid (`src/three/cells.ts`),
+  as the API converts an ignition, not through the map's rectangle in degrees, which is up to about
+  400 m wider at the corners.

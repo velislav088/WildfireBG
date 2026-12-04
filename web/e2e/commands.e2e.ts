@@ -45,7 +45,9 @@ test.describe('command menu', () => {
     await expect(run.locator('kbd')).toHaveCount(2);
     await page.keyboard.press('Escape');
     await expect(menu).toBeHidden();
-    await page.getByRole('application', { name: en.map.label }).click();
+    // Kresna has a baked relief, which replaces the flat map where WebGL is there (T-088); its
+    // assumed 2017 ignition point is there with or without WebGL.
+    await page.getByRole('button', { name: en.relief.use2017 }).click();
     await page.keyboard.press('ControlOrMeta+k');
     await search.fill('run simulation');
     await page.keyboard.press('Enter');
