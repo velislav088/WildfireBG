@@ -136,8 +136,8 @@ export default class TerrainView {
     this.controls.enableZoom = false;
     this.controls.autoRotateSpeed = 0.35;
     // OrbitControls sets touch-action: none, which traps a phone's scroll and pinch zoom on the
-    // relief. A vertical swipe scrolls the page; a sideways drag still turns the relief.
-    this.renderer.domElement.style.touchAction = 'pan-y';
+    // relief. A vertical swipe scrolls and a pinch zooms the page; a sideways drag turns the relief.
+    this.renderer.domElement.style.touchAction = 'pan-y pinch-zoom';
     this.controls.addEventListener('start', () => {
       this.moved = true;
     });

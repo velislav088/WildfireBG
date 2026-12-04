@@ -365,7 +365,7 @@ budget of 126 KiB. Screenshots: `docs/demo/screenshots/learn-v1/`.
   only while the replay plays, so Pause stops every motion; under reduced motion nothing replays,
   turns or pulses. `/kresna` never moves on its own. Its observed 2017 burned area is a dashed
   `--ink` line over the prediction, with switches for both layers. A vertical swipe on the relief
-  scrolls the page (`touch-action: pan-y`).
+  scrolls the page and a pinch zooms it (`touch-action: pan-y pinch-zoom`).
 - **The data is static, not the API's.** The API serves no elevation (contract v1), so
   `scripts/docs/bake_web_terrain.py` bakes the deck's engine data into `public/terrain/kresna/`
   (182 KiB): 256 × 256 cells of 60 m, the 16-bit values packed as two 8-bit channels because a

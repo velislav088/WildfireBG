@@ -1415,8 +1415,8 @@ kbd {
   aspect-ratio: 1;
   border-radius: var(--radius-lg);
   background: var(--paper);
-  /* A vertical swipe scrolls the page; TerrainView sets the same on its canvas. */
-  touch-action: pan-y;
+  /* A vertical swipe scrolls and a pinch zooms the page; TerrainView sets the same on its canvas. */
+  touch-action: pan-y pinch-zoom;
 }
 .terrain-poster,
 .terrain-canvas {
