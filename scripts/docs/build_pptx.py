@@ -38,9 +38,10 @@ LAYOUT = {
     "model": (LEFT, ["lead", "formula", "calm", "windy", "uphill", "computed"]),
     "demo": (LEFT, ["lead", ("s1", "s1d"), ("s2", "s2d"), ("s3", "s3d"), "w1", "w2", "w3", "cue", "fallback"]),
     "system": (LEFT, ["lead", ("s1", "s1d"), ("s2", "s2d"), ("s3", "s3d"), ("s4", "s4d")]),
-    "stack": (FULL, ["lead", ("web", "webLang"), ("api", "apiLang"), ("engine", "engineLang"), ("data", "dataLang"),
-                     ("qa", "qaWhere"), "src"]),
-    "gpu": (LEFT, ["lead", "case", ("b1hero", "b1"), ("b2hero", "b2"), ("b3hero", "b3"), "fit", "honest"]),
+    "stack": (FULL, ["lead", ("web", "webLang", "webTools"), ("api", "apiLang", "apiTools"),
+                     ("engine", "engineLang", "engineTools"), ("data", "dataLang", "dataTools"),
+                     ("qa", "qaWhere", "qaTools"), "langs", "src"]),
+    "gpu": (RIGHT, ["lead", "case", ("b1hero", "b1"), ("b2hero", "b2"), ("b3hero", "b3"), "fit", "honest"]),
     "kresna": (RIGHT, ["lead", "scar", ("gap", "gapNote"), "jaccard", ("j0", "v0"), ("j1", "v1"), ("j2", "v2"), "area",
                        "verdict"]),
     "engineering": (FULL, [("n1", "l1"), ("n2", "l2"), ("n3", "l3"), ("n4", "l4"), "tests", "hSec", "sec1", "sec2",
@@ -63,12 +64,42 @@ def load_copy() -> list:
     return json.loads(text)["slides"]
 
 
+def items(value: str, tools: bool = False) -> str:
+    # Lists in the copy are "|"-separated: one line, comma-separated. A "name=what" item (the stack
+    # slide's tools) reads "name (what)"; a "name:lines:icon" item (its languages) "name lines".
+    out = []
+    for item in value.split("|"):
+        if tools and "=" in item:
+            name, what = item.split("=", 1)
+            item = f"{name} ({what})"
+        elif item.count(":") == 2 and item.split(":")[1].isdigit():
+            name, count, _ = item.split(":")
+            item = name + " " + f"{int(count):,}".replace(",", " ")
+        out.append(item)
+    return ", ".join(out)
+
+
 def line(text: dict, key) -> str:
-    # Lists in the copy are "|"-separated (the stack slide's languages): one line, comma-separated.
     if isinstance(key, tuple):
+        if len(key) == 3 and key[2].endswith("Tools"):
+            # A part of the stack: "Name, languages: tools".
+            return f"{text[key[0]]}, {items(text[key[1]])}: {items(text[key[2]], tools=True)}"
         sep = ", " if len(key) > 2 else ": "
-        return sep.join(text[k].replace("|", ", ") for k in key)
-    return text[key].replace("|", ", ")
+        return sep.join(items(text[k]) for k in key)
+    return items(text[key])
+
+
+def fit(lines: list, width_pt: float, height_pt: float) -> int:
+    """The largest body size, 16 pt down to 10, at which the title and the lines fit the box.
+
+    PowerPoint does not shrink text on open, so the wrap is estimated: Arial averages about half
+    an em a character, a line is 1.2 em, and every paragraph adds 6 pt before it."""
+    for size in range(16, 9, -1):
+        per_line = max(1, int(width_pt / (size * 0.52)))
+        rows = sum(-(-max(1, len(text)) // per_line) for text in lines)
+        if 30 * 1.2 * 2 + rows * size * 1.2 + len(lines) * 6 <= height_pt:
+            return size
+    return 10
 
 
 def add_slide(deck, c: dict, frame: Path | None) -> None:
@@ -98,7 +129,7 @@ def add_slide(deck, c: dict, frame: Path | None) -> None:
     run = first.add_run()
     run.text = c["title"]
     run.font.name, run.font.size, run.font.bold, run.font.color.rgb = FONT, Pt(30), True, INK
-    size = 14 if len(lines) > 7 else 16
+    size = fit(lines, (Emu(int(w * PX)) - 2 * pad) / 12700, (height - 2 * pad) / 12700)
     for text in lines:
         p = frame_.add_paragraph()
         p.space_before = Pt(6)

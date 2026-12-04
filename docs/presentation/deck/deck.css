@@ -1820,13 +1820,26 @@ html.print .k-live::before {
   animation: none;
 }
 /* The .pptx frames (build_pptx.py) keep only the drawings: the text, and the arrows between the
-   stack slide's columns, go back on top as real PowerPoint text; the footnotes as their own box. */
+   stack slide's columns, go back on top as real PowerPoint text; the footnotes as their own box.
+   The text columns of the problem, demo and Kresna slides go whole. The GPU slide's two engine
+   cards keep their maps and lose only their labels and clocks. */
 html.frames .k-head,
 html.frames .k-props,
-html.frames .k-card,
+html.frames .k-card:not(.gpu-engine),
 html.frames .k-glass,
 html.frames .k-steps,
 html.frames .stack-flow,
+html.frames .prob-col,
+html.frames .prob-tag,
+html.frames .demo-col,
+html.frames .kresna-col,
+html.frames .gap-label,
+html.frames .g-case,
+html.frames .gpu-eq,
+html.frames .gpu-engine .ge-top,
+html.frames .gpu-engine .ge-clock,
+html.frames .lim-cols,
+html.frames .lim-arrow,
 html.frames .footnotes {
   visibility: hidden;
 }

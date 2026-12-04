@@ -72,3 +72,22 @@ def test_footnotes_are_on_their_slides(deck):
         texts = "\n".join(s.text_frame.text for s in slide.shapes if s.has_text_frame)
         for i, note in enumerate(c.get("foot", []), 1):
             assert f"{i} {note}" in texts, f"{c['id']} footnote {i}"
+
+
+def test_the_stack_slide_lists_the_tools_and_the_languages(deck):
+    i, c = next((i, c) for i, c in enumerate(copy_slides()) if c["id"] == "stack")
+    texts = "\n".join(s.text_frame.text for s in deck.slides[i].shapes if s.has_text_frame)
+    for part in ("web", "api", "engine", "data", "qa"):
+        for item in c["text"][f"{part}Tools"].split("|"):
+            assert item.split("=")[0] in texts, f"{part}: {item}"
+    for item in c["text"]["langs"].split("|"):
+        assert item.split(":")[0] in texts, item
+
+
+def test_long_slides_get_smaller_text():
+    short = build_pptx.fit(["a line"] * 3, 600, 500)
+    long = build_pptx.fit(["a long line of text " * 8] * 9, 600, 500)
+    assert short == 16 and 10 <= long < short
+    assert build_pptx.items("Vite=build|Leaflet=map", tools=True) == "Vite (build), Leaflet (map)"
+    assert build_pptx.items("index (1 = a match)") == "index (1 = a match)"
+    assert build_pptx.items("Python:11449:py") == "Python 11 449"
