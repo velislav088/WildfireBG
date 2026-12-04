@@ -11,22 +11,29 @@ Deck.slide({
     const t = copy.text;
     el.insertAdjacentHTML(
       'beforeend',
-      `<div class="panel is-right kresna-panel">
+      `<div class="kresna-col">
+         <p class="k-eyebrow k-kick"></p>
          <h1 class="title"></h1>
-         <p class="body k-lead"></p>
-         <div class="legend"><span class="l-rare"></span><span class="bar"></span><span class="l-always"></span></div>
-         <p class="caption k-scar" data-beat="1"></p>
-         <div class="jaccard" data-beat="3">
-           <p class="caption k-j"></p>
-           ${[0, 1, 2].map((i) => `<div class="jrow"><span class="caption j${i}"></span><span class="jbar"><span></span></span><span class="body number v${i}"></span></div>`).join('')}
+         <p class="k-text k-lead"></p>
+         <div class="k-card is-flow kr-legend">
+           <div class="legend"><span class="l-rare"></span><span class="bar"></span><span class="l-always"></span></div>
+           <div class="kr-scar" data-beat="1"><span class="swatch"></span><span class="caption k-scar"></span></div>
          </div>
-         <p class="body k-area" data-beat="3"></p>
-         <p class="lead honest k-verdict" data-beat="3"></p>
+         <div class="k-card is-flow jaccard" data-beat="3">
+           <p class="k-name k-j"></p>
+           ${[0, 1, 2].map((i) => `<div class="jrow r${i}"><span class="k-text j${i}"></span><span class="jbar"><span></span></span><span class="k-kicker number v${i}"></span></div>`).join('')}
+           <div class="jscale"><span>0</span><span>0,5</span><span>1</span></div>
+         </div>
+         <div class="k-card is-flow kr-verdict" data-beat="3">
+           ${lib.kit.icon('warn', true)}
+           <div><p class="k-kicker honest k-verdict"></p><p class="k-text k-area"></p></div>
+         </div>
        </div>
        <div class="gap-label map-note" data-beat="2"><p class="lead k-gap"></p><p class="caption k-gapnote"></p></div>`,
     );
     const q = (s) => el.querySelector(s);
     const ens = Deck.copy.slides.find((s) => s.id === 'ensemble').text;
+    q('.k-kick').textContent = t.kicker;
     q('.title').textContent = copy.title;
     q('.k-lead').textContent = t.lead;
     q('.l-rare').textContent = ens.rare;
@@ -55,6 +62,7 @@ Deck.slide({
     // The burned area and the scar together span the whole tile, so the whole tile is shown on the
     // left, not stretched to cover the stage: the two must be seen side by side.
     const framed = lib.mapview.fit(all, { x: 24, y: 24, w: 1032, h: 1032 }, 4);
+    el.classList.add('k-slide');
     const mv = lib.mapview.create(el, { ...framed, cover: false });
     const prob = lib.raster.layer(rows, cols);
     lib.raster.drawProbability(prob, counts, meta.demo.size, 0.9);

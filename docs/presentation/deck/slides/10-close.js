@@ -1,15 +1,20 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Slide 10, the close (T-091): the opening fire burns out to a scar; then thanks, the QR code to the
-// repository and the licence.
+// Slide 10, the close (T-091): the opening fire burns out to a scar; then thanks, the project in four
+// numbers, the QR code to the repository and the licence.
 Deck.slide({
   id: 'close',
   builds: 2,
   mount(el, ctx) {
     const { lib, data, meta, copy } = ctx;
+    const t = copy.text;
     el.insertAdjacentHTML(
       'beforeend',
-      `<div class="panel is-right close-panel" data-beat="1">
+      `<div class="k-glass close-panel" data-beat="1">
+         <p class="k-eyebrow c-kick"></p>
          <h1 class="hero"></h1>
+         <div class="close-nums">
+           ${[1, 2, 3, 4].map((i) => `<div><b class="number cn${i}"></b><span class="caption cl${i}"></span></div>`).join('')}
+         </div>
          <div class="qr-row">
            <div class="qr" aria-hidden="true"></div>
            <div>
@@ -19,11 +24,17 @@ Deck.slide({
          </div>
        </div>`,
     );
-    el.querySelector('.hero').textContent = copy.title;
-    el.querySelector('.url').textContent = copy.text.url;
-    el.querySelector('.licence').textContent = copy.text.licence;
+    const q = (s) => el.querySelector(s);
+    q('.hero').textContent = copy.title;
+    q('.c-kick').textContent = t.kicker;
+    q('.url').textContent = t.url;
+    q('.licence').textContent = t.licence;
+    for (const i of [1, 2, 3, 4]) {
+      q(`.cn${i}`).textContent = t[`n${i}`];
+      q(`.cl${i}`).textContent = t[`l${i}`];
+    }
     const qr = document.getElementById('asset:qr-github');
-    if (qr) el.querySelector('.qr').append(qr.content.cloneNode(true));
+    if (qr) q('.qr').append(qr.content.cloneNode(true));
 
     const arrival = data['member_0.i16'];
     const framed = lib.mapview.fit(lib.mapview.bounds(arrival), { x: 72, y: 72, w: 900, h: 936 }, 40);

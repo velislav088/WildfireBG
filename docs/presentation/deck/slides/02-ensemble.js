@@ -1,35 +1,49 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Slide 2, one fire is not an answer (T-091): member 0 spreads; member 1 spreads from the same
 // point and takes another shape; 48 real members fill the slide as small multiples; they fly into
-// the map and become the probability of the demo run (500 members) in viridis, with the legend.
+// the map and become the probability of the demo run (500 members) in viridis, with the legend, and
+// a probe reads one real cell of that run: its count out of 500 and the probability it gives.
 Deck.slide({
   id: 'ensemble',
   builds: 4,
   mount(el, ctx) {
     const { lib, data, meta, copy } = ctx;
     const t = copy.text;
+    const kit = lib.kit;
     el.insertAdjacentHTML(
       'beforeend',
-      `<div class="panel is-right">
+      `<div class="k-glass ens-col">
+         <p class="k-eyebrow e-kick"></p>
          <h1 class="title"></h1>
-         <p class="lead l-one"></p>
-         <p class="lead l-two" data-beat="1"></p>
-         <p class="lead l-many" data-beat="2"></p>
-         <p class="caption l-thumbs" data-beat="2"></p>
-         <p class="body l-count" data-beat="3"></p>
-         <div class="legend" data-beat="3">
-           <span class="l-rare"></span><span class="bar"></span><span class="l-always"></span>
+         <div class="ens-counter">
+           ${kit.icon('dice', true)}
+           <div><p class="k-big number e-n">1</p><p class="k-name e-nl"></p></div>
          </div>
-         <p class="caption l-never" data-beat="3"></p>
+         <div class="ens-steps"></div>
+         <div class="ens-legend" data-beat="3">
+           <div class="legend"><span class="l-rare"></span><span class="bar"></span><span class="l-always"></span></div>
+           <p class="caption l-never"></p>
+         </div>
          <p class="body honest l-note" data-beat="3"></p>
-       </div>`,
+       </div>
+       <div class="ens-probe" data-beat="3"><span class="dot"></span><div class="k-card is-flow"><p class="k-kicker number pr-v"></p><p class="k-name pr-l"></p></div></div>
+       <p class="caption ens-thumbs map-note" data-only="2"></p>`,
     );
     const q = (s) => el.querySelector(s);
+    q('.e-kick').textContent = t.kicker;
     q('.title').textContent = copy.title;
-    for (const k of ['one', 'two', 'many', 'thumbs', 'count', 'never', 'note', 'rare', 'always']) {
-      q(`.l-${k}`).textContent = t[k];
-    }
+    q('.e-nl').textContent = t.nLabel;
+    for (const k of ['never', 'note', 'rare', 'always']) q(`.l-${k}`).textContent = t[k];
+    q('.ens-thumbs').textContent = t.thumbs;
     q('.legend .bar').style.background = lib.raster.legendGradient();
+    const stepsOl = kit.steps(q('.ens-steps'), [
+      { title: t.s1, text: t.one },
+      { title: t.s2, text: t.two },
+      { title: t.s3, text: t.many },
+      { title: t.s4, text: t.count },
+    ], { column: true });
+    const counter = q('.e-n');
+    const setN = (v) => (counter.textContent = lib.format.bg(Math.round(v)));
 
     const m0 = data['member_0.i16'];
     const m1 = data['member_1.i16'];
@@ -43,8 +57,27 @@ Deck.slide({
     const mark = lib.mapview.marker(meta.ignition);
     mark.alpha = 1;
 
-    // Member 0 left as an outline (ghost) once member 1 burns.
+    // The probe: a real cell of the demo run burned in 350 of 500 members (or the nearest count),
+    // the one closest to the ignition, so it sits inside the picture.
     const { rows, cols } = meta;
+    let probe = null;
+    for (const want of [350, 349, 351, 348, 352, 345, 355]) {
+      let best = Infinity;
+      for (let i = 0; i < counts.length; i++) {
+        if (counts[i] !== want) continue;
+        const r = (i / cols) | 0;
+        const c = i % cols;
+        const d = Math.hypot(r - meta.ignition.row - 70, c - meta.ignition.col + 110);
+        if (d < best) { best = d; probe = { r, c, n: want }; }
+      }
+      if (probe) break;
+    }
+    if (probe) {
+      q('.pr-v').textContent = `${probe.n} / ${N} = ${lib.format.bg(probe.n / N, 2)}`;
+      q('.pr-l').textContent = t.probe;
+    }
+
+    // Member 0 left as an outline (ghost) once member 1 burns.
     const ghostLayer = lib.raster.layer(rows, cols);
     const probLayer = lib.raster.layer(rows, cols);
     let ghostTheme = null;
@@ -64,7 +97,7 @@ Deck.slide({
     const thumbsData = data['thumbs.u8'];
     const f = TH.size / cols;
     const crop = { x: both.c0 * f, y: both.r0 * f, w: (both.c1 - both.c0) * f, h: (both.r1 - both.r0) * f };
-    const grid = { cols: 8, rows: 6, x: 72, y: 120, w: 1000, h: 840, gap: 14 };
+    const grid = { cols: 8, rows: 6, x: 72, y: 150, w: 1000, h: 820, gap: 14 };
     const cell = Math.min((grid.w - (grid.cols - 1) * grid.gap) / grid.cols, (grid.h - (grid.rows - 1) * grid.gap) / grid.rows);
     const thumbCanvases = [];
     let thumbsTheme = null;
@@ -91,20 +124,26 @@ Deck.slide({
       return { x: grid.x + c * (cell + grid.gap), y: grid.y + r * (cell + grid.gap) + (cell - h) / 2, w, h };
     }
 
+    const probeEl = q('.ens-probe');
     const paper = () => lib.raster.cssColor('--surface');
     mv.layers = [
-      (c2) => {
+      () => {
         if (ghost.alpha > 0) {
           paintGhost();
           mv.drawGrid(ghostLayer.canvas, { alpha: ghost.alpha, smooth: false });
         }
       },
       (c2, v) => (f1.t > 0 ? f1.layer(c2, v) : f0.layer(c2, v)),
-      (c2) => {
+      () => {
         if (prob.alpha > 0) mv.drawGrid(probLayer.canvas, { alpha: prob.alpha, smooth: false });
       },
       mark.layer,
       (c2, v) => {
+        if (probe) {
+          const [x, y] = v.toPx(probe.r + 0.5, probe.c + 0.5);
+          probeEl.style.left = `${Math.round(x)}px`;
+          probeEl.style.top = `${Math.round(y)}px`;
+        }
         if (thumbs.alpha <= 0 || thumbs.show <= 0) return;
         paintThumbs();
         const [x0, y0] = v.toPx(both.r0, both.c0);
@@ -139,8 +178,9 @@ Deck.slide({
       },
     ];
 
+    const COUNT = [1, 2, TH.n, N];
     function frame(build) {
-      f0.t = build === 0 ? f0.end : f0.end;
+      f0.t = f0.end;
       f1.t = build >= 1 ? f1.end : 0;
       ghost.alpha = build >= 1 && build < 3 ? 1 : 0;
       thumbs.show = build === 2 ? TH.n : 0;
@@ -151,6 +191,8 @@ Deck.slide({
         f0.t = 0;
         f1.t = 0;
       }
+      kit.setSteps(stepsOl, build);
+      setN(COUNT[build]);
       mv.draw();
     }
 
@@ -165,6 +207,8 @@ Deck.slide({
           f0.run(mv, 80);
         } else if (build === 1) {
           frame(0);
+          kit.setSteps(stepsOl, 1);
+          setN(2);
           ghost.alpha = 0;
           a.timeline([
             () => a.tween({ ms: 500, onUpdate: (k) => { ghost.alpha = k; f0.t = f0.end; mv.draw(); } }),
@@ -172,10 +216,13 @@ Deck.slide({
           ]);
         } else if (build === 2) {
           frame(1);
+          kit.setSteps(stepsOl, 2);
           thumbs.alpha = 1;
-          a.tween({ from: 0, to: TH.n, ms: 1600, ease: a.ease.linear, onUpdate: (v) => { thumbs.show = v; mv.draw(); } });
+          a.tween({ from: 0, to: TH.n, ms: 1600, ease: a.ease.linear, onUpdate: (v) => { thumbs.show = v; setN(Math.max(2, v)); mv.draw(); } });
         } else {
           frame(2);
+          kit.setSteps(stepsOl, 3);
+          a.tween({ from: TH.n, to: N, ms: 1500, ease: a.ease.out, onUpdate: setN });
           a.timeline([
             () => a.tween({ ms: 1500, ease: a.ease.linear, onUpdate: (k) => {
               thumbs.fly = k;
