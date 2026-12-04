@@ -1,0 +1,40 @@
+{
+  "kresna": {
+    "title": "The Kresna Gorge fire of {{year}}",
+    "lede": "In August {{year}} a fire burned the slopes of the Kresna Gorge. It is the one real fire the model was compared with. Here the main run and the burned area are drawn on the same relief.",
+    "figure": {
+      "title": "The prediction and the burned area",
+      "alt": "Relief of the Kresna Gorge with the main run's burn probability and the dashed outline of the area burned in {{year}}.",
+      "layers": "Show",
+      "prediction": "Prediction of the main run",
+      "scar": "Area burned in {{year}}",
+      "legend": "Burn probability of the main run",
+      "scarKey": "Dashed line: the area burned in {{year}}, from satellite images",
+      "ignitionKey": "Orange dot: the assumed ignition point",
+      "fallback": "The relief could not load. Reload the page to try again; the numbers below do not depend on it.",
+      "caption": "Main run: wind {{speed}} m/s toward {{toward}}°, {{steps}} steps.",
+      "drag": "Drag to turn the relief."
+    },
+    "numbers": {
+      "title": "About the right size",
+      "observed": "Observed burned area",
+      "predicted": "Predicted area",
+      "offset": "Assumed ignition outside the real scar by about",
+      "hectares": "{{value}} ha",
+      "range": "{{low}} to {{high}} ha",
+      "km": "{{value}} km"
+    },
+    "overlap": {
+      "title": "But in the wrong place",
+      "text": "The score is the overlap (the Jaccard index) of the observed area and the cells with a burn probability of {{threshold}} or more: the area both burned, divided by the area either burned. {{perfect}} is a perfect match, {{none}} no overlap at all.",
+      "primary": "Main run",
+      "best": "Best of the {{runs}} planned runs",
+      "fitted": "Fitted afterwards, {{fitted}} runs"
+    },
+    "verdict": {
+      "title": "What it means",
+      "text": "This is a poor match, not a validation. One fire is one sample, no wind record was available, the real ignition point is not known, and the observed area itself is uncertain by about {{percent}}%. No parameter of the model was changed to improve the score.",
+      "more": "Read the full method and validation"
+    }
+  }
+}
