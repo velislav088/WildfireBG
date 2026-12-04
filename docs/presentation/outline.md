@@ -13,17 +13,19 @@ all read it. Questions and answers: [`qa.md`](qa.md). What is real and what is s
 
 | # | Slide | Message | What moves | Time |
 |---|-------|---------|------------|------|
-| 1 | Opening | Where would a fire in Bulgaria go? | The Kresna relief under a moving light; an ember lands at the demo ignition and one real member of the ensemble spreads | 0:30 |
-| 2 | The problem | Wind and terrain decide, and that is hard to picture | The view moves to the 2017 scar; its outline draws itself; 2 175 ha counts up | 0:45 |
+| 0 | Title | The project, the author, the school, the supervisor, the category | The probability map over the relief | 0:15 |
+| 1 | Opening | Where would a fire in Bulgaria go? | The Kresna relief under a moving light; an ember lands at the demo ignition and one real member of the ensemble spreads | 0:20 |
+| 2 | The problem | Wind and terrain decide, and that is hard to picture | The view moves to the 2017 scar; its outline draws itself; 2 175 ha counts up | 0:40 |
 | 3 | One fire is not an answer | One simulated fire is one possible outcome, so we run 500 and count | Member 0, then member 1 in another shape; 48 real members; they pour into the probability map | 0:45 |
 | 4 | The model | A burning cell tries its 8 neighbours; wind and slope change the odds | A 3 × 3 block; the formula assembles; the wind rises to 6 m/s and p goes 0.135 to about 0.21; uphill and downhill | 1:00 |
-| 5 | Live demo | Point, wind, map | The app's three steps fill in turn; switch to the app (key D: the in-deck simulation) | 2:00 |
-| 6 | Distributed system | Web, REST API, queue and workers, joined only by contracts | A job travels to the queue; two workers claim jobs with SKIP LOCKED; one disappears and its job returns (an illustration; the real site has three workers, shown live on `/cluster`) | 1:00 |
-| 7 | CPU first, then GPU | The GPU computes the same model, faster | The two engines' maps fill side by side; 15 / 15 equal; a planted 5 % error is caught (0.16 to 0.23); 9.8 to 13.4× on synthetic landscapes; 241 s against 2,172 s | 1:00 |
-| 8 | Kresna 2017 | A poor comparison, not a validation | Our map, then the real scar beside it; the gap of about 1 km; Jaccard 0.00, 0.11, 0.23 | 1:00 |
-| 9 | Engineering | Tested, secured, standard | 76, 155, 152 and 58 test definitions count up; security and standards | 0:30 |
-| 10 | Limits | Said before the jury asks | What the model does not do; what comes next | 0:30 |
-| 11 | Thanks | Questions | The opening fire burns out; QR code to the repository | 0:15 |
+| 5 | Live demo | Point, wind, map | The app's three steps fill in turn; switch to the app (key D: the in-deck simulation) | 1:45 |
+| 6 | Distributed system | Web, REST API, queue and workers, joined only by contracts | A job travels to the queue; two workers claim jobs with SKIP LOCKED; one disappears and its job returns (an illustration; the real site has three workers, shown live on `/cluster`) | 0:50 |
+| 7 | Stack | Four parts, each in its own language, with its own tests | The parts with their languages and tools; lines of code per language | 0:25 |
+| 8 | CPU first, then GPU | The GPU computes the same model, faster | The two engines' maps fill side by side; 15 / 15 equal; a planted 5 % error is caught (0.16 to 0.23); 9.8 to 13.4× on synthetic landscapes; 241 s against 2,172 s | 1:00 |
+| 9 | Kresna 2017 | A poor comparison, not a validation | Our map, then the real scar beside it; the gap of about 1 km; Jaccard 0.00, 0.11, 0.23 | 1:00 |
+| 10 | Engineering | Tested, secured, standard | 76, 155, 152 and 58 test definitions count up; security and standards | 0:30 |
+| 11 | Limits | Said before the jury asks | What the model does not do; what comes next | 0:30 |
+| 12 | Thanks | Questions | The opening fire burns out; QR code to the repository | 0:15 |
 | | **Total** | | | **9:15** |
 | B1 to B3 | Backup | Limits in detail; real and simplified; the fit to the 2017 scar | | |
 
