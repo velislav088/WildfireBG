@@ -17,6 +17,7 @@ class PrivateDataTest(unittest.TestCase):
         self.assertEqual(self.kinds("тел. 0888123456"), ["phone number"])
         self.assertEqual(self.kinds("+359 88 812 3456"), ["phone number"])
         self.assertEqual(self.kinds("+359888123456"), ["phone number"])
+        self.assertEqual(self.kinds("+359 (88) 812-3456"), ["phone number"])
         self.assertEqual(self.kinds("version 1.0888123456"), [])
 
     def test_egn_checksum(self):
@@ -29,6 +30,7 @@ class PrivateDataTest(unittest.TestCase):
         for ok in ("1+x@users.noreply.github.com", "gate@example.invalid", "a@host.example.invalid", "noreply@github.com"):
             self.assertEqual(self.kinds(ok), [], ok)
         self.assertEqual(self.kinds("someone@mail.bg"), ["e-mail address"])
+        self.assertEqual(self.kinds("author@wildfirebg.example.com"), ["e-mail address"])
 
     def test_private_terms_are_redacted_in_output(self):
         found = check.scan("f.md", "Автор: Иван Иванов", ["Иван Иванов"])

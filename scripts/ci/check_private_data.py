@@ -29,11 +29,11 @@ TEXT_SUFFIXES = {".md", ".json", ".yml", ".yaml", ".py", ".mjs", ".js", ".ts", "
                  ".example", ""}
 SKIP = {"scripts/ci/check_private_data.py", "scripts/ci/test_check_private_data.py"}
 
-PHONE = re.compile(r"(?<![\d.+])(?:\+359|00359|0)[\s-]?8[789](?:[\s-]?\d){7}(?![\d.])")
+PHONE = re.compile(r"(?<![\d.+])(?:\+359|00359|0)[\s-]?\(?8[789]\)?(?:[\s-]?\d){7}(?![\d.])")
 TEN_DIGITS = re.compile(r"(?<![\d.])\d{10}(?![\d.])")
 EMAIL = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}")
 EMAIL_OK = re.compile(r"(?i)@users\.noreply\.github\.com$|^(?:no-?reply|noreply)@|@example\.(?:com|org|net|bg|test|invalid)$"
-                      r"|\.(?:invalid|test|example|localhost)$|@localhost$|@wildfirebg\.")
+                      r"|\.(?:invalid|test|example|localhost)$|@localhost$")
 
 
 def egn_valid(digits: str) -> bool:
