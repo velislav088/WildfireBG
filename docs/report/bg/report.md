@@ -9,13 +9,12 @@
 
 ## 2. АВТОРИ
 
-Велислав Венциславов Дончев, тел. {{author_phone}}, имейл {{author_email}}, Природо-математическа
-гимназия „Васил Друмев“, гр. Велико Търново, 12 клас.
+{{author_name}}, тел. {{author_phone}}, имейл {{author_email}}, {{author_school}},
+гр. {{author_town}}, {{author_class}}.
 
 ## 3. РЪКОВОДИТЕЛ
 
-Георги Петров Игнатов, тел. {{mentor_phone}}, имейл {{mentor_email}}, старши учител по информатика и
-информационни технологии.
+{{mentor_name}}, тел. {{mentor_phone}}, имейл {{mentor_email}}, {{mentor_position}}.
 
 ## 4. РЕЗЮМЕ
 

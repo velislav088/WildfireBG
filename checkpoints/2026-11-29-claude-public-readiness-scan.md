@@ -41,7 +41,7 @@
 ## Blockers and open questions
 
 - Left as they are, on purpose: `C:\Users\...` and `/home/...` paths in 27 checkpoint files, the
-  SSH login `velislav@homelab` in agent briefs, and the candidate domain `wildfirebg.app` in five
+  SSH login `<user>@homelab` in agent briefs, and the candidate domain `wildfirebg.app` in five
   documents (never registered).
 - The report names the mentor with his full name and position. The maintainer should confirm he
   agrees before the repository is public.

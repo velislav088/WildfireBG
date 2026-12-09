@@ -51,7 +51,7 @@ of ten successful takeovers is made.**
 
   ```
   Laptop RTX 5050:    powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File <worker checkout>\scripts\dev\remote_worker.ps1 stop|start
-  Homelab GTX 1660:   ssh -o BatchMode=yes velislav@homelab 'systemctl --user stop|start wildfirebg-worker.service'
+  Homelab GTX 1660:   ssh -o BatchMode=yes <user>@homelab 'systemctl --user stop|start wildfirebg-worker.service'
   ```
 
 - **Whoever claims is stopped.** The claim is a race between the workers that are free. The

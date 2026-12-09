@@ -73,6 +73,12 @@ jobs:
         run: |
           python scripts/docs/testing_evidence.py --check
           python -m unittest discover -s scripts/docs -p test_testing_evidence.py -v
+      - name: No personal data in tracked files (WIL-149)
+        env:
+          WILDFIRE_PRIVATE_TERMS: ${{ secrets.WILDFIRE_PRIVATE_TERMS }}
+        run: |
+          python3 -m unittest discover -s scripts/ci -p test_check_private_data.py -v
+          python3 scripts/ci/check_private_data.py
       - name: Conventional Commit subjects
         if: github.event_name == 'pull_request'
         env:

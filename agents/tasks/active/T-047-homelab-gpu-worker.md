@@ -55,13 +55,13 @@ depend on the presentation laptop.
 
 ## Notes for the agent
 
-- **Access.** From the laptop: `ssh velislav@homelab`, with the laptop's existing key (12 November
+- **Access.** From the laptop: `ssh <user>@homelab`, with the laptop's existing key (12 November
   2026). The plain `ssh homelab` uses the Windows user name and is refused. If access is missing,
   comment on the Linear issue with the exact command that failed and take the next task.
 - **The CUDA toolkit is in the home directory.** It was missing on 12 November and was installed
   without sudo: toolkit 12.9.1 in `~/cuda-12.9`, numpy in `~/wf-venv`. The M-19 check passed with
   it. It is not on the default `PATH`, so the worker's systemd unit must set
-  `PATH=/home/velislav/cuda-12.9/bin:...` and `LD_LIBRARY_PATH=/home/velislav/cuda-12.9/lib64`, or
+  `PATH=~/cuda-12.9/bin:...` and `LD_LIBRARY_PATH=~/cuda-12.9/lib64`, or
   the maintainer installs the toolkit system-wide first. Both landscapes are needed there; the
   Kresna rasters were copied to `~/WildfireBG/data/landscapes/kresna` and match the manifest.
 - **CUDA build.** `scripts/dev/gpu_check_sm75.sh` (T-042) already builds with

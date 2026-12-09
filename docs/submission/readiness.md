@@ -60,6 +60,6 @@ Public site: <https://homelab.tail2580a5.ts.net> (Tailscale Funnel, home server,
 ## Placeholders the maintainer must fill
 
 In `docs/report/bg/contacts.local.json` (untracked; shape in `contacts.example.json`), before building the
-file for the folder: `author_phone`, `author_email`, `mentor_phone`, `mentor_email`. The mentor's position
-("старши учител по информатика и информационни технологии") and the school town (Велико Търново) were
-given by the maintainer; confirm them before printing.
+file for the folder: `author_name`, `author_school`, `author_town`, `author_class`, `author_phone`, `author_email`, `mentor_name`,
+`mentor_position`, `mentor_phone`, `mentor_email` and the short forms the deck uses (`contacts.example.json`).
+Personal data is never committed (WIL-149); confirm the values before printing.

@@ -11,7 +11,7 @@ SCRIPT = SCRIPT_PATH.read_text(encoding="utf-8")
 
 def test_script_has_spdx_header_and_defaults() -> None:
     assert SCRIPT.startswith("# SPDX-License-Identifier: GPL-3.0-or-later")
-    assert "[string]$Remote = 'velislav@homelab'" in SCRIPT
+    assert "[string]$Remote = $(if ($env:WILDFIRE_HOMELAB_SSH) { $env:WILDFIRE_HOMELAB_SSH } else { 'homelab' })" in SCRIPT
     assert "[int]$Keep = 14" in SCRIPT
     assert "[ValidateSet('pull', 'install-task', 'remove-task', 'show-task-args')][string]$Command = 'pull'" in SCRIPT
 
