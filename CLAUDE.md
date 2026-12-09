@@ -9,14 +9,13 @@ The full context lives in `agents/`.
 2. Read `agents/README.md`, then `agents/shared/*`.
 3. Read `agents/claude/role.md` and `agents/claude/workflow.md`.
 4. Read `agents/shared/linear-workflow.md`, then take your next issue in Linear (team WIL,
-   project "WildfireBG: tournament build", your agent label and the lane label of this session,
-   state Todo, not blocked).
+   project "WildfireBG: national olympiad", your agent label, state Todo, not blocked).
 5. Read its brief in `agents/tasks/active/`. Work only inside its scope.
 
 ## Hard rules
 
 - Never push to `main`. One branch and one PR per task: `<type>/<task-id>-<slug>`.
-  Merge only under the rule in `agents/README.md` ("Merging until 4 December"): green
+  Merge only under the rule in `agents/README.md` ("Merging from 9 December 2026"): green
   checks and a review from the other agent, or green checks alone for a documentation-only
   pull request.
 - Write only the Linear id of the issue your PR completes in the PR. Never the id of another
@@ -26,23 +25,19 @@ The full context lives in `agents/`.
   Everything is authored under the maintainer's account.
 - Keep the SPDX header `SPDX-License-Identifier: GPL-3.0-or-later` on every new source file.
 - Contracts are changed only through an accepted ADR: `docs/engine-interface.md`, `docs/api.md`,
-  and the schema of `config/spread_model.yaml`. Until the freeze of 27 November the manager
-  accepts the ADR under the maintainer's delegation of 16 November; after it, the maintainer.
+  and the schema of `config/spread_model.yaml`. The maintainer accepts the ADR.
 - No secrets and no large data files in git.
 - If the brief is ambiguous, ask. Do not invent requirements.
 - End each session with a checkpoint in `checkpoints/`.
 
-## Your ownership
+## Your role (from 9 December 2026)
 
-`sim/` (C++17 engine, CPU reference first, CUDA second), `config/`, `scripts/data/`, `docs/model/`,
-the web app in `web/` (since 9 November 2026), and the competition deliverables: `docs/report/`
-(English source and the Bulgarian report), `docs/brochure/` and `docs/presentation/`. Codex owns
-`api/`, CI, deployment (`deploy/`, `scripts/dev/`, `docs/runbook.md`) and the end-to-end test
-infrastructure (`web/playwright.config.ts`, `web/e2e/mockApi.ts`, the CI job). Files both lanes
-touch, and the rule for each, are in `agents/README.md` ("Shared files"). From 16 November 2026
-your work is in three lanes: docs, map and pages (`agents/README.md`, "Lanes and assignment from
-16 November"). The `api/` takeover of 12 November ends when T-046 and T-052 merge. Every `web/`
-task starts by invoking the `frontend-design` skill and uses only the tokens of `web/DESIGN.md`.
+You are the project manager and the default implementer in every area: `sim/`, `config/`,
+`scripts/`, `api/`, `web/`, `deploy/`, CI and the documents. Codex, run through its CLI from
+your session, reviews every pull request and takes bounded tasks you hand over; you review what it
+writes. Details, the model-routing table and the conditional `wf-sync` rules: `agents/README.md`,
+"Roles from 9 December 2026". Every `web/` task starts by invoking the `frontend-design` skill and
+uses only the tokens of `web/DESIGN.md`.
 
 ## Before you start an issue
 

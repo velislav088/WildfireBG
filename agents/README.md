@@ -1,18 +1,20 @@
 # Agents: how AI coding agents work in this repository
 
-Two agents build this project: **Claude Code** and **OpenAI Codex**. The maintainer
-(`velislav088`) decides scope, merges, and approves contract changes.
+Two agents work on this project: **Claude Code**, which drives, and **OpenAI Codex**, which
+reviews (see "Roles from 9 December 2026"). The maintainer (`velislav088`) decides scope and
+approves contract changes.
 
 ## Operating model
 
 1. Work is split into **tasks**. Tasks, order, owners, blockers and due dates live in Linear
-   (team WIL, project "WildfireBG: tournament build"); see `shared/linear-workflow.md`. Each task
+   (team WIL, project "WildfireBG: national olympiad"; the tournament's project is "WildfireBG:
+   tournament build"); see `shared/linear-workflow.md`. Each task
    has one owner agent, a scope, and acceptance criteria, with a brief in `agents/tasks/active/`.
 2. An agent starts a session by reading, in this order: the latest checkpoint, this
    file, `agents/shared/`, its role and workflow, and its task brief.
 3. The agent works on a branch, opens a PR, and ends the session with a checkpoint.
-4. The other agent (or the maintainer) reviews. Until 4 December an agent may merge under the
-   rule below ("Merging until 4 December"). Outside that rule, only the maintainer merges.
+4. The other agent (or the maintainer) reviews. Claude Code may merge under the rule below
+   ("Merging from 9 December 2026"). Outside that rule, only the maintainer merges.
 
 Nothing is handed over through chat. If it is not in the repository, it does not exist for
 the next session.
@@ -33,7 +35,85 @@ the next session.
 | `tasks/active/` | Open tasks |
 | `tasks/done/` | Closed tasks, kept for the record |
 
-## Ownership at a glance
+## Roles from 9 December 2026 (national olympiad)
+
+Decided by the maintainer on WIL-141 (9 December 2026). This section replaces the lanes, the
+ownership table and the merge rule of the tournament; they are kept below as a record.
+
+- **One driver.** Claude Code is the project manager and the default implementer in every area:
+  `sim/`, `config/`, `scripts/`, `api/`, `web/`, `deploy/`, CI and the documents. The maintainer
+  renewed the manager role on 9 December with no end date: Claude Code plans, assigns, orders and
+  records decisions on Linear, and comes back to him only for what only he can do (accounts,
+  payments, the domain, contacts, registration, approving Bulgarian texts and contracts).
+- **Codex is a tool of the driver's session**, run through the Codex CLI:
+  - it reviews **every** pull request (`codex exec --sandbox read-only`, output kept with `-o`,
+    and a summary of the findings and answers posted on the pull request);
+  - it takes bounded implementation tasks that the driver hands over (tests, CI, deployment
+    scripts, refactors with a clear spec), in its own worktree with `--sandbox workspace-write`.
+    It never pushes; Claude Code reviews its diff before it goes into a pull request;
+  - it checks the method and the numbers of model calibration and validation work independently
+    before results are published.
+  An agent never reviews its own work: when Codex implemented, Claude Code reviews.
+- **Interactive Codex sessions are optional.** The maintainer may start one for a single issue.
+  It works in its own worktree, its pull request is reviewed by Claude Code, and the parallel
+  rules below apply.
+- **Lane labels** in Linear (`docs lane`, `map lane`, …) are no longer sessions; they only sort
+  issues by area. The agent labels `Claude`, `Codex` and `Maintainer` still say who does an issue.
+- **Linear project:** "WildfireBG: national olympiad", with milestones Phase A to Phase D. Every
+  issue has an estimate in points; the pace is reported in a project status update every Sunday,
+  and issues labelled `Optional` are cut first when a gate is at risk.
+- **Personal data** never goes into the repository, Linear or GitHub comments (WIL-149; see
+  "Rules that apply to every agent").
+
+### Parallel sessions (`wf-sync`), only when two sessions run at once
+
+The sync folder `wf-sync`, beside the repository clones on the maintainer's laptop (outside every
+repository, never committed),
+with its status files, locks (`e2e`, `api-venv`, `runner`, `gpu`, `homelab`) and handoff lines is
+used **only when an interactive Codex session runs at the same time as a Claude Code session**.
+A Codex run started from the driver's session does not use it. When it is in use, each session
+checks the other's status file before taking a lock-protected resource and at least every 45
+minutes; the durable record is still the pull request and Linear comments.
+
+### Model routing
+
+From the maintainer's table of 2 December 2026. The driver picks the model for each subagent or
+Codex run; a task between two rows says which row it used.
+
+| Task | Model and effort |
+|------|------------------|
+| Plan a feature | Opus 5.5, high |
+| Build a feature | Sonnet 5.5, medium |
+| Frontend UI | Opus 5.5, medium |
+| Auth and payments | Opus 5.5, xhigh |
+| Search the codebase | Haiku 5.5 or GPT-6 Luna, low |
+| Renames and boilerplate | Haiku 5.5 or GPT-6 Luna, low |
+| Write tests | Sonnet 5.5 or GPT-6.2 Sol, low |
+| Nasty bug | Opus 5.5, xhigh, only when really stuck |
+| Security audit | Opus 5.5, xhigh |
+| Code review | GPT-6.2 Sol, xhigh (the Codex CLI) |
+
+### Merging from 9 December 2026
+
+The rule of 12 November, renewed by the maintainer on 9 December ("we keep the same rules"),
+with no end date. Claude Code may merge a pull request when **all** of these hold:
+
+1. Every check is green on the latest commit.
+2. Codex has reviewed it (or Claude Code, if Codex wrote it), and every finding is fixed or
+   answered on the pull request. If no review from the other agent arrives within 12 hours, a
+   fresh, independent Claude session that is given only the pull request may review instead.
+3. It does not change a contract (`docs/engine-interface.md`, `docs/api.md`, the schema of
+   `config/spread_model.yaml`) beyond the exact text of an ADR **accepted by the maintainer**.
+4. If it changes `sim/`, `config/` or `scripts/data/`, the laptop GPU runner is online first.
+
+Documentation-only pull requests (no file under `sim/`, `api/`, `web/`, `deploy/`, `scripts/`,
+`config/` or `.github/`) need green checks only. Squash merge; restore the Linear states the merge
+changed; say on the pull request who reviewed. **Feature freeze: 20 February 2027**; after it
+only fixes are merged. The maintainer may merge or stop anything at any time.
+
+## The tournament setup (8 November – 4 December 2026), kept as a record
+
+### Ownership at a glance
 
 `web/` moved from Codex to Claude Code on 9 November 2026.
 
@@ -47,7 +127,7 @@ the next session.
 | `docs/` (general), `agents/`, `.github/` (other than workflows) | Either, via PR | Maintainer |
 | `docs/engine-interface.md`, `docs/api.md`, `docs/decisions/` | Proposed by owner | Maintainer approves |
 
-## Lanes and assignment from 16 November 2026
+### Lanes and assignment from 16 November 2026
 
 On 16 November the maintainer answered the planning questions and supplied the regulations
 (`checkpoints/2026-11-16-claude-planning.md`). The registration closes on 29 November, the feature
@@ -98,7 +178,7 @@ whole ownership; a lane label is narrower.
 - Phone numbers and e-mail addresses never go into the repository. It becomes public on
   25 November (M-18).
 
-## Merging until 4 December
+### Merging until 4 December
 
 Decided by the maintainer on 12 November 2026, for the time until the submission on 4 December.
 An agent may merge a pull request when **all** of these hold:
@@ -131,7 +211,7 @@ After the feature freeze of 27 November only fixes are merged: no new feature, h
 The maintainer may merge or stop anything at any time. The rule ends on 4 December; after that
 only the maintainer merges, as before.
 
-## Shared files: how two agents avoid colliding
+### Shared files: how two agents avoid colliding
 
 Some files are edited by tasks from both lanes. The rule for each:
 
