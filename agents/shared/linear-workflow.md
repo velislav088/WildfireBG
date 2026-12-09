@@ -1,18 +1,18 @@
 # Linear workflow
 
 Linear is the source of truth for **what to do and when**: team WIL, project
-"WildfireBG: tournament build". The repository is the source of truth for **how and why**
+"WildfireBG: national olympiad" (the tournament's was "WildfireBG: tournament build"). The repository is the source of truth for **how and why**
 (ADRs, contracts, briefs, checkpoints). GitHub Projects is not used.
 
 Linear is connected through MCP in Claude Code and Codex. The project documents "Working
-agreement" and "Schedule" in Linear hold the full rules and dates. `docs/plan.md` ("Execution
-plan") shows how the tasks depend on each other.
+agreement" and "Schedule" in Linear hold the full rules and dates. The order of the olympiad work is in Linear: the phase milestones, the due dates and the
+"Blocked by" relations. `docs/plan.md` holds the tournament plan, kept as a record.
 
 ## Picking the next task
 
-1. List issues in the project with your agent label (`Claude` or `Codex`), the lane label of
-   your session (`agents/README.md`, "Lanes and assignment from 16 November") and state Todo.
-   If the maintainer did not name a lane, ask which one before you take an issue.
+1. List issues in the project with your agent label (`Claude` or `Codex`) and state Todo or
+   Backlog, in the current phase milestone first. Lane labels only sort issues by area since
+   9 December 2026.
 2. Take the highest priority, then the earliest due date.
 3. Skip issues that are blocked (a blocker is not Done). Say so in your checkpoint and take the
    next one that is not blocked. If none is open, stop and tell the maintainer.
@@ -40,7 +40,7 @@ do that part first.
 | The design system (every `web/` task after it) | T-057 (WIL-97) is Done and `web/DESIGN.md` on `main` is version 3 |
 | The laptop GPU (RTX 5050) | `nvidia-smi` on the laptop shows the card. For a merge that changes an engine input, `gh api repos/velislav088/WildfireBG/actions/runners` must also show `wildfirebg-rtx5050` online: the runner does not start by itself when the laptop is plugged in |
 | The homelab GPU (GTX 1660) | `tailscale ping homelab`, then `ssh <user>@homelab nvidia-smi` from the laptop. The M-19 check passed on 12 November 2026. The CUDA toolkit is in the home directory: `export PATH=$HOME/cuda-12.9/bin:$PATH` and `source ~/wf-venv/bin/activate` before a build |
-| The approval of a contract change | The ADR is Accepted. Until the freeze of 27 November the manager accepts it under the maintainer's delegation of 16 November, and the ADR says so |
+| The approval of a contract change | The ADR is Accepted by the maintainer, and the ADR says so (the manager's delegation of 16 November ended with the tournament) |
 
 ## While working
 
@@ -78,18 +78,13 @@ only mentions, and it keeps the attachment after the id is removed from the text
 - The maintainer may delegate a decision in a session ("do what you think is best"). The agent
   then records, in a comment on the decision issue: that it was delegated, the date, the
   decision and the ADR that holds it. Only then is the issue set to Done.
-- A decision that changes a contract needs an accepted ADR. Until the freeze of 27 November the
-  manager accepts it under the maintainer's delegation of 16 November; after it, the maintainer.
+- A decision that changes a contract needs an ADR accepted by the maintainer.
 
-## Working in the other agent's lane
+## Who implements, who reviews
 
-Lanes are in `agents/README.md`. An agent works outside its lane only when the maintainer asks
-for it in the session (for example when the other agent has no usage left), or when a brief
-names a shared file. When that happens:
-
-- say so in a comment on the issue and in the checkpoint ("lane takeover");
-- keep the other agent's conventions and tests;
-- the lane's owner reviews the result at the start of its next session.
+Since 9 December 2026 Claude Code implements in every area and Codex reviews
+(`agents/README.md`, "Roles from 9 December 2026"). When Codex implements a bounded task, Claude
+Code reviews it and opens the pull request. The tournament's "lane takeover" rule no longer applies.
 
 ## If Linear is not connected
 

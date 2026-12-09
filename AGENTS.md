@@ -11,14 +11,17 @@ The full context lives in `agents/`.
    `agents/shared/definition-of-done.md`, `agents/shared/do-not-touch.md`.
 4. Your role file: `agents/codex/role.md`, and workflow: `agents/codex/workflow.md`.
 5. `agents/shared/linear-workflow.md`, then your next issue in Linear (team WIL, project
-   "WildfireBG: tournament build", your agent label and the lane label of this session, state
-   Todo, not blocked).
+   "WildfireBG: national olympiad", your agent label, state Todo or Backlog,
+   current phase first, not blocked). Most Codex
+   work now arrives as a review or a bounded task from Claude Code's session, with its own prompt.
 6. The brief for that issue in `agents/tasks/active/`.
 
 ## Hard rules
 
-- Never push to `main`. Work on a branch named `<type>/<task-id>-<slug>` and open a PR.
-  Merge only under the rule in `agents/README.md` ("Merging until 4 December"): green
+- Never push to `main`. Work on a branch named `<type>/<task-id>-<slug>` and open a PR. In a
+  review or a bounded task handed over by Claude Code, do not push and do not open a PR: leave the
+  diff in your worktree, or your review in the output file, as the prompt says.
+  Merge only under the rule in `agents/README.md` ("Merging from 9 December 2026"): green
   checks and a review from the other agent, or green checks alone for a documentation-only
   pull request.
 - Write only the Linear id of the issue your PR completes in the PR. Never the id of another
@@ -28,27 +31,20 @@ The full context lives in `agents/`.
   Commits and PRs are authored under the maintainer's account only.
 - Every source file keeps the header `SPDX-License-Identifier: GPL-3.0-or-later`.
 - Do not change a contract (`docs/engine-interface.md`, `docs/api.md`,
-  `config/spread_model.yaml` schema) without an accepted ADR. Until the freeze of 27 November
-  the manager accepts the ADR under the maintainer's delegation of 16 November; after it, the
-  maintainer.
+  `config/spread_model.yaml` schema) without an ADR accepted by the maintainer.
 - Never commit secrets or large data. Use environment variables and `.env.example`.
 - Stop and ask when a task brief is ambiguous. Do not guess.
 - End every session by writing a checkpoint (see `checkpoints/TEMPLATE.md`).
 
 ## Owned areas
 
-- Codex: `api/`, CI (`.github/workflows/` and the `scripts/` checks it runs), deployment (`deploy/`,
-  `scripts/dev/`, `scripts/smoke.py`, `docs/runbook.md`), and the end-to-end test infrastructure
-  (`web/playwright.config.ts`, `web/e2e/mockApi.ts`, the CI job).
-- Claude Code: `sim/`, `config/`, `scripts/data/`, the model specification in `docs/model/`, the web
-  app in `web/` (UI, design, translations, unit tests and the Playwright flows that follow UI
-  changes), and the competition deliverables (`docs/report/`, `docs/brochure/`, `docs/presentation/`).
-  Changed on 9 November 2026: `web/` moved from Codex to Claude Code.
-- From 16 November 2026 the work is in six lanes, and Codex has three: deploy, api and data
-  (`agents/README.md`, "Lanes and assignment from 16 November"). The `api/` takeover by Claude
-  Code ends when T-046 and T-052 merge. Codex writes T-066 and T-068 in `scripts/data/` as a
-  takeover, and Claude Code reviews them.
-- Shared files and the rule for each: `agents/README.md`, "Shared files".
+- **From 9 December 2026** (WIL-141): Claude Code drives and implements in every area. Codex
+  reviews every pull request and takes bounded tasks handed over by Claude Code, in its own
+  worktree; it does not push. See `agents/README.md`, "Roles from 9 December 2026".
+- If the maintainer starts an interactive Codex session while a Claude Code session runs, use the
+  `wf-sync` rules in that section. Claude Code reviews that session's pull request.
+- The tournament ownership and lanes (8 November – 4 December) are kept in `agents/README.md` as a
+  record.
 
 ## Before you start an issue
 
