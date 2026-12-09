@@ -37,7 +37,7 @@ def project_name() -> str:
 def read_contacts() -> dict:
     path = Path(os.environ.get("WILDFIRE_DOC_CONTACTS") or ROOT / "docs/report/bg/contacts.local.json")
     if not path.exists():
-        print(f"no contacts file at {path}: phone numbers and e-mail addresses stay as [TODO] markers")
+        print(f"no contacts file at {path}: personal fields stay as [TODO] markers")
         return {}
     return json.loads(path.read_text(encoding="utf-8"))
 

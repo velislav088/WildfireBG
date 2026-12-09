@@ -19,6 +19,8 @@ from pptx.dml.color import RGBColor
 from pptx.enum.shapes import MSO_SHAPE
 from pptx.util import Emu, Inches, Pt
 
+from private_fields import fill_tree, read_contacts
+
 ROOT = Path(__file__).resolve().parents[2]
 FONT = "Arial"
 W, H = Inches(13.333), Inches(7.5)
@@ -61,7 +63,7 @@ def project_name() -> str:
 def load_copy() -> list:
     name = project_name()
     text = (ROOT / "docs/presentation/deck/copy.bg.json").read_text(encoding="utf-8").replace("{name}", name)
-    return json.loads(text)["slides"]
+    return fill_tree(json.loads(text), read_contacts())["slides"]
 
 
 def items(value: str, tools: bool = False) -> str:

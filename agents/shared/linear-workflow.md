@@ -39,7 +39,7 @@ do that part first.
 | The approximate time scale | The maintainer approved option B of ADR-0023 on 16 November. Moments are shown in steps and approximate minutes once T-060 is merged |
 | The design system (every `web/` task after it) | T-057 (WIL-97) is Done and `web/DESIGN.md` on `main` is version 3 |
 | The laptop GPU (RTX 5050) | `nvidia-smi` on the laptop shows the card. For a merge that changes an engine input, `gh api repos/velislav088/WildfireBG/actions/runners` must also show `wildfirebg-rtx5050` online: the runner does not start by itself when the laptop is plugged in |
-| The homelab GPU (GTX 1660) | `tailscale ping homelab`, then `ssh velislav@homelab nvidia-smi` from the laptop. The M-19 check passed on 12 November 2026. The CUDA toolkit is in the home directory: `export PATH=$HOME/cuda-12.9/bin:$PATH` and `source ~/wf-venv/bin/activate` before a build |
+| The homelab GPU (GTX 1660) | `tailscale ping homelab`, then `ssh <user>@homelab nvidia-smi` from the laptop. The M-19 check passed on 12 November 2026. The CUDA toolkit is in the home directory: `export PATH=$HOME/cuda-12.9/bin:$PATH` and `source ~/wf-venv/bin/activate` before a build |
 | The approval of a contract change | The ADR is Accepted. Until the freeze of 27 November the manager accepts it under the maintainer's delegation of 16 November, and the ADR says so |
 
 ## While working

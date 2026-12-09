@@ -3,7 +3,8 @@
 
 Inlines the app's tokens (web/src/tokens.css), the deck's styles and scripts
 (docs/presentation/deck/), the copy (copy.bg.json, with {name} filled from
-docs/report/bg/project.json) and every baked data file (gzip, then base64; the deck decodes them with
+docs/report/bg/project.json and the {{key}} personal fields from the untracked contacts file, see
+private_fields.py) and every baked data file (gzip, then base64; the deck decodes them with
 DecompressionStream). The result needs no server and no network.
 
     python scripts/docs/build_deck.py [--data dist-docs/deck-data] [--out dist-docs/deck.html]
@@ -16,6 +17,8 @@ import json
 import re
 import subprocess
 from pathlib import Path
+
+from private_fields import fill_tree, read_contacts
 
 ROOT = Path(__file__).resolve().parents[2]
 SRC = ROOT / "docs/presentation/deck"
@@ -43,6 +46,7 @@ def build(data: Path, out: Path) -> Path:
     tokens = (ROOT / "web/src/tokens.css").read_text(encoding="utf-8")
     css = (SRC / "deck.css").read_text(encoding="utf-8")
     copy = json.loads((SRC / "copy.bg.json").read_text(encoding="utf-8").replace("{name}", name))
+    copy = fill_tree(copy, read_contacts())  # names and school stay out of git (private_fields.py)
 
     blobs = []
     for path in sorted(p for p in data.iterdir() if p.is_file()):

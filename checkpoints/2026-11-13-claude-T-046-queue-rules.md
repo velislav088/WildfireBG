@@ -66,7 +66,7 @@ T-045 was reviewed and merged by Codex before this started (#127), so this branc
 - **Local stack:** `scripts/dev/demo.ps1 start` in this worktree, then a real 500-member,
   400-step run on `synthetic-01`: `succeeded` on `cuda:NVIDIA GeForce RTX 5050 Laptop GPU`, the
   1,048,862-byte TIFF downloaded, no `worker` or `attempts` in the response, and the worker log line
-  read `"worker": "velislav", "attempt": 1, "accepted": true`. The stack was stopped afterwards.
+  read `"worker": "<worker>", "attempt": 1, "accepted": true`. The stack was stopped afterwards.
 - **Not done:** a two-machine run (laptop and homelab against one PostgreSQL). That is T-024 and
   T-047, after T-014. A hard power cut of a worker mid-run is also theirs; here a stopped heartbeat
   is simulated.

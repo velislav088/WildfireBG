@@ -156,3 +156,10 @@ and comment on the other.
   checkpoint as a proposal, or open a separate task. Do not expand scope silently.
 - Ask the maintainer when a brief is ambiguous. Do not invent requirements.
 - Never commit secrets, data files, or AI attribution (see `shared/conventions.md`).
+- Never commit personal data: the names, school, town, class, phone numbers, e-mail addresses or
+  ЕГН of the author or the mentor, and no personal login names in commands. The repository is
+  public. Documents use `{{key}}` placeholders filled at build time from the untracked
+  `docs/report/bg/contacts.local.json` (`scripts/docs/private_fields.py`). Write "the author" or
+  "the maintainer" in prose, and `<user>@homelab` or `$WILDFIRE_HOMELAB_SSH` in commands. CI runs
+  `scripts/ci/check_private_data.py` on every pull request (WIL-149). The same applies to Linear
+  issues and GitHub comments, which are public or synced.

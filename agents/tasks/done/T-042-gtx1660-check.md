@@ -60,7 +60,7 @@ tolerance. The Kresna scenario is reported as skipped unless the tile was built 
 ## Notes for the agent
 
 - **State on 12 November 2026.** The check ran and passed. Login from the laptop is
-  `ssh velislav@homelab` with the laptop's key. The CUDA toolkit was missing (`MISSING: nvcc not
+  `ssh <user>@homelab` with the laptop's key. The CUDA toolkit was missing (`MISSING: nvcc not
   found`); toolkit 12.9.1 was installed without sudo in `~/cuda-12.9`, and numpy in `~/wf-venv`.
   To run the script again there: `export PATH=$HOME/cuda-12.9/bin:$PATH`,
   `source ~/wf-venv/bin/activate`, then the commands above in `~/WildfireBG`.

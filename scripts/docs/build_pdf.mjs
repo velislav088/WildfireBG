@@ -141,7 +141,7 @@ export function fillContacts(markdown, contacts) {
 export function readContacts() {
   const file = process.env.WILDFIRE_DOC_CONTACTS || resolve(root, 'docs/report/bg/contacts.local.json');
   if (!existsSync(file)) {
-    console.warn(`no contacts file at ${file}: phone numbers and e-mail addresses stay as [TODO] markers`);
+    console.warn(`no contacts file at ${file}: personal fields stay as [TODO] markers`);
     return {};
   }
   return JSON.parse(readFileSync(file, 'utf8'));

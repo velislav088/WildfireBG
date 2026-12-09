@@ -149,7 +149,7 @@ Found and not fixed here, with the owner:
 
 ### The homelab check
 
-- Login: `ssh velislav@homelab` works with the laptop's existing key. No password was used and
+- Login: `ssh <user>@homelab` works with the laptop's existing key. No password was used and
   nothing was changed in the homelab's SSH configuration.
 - **The CUDA toolkit was missing.** `--check-only` printed `MISSING: nvcc not found` and
   `MISSING: numpy`. The driver was there: `nvidia-driver-595-open`, 595.99.02, GTX 1660, 6144 MiB.

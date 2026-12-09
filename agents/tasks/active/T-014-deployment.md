@@ -95,7 +95,7 @@ CPU worker. `docs/deploy-handoff.md` has the topology and the configuration tabl
 
 - In CI: `docker build -f deploy/Dockerfile.api .` and `docker build -f deploy/Dockerfile.web .`,
   then `docker compose -f deploy/docker-compose.yml config` with the example environment.
-- On the homelab (over the tailnet, `ssh velislav@homelab`): the runbook's "first deploy", then
+- On the homelab (over the tailnet, `ssh <user>@homelab`): the runbook's "first deploy", then
   `curl -fsS https://<domain>/v1/health`, then one run per landscape in the browser.
 - Rate limit behind the proxy: two requests with different client addresses must count
   separately; one way is to compare `client_address` of two runs submitted from two networks.

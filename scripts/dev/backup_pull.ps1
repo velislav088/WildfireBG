@@ -2,10 +2,11 @@
 # Pulls the homelab's database dumps to this laptop (only new files, newest -Keep kept).
 # `install-task` registers the per-user scheduled task (daily 04:00 and at logon, no admin);
 # `remove-task` removes it. Needs the SSH key login to the homelab. The dumps hold run
-# metadata: keep the destination folder private.
+# metadata: keep the destination folder private. -Remote defaults to $env:WILDFIRE_HOMELAB_SSH, else
+# `homelab` (the SSH user then comes from ~/.ssh/config); the login name stays out of the repository.
 param(
     [ValidateSet('pull', 'install-task', 'remove-task', 'show-task-args')][string]$Command = 'pull',
-    [string]$Remote = 'velislav@homelab',
+    [string]$Remote = $(if ($env:WILDFIRE_HOMELAB_SSH) { $env:WILDFIRE_HOMELAB_SSH } else { 'homelab' }),
     [string]$RemoteDir = '~/WildfireBG/deploy/backups',
     [string]$Destination = (Join-Path $env:USERPROFILE 'WildfireBG-backups'),
     [ValidateRange(1, 1000)][int]$Keep = 14
