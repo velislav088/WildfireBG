@@ -9,7 +9,8 @@ The full context lives in `agents/`.
 2. Read `agents/README.md`, then `agents/shared/*`.
 3. Read `agents/claude/role.md` and `agents/claude/workflow.md`.
 4. Read `agents/shared/linear-workflow.md`, then take your next issue in Linear (team WIL,
-   project "WildfireBG: national olympiad", your agent label, state Todo, not blocked).
+   project "WildfireBG: national olympiad", your agent label, state Todo or
+   Backlog, current phase first, not blocked).
 5. Read its brief in `agents/tasks/active/`. Work only inside its scope.
 
 ## Hard rules

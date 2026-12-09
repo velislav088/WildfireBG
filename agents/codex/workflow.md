@@ -21,7 +21,9 @@
 
 ## End of session
 
-1. Push the branch and open or update the PR with the template.
+1. Push the branch and open or update the PR with the template. Exception: in a review or a
+   bounded task handed over by Claude Code (since 9 December 2026), do not push; leave the diff or
+   the review where the prompt says, and Claude Code opens the PR.
 2. Write a checkpoint in `checkpoints/` using `checkpoints/TEMPLATE.md`. Name the next three
    actions and the agent for each.
 3. Update the task brief status.

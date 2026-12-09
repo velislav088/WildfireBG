@@ -35,7 +35,7 @@ the next session.
 | `tasks/active/` | Open tasks |
 | `tasks/done/` | Closed tasks, kept for the record |
 
-## Roles from 9 December 2026 (national olympiad)
+## Roles from 9 December 2026
 
 Decided by the maintainer on WIL-141 (9 December 2026). This section replaces the lanes, the
 ownership table and the merge rule of the tournament; they are kept below as a record.

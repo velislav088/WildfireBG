@@ -11,13 +11,16 @@ The full context lives in `agents/`.
    `agents/shared/definition-of-done.md`, `agents/shared/do-not-touch.md`.
 4. Your role file: `agents/codex/role.md`, and workflow: `agents/codex/workflow.md`.
 5. `agents/shared/linear-workflow.md`, then your next issue in Linear (team WIL, project
-   "WildfireBG: national olympiad", your agent label, state Todo, not blocked). Most Codex
+   "WildfireBG: national olympiad", your agent label, state Todo or Backlog,
+   current phase first, not blocked). Most Codex
    work now arrives as a review or a bounded task from Claude Code's session, with its own prompt.
 6. The brief for that issue in `agents/tasks/active/`.
 
 ## Hard rules
 
-- Never push to `main`. Work on a branch named `<type>/<task-id>-<slug>` and open a PR.
+- Never push to `main`. Work on a branch named `<type>/<task-id>-<slug>` and open a PR. In a
+  review or a bounded task handed over by Claude Code, do not push and do not open a PR: leave the
+  diff in your worktree, or your review in the output file, as the prompt says.
   Merge only under the rule in `agents/README.md` ("Merging from 9 December 2026"): green
   checks and a review from the other agent, or green checks alone for a documentation-only
   pull request.

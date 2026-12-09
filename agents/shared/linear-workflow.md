@@ -5,8 +5,8 @@ Linear is the source of truth for **what to do and when**: team WIL, project
 (ADRs, contracts, briefs, checkpoints). GitHub Projects is not used.
 
 Linear is connected through MCP in Claude Code and Codex. The project documents "Working
-agreement" and "Schedule" in Linear hold the full rules and dates. `docs/plan.md` ("Execution
-plan") shows how the tasks depend on each other.
+agreement" and "Schedule" in Linear hold the full rules and dates. The order of the olympiad work is in Linear: the phase milestones, the due dates and the
+"Blocked by" relations. `docs/plan.md` holds the tournament plan, kept as a record.
 
 ## Picking the next task
 
@@ -40,7 +40,7 @@ do that part first.
 | The design system (every `web/` task after it) | T-057 (WIL-97) is Done and `web/DESIGN.md` on `main` is version 3 |
 | The laptop GPU (RTX 5050) | `nvidia-smi` on the laptop shows the card. For a merge that changes an engine input, `gh api repos/velislav088/WildfireBG/actions/runners` must also show `wildfirebg-rtx5050` online: the runner does not start by itself when the laptop is plugged in |
 | The homelab GPU (GTX 1660) | `tailscale ping homelab`, then `ssh <user>@homelab nvidia-smi` from the laptop. The M-19 check passed on 12 November 2026. The CUDA toolkit is in the home directory: `export PATH=$HOME/cuda-12.9/bin:$PATH` and `source ~/wf-venv/bin/activate` before a build |
-| The approval of a contract change | The ADR is Accepted. Until the freeze of 27 November the manager accepts it under the maintainer's delegation of 16 November, and the ADR says so |
+| The approval of a contract change | The ADR is Accepted by the maintainer, and the ADR says so (the manager's delegation of 16 November ended with the tournament) |
 
 ## While working
 
