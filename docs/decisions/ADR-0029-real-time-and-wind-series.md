@@ -1,6 +1,6 @@
 # ADR-0029: Real time per step, and wind that changes over time
 
-- **Status:** Proposed, 9 December 2026; revised on 10 December after Codex's review on PR #209.
+- **Status:** Proposed, 9 December 2026; revised twice on 10 December after Codex's reviews on PR #209.
   Waiting for the maintainer's acceptance (WIL-153). He accepted the first version on 10 December
   before the review arrived; the review found gaps that change what he accepted, so this version goes
   back to him. The changes are listed at the end.
@@ -23,17 +23,19 @@ who should be warned, and which protected areas are at risk*. The model cannot s
 - **The Кресна demo shows the gap, but cannot measure it.** Its 400 steps are 80 minutes at the grass
   scale, while the real fire of August 2017 lasted five to six days. The 400 steps were an arbitrary
   cutoff, and the primary run did not overlap the observed scar at all (Jaccard 0.000 at threshold
-  0.5, `validation.md`). So the forest error cannot be put into a number from this run. It shows only
-  that the grass scale is not usable for forest.
+  0.5, `validation.md`). The ignition and the wind were guesses too. So this run cannot separate a
+  timing error from a wrong ignition or wind, and it gives no number for the forest error. What
+  stands is simpler: the grass scale was never checked for forest.
 - **The ignition probabilities are not fitted to any spread rate.** `base_ignition`, `wind_coefficient`
   and `slope_coefficient` are provisional (`config/spread_model.yaml`, model 0.3-provisional).
 - **Wind is one constant.** The real Кресна fire's wind turned, and on 26 August it turned the fire
   toward firefighters (`validation.md`). The engine cannot represent that, and Phase A's back-test
   (A2) needs hourly ERA5 wind.
 - **The front moves at most one cell per step.** Each step, a burning cell can ignite only its eight
-  neighbours. The step must therefore be short enough that the fastest fuel at the strongest wind
-  stays well under one cell per step. Near one cell per step the model saturates (`plausibility.md`:
-  0.825 cells per step for grass at 12 m/s, with the probability cap at 0.95).
+  neighbours. So, at a given step length, there is a top speed the model cannot exceed, and near it
+  the response to more wind or slope flattens. (`plausibility.md` measured 0.825 cells per step for
+  grass at 12 m/s; the largest ignition probability there was about 0.31, so the cap of 0.95 did not
+  act.) A shorter step raises the top speed but needs more steps for the same hours.
 
 All cells advance together in this cellular model, so a step cannot last longer in forest than in
 grass. Real time therefore has to come from the **probabilities**: at one step length, each fuel
@@ -70,14 +72,23 @@ equivalence tests six weeks before the feature freeze. It goes in the report as 
 
 ### 1. Real time: option T3
 
-1. **The step length is set per metre of cell.** The config holds `step_s_per_m`, and a run's step
-   is `time_step_s = step_s_per_m × cell_size_m`. On flat ground a front that moves one cell per step
-   covers twice the distance on a 60 m grid as on a 30 m grid. Scaling the step with the cell keeps
-   the speed in metres per minute the same on both. A1 chooses `step_s_per_m` so that grass at the top
-   of the calibrated wind range (item 4) moves at most 0.8 cells per step, below saturation. With the
-   grass rates in `plausibility.md`, this gives about 8 s on a 30 m grid. The value and its reason go
-   into `spread-model.md`. Known side effect: `burn_steps` (how long a cell burns) also scales with
-   the cell size. It is not calibrated, and this is stated as a limitation.
+1. **The step length is set per metre of cell, and it fixes a top speed.** The config holds
+   `step_s_per_m`, and a run's step is `time_step_s = step_s_per_m × cell_size_m`. On flat ground a
+   front that moves one cell per step covers twice the distance on a 60 m grid as on a 30 m grid.
+   Scaling the step with the cell keeps the speed in metres per minute the same on both.
+   - **The value:** `step_s_per_m = 0.2`, so 6 s on a 30 m grid. At 0.8 cells per step this gives a
+     **top speed of 240 m/min** on any grid. It is chosen so that the fastest flat-ground target, grass
+     at 12 m/s, fits under it: Cheney's model at the moisture of item 4 gives 235 m/min there.
+   - **Faster spread is beyond the model.** Grass running upslope in strong wind can reach several
+     times 240 m/min in the published models. The model cannot follow it at this step, and it would
+     need a step under 2 s and four times the steps. Those sweep points are reported as "beyond the
+     top speed", are not fitted, and lie outside the calibrated domain (item 4). The app and the
+     report say that very fast grass fires on slopes are under-predicted.
+   - **Steps this needs:** 12 hours are 7,200 steps, and 48 hours are 28,800 steps.
+   - **Side effect:** `burn_steps` (how long a cell burns) also scales with the cell size. It is not
+     calibrated, and this is stated as a limitation.
+
+   The value and its reason go into `spread-model.md`.
 2. **Each fuel class names its reference model** in `config/spread_model.yaml`. The candidates below
    are decided in A1, with the reason for each:
 
@@ -93,8 +104,13 @@ equivalence tests six weeks before the feature freeze. It goes in the report as 
    - **Cheney 1998** takes the 10 m open wind directly.
    - **Rothermel** takes the midflame wind. A1 converts in two steps: 10 m to 20 ft (6.1 m) wind
      (divided by 1.15), then 20 ft to midflame with the wind adjustment factor of Andrews (2012, USDA
-     RMRS-GTR-266) for each class. That factor is unsheltered for grass, shrub and cropland, and
-     sheltered by the canopy for forest.
+     RMRS-GTR-266) for each class. The 1.15 is the conversion BehavePlus uses (Turner and Lawson, as
+     cited by Andrews). The factor is unsheltered for grass, shrub and cropland. For forest it is
+     sheltered, and it depends on the stand. The landscape has no canopy data, so A1 assumes one
+     **reference stand**, stated in `calibration.md`: canopy height 15 m, cover 50 %, crown ratio 0.4.
+     Andrews' sheltered factor expects free wind 20 ft above the canopy. The converted 10 m open wind
+     stands in for it. That understates the wind above a tall canopy, and this is stated as a
+     limitation.
    - **The wind coefficient becomes one per fuel class** (`wind_coefficient` moves into `fuel_classes`).
      A single coefficient cannot fit a sheltered forest floor and open grass at once.
 4. **One stated fuel moisture scenario, and a stated domain.**
@@ -105,22 +121,31 @@ equivalence tests six weeks before the feature freeze. It goes in the report as 
      model 0.4 it is fixed at 1.0, and its effect goes into each fitted `base_ignition`. The model
      then represents only the D1L1 day. Other moisture levels are a known limitation, and the app says
      so.
-   - **Domain:** 10 m wind 0 to 15 m/s, slopes 0 to 30°. A run outside it, for example at 20 m/s, is
-     not rejected: its result says `outside_calibrated_domain: true`, and the app shows the time as
-     unreliable.
+   - **Domain:** the sweep points of item 5 that pass. That is 10 m wind from 2 to 12 m/s, slopes from
+     0 to 20°, cell sizes of 30 or 60 m, and only speeds under the top speed of item 1. Calm air is
+     outside it, because the model spreads too much in calm air (`plausibility.md`).
+   - **The flag:** a run is not rejected outside the domain. Its result says
+     `outside_calibrated_domain: true` when the wind, or any entry of its wind series, is below 2 or
+     above 12 m/s, or the cell size is not 30 or 60 m. The app then shows the time as unreliable.
+   - **Slope is not flagged per run:** the engine cannot tell cheaply which cells ran beyond the sweep.
+     Instead, `calibration.md` publishes, for each landscape, the share of burnable cells steeper than
+     20°, and the app's method page states it.
 5. **The fit has a defined statistic and a pass criterion.**
    - **Statistic:** the median head-fire front, as in `plausibility.md`. It is the farthest cell along
      the wind axis with burn probability at least 0.5. The speed is measured between two step counts,
      after the start-up phase, on flat or uniformly sloped 30 m grids, with 200 members.
-   - **Extinction:** members in which the fire dies out count as not burning. They lower the burn
-     probability, so they already slow the median front. The fraction of members that died out is
-     reported for every point in the sweep.
-   - **Sweep points:** wind 0, 2, 4, 6, 9, 12 and 15 m/s; slope 0°, 10°, 20° and 30° uphill. Slope
-     targets come from Rothermel's slope factor. For Cheney grass, the slope target is McArthur's rule
-     that the rate doubles with every 10° of upslope.
-   - **Pass:** for each class, the median absolute relative error across the sweep is at most 25 %,
-     and no point is off by more than 50 %. Calm air (0 m/s) is reported but does not count, because
-     the model is known to spread too much in calm air (`plausibility.md`).
+   - **Extinction:** the statistic uses the burn probability as the engine defines it. A cell that a
+     member ignited before its fire died out counts as burned in that member; a cell it never reached
+     counts as 0. So members that die early lower the probability ahead of the front, and slow the
+     median front. The fraction of members that died out is reported for every point in the sweep.
+   - **Sweep points:** wind 2, 4, 6, 9 and 12 m/s; slope 0°, 10° and 20° uphill. Calm air (0 m/s) and
+     15 m/s are run and reported, but they are outside the domain and do not count. Slope targets come
+     from Rothermel's slope factor. For Cheney grass, the slope target uses McArthur's rule that the
+     rate doubles with every 10° of upslope, as given by Noble, Bary and Gill (1980). Applied to Cheney
+     it is an extrapolation, and `calibration.md` says so.
+   - **Pass:** for each class, over the points under the top speed, the median absolute relative error
+     is at most 25 %, and no point is off by more than 50 %. Points beyond the top speed are listed with
+     their target, and they do not count.
    - **Grid check:** the same fit is checked again on a 60 m grid. It must pass the same bound.
    - **If a class fails,** A1 stops and brings the result to the maintainer before anything ships.
 6. **The calibration is reproducible:** `scripts/data/calibrate_spread.py` runs the sweep on the GPU
@@ -139,8 +164,10 @@ equivalence tests six weeks before the feature freeze. It goes in the report as 
 ### 2. Time and probability in the contracts
 
 8. **The engine and the arrival raster stay in steps.** `arrival_time_mean.tif` does not change, so
-   old runs stay readable. `run_manifest.json` gains `time_step_s` (number), `time_basis` (string,
-   `"calibrated-0.4"`) and `outside_calibrated_domain` (boolean).
+   old runs stay readable. `run_manifest.json` gains `model_version` (from the config),
+   `time_step_s` (number), `time_basis` (string, `"calibrated-0.4"`) and
+   `outside_calibrated_domain` (boolean). Today's manifests have no `model_version`, which is how
+   old runs are recognised (item 11).
 9. **Probability by a deadline: horizons.** The mean arrival time cannot say "probability that the
    fire is here within 3 hours". Take two members that reach a cell at hours 2 and 4: they have the
    same mean (3 h) and the same final probability as two members that both arrive at hour 3. But the
@@ -148,8 +175,17 @@ equivalence tests six weeks before the feature freeze. It goes in the report as 
    - **Request:** `horizons_min` is optional, a list of 1 to 6 integers, strictly increasing, each
      within the run's length.
    - **Engine output:** for each horizon, it writes `burn_probability_<minutes>min.tif`. This is the
-     fraction of members in which the cell had ignited by that time. It is listed in the manifest's
-     `outputs` together with its horizon. The cost is one counter per cell per horizon.
+     fraction of members in which the cell ignited at a step `t` with `t × time_step_s ≤ minutes × 60`.
+     So rounding the run's length up never counts an arrival after the deadline. The cost is one
+     counter per cell per horizon.
+   - **Manifest:** `outputs` stays a list of file names, so existing readers keep working. A new key,
+     `horizons`, lists `{ "minutes": 180, "file": "burn_probability_180min.tif" }` for each horizon.
+   - **Worker and storage:** the worker reads the files named in `horizons`, in addition to its fixed
+     allowlist, and stores them in the existing run output table under their file names. If the
+     request asked for a horizon and its file is missing or too large, the run fails with
+     `engine_error`, as a missing fixed output does today.
+   - **Download:** `GET /v1/runs/{id}/outputs/burn_probability_<minutes>min.tif`, served like the
+     existing outputs, with `404` for a horizon the run did not ask for.
    - **Use:** B2's "settlements reached within N hours" reads these files. It never reads the mean
      arrival time. The mean arrival time is kept for display of a typical time only.
 10. **The API reports time and accepts time.**
@@ -158,27 +194,37 @@ equivalence tests six weeks before the feature freeze. It goes in the report as 
       minutes.
     - `GET /v1/landscapes` gains `time_step_s` for each landscape, so a client can turn hours into
       steps before it submits.
-    - `POST /v1/runs` accepts `horizon_min` as an alternative to `max_steps`, never both. The API
-      converts it with the landscape's `time_step_s`, rounding up.
-    - **ADR-0024's "the API stays in steps" stays true** for rasters and stored requests.
+    - `POST /v1/runs` accepts `horizon_min` (an integer, 1 to 720) as an alternative to `max_steps`,
+      never both. The submitted request is stored as sent, with `horizon_min`, so idempotent replays
+      compare the same thing even when a landscape is offline. The engine request gets
+      `max_steps = ceil(horizon_min × 60 / time_step_s)`. The 12-hour cap is checked on `horizon_min`
+      (at most 720). A client that sends `max_steps` is capped at `ceil(720 × 60 / time_step_s)`.
+    - **ADR-0024's "the API stays in steps" stays true** for rasters and the engine.
 11. **Old runs and missing data.**
-    - A run whose manifest has a model version below 0.4 is served with `time_step_s: 12` and
-      `time_basis: "approximate-grass-12s"`, exactly as today.
-    - A 0.4 or later run whose manifest lacks a valid `time_step_s` is served without any time fields,
-      and the web app shows steps only. Nothing guesses a time.
+    - A run whose manifest has no `model_version` was made before this ADR. It is served with
+      `time_step_s: 12` and `time_basis: "approximate-grass-12s"`, exactly as today.
+    - A run whose manifest has a `model_version` but lacks a valid `time_step_s` is served without any
+      time fields, and the web app shows steps only. Nothing guesses a time.
 12. **The web app shows hours and minutes** from the run's own `time_step_s`, always with "≈" and a
     link to `calibration.md`. ADR-0023's constant `TIME_STEP_S = 12` and its test are removed. Web and
     API ship in the same release. `index.html` is served with `no-cache`, so a reload picks up the new
     app. A tab left open from before the release can still show the old 12 s scale until it reloads.
     This is accepted as a short-lived risk.
-13. **Step limits come from simulated time.**
+13. **Step limits come from simulated time, and every layer agrees on them.**
     - **Engine:** the schema maximum of `max_steps` rises from 1,000 to 50,000. The operator cap stays
       the CLI flag `--max-steps` (default 1,000).
-    - **API:** the cap becomes a time: 12 hours of simulated time, about 5,400 steps at an 8 s step.
-      **This depends on a measurement in A1.** A 12-hour, 500-member run on Кресна must finish within
-      3 minutes on the GTX 1660. Today 2,000 members × 1,000 steps take about 52 s there, so the
-      estimate is about 70 s. If it is slower, the cap becomes 6 hours, and the maintainer is told.
-    - **A2:** runs through the engine CLI with a raised `--max-steps` (item 18).
+    - **API and worker:** the cap is 12 hours of simulated time, 7,200 steps at 6 s. The worker passes
+      `--max-steps` equal to the API's cap. The engine timeout (`WILDFIRE_ENGINE_TIMEOUT_S`, 120 s
+      today) is set from A1's measurement, with a margin of two.
+    - **Only GPU workers take runs over 1,000 steps.** Workers register their device. The claim query
+      skips such runs for a CPU worker, so a long run never lands on the CPU.
+    - **The measurement that decides the cap (A1):** compute time alone, on the slowest GPU worker (the
+      GTX 1660), for Кресна at the API's maximum of 2,000 members and 12 hours. It must finish within
+      the timeout that the operator is willing to set (proposed: 5 minutes). There is no reliable
+      estimate yet. The failover test's 52 s for 2,000 members × 1,000 steps is mostly lease waiting;
+      the computation inside it was about 8 s. If 12 hours does not fit, the cap becomes 6 hours, and
+      the maintainer is told.
+    - **A2:** runs through the engine CLI with `--max-steps` raised to 28,800 (item 18).
 
 ### 3. Wind that changes over time
 
@@ -198,6 +244,7 @@ equivalence tests six weeks before the feature freeze. It goes in the report as 
     - Speed and direction follow the same rules as `wind`.
     - Each entry holds until the next one.
     - The engine accepts 1 to 168 entries, which is hourly for a week. The API accepts 1 to 48.
+    - A series whose entries fall outside the domain's wind range sets `outside_calibrated_domain`.
 15. **The engine applies the series step by step.**
     - **Which entry applies:** at step `t`, it is the last one whose `from_min × 60 ≤ (t − 1) ×
       time_step_s`.
@@ -231,20 +278,33 @@ equivalence tests six weeks before the feature freeze. It goes in the report as 
     - **Ignition and time zero:** the earliest VIIRS overpass that detects the fire. Those detections
       are input only, and they are never scored. They mark a satellite overpass, not the real ignition
       time or point, and the plan says so.
-    - **Wind:** ERA5 hourly 10 m wind from the Open-Meteo archive (source D4), 48 entries. ERA5 cells
-      are about 25 km across, much coarser than the gorge; this is stated as a limitation.
+    - **Wind:** ERA5 hourly 10 m wind from the Open-Meteo archive (source D4), requested in m/s and
+      UTC. Open-Meteo gives the direction the wind blows **from**; the engine takes the direction it
+      blows **toward**, so 180° is added (modulo 360). Each hourly value becomes one series entry: the
+      hour that contains time zero is entry 0, and each later hour starts at its offset in minutes
+      from time zero. That gives 48 or 49 entries. ERA5 cells are about 25 km across, much coarser than
+      the gorge; this is stated as a limitation.
     - **Fuels:** pre-fire land cover. The current Кресна fuel layer uses the 2019 epoch of the
       Copernicus land cover (source D2), which is after the fire and may show the burn scar. A2 rebuilds
       it from the same product's 2016 epoch, with the same licence and the same class table. If that
       is not possible, every result is labelled "fuels after the fire".
 20. **Scores, with the uncertainty of the observations.**
-    - **Timing:** for every later overpass, the share of detections that fall inside the area the
-      model has burned by that time with probability at least 0.5. The scoring grid is VIIRS's 375 m
-      pixel, not the 30 m model grid. The time is the overpass time. The gap to the previous overpass
-      is reported as the timing uncertainty of each score.
-    - **Shape:** the Jaccard index against the Sentinel-2 scar (D5) at 48 hours and at the end, as in
-      v1.
+    - **Footprints, not points:** each FIRMS detection is scored as a rectangle centred on it, of its
+      own `scan` × `track` size in kilometres. 375 m is the size only at nadir, and pixels grow toward
+      the edge of the swath.
+    - **Timing:** for every later overpass inside the window, the model's state is taken at the step
+      nearest the overpass time. A detection is a hit when its footprint overlaps the area burned by
+      then with probability at least 0.5. The score is hits divided by detections. The gap to the
+      previous overpass is reported as the timing uncertainty of that score.
+    - **What is not scored:** pixels with no detection are not counted as misses. Smoke, cloud and a
+      fire too weak to detect all hide a burning area, and FIRMS does not say which. The plan reports
+      the predicted area outside every footprint, but it does not score it.
+    - **Shape:** the Jaccard index between the 48-hour prediction and the Sentinel-2 scar (D5). D5 is
+      the final scar, from images of 22 August and 1 September. So this measures overlap with the
+      eventual scar, not with the 48-hour fire, and the plan says so. There is no end-of-fire
+      prediction.
     - **Reporting:** every run is reported, including the worst.
+    - **The A2 brief (WIL-156) changes to match:** a 48-hour window, not 24 to 29 August.
 
 ## Consequences
 
@@ -263,27 +323,38 @@ equivalence tests six weeks before the feature freeze. It goes in the report as 
     The fallback is to ship time only for the classes that pass.
   - Results of the demo landscapes change. The report and the deck are updated in Phase D (WIL-165).
   - Longer API runs use more GPU time per request. The 12-hour cap depends on A1's measurement.
+  - **The top speed (item 1):** grass running fast up a slope in strong wind is under-predicted. This
+    is a property of a cellular model at this step, and the app and report say so.
 - **Compatibility and rollout:**
   - **Versions:** requests that use `wind_series`, `horizons_min` or more than 1,000 steps are
     request `schema_version: 2`. The config becomes `schema_version: 2` (`step_s_per_m`, wind
     coefficient per class). The new engine accepts request versions 1 and 2. Version 1 requests give
     the same rasters as before, except where the new calibration changes the numbers. Config files
     are deployed with the engine image, never on their own.
-  - **Old workers:** an old worker would claim a version 2 run and fail it with `invalid_request`.
-    A `model_version` bump cannot prevent that. Rollout order:
-    1. **A small release first:** runs store `request_schema` (default 1). Workers register the
-       highest request version they accept (column `request_schema_max` in `worker_registry`; NULL
-       means 1). The claim query takes only runs that the worker can run.
-    2. **All workers are updated to that release.** The cluster page shows each worker's version.
-    3. **The version 2 engine and API ship.** The API accepts version 2 inputs only while every worker
-       seen in the last 45 seconds reports `request_schema_max` of 2 or more. Otherwise it answers
-       `503 feature_unavailable`.
+  - **Old workers and old models.** An old worker would claim a new run and fail it, and request
+    versions alone cannot stop that. A `horizon_min` run converted with the 6 s step could even run,
+    without error, on a worker that still has the old config. So the fence is the **model**, and the
+    **database** enforces it, not worker code:
+    1. **A small release first.**
+       - Each run stores the `model_version` the API used to accept and convert it.
+       - Each claim states the claiming worker's `model_version`.
+       - A database trigger refuses any change of a run to `running` unless the two match. Workers on
+         older code do not state a version, so the trigger refuses their claims too, even if they come
+         back online after weeks or are rolled back.
+    2. **All workers are updated** to that release. The cluster page shows each worker's version.
+    3. **The 0.4 engine, config and API ship.** Workers still on 0.3 claim nothing new. A run queued
+       for 0.3 before the switch stays claimable only by 0.3 workers. The release notes say to let the
+       queue drain first.
+    4. **Errors:** if no worker can take a run, it stays queued and then expires like any unclaimed
+       run. No new API code is needed. `503 service_unavailable` is the existing code for an API that
+       cannot serve.
   - **Database:** only additive migrations. Old stored runs are served with the old basis.
 
 ## What the maintainer is asked to accept
 
 1. **T3 for real time:** calibrate to published models for one stated dry day, and test against real
-   fires without fitting to them.
+   fires without fitting to them. A step of 6 s on a 30 m grid, with a top speed of 240 m/min; faster
+   spread is outside the calibrated domain.
 2. **The contract changes:**
    - the step per metre of cell, and one wind coefficient per fuel class (config version 2);
    - `time_step_s`, `time_basis` and `outside_calibrated_domain` in the manifest and the API;
@@ -291,20 +362,24 @@ equivalence tests six weeks before the feature freeze. It goes in the report as 
    - `wind_series`;
    - `horizon_min` in `POST /v1/runs`;
    - request version 2, with the rollout order above.
-3. **Step limits from simulated time:** the API cap becomes 12 hours of simulated time (or 6, if A1's
-   measurement is too slow), and the engine's schema maximum becomes 50,000 steps.
-4. **The A2 back-test rules** in section 4.
+3. **Step limits from simulated time:** the API cap becomes 12 hours of simulated time, 7,200 steps
+   (or 6 hours, if A1's measurement is too slow). Long runs go to GPU workers only. The engine's
+   schema maximum becomes 50,000 steps, and A2 uses 28,800.
+4. **The rollout fence** in the database: a worker claims only runs for its own model version.
+5. **The A2 back-test rules** in section 4, with a 48-hour window.
 
 ### What changed since the version accepted on 10 December
 
-- **`max_steps` no longer stays at 1,000.** At the calibrated step, 1,000 steps are about 2 hours.
+- **`max_steps` no longer stays at 1,000.** At the calibrated 6 s step, 1,000 steps are 100 minutes.
   That cannot answer "within 3 hours", and it cannot replay Кресна.
+- **New:** a top speed. Very fast grass fires on slopes are beyond the model at this step, and are
+  marked as such instead of being fitted.
 - **New:** probability-by-horizon outputs. Without them, "probability within 3 hours" cannot be
   computed.
 - **New:** one wind reference (10 m), one wind coefficient per fuel class, a stated moisture
   scenario, a domain and a pass bound.
 - **New:** the step scales with the cell size.
-- **New:** the A2 rules and the worker rollout order.
+- **New:** the A2 rules (48-hour window, footprints, wind conversion) and the rollout fence.
 - **Removed:** the claim that forest is off by "two orders of magnitude", which the data does not
   support.
 
