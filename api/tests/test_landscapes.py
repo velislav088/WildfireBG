@@ -84,7 +84,7 @@ def two_roots(tmp_path: Any, queue: Any) -> Any:
     repository_root = tmp_path / "repository"
     kresna_fixture(repository_root)
     config = tmp_path / "model.yaml"
-    config.write_text("model_version: 0.1-provisional\n")
+    config.write_text("schema_version: 1\nmodel_version: 0.1-provisional\ntime_step_s: 12\n")
     settings = Settings(
         database_url=queue.database_url,
         landscapes_dir=synthetic_root,

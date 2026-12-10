@@ -3,7 +3,9 @@ from datetime import datetime
 from enum import StrEnum
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
+
+from .run_time import ENGINE_MAX_STEPS, MAX_HORIZON_MIN, MAX_HORIZONS
 
 
 class ErrorCode(StrEnum):
@@ -62,8 +64,27 @@ class RunRequest(StrictModel):
     ignition: Ignition
     wind: Wind
     ensemble_size: Annotated[int, Field(strict=True, ge=1, le=2000)]
-    max_steps: Annotated[int, Field(strict=True, ge=1, le=1000)]
+    # Exactly one of max_steps and horizon_min (ADR-0029 item 10). The step cap depends on the
+    # landscape's step, so the service checks it; the schema keeps the engine's maximum.
+    max_steps: Annotated[int, Field(strict=True, ge=1, le=ENGINE_MAX_STEPS)] | None = None
+    horizon_min: Annotated[int, Field(strict=True, ge=1, le=MAX_HORIZON_MIN)] | None = None
+    horizons_min: (
+        Annotated[
+            list[Annotated[int, Field(strict=True, ge=1)]],
+            Field(min_length=1, max_length=MAX_HORIZONS),
+        ]
+        | None
+    ) = None
     seed: Annotated[int, Field(strict=True, ge=0, lt=2**64)] | None = None
+
+    @model_validator(mode="after")
+    def _one_length(self) -> "RunRequest":
+        if (self.max_steps is None) == (self.horizon_min is None):
+            raise ValueError("Send exactly one of max_steps and horizon_min")
+        horizons = self.horizons_min or []
+        if any(later <= earlier for earlier, later in zip(horizons, horizons[1:])):
+            raise ValueError("horizons_min must be strictly increasing")
+        return self
 
 
 RunState = Literal["queued", "running", "succeeded", "failed", "expired"]

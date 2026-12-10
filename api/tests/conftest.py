@@ -198,7 +198,7 @@ def setup(tmp_path: Any, queue: Any) -> Any:
     fuel[0, 0] = 0
     make_tile(landscapes / "synthetic-01", "Synthetic hills", "EPSG:32635", 350000, 4740000, fuel)
     config = tmp_path / "model.yaml"
-    config.write_text("model_version: 0.1-provisional\n")
+    config.write_text("schema_version: 1\nmodel_version: 0.1-provisional\ntime_step_s: 12\n")
     settings = Settings(
         database_url=queue.database_url,
         landscapes_dir=landscapes,

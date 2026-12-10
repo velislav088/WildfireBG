@@ -69,7 +69,7 @@ def test_lifecycle_files_and_server_seed(setup: Any, payload: Any) -> None:
 
 
 @pytest.mark.parametrize(
-    "field,value", [("ensemble_size", 2001), ("max_steps", 1001), ("wind.speed_ms", 30.01)]
+    "field,value", [("ensemble_size", 2001), ("max_steps", 3601), ("wind.speed_ms", 30.01)]
 )
 def test_limits(setup: Any, payload: Any, field: Any, value: Any) -> None:
     client, _, _ = setup

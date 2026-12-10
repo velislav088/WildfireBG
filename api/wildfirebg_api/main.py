@@ -82,8 +82,11 @@ def create_app(
     @app.exception_handler(RequestValidationError)
     async def validation_error(request: Request, exc: RequestValidationError) -> JSONResponse:
         limited = any(
-            e["type"] == "less_than_equal"
-            and e["loc"][-1] in ("ensemble_size", "max_steps", "speed_ms")
+            (
+                e["type"] == "less_than_equal"
+                and e["loc"][-1] in ("ensemble_size", "max_steps", "horizon_min", "speed_ms")
+            )
+            or (e["type"] == "too_long" and e["loc"][-1] == "horizons_min")
             for e in exc.errors()
         )
         return await domain_error(

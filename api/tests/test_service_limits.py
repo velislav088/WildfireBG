@@ -24,7 +24,7 @@ def test_caps_reject_before_enqueue(setup: Any, payload: Any, cap: str) -> None:
     if cap == "members":
         service.settings.max_ensemble = payload["ensemble_size"] - 1
     elif cap == "duration":
-        payload["max_steps"] = 1001
+        payload["max_steps"] = 3601  # 12 hours of 12 s steps under the test config, plus one
     else:
         service.settings.max_grid_cells = 3
         landscape = service.landscapes.get(payload["landscape_id"])

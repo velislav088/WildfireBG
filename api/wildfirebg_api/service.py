@@ -23,6 +23,14 @@ from .models import (
     WorkersResponse,
 )
 from .queue import QUEUE_FULL_RETRY_AFTER_S, Queue
+from .run_time import (
+    CPU_MAX_STEPS,
+    TimeBasis,
+    max_run_steps,
+    read_time_basis,
+    steps_for_minutes,
+    within_run,
+)
 from .settings import Settings
 
 
@@ -35,6 +43,7 @@ class Service:
         self._cluster_cache: dict[str, tuple[float, dict]] = {}
         self._cluster_lock = threading.Lock()
         self._model_version: str | None = None
+        self._time_basis: TimeBasis | None = None
 
     @property
     def model_version(self) -> str:
@@ -45,6 +54,20 @@ class Service:
             except (OSError, ValueError) as exc:
                 raise DomainError(ErrorCode.service_unavailable, 503) from exc
         return self._model_version
+
+    @property
+    def time_basis(self) -> TimeBasis:
+        """The step length of the API's engine config, read once like the model (ADR-0029)."""
+        if self._time_basis is None:
+            try:
+                self._time_basis = read_time_basis(self.settings.engine_config)
+            except (OSError, ValueError) as exc:
+                raise DomainError(ErrorCode.service_unavailable, 503) from exc
+        return self._time_basis
+
+    def time_step_s(self, cell_size_m: float) -> float:
+        """Seconds per step on a landscape of this cell size, as the engine will compute it."""
+        return self.time_basis.step_s(cell_size_m)
 
     def _cluster(self, kind: str) -> dict:
         with self._cluster_lock:
@@ -87,6 +110,18 @@ class Service:
         landscape = self.landscapes.get(request.landscape_id)
         if max(landscape.info.rows, landscape.info.cols) > self.settings.max_grid_cells:
             raise DomainError(ErrorCode.limit_exceeded, 422)
+        # Simulated time (ADR-0029 item 10): horizon_min becomes steps of this landscape's step.
+        time_step_s = self.time_step_s(landscape.info.cell_size_m)
+        steps = (
+            request.max_steps
+            if request.horizon_min is None
+            else steps_for_minutes(request.horizon_min, time_step_s)
+        )
+        if steps > max_run_steps(time_step_s):
+            raise DomainError(ErrorCode.limit_exceeded, 422, "Run longer than the limit")
+        horizons = request.horizons_min or []
+        if not all(within_run(minutes, steps, time_step_s) for minutes in horizons):
+            raise DomainError(ErrorCode.invalid_request, 422, "Horizon past the end of the run")
         cell = landscape.cell(request.ignition)
         # Fail runs nobody took, so a stuck run never counts against the queue cap for ever.
         self.queue.fail_stale_queued(self.settings.queued_deadline_s)
@@ -100,13 +135,16 @@ class Service:
                 retry_after=QUEUE_FULL_RETRY_AFTER_S,
             )
         seed = request.seed if request.seed is not None else secrets.randbits(64)
+        # Request schema 2 only when the run needs it, so other runs stay exactly as before.
         engine_request = {
-            "schema_version": 1,
+            "schema_version": 2 if horizons or steps > CPU_MAX_STEPS else 1,
             "ignition": cell,
             "wind": request.wind.model_dump(),
             "ensemble": {"size": request.ensemble_size, "seed": seed},
-            "max_steps": request.max_steps,
+            "max_steps": steps,
         }
+        if horizons:
+            engine_request["horizons_min"] = list(horizons)
         row = self.queue.submit(
             payload,
             engine_request,

@@ -93,7 +93,9 @@ def test_worker_role_processes_and_expires_runs(
 ) -> None:
     owner, worker_queue = worker_database
     config = tmp_path / "model.yaml"
-    config.write_text("model_version: 0.1-provisional\n", encoding="utf-8")
+    config.write_text(
+        "schema_version: 1\nmodel_version: 0.1-provisional\ntime_step_s: 12\n", encoding="utf-8"
+    )
     landscapes = tmp_path / "landscapes"
     make_tile(
         landscapes / "synthetic-01",
