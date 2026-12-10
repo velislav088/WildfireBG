@@ -40,7 +40,8 @@ class UrlTest(unittest.TestCase):
     def test_asks_for_era5_in_ms_and_utc(self) -> None:
         url = fw.archive_url(41.81, 23.18, dt.date(2017, 8, 24), dt.date(2017, 8, 26))
         parts = urlsplit(url)
-        self.assertEqual(f"{parts.scheme}://{parts.netloc}{parts.path}", "https://archive-api.open-meteo.com/v1/archive")
+        base = f"{parts.scheme}://{parts.netloc}{parts.path}"
+        self.assertEqual(base, "https://archive-api.open-meteo.com/v1/archive")
         q = {k: v[0] for k, v in parse_qs(parts.query).items()}
         self.assertEqual(q["models"], "era5")
         self.assertEqual(q["wind_speed_unit"], "ms")
