@@ -3,6 +3,8 @@
 - **Status:** Accepted on 10 December 2026 by the maintainer (WIL-153), after three Codex reviews on
   PR #209. He had accepted the first version that morning, before the reviews; the reviews changed
   what he accepted, so the revised version went back to him. The changes are listed at the end.
+  **Amendment 1** (burn duration fitted per fuel class, at the end) is proposed: the maintainer
+  approved the change on 10 December (WIL-154) and accepts its text on WIL-153.
 - **Date:** 2026-12-10
 - **Deciders:** velislav088 accepts or rejects. Prepared by Claude Code.
 - **Amends:** ADR-0023 (the approximate 12-second scale) and ADR-0024 (the API stays in
@@ -50,8 +52,8 @@ fires and choose the step length that matches. Rejected as the main method: one 
 or two numbers. Fitting to Кресна would also use up A2, which is then no longer an independent test.
 
 **T3. Calibrate the model to published rate-of-spread models (recommended).** Fix the step length per
-metre of cell. Fit, per fuel class, `base_ignition` and a wind coefficient, then one
-`slope_coefficient` for the whole model. The goal: the model's head-fire speed over a stated range
+metre of cell. Fit, per fuel class, `base_ignition`, a wind coefficient and, since Amendment 1,
+`burn_steps`, then one `slope_coefficient` for the whole model. The goal: the model's head-fire speed over a stated range
 of wind and slope matches a published surface-fire model for that fuel, within a stated bound.
 
 - **Shrub, forest and cropland:** Rothermel's surface fire spread model (Rothermel, 1972, USDA Forest
@@ -86,18 +88,19 @@ equivalence tests six weeks before the feature freeze. It goes in the report as 
      as "above the cutoff", are not fitted, and lie outside the calibrated domain (item 4). The app and the
      report say that very fast grass fires on slopes are under-predicted.
    - **Steps this needs:** 12 hours are 7,200 steps, and 48 hours are 28,800 steps.
-   - **Side effect:** `burn_steps` (how long a cell burns) also scales with the cell size. It is not
-     calibrated, and this is stated as a limitation.
+   - **Burn duration:** a cell burns for `burn_steps` steps, so for `burn_steps × time_step_s` seconds,
+     which grows with the cell size. Amendment 1 fits `burn_steps` per class and explains why this
+     growth is intended.
 
    The value and its reason go into `spread-model.md`.
-2. **Each fuel class names its reference model** in `config/spread_model.yaml`. The candidates below
-   are decided in A1, with the reason for each:
+2. **Each fuel class names its reference model** in `config/spread_model.yaml`. Decided in A1
+   (Amendment 1 gives the reasons):
 
-   | Class | Candidate reference model |
+   | Class | Reference model |
    |---|---|
-   | grass | Cheney 1998, and Scott & Burgan GR2 |
+   | grass | Cheney 1998; Scott & Burgan GR2 is reported as a cross-check, not fitted |
    | shrub | Scott & Burgan SH2 |
-   | forest | Scott & Burgan TL3 or TU1, the timber litter or understory type closest to Bulgarian oak and pine stands |
+   | forest | Scott & Burgan TU1, under the reference stand of item 3 (sheltered) |
    | cropland_low | Scott & Burgan GR1 |
 
 3. **One wind reference: the 10 m open wind.** Requests, wind series, ERA5 and weather forecasts all
@@ -323,7 +326,8 @@ equivalence tests six weeks before the feature freeze. It goes in the report as 
     the homelab GPU is used.
 - **Risk:**
   - The cellular model may fail the bound for some fuel. Then A1 stops and the maintainer decides.
-    The fallback is to ship time only for the classes that pass.
+    The fallback is to ship time only for the classes that pass. Amendment 1 removes the failure that
+    the first feasibility check found.
   - Results of the demo landscapes change. The report and the deck are updated in Phase D (WIL-165).
   - Longer API runs use more GPU time per request. The 12-hour cap depends on A1's measurement.
   - **The speed cutoff (item 1):** grass running fast up a slope in strong wind is under-predicted. This
@@ -398,3 +402,77 @@ equivalence tests six weeks before the feature freeze. It goes in the report as 
 
 Accepted on 10 December 2026. A1 (WIL-154) starts at once with the small release of the rollout
 fence; A3 (WIL-155) follows.
+
+## Amendment 1 (10 December 2026): burn duration fitted per fuel class
+
+**Status:** proposed. The maintainer approved the change on WIL-154 on 10 December and accepts this
+text on WIL-153. Nothing that depends on it ships before then.
+
+### Why
+
+Before the sweep, A1 measured the slowest spread the model can sustain with today's `burn_steps`. Below
+that speed the fire dies out in most members, so the median front of item 5 stops. Setup: flat ground,
+30 m cells, 6 s steps, no wind, 200 members. The targets are at 10 m wind of 2 to 12 m/s and
+moisture D1L1, computed with the equations and fuel tables of the BehavePlus engine (firelab/behave),
+with the wind conversion of item 3.
+
+| Class | `burn_steps` today | Slowest sustained spread | Target |
+|---|---|---|---|
+| cropland_low (GR1) | 2 | about 270 m/min | 1.4 to 17 m/min |
+| grass (Cheney) | 3 | about 180 m/min | 36 to 235 m/min |
+| shrub (SH2) | 5 | about 93 m/min | 0.9 to 7.4 m/min |
+| forest (TU1, sheltered) | 8 | about 69 m/min | 0.22 to 1.24 m/min |
+
+No choice of `base_ignition` and wind coefficient can pass the bound of item 5 for any class. A cell
+that ignites its neighbours for only a few steps either passes the fire on quickly or lets it die.
+With longer `burn_steps` the model spreads at about 6 × `base_ignition` cells per step on flat ground
+without wind, and the fire survives. With `burn_steps` 1,000 and `base_ignition` 0.0005 it spread at
+0.9 m/min, and 97.5 % of members reached 5 cells. A first shrub run with `burn_steps` 1,500, before any
+fitting, gave 1.8 to 10 m/min against targets of 0.9 to 7.4 m/min.
+
+### Decision
+
+1. **`burn_steps` is fitted per class,** together with `base_ignition` and the wind coefficient.
+   - **Physical reading:** on a grid of 30 m cells, a cell must keep burning while the real front
+     crosses it, so a cell's burn time is the time the front takes to cross it. It is no longer the
+     flame residence time of the fuel.
+   - **Floor:** the crossing time at the class's slowest target in the domain. In steps it is
+     `60 / (v × step_s_per_m)`, with `v` that target in m/min. It is the same on every grid, so the
+     60 m check of item 5 still applies.
+   - **Fit:** for each class, the sweep tries `burn_steps` of 1, 2, 4, 8 and 16 times the floor,
+     rounded up, fits the other two values for each, and keeps the smallest that passes the bound. The
+     smallest, because every burning cell costs work in every step. The config's limit of 100,000
+     steps stays.
+2. **Burn time grows with the cell size, by design.** It is `burn_steps × step_s_per_m × cell_size_m`
+   seconds, as the crossing time is. Item 1's old remark that this was an uncalibrated side effect is
+   replaced.
+3. **Reference models, decided in A1:**
+   - **Grass:** Cheney 1998, as already used (ADR-0023). GR2 is reported beside it as a cross-check,
+     and it is not fitted.
+   - **Shrub:** SH2, low load dry-climate shrub. **Cropland:** GR1, short sparse dry-climate grass,
+     for stubble and low crops.
+   - **Forest:** TU1, a low load timber understory of grass and shrub, under the sheltered reference
+     stand of item 3. TU1 assumes grass and shrub under the trees, which fits open, dry oak and pine
+     stands; TL3 assumes a closed conifer litter bed. Which of the two is closer to Bulgarian stands has
+     not been measured, and `calibration.md` states that. Both are surface fires, and TU1 at 0.22 to
+     1.24 m/min is the faster (TL3: 0.13 to 0.61 m/min).
+4. **Unchanged:** the step, the cutoff, the domain, the sweep points, the statistic, the pass bound
+   and the rule that A1 stops if a class fails.
+
+### Consequences
+
+- **Forest fires barely move.** TU1 gives 13 to 75 m per hour. That is what a published surface-fire
+  model gives under a forest canopy on a very dry day. Large real forest fires spread as crown fires
+  or through shrub and grass, and the model has no crown fire. It under-predicts them. The app's
+  method page and the report say so. The A2 back-test rules do not change, and A2 will show it.
+- **Runs cost more.** A burning cell is processed in every step until it burns out, so long
+  `burn_steps` means more cells to process per step. For grass, the estimate is about ten times more
+  work per step. Memory does not grow: the state word and the frontier lists already have room for
+  every cell. A1's GTX 1660 measurement decides between the 12-hour and the 6-hour cap, as item 3 of
+  "What the maintainer is asked to accept" already provides. If even 6 hours breaks the timeout rule,
+  A1 stops and brings the numbers to the maintainer.
+- **`burn_steps` changes meaning** in `spread-model.md` and the config: "how long a cell can still
+  ignite its neighbours", the crossing time, not the time the fuel flames.
+- **Earlier text:** the version of 10 December removed a claim that forest was off by "two orders of
+  magnitude", because no data supported it. The feasibility check above now measures that gap: a
+  slowest spread of 69 m/min against targets of 0.22 to 1.24 m/min.
