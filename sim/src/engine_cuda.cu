@@ -26,7 +26,8 @@
 // therefore independent of thread scheduling, and the list order does not matter.
 //
 // After a batch, a reduction kernel adds, per cell, the number of members in which the cell's
-// state is non-zero (it burned). Integer adds, so results do not depend on thread order.
+// state is non-zero (it burned), and for each horizon the members in which it ignited by the
+// horizon's last step (ADR-0029). Integer adds, so results do not depend on thread order.
 
 #include <cuda_runtime.h>
 
@@ -56,6 +57,8 @@ __constant__ double c_distance[kNeighbourCount];
 __constant__ std::uint32_t c_burn_steps[256];
 __constant__ double c_slope_coefficient;
 __constant__ double c_max_ignition_probability;
+__constant__ std::uint32_t c_horizon_steps[kMaxHorizons];
+__constant__ int c_horizon_count;
 
 void check(cudaError_t status, const char* what) {
     if (status != cudaSuccess) {
@@ -167,20 +170,28 @@ __global__ void step_kernel(int step, int rows, int cols, std::uint64_t cell_cou
 __global__ void accumulate_kernel(int batch_size, std::uint64_t cell_count,
                                   const std::uint32_t* __restrict__ state, std::uint32_t* counts,
                                   const std::uint32_t* __restrict__ arrival_steps,
-                                  std::uint64_t* arrival_sums) {
+                                  std::uint64_t* arrival_sums, std::uint32_t* horizon_counts) {
     const std::uint64_t cell = static_cast<std::uint64_t>(blockIdx.x) * blockDim.x + threadIdx.x;
     if (cell >= cell_count) return;
     std::uint32_t burned = 0;
     std::uint64_t sum = 0;
+    std::uint32_t by_horizon[kMaxHorizons] = {};
     for (int m = 0; m < batch_size; ++m) {
         const auto index = static_cast<std::uint64_t>(m) * cell_count + cell;
         if (state[index] != 0u) {
             ++burned;
-            sum += arrival_steps[index];
+            const std::uint32_t arrival = arrival_steps[index];
+            sum += arrival;
+            for (int h = 0; h < c_horizon_count; ++h) {
+                if (arrival <= c_horizon_steps[h]) ++by_horizon[h];
+            }
         }
     }
     counts[cell] += burned;
     arrival_sums[cell] += sum;
+    for (int h = 0; h < c_horizon_count; ++h) {
+        horizon_counts[static_cast<std::uint64_t>(h) * cell_count + cell] += by_horizon[h];
+    }
 }
 
 unsigned int blocks_for(std::uint64_t items) {
@@ -235,6 +246,14 @@ EnsembleResult run_ensemble_cuda_with(const ModelConfig& config, const Landscape
           "copy slope coefficient");
     check(cudaMemcpyToSymbol(c_max_ignition_probability, &config.max_ignition_probability, sizeof(double)),
           "copy max ignition probability");
+    if (request.horizon_steps.size() > kMaxHorizons) fail(ExitCode::kInternalError, "cuda: too many horizons");
+    const int horizon_count = static_cast<int>(request.horizon_steps.size());
+    std::uint32_t horizon_steps[kMaxHorizons] = {};
+    for (int h = 0; h < horizon_count; ++h) {
+        horizon_steps[h] = static_cast<std::uint32_t>(std::max(0, request.horizon_steps[static_cast<std::size_t>(h)]));
+    }
+    check(cudaMemcpyToSymbol(c_horizon_steps, horizon_steps, sizeof(horizon_steps)), "copy horizon steps");
+    check(cudaMemcpyToSymbol(c_horizon_count, &horizon_count, sizeof(int)), "copy horizon count");
 
     // Landscape and per-cell counts.
     DeviceBuffer<double> elevation(cells);
@@ -247,6 +266,8 @@ EnsembleResult run_ensemble_cuda_with(const ModelConfig& config, const Landscape
     check(cudaMemset(counts.get(), 0, counts.bytes()), "clear counts");
 
     check(cudaMemset(arrival_sums.get(), 0, arrival_sums.bytes()), "clear arrival sums");
+    DeviceBuffer<std::uint32_t> horizon_counts(static_cast<std::uint64_t>(horizon_count) * cells);
+    check(cudaMemset(horizon_counts.get(), 0, horizon_counts.bytes()), "clear horizon counts");
 
     // Free memory is queried after aggregate allocations. Each member also stores arrival steps.
     std::size_t free_bytes = 0, total_bytes = 0;
@@ -312,7 +333,8 @@ EnsembleResult run_ensemble_cuda_with(const ModelConfig& config, const Landscape
         }
 
         accumulate_kernel<<<blocks_for(cells), kThreadsPerBlock>>>(batch, cells, state.get(), counts.get(),
-                                                                   arrival_steps.get(), arrival_sums.get());
+                                                                   arrival_steps.get(), arrival_sums.get(),
+                                                                   horizon_counts.get());
         check(cudaGetLastError(), "launch accumulate kernel");
         check(cudaDeviceSynchronize(), "run batch");
         result.members_completed += batch;
@@ -326,6 +348,13 @@ EnsembleResult run_ensemble_cuda_with(const ModelConfig& config, const Landscape
     check(cudaMemcpy(result.arrival_step_sums.data(), arrival_sums.get(), arrival_sums.bytes(),
                      cudaMemcpyDeviceToHost),
           "read arrival sums");
+    result.horizon_counts.assign(static_cast<std::size_t>(horizon_count), std::vector<std::uint32_t>(cells));
+    for (int h = 0; h < horizon_count; ++h) {
+        check(cudaMemcpy(result.horizon_counts[static_cast<std::size_t>(h)].data(),
+                         horizon_counts.get() + static_cast<std::uint64_t>(h) * cells,
+                         cells * sizeof(std::uint32_t), cudaMemcpyDeviceToHost),
+              "read horizon counts");
+    }
     return result;
 }
 
