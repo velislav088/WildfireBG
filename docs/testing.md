@@ -13,7 +13,7 @@ skip when a dependency, device, fixture or opt-in setting is missing.
 | CPU-versus-GPU equivalence (GoogleTest) | 7 | Compares burn probabilities and arrival outputs across seeds and landscapes. Part of the 16 GPU GoogleTest definitions in **GPU tests**. |
 | API (pytest) | 200 | Checks the HTTP contract, input limits, queue rules, worker behavior and outputs. Runs in **API**. |
 | Deployment (`deploy/test_*.py`) | 34 | Checks deployment configuration, security headers, container privileges, backup/restore and worker installation. Runs in **Deployment**, which also builds images and checks a real CPU stack, its response headers and its body limit. |
-| Launchers and scripts (`scripts/**/test_*.py`) | 192 | Checks launcher lifecycle in **API**, data processing in **Engine**, and CI guards and this generator in **Repository checks**. The guard also runs in **GPU tests**. |
+| Launchers and scripts (`scripts/**/test_*.py`) | 231 | Checks launcher lifecycle in **API**, data processing in **Engine**, and CI guards and this generator in **Repository checks**. The guard also runs in **GPU tests**. |
 | Web unit (Vitest) | 185 | Checks UI behavior, translations, API client behavior and raster handling. Runs in **Web**. |
 | End-to-end (Playwright) | 78 | Checks browser flows in Chromium with a mocked API. Runs in **Web end-to-end** and includes the axe cases below. |
 | Accessibility (axe in Playwright) | 15 | Checks accessibility rules in selected keyboard, locale, theme and viewport scenarios in **Web end-to-end**. Each test that invokes axe counts once. |

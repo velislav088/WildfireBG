@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Calibrate the spread model to published spread rates (ADR-0029, section 1 and Amendment 1).
+"""Calibrate the spread model to published spread rates (ADR-0029, section 1 and Amendments 1 and 2).
 
-Fits, per fuel class, `base_ignition`, `wind_coefficient` and `burn_steps`, then one
+Fits, per fuel class, `burn_steps` and, together, `base_ignition`, `wind_coefficient` and
 `slope_coefficient`, so that the model's median head-fire speed matches `fire_targets.py`.
 
 On uniform ground with the wind blowing straight upslope, the ignition probability toward a
@@ -16,6 +16,7 @@ Needs numpy, PyYAML and, for the runner, rasterio.
 from __future__ import annotations
 
 import argparse
+import bisect
 import hashlib
 import json
 import math
@@ -46,7 +47,12 @@ STALLED_FRONT = 10  # a last front under this many cells means the point stalled
 MIN_STEPS, MAX_RUN_STEPS = 60, 45000
 TRAVEL_CELLS = 60
 
-STALL_COST = math.log(1e-6) ** 2
+# Amendment 2: the objective is the sum of the eighth powers of the log errors, close to minimising
+# the worst point. A stalled prediction costs as much as a speed off by a factor of a million.
+FIT_POWER = 8
+STALL_COST = abs(math.log(1e-6)) ** FIT_POWER
+WC_RANGE, WC_STEP = (0.0, 0.40), 0.01
+SC_RANGE, SC_STEP = (0.0, 8.0), 0.1
 
 
 def cells_per_step(m_per_min: float) -> float:
@@ -130,29 +136,34 @@ class SpeedTable:
     ks: np.ndarray  # ascending
     speeds: np.ndarray  # shape (len(bases), len(ks))
 
+    def __post_init__(self) -> None:
+        # Plain-Python copies: the joint fit calls predict millions of times.
+        self._lb = [math.log(float(b)) for b in self.bases]
+        self._ks = [float(k) for k in self.ks]
+        self._logs = [[math.log(float(v)) if v > 0 else None for v in row] for row in self.speeds]
+
     def predict(self, base: float, k: float) -> float | None:
         """Bilinear in (log base, k) on log speed; None outside the table or next to a stalled cell."""
-        lb = np.log(self.bases)
+        lb, ks = self._lb, self._ks
         x = math.log(base)
-        if not (lb[0] - 1e-12 <= x <= lb[-1] + 1e-12 and self.ks[0] - 1e-12 <= k <= self.ks[-1] + 1e-12):
+        if not (lb[0] - 1e-12 <= x <= lb[-1] + 1e-12 and ks[0] - 1e-12 <= k <= ks[-1] + 1e-12):
             return None
-        i = min(max(int(np.searchsorted(lb, x, side="right")) - 1, 0), len(lb) - 2)
-        j = min(max(int(np.searchsorted(self.ks, k, side="right")) - 1, 0), len(self.ks) - 2)
-        corners = self.speeds[i:i + 2, j:j + 2]
-        if np.isnan(corners).any() or (corners <= 0).any():
-            return None
+        i = min(max(bisect.bisect_right(lb, x) - 1, 0), len(lb) - 2)
+        j = min(max(bisect.bisect_right(ks, k) - 1, 0), len(ks) - 2)
+        l00, l01 = self._logs[i][j], self._logs[i][j + 1]
+        l10, l11 = self._logs[i + 1][j], self._logs[i + 1][j + 1]
+        if l00 is None or l01 is None or l10 is None or l11 is None:
+            return None  # a stalled (NaN) or non-positive corner
         u = (x - lb[i]) / (lb[i + 1] - lb[i])
-        w = (k - self.ks[j]) / (self.ks[j + 1] - self.ks[j])
-        logs = np.log(corners)
-        value = ((1 - u) * (1 - w) * logs[0, 0] + u * (1 - w) * logs[1, 0]
-                 + (1 - u) * w * logs[0, 1] + u * w * logs[1, 1])
-        return float(math.exp(value))
+        w = (k - ks[j]) / (ks[j + 1] - ks[j])
+        value = (1 - u) * (1 - w) * l00 + u * (1 - w) * l10 + (1 - u) * w * l01 + u * w * l11
+        return math.exp(value)
 
 
 def _cost(predictions: list[float | None], targets: list[float]) -> float:
     total = 0.0
     for p, t in zip(predictions, targets):
-        total += STALL_COST if p is None else (math.log(p) - math.log(t)) ** 2
+        total += STALL_COST if p is None else abs(math.log(p) - math.log(t)) ** FIT_POWER
     return total
 
 
@@ -178,38 +189,46 @@ def _minimise_log(f, lo: float, hi: float, coarse: int = 41, iterations: int = 6
     return x if f(x) <= values[best] else float(xs[best])
 
 
-def fit_class(table: SpeedTable, targets: list[tuple[float, float]]) -> tuple[float, float]:
-    """(base, wind coefficient) that best match (wind m/s, target cells per step) on flat ground."""
-    winds = [w for w, _ in targets]
-    goal = [t for _, t in targets]
+def _grid(bounds: tuple[float, float], step: float) -> list[float]:
+    n = round((bounds[1] - bounds[0]) / step)
+    return [round(bounds[0] + i * step, 10) for i in range(n + 1)]
+
+
+def fit_class(table: SpeedTable, targets: list[tuple[float, float, float]]) -> tuple[float, float, float]:
+    """(base, wind coefficient, slope coefficient) fitted together (ADR-0029, Amendment 2).
+
+    targets: (wind m/s, slope in degrees uphill, target cells per step). The coefficients are scanned on
+    a grid within WC_RANGE and SC_RANGE; for each pair, the base is minimised in log space.
+    """
+    winds = [w for w, _, _ in targets]
+    tans = [math.tan(math.radians(d)) for _, d, _ in targets]
+    goal = [t for _, _, t in targets]
     lo, hi = math.log(table.bases[0]), math.log(table.bases[-1])
-    best = (math.inf, 0.0, 0.0)
-    for wc in np.arange(0.0, 0.40 + 1e-9, 0.005):
+    best = (math.inf, 0.0, 0.0, 0.0)
+    for wc in _grid(WC_RANGE, WC_STEP):
+        for sc in _grid(SC_RANGE, SC_STEP):
+            ks = [wc * w + sc * t for w, t in zip(winds, tans)]
 
-        def cost(log_base: float, wc: float = float(wc)) -> float:
-            return _cost([table.predict(math.exp(log_base), wc * w) for w in winds], goal)
+            def cost(log_base: float, ks: list[float] = ks) -> float:
+                base = math.exp(log_base)
+                return _cost([table.predict(base, k) for k in ks], goal)
 
-        log_base = _minimise_log(cost, lo, hi)
-        value = cost(log_base)
-        if value < best[0]:
-            best = (value, math.exp(log_base), float(wc))
-    return best[1], best[2]
+            log_base = _minimise_log(cost, lo, hi, coarse=21, iterations=30)
+            value = cost(log_base)
+            if value < best[0]:
+                best = (value, math.exp(log_base), wc, sc)
+    return best[1], best[2], best[3]
 
 
-def fit_slope(tables: dict[int, SpeedTable], fits: dict[int, tuple[float, float]],
-              slope_targets: list[tuple[int, float, float, float]]) -> float:
-    """One slope coefficient in [0, 5] for all classes, from (class, wind, slope deg, target cells/step)."""
-
-    def cost(sc: float) -> float:
-        predictions = []
-        for code, wind, deg, _ in slope_targets:
-            base, wc = fits[code]
-            predictions.append(tables[code].predict(base, wc * wind + sc * math.tan(math.radians(deg))))
-        return _cost(predictions, [t for *_, t in slope_targets])
-
-    coarse = min(np.arange(0.0, 5.0 + 1e-9, 0.05), key=cost)
-    fine = np.arange(max(coarse - 0.05, 0.0), min(coarse + 0.05, 5.0) + 1e-9, 0.01)
-    return round(float(min(fine, key=cost)), 2)
+def fit_bounds(wc: float, sc: float) -> list[str]:
+    """The fitted coefficients that lie on a bound of their search range; calibration.md flags them."""
+    out = []
+    for name, value, (low, high) in (("wind_coefficient", wc, WC_RANGE), ("slope_coefficient", sc, SC_RANGE)):
+        if abs(value - low) < 1e-9:
+            out.append(f"{name} on its lower bound {low:g}")
+        elif abs(value - high) < 1e-9:
+            out.append(f"{name} on its upper bound {high:g}")
+    return out
 
 
 # ----------------------------------------------------------------------------------------------
@@ -228,13 +247,15 @@ MAX_IGNITION_PROBABILITY = 0.95
 
 
 def write_probe_landscape(directory: Path, code: int, slope_deg: float, cell_m: float) -> Path:
-    """One fuel class; elevation is a plane rising east by tan(slope) per metre."""
+    """One fuel class; elevation is a plane rising east by tan(slope) per metre (falling for a negative slope)."""
     import geotiff_subset
 
     if (directory / "manifest.json").exists():
         return directory
     directory.mkdir(parents=True, exist_ok=True)
     cols = np.arange(PROBE_COLS, dtype=np.float64)
+    if slope_deg < 0:
+        cols = cols - (PROBE_COLS - 1)  # the east edge at 0 m, so no elevation is negative
     elevation = np.tile(cols * cell_m * math.tan(math.radians(slope_deg)), (PROBE_ROWS, 1)).astype(np.float32)
     rasters = {"elevation.tif": elevation, "fuel.tif": np.full((PROBE_ROWS, PROBE_COLS), code, dtype=np.uint8)}
     for name, array in rasters.items():
@@ -252,12 +273,12 @@ def probe_request(wind_ms: float, seed: int, v_guess: float, dt_s: float) -> dic
             "max_steps": round(minutes[-1] * 60 / dt_s), "horizons_min": minutes}
 
 
-def _class_line(code: int, name: str, base: float, burn_steps: int, wc: float) -> str:
+def _class_line(code: int, name: str, base: float, burn_steps: int, wc: float, sc: float) -> str:
     return (f"  {code}: {{ name: {name}, base_ignition: {base:.6g}, burn_steps: {burn_steps}, "
-            f"wind_coefficient: {wc:.6g} }}")
+            f"wind_coefficient: {wc:.6g}, slope_coefficient: {sc:.6g} }}")
 
 
-def _config(classes: list[str], sc: float, comments: list[str]) -> str:
+def _config(classes: list[str], comments: list[str]) -> str:
     lines = [*comments,
              "schema_version: 2",
              f'model_version: "{MODEL_VERSION}"',
@@ -265,35 +286,35 @@ def _config(classes: list[str], sc: float, comments: list[str]) -> str:
              f"step_s_per_m: {STEP_S_PER_M}",
              "neighborhood: moore8",
              f"max_ignition_probability: {MAX_IGNITION_PROBABILITY}",
-             f"slope_coefficient: {sc:.6g}",
              "fuel_moisture_fraction: 1.0",
              "calibrated_domain:",
              f"  wind_speed_ms: {{ min: {DOMAIN_WIND_MS[0]:g}, max: {DOMAIN_WIND_MS[1]:g} }}",
              "  cell_sizes_m: [" + ", ".join(f"{c:g}" for c in CELL_SIZES) + "]",
              "fuel_classes:",
-             "  0: { name: non_burnable, base_ignition: 0.0, burn_steps: 0, wind_coefficient: 0.0 }",
+             "  0: { name: non_burnable, base_ignition: 0.0, burn_steps: 0, wind_coefficient: 0.0, slope_coefficient: 0.0 }",
              *classes]
     return "\n".join(lines) + "\n"
 
 
 def probe_config(code: int, base: float, burn_steps: int, wc: float, sc: float) -> str:
-    return _config([_class_line(code, fire_targets.REFERENCES[code].name, base, burn_steps, wc)], sc, [])
+    return _config([_class_line(code, fire_targets.REFERENCES[code].name, base, burn_steps, wc, sc)], [])
 
 
-def config_yaml(fits: dict[int, tuple[float, float]], burn: dict[int, int], sc: float) -> str:
-    """The calibrated config; every class names its reference model in a comment."""
+def config_yaml(fits: dict[int, tuple[float, float, float]], burn: dict[int, int]) -> str:
+    """The calibrated config from (base, wind coefficient, slope coefficient) per class; every class
+    names its reference model in a comment."""
     classes = []
     for code in sorted(fits):
+        base, wc, sc = fits[code]
         classes.append(f"  # {fire_targets.REFERENCES[code].model}")
-        classes.append(_class_line(code, fire_targets.REFERENCES[code].name, fits[code][0], burn[code],
-                                   fits[code][1]))
+        classes.append(_class_line(code, fire_targets.REFERENCES[code].name, base, burn[code], wc, sc))
     comments = [
         "# SPDX-License-Identifier: GPL-3.0-or-later",
-        "# Spread model 0.4-calibrated (ADR-0029, section 1 and Amendment 1). Generated by",
+        "# Spread model 0.4-calibrated (ADR-0029, section 1 and Amendments 1 and 2). Generated by",
         "# scripts/data/calibrate_spread.py; the method, targets and errors are in docs/model/calibration.md.",
         "# One dry day (moisture scenario D1L1) and the 10 m open wind. Do not edit by hand.",
     ]
-    return _config(classes, sc, comments)
+    return _config(classes, comments)
 
 
 def _cache_key(*parts: str) -> str:
@@ -427,12 +448,13 @@ def sweep_targets(code: int) -> list[dict]:
     return points
 
 
-def _near_edge(table: SpeedTable, base: float, wc: float) -> str | None:
+def _near_edge(table: SpeedTable, base: float, k_max: float) -> str | None:
+    """Which edge of the table the fit touches, if any; k_max is the largest k the fit uses."""
     if base <= table.bases[1]:
         return "low base"
     if base >= table.bases[-2] and table.bases[-1] < MAX_IGNITION_PROBABILITY:
         return "high base"
-    if wc * DOMAIN_WIND_MS[1] >= table.ks[-2]:
+    if k_max >= table.ks[-2]:
         return "high k"
     return None
 
@@ -448,8 +470,13 @@ def _extend(table_axes_: tuple[np.ndarray, np.ndarray], edge: str) -> tuple[np.n
     return bases, ks
 
 
+def _k_max(wc: float, sc: float, targets: list[tuple[float, float, float]]) -> float:
+    return max(wc * w + sc * math.tan(math.radians(d)) for w, d, _ in targets)
+
+
 def calibrate_class(prober: Prober, code: int, points: list[dict], log: dict) -> dict | None:
-    """Choose burn_steps on the ladder and fit base and wind coefficient (flat points)."""
+    """Choose burn_steps on the ladder; at each, fit base, wind and slope coefficient together on every
+    counted point and check them with the engine on the 30 m grid (ADR-0029, Amendments 1 and 2)."""
     flat = [p for p in points if p["counted"] and p["slope_deg"] == 0.0]
     allc = [p for p in points if p["counted"]]
     v_lo = cells_per_step(min(p["target_m_per_min"] for p in allc))
@@ -457,32 +484,53 @@ def calibrate_class(prober: Prober, code: int, points: list[dict], log: dict) ->
     floor = burn_steps_floor(min(p["target_m_per_min"] for p in flat))
     entry = {"floor": floor, "tried": []}
     log[code] = entry
+    targets = [(p["wind_ms"], p["slope_deg"], cells_per_step(p["target_m_per_min"])) for p in allc]
     for burn_steps in ladder(floor):
         axes = table_axes(v_lo, v_hi)
         table = prober.table(code, burn_steps, *axes)
-        targets = [(p["wind_ms"], cells_per_step(p["target_m_per_min"])) for p in flat]
-        base, wc = fit_class(table, targets)
-        edge = _near_edge(table, base, wc)
+        base, wc, sc = fit_class(table, targets)
+        edge = _near_edge(table, base, _k_max(wc, sc, targets))
         if edge:
             axes = _extend(axes, edge)
             table = prober.table(code, burn_steps, *axes)
-            base, wc = fit_class(table, targets)
-            if _near_edge(table, base, wc):
+            base, wc, sc = fit_class(table, targets)
+            if _near_edge(table, base, _k_max(wc, sc, targets)):
                 entry["tried"].append({"burn_steps": burn_steps, "result": f"fit on the table edge ({edge})"})
                 continue
-        config = probe_config(code, base, burn_steps, wc, 0.0)
-        land = prober.landscape(code, 0.0, 30.0)
+        config = probe_config(code, base, burn_steps, wc, sc)
         errors = []
-        for p in flat:
+        for p in allc:
             target = cells_per_step(p["target_m_per_min"])
+            land = prober.landscape(code, p["slope_deg"], 30.0)
             r = prober.measure(config, land, p["wind_ms"], VERIFY_SEED, target, 30.0)
-            errors.append(relative_error(r["speed"], target))
-        tried = {"burn_steps": burn_steps, "base": base, "wc": wc, "flat_errors": [round(e, 4) for e in errors],
-                 "passes": passes(errors)}
+            errors.append({"wind_ms": p["wind_ms"], "slope_deg": p["slope_deg"],
+                           "error": round(relative_error(r["speed"], target), 4)})
+        tried = {"burn_steps": burn_steps, "base": base, "wc": wc, "sc": sc, "errors": errors,
+                 "passes": passes([e["error"] for e in errors])}
         entry["tried"].append(tried)
         if tried["passes"]:
-            return {"burn_steps": burn_steps, "base": base, "wc": wc, "table": table}
+            return {"burn_steps": burn_steps, "base": base, "wc": wc, "sc": sc, "table": table}
     return None
+
+
+DOWNHILL_SLOPES = (-10.0, -20.0)
+DOWNHILL_WINDS = (2.0, 6.0, 12.0)
+
+
+def downhill(prober: Prober, config: str, codes: list[int], rows: list[dict]) -> list[dict]:
+    """Speeds down 10° and 20° slopes, with the wind, on the 30 m grid (Amendment 2; reported, not counted)."""
+    out = []
+    for code in codes:
+        for wind in DOWNHILL_WINDS:
+            flat = next((r["model_m_per_min"] for r in rows if r["code"] == code and r["cell_m"] == 30.0
+                         and r["wind_ms"] == wind and r["slope_deg"] == 0.0), None)
+            for slope in DOWNHILL_SLOPES:
+                guess = max(cells_per_step(flat or 0.0) / 2.0, 1e-4)
+                r = prober.measure(config, prober.landscape(code, slope, 30.0), wind, VERIFY_SEED, guess, 30.0)
+                out.append({"code": code, "wind_ms": wind, "slope_deg": slope,
+                            "model_m_per_min": round(r["speed"] * 60.0 / STEP_S_PER_M, 4),
+                            "flat_m_per_min": flat, "extinction_share": r["extinction_share"]})
+    return out
 
 
 BOUNDARY_PAIRS = ((1, 3), (3, 1), (1, 2), (2, 3))  # grass to forest, forest to grass, grass to shrub, shrub to forest
@@ -573,7 +621,7 @@ def report_markdown(results: dict) -> str:
     if results.get("quick"):
         lines += ["> **Quick run, not a calibration.** A reduced sweep for testing the script.", ""]
     lines += [
-        "Generated by `scripts/data/calibrate_spread.py` (ADR-0029, section 1 and Amendment 1). Do not edit",
+        "Generated by `scripts/data/calibrate_spread.py` (ADR-0029, section 1 and Amendments 1 and 2). Do not edit",
         "by hand: rerun the script. The data is in `calibration-results.json`.",
         "",
         "## Result",
@@ -587,28 +635,32 @@ def report_markdown(results: dict) -> str:
         grids = sorted({f"{r['cell_m']:g} m" for r in results["points"]}, key=lambda g: float(g.split()[0]))
         lines += [f"Every class passes the bound on every grid run ({' and '.join(grids)}). The config is",
                   "`config/spread_model-0.4.yaml`.", ""]
-    header = ("| Class | Reference model | `burn_steps` | `base_ignition` | `wind_coefficient` "
+    header = ("| Class | Reference model | `burn_steps` | `base_ignition` | `wind_coefficient` | `slope_coefficient` "
               "| 30 m median / max | 60 m median / max | Pass |")
-    lines += [header, "|---|---|---|---|---|---|---|---|"]
+    lines += [header, "|---|---|---|---|---|---|---|---|---|"]
     for code, fit in sorted(results["fits"].items(), key=lambda kv: int(kv[0])):
         v = results["verdicts"].get(code) or results["verdicts"].get(int(code))
         ref = fire_targets.REFERENCES[int(code)]
         if v is None:
-            lines.append(f"| {ref.name} | {ref.model} | – | – | – | – | – | no fit |")
+            lines.append(f"| {ref.name} | {ref.model} | – | – | – | – | – | – | no fit |")
             continue
         grids = []
         for cell in ("30", "60"):
             g = v.get(cell)
             grids.append("not run" if g is None else f"{_pct(g['median_error'])} / {_pct(g['max_error'])}")
         lines.append(f"| {ref.name} | {ref.model} | {fit['burn_steps']} ({fit['burn_steps'] // fit['floor']} × "
-                     f"floor {fit['floor']}) | {fit['base']:.6g} | {fit['wc']:.6g} | {grids[0]} | {grids[1]} | "
-                     f"{'yes' if v['passes'] else 'no'} |")
+                     f"floor {fit['floor']}) | {fit['base']:.6g} | {fit['wc']:.6g} | {fit['sc']:.6g} | {grids[0]} | "
+                     f"{grids[1]} | {'yes' if v['passes'] else 'no'} |")
     for code in results.get("unfitted", []):
         ref = fire_targets.REFERENCES[int(code)]
-        lines.append(f"| {ref.name} | {ref.model} | no `burn_steps` on the ladder passed | – | – | – | – | no |")
-    sc = results["slope_coefficient"]
-    on_bound = " It lies on the bound of its search range, [0, 5]." if sc in (0.0, 5.0) else ""
-    lines += ["", f"`slope_coefficient`: {sc:.6g} (one for all classes).{on_bound}", ""]
+        lines.append(f"| {ref.name} | {ref.model} | no `burn_steps` on the ladder passed | – | – | – | – | – | no |")
+    flagged = [(int(code), fit.get("on_bound", [])) for code, fit in results["fits"].items() if fit.get("on_bound")]
+    lines.append("")
+    if flagged:
+        lines += ["**On a bound of the search range** (ADR-0029, Amendment 2):", ""]
+        for code, flags in sorted(flagged):
+            lines.append(f"- {fire_targets.REFERENCES[code].name}: {', '.join(flags)}.")
+        lines.append("")
     lines += [
         "## Method",
         "",
@@ -630,9 +682,14 @@ def report_markdown(results: dict) -> str:
         "- **Fit:** for each `burn_steps` on the ladder (1, 2, 4, 8, 16 times the floor, the time the front",
         "  takes to cross a cell at the slowest counted flat target), a table of speeds over `base_ignition`",
         "  and `k = wind_coefficient × V + slope_coefficient × tan(slope)` is measured with the engine (seed",
-        "  42). `base_ignition` and `wind_coefficient` are fitted to the flat points by least squares in log",
-        "  speed, then checked with the engine (seed 7); the smallest `burn_steps` that passes is kept. One",
-        "  `slope_coefficient` is then fitted to every class's slope points.",
+        "  42). `base_ignition`, `wind_coefficient` and `slope_coefficient` are fitted together to every",
+        "  counted point of the class, flat and slope (ADR-0029, Amendment 2): the coefficients on a grid (wind",
+        "  0 to 0.40 in steps of 0.01, slope 0 to 8 in steps of 0.1), the base by a scan and golden-section",
+        "  search in log space. The fit is checked with the engine on every counted point on the 30 m grid",
+        "  (seed 7), and the smallest `burn_steps` that passes is kept.",
+        "- **Objective:** the sum of the eighth powers of the log errors, which comes close to minimising the",
+        "  worst point. It replaced least squares after a least-squares fit, on the speed tables of the run of",
+        "  10 December, was predicted to miss the bound for cropland by 3 points. The engine check alone decides.",
         "- **Pass:** over counted points, median absolute relative error ≤ 25 % and none above 50 %, on the",
         "  30 m and the 60 m grid, from engine runs with the final values (seed 7). Counted: 10 m wind of 2",
         "  to 12 m/s and a target of at most 240 m/min (the cutoff of 0.8 cells per step).",
@@ -664,6 +721,19 @@ def report_markdown(results: dict) -> str:
         uniform = "–" if b.get("uniform_m_per_min") is None else f"{b['uniform_m_per_min']:.2f}"
         lines.append(f"| {fire_targets.REFERENCES[int(b['from'])].name} | {fire_targets.REFERENCES[int(b['to'])].name} | "
                      f"{_pct(b['crossing_share'])} | {after} | {uniform} |")
+    if results.get("downhill"):
+        lines += ["", "## Downhill (reported, not counted)", "",
+                  "Every sweep point is a fire running uphill with the wind. These are the model's speeds down 10° and",
+                  "20° slopes, with the wind blowing downhill, on the 30 m grid, beside its flat speed at the same",
+                  "wind. No target is fitted to them: downhill spread is not calibrated (ADR-0029, Amendment 2).",
+                  "", "| Class | Wind m/s | Slope ° | Downhill | Flat | Ratio | Not reached 3 cells |",
+                  "|---|---|---|---|---|---|---|"]
+        for d in results["downhill"]:
+            flat = d.get("flat_m_per_min")
+            ratio = f"{d['model_m_per_min'] / flat:.2f}" if flat else "–"
+            flat_text = f"{flat:.2f}" if flat is not None else "–"
+            lines.append(f"| {fire_targets.REFERENCES[int(d['code'])].name} | {d['wind_ms']:g} | {d['slope_deg']:g} | "
+                         f"{d['model_m_per_min']:.2f} | {flat_text} | {ratio} | {_pct(d['extinction_share'])} |")
     lines += ["", "## Steep ground in the landscapes", "",
               "Slope is not flagged per run (ADR-0029, item 4). The sweep covers 0 to 20°; this is the share of",
               "burnable cells steeper than that.", "", "| Landscape | Burnable cells | Steeper than 20° |", "|---|---|---|"]
@@ -674,6 +744,7 @@ def report_markdown(results: dict) -> str:
               "- Surface fire only. Crown fire is not modelled, so large forest fires are under-predicted.",
               "- Spread above 240 m/min (grass running upslope in strong wind) is above the cutoff and under-predicted.",
               "- `burn_steps` is the time the front needs to cross a cell, not the time the fuel flames.",
+              "- Downhill spread is not calibrated. A class's slope coefficient also slows its spread downhill.",
               "- The speeds match published models; they are not an uncertainty on a real fire's arrival time.",
               ""]
     return "\n".join(lines)
@@ -704,14 +775,11 @@ def main(argv: list[str] | None = None) -> int:
         if fit is not None:
             fitted[code] = fit
     unfitted = [c for c in codes if c not in fitted]
-    slope_targets = [(p["code"], p["wind_ms"], p["slope_deg"], cells_per_step(p["target_m_per_min"]))
-                     for code in fitted for p in points[code] if p["counted"] and p["slope_deg"] > 0]
-    sc = fit_slope({c: f["table"] for c, f in fitted.items()}, {c: (f["base"], f["wc"]) for c, f in fitted.items()},
-                   slope_targets) if slope_targets else 0.0
     burn = {c: f["burn_steps"] for c, f in fitted.items()}
-    config = config_yaml({c: (f["base"], f["wc"]) for c, f in fitted.items()}, burn, sc)
+    config = config_yaml({c: (f["base"], f["wc"], f["sc"]) for c, f in fitted.items()}, burn)
     rows = verify_all(prober, config, {c: points[c] for c in fitted})
     verdicts = class_verdicts(rows)
+    downhill_rows = downhill(prober, config, sorted(fitted), rows)
     boundaries = []
     for code_a, code_b in BOUNDARY_PAIRS:
         if code_a in fitted and code_b in fitted:
@@ -726,11 +794,12 @@ def main(argv: list[str] | None = None) -> int:
             boundaries.append(row)
     results = {
         "quick": a.quick, "members": MEMBERS, "seeds": {"table": TABLE_SEED, "verify": VERIFY_SEED},
-        "slope_coefficient": sc, "unfitted": unfitted, "ladder_log": log,
+        "objective": f"sum of |log error|^{FIT_POWER}", "unfitted": unfitted, "ladder_log": log,
         "fits": {c: {"burn_steps": f["burn_steps"], "floor": log[c]["floor"], "base": f["base"], "wc": f["wc"],
+                     "sc": f["sc"], "on_bound": fit_bounds(f["wc"], f["sc"]),
                      "table": {"bases": [float(b) for b in f["table"].bases], "ks": [float(k) for k in f["table"].ks]}}
                  for c, f in fitted.items()},
-        "verdicts": verdicts, "points": rows, "boundaries": boundaries,
+        "verdicts": verdicts, "points": rows, "boundaries": boundaries, "downhill": downhill_rows,
         "steep": [steep_share(Path(p)) for p in a.landscape],
     }
     ok = not unfitted and all(v["passes"] for v in verdicts.values())

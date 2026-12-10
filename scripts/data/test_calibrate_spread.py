@@ -119,31 +119,35 @@ class TableAndFitTests(unittest.TestCase):
         self.assertIsNone(t.predict(t.bases[0], 0.25))
         self.assertIsNotNone(t.predict(t.bases[-1], 0.25))
 
-    def test_the_fit_recovers_known_values(self):
+    def test_the_joint_fit_recovers_known_values(self):
+        # Amendment 2: base, wind and slope coefficient together, on flat and slope points.
         t = synthetic_table()
-        targets = [(w, 6 * 0.001 * math.exp(0.9 * 0.2 * w)) for w in WINDS]
-        base, wc = c.fit_class(t, targets)
+        targets = [(w, deg, 6 * 0.001 * math.exp(0.9 * (0.2 * w + 1.5 * math.tan(math.radians(deg)))))
+                   for w in WINDS for deg in (0.0, 10.0, 20.0)]
+        base, wc, sc = c.fit_class(t, targets)
         self.assertAlmostEqual(base / 0.001, 1.0, delta=0.02)
-        self.assertAlmostEqual(wc / 0.2, 1.0, delta=0.02)
+        self.assertAlmostEqual(wc, 0.2, delta=0.005)
+        self.assertAlmostEqual(sc, 1.5, delta=0.05)
 
     def test_the_fit_never_rests_on_a_stalled_cell(self):
         t = synthetic_table(stalled=lambda base, k: base < 2e-4)
         # The exact answer (base 1e-4) lies in the stalled part; the fit must stay out of it.
-        targets = [(w, 6 * 1e-4 * math.exp(0.9 * 0.1 * w)) for w in WINDS]
-        base, wc = c.fit_class(t, targets)
+        targets = [(w, 0.0, 6 * 1e-4 * math.exp(0.9 * 0.1 * w)) for w in WINDS]
+        base, wc, _sc = c.fit_class(t, targets)
         for w in WINDS:
             self.assertIsNotNone(t.predict(base, wc * w))
 
-    def test_the_slope_fit_recovers_a_known_coefficient(self):
-        tables = {1: synthetic_table(), 2: synthetic_table()}
-        fits = {1: (0.001, 0.2), 2: (0.0005, 0.1)}
-        slope_targets = []
-        for code, (base, wc) in fits.items():
-            for w in WINDS:
-                for deg in (10.0, 20.0):
-                    k = wc * w + 1.5 * math.tan(math.radians(deg))
-                    slope_targets.append((code, w, deg, 6 * base * math.exp(0.9 * k)))
-        self.assertAlmostEqual(c.fit_slope(tables, fits, slope_targets), 1.5, delta=0.02)
+    def test_the_objective_is_the_eighth_power_of_the_log_error(self):
+        self.assertAlmostEqual(c._cost([2.0, 1.0], [1.0, 1.0]), math.log(2.0) ** 8)
+        # A stalled prediction costs more than any finite one in the table's range.
+        self.assertGreater(c._cost([None], [1.0]), c._cost([1e-5], [1.0]))
+
+    def test_a_fit_on_a_search_bound_is_flagged(self):
+        self.assertEqual(c.fit_bounds(0.2, 1.5), [])
+        self.assertEqual(c.fit_bounds(0.4, 1.5), ["wind_coefficient on its upper bound 0.4"])
+        self.assertEqual(c.fit_bounds(0.2, 8.0), ["slope_coefficient on its upper bound 8"])
+        self.assertEqual(c.fit_bounds(0.0, 0.0), ["wind_coefficient on its lower bound 0",
+                                                  "slope_coefficient on its lower bound 0"])
 
 
 class RunnerPieceTests(unittest.TestCase):
@@ -162,6 +166,16 @@ class RunnerPieceTests(unittest.TestCase):
             self.assertAlmostEqual(first_row[10], 10 * 60.0 * math.tan(math.radians(20.0)), places=3)
             self.assertEqual((d / "fuel.tif").read_bytes()[8], 3)
 
+    def test_a_downhill_probe_landscape_falls_east_and_stays_positive(self):
+        import struct
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as tmp:
+            d = c.write_probe_landscape(Path(tmp) / "down", 1, -20.0, 30.0)
+            first_row = struct.unpack_from(f"<{c.PROBE_COLS}f", (d / "elevation.tif").read_bytes(), 8)
+            self.assertAlmostEqual(first_row[10] - first_row[11], 30.0 * math.tan(math.radians(20.0)), places=3)
+            self.assertGreaterEqual(min(first_row), 0.0)
+
     def test_requests_at_sixty_metres_use_the_twelve_second_step(self):
         r = c.probe_request(6.0, 7, 0.5, 12.0)
         self.assertEqual(r["horizons_min"], [4, 8, 12, 16, 20, 24])
@@ -170,17 +184,18 @@ class RunnerPieceTests(unittest.TestCase):
         self.assertEqual(r["wind"], {"speed_ms": 6.0, "toward_deg": 90.0})
 
     def test_the_calibrated_config(self):
-        text = c.config_yaml({1: (0.02, 0.15), 3: (0.0004, 0.12)}, {1: 72, 3: 5456}, 1.25)
+        text = c.config_yaml({1: (0.02, 0.15, 5.7), 3: (0.0004, 0.12, 1.9)}, {1: 72, 3: 5456})
         config = yaml.safe_load(text)
         self.assertEqual(config["schema_version"], 2)
         self.assertEqual(config["model_version"], "0.4-calibrated")
         self.assertEqual(config["time_basis"], "calibrated-0.4")
         self.assertEqual(config["step_s_per_m"], 0.2)
         self.assertEqual(config["fuel_moisture_fraction"], 1.0)
-        self.assertEqual(config["slope_coefficient"], 1.25)
+        self.assertNotIn("slope_coefficient", config)  # one per class (ADR-0029, Amendment 2)
         self.assertEqual(config["calibrated_domain"], {"wind_speed_ms": {"min": 2, "max": 12}, "cell_sizes_m": [30, 60]})
         self.assertEqual(config["fuel_classes"][3], {"name": "forest", "base_ignition": 0.0004, "burn_steps": 5456,
-                                                     "wind_coefficient": 0.12})
+                                                     "wind_coefficient": 0.12, "slope_coefficient": 1.9})
+        self.assertEqual(config["fuel_classes"][0]["slope_coefficient"], 0.0)
         self.assertIn("# Rothermel 1972, Scott & Burgan 2005 TU1", text)
         self.assertIn("# Cheney et al. 1998", text)
 
@@ -188,11 +203,24 @@ class RunnerPieceTests(unittest.TestCase):
         row = {"code": 2, "cell_m": 30.0, "wind_ms": 6.0, "slope_deg": 0.0, "target_m_per_min": 3.0,
                "model_m_per_min": 6.0, "error": 1.0, "counted": True, "extinction_share": 0.1}
         results = {"verdicts": c.class_verdicts([row]), "fits": {2: {"burn_steps": 400, "floor": 200, "base": 0.001,
-                                                                     "wc": 0.2}},
-                   "slope_coefficient": 0.5, "points": [row], "steep": [], "unfitted": [4]}
+                                                                     "wc": 0.2, "sc": 8.0, "on_bound": ["slope_coefficient on its upper bound 8"]}},
+                   "points": [row], "steep": [], "unfitted": [4]}
         text = c.report_markdown(results)
         self.assertIn("**FAILED** for shrub, cropland_low", text)
         self.assertIn("No config", text)
+        self.assertIn("slope_coefficient on its upper bound 8", text)
+
+    def test_the_report_lists_downhill_speeds_as_information(self):
+        row = {"code": 1, "cell_m": 30.0, "wind_ms": 6.0, "slope_deg": 0.0, "target_m_per_min": 125.0,
+               "model_m_per_min": 110.0, "error": 0.12, "counted": True, "extinction_share": 0.0}
+        results = {"verdicts": c.class_verdicts([row]), "fits": {1: {"burn_steps": 36, "floor": 9, "base": 0.017,
+                                                                     "wc": 0.33, "sc": 5.7, "on_bound": []}},
+                   "points": [row], "steep": [], "unfitted": [],
+                   "downhill": [{"code": 1, "wind_ms": 6.0, "slope_deg": -10.0, "model_m_per_min": 55.0,
+                                 "flat_m_per_min": 110.0, "extinction_share": 0.25}]}
+        text = c.report_markdown(results)
+        self.assertIn("## Downhill (reported, not counted)", text)
+        self.assertIn("| grass | 6 | -10 | 55.00 | 110.00 | 0.50 | 25 % |", text)
 
     def test_boundary_landscape_splits_the_fuel_past_the_boundary(self):
         import tempfile

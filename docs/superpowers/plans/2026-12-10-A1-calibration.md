@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** A reproducible script fits `base_ignition`, `wind_coefficient` and `burn_steps` per fuel class and one `slope_coefficient` to published spread rates. It verifies the fit with the real engine on 30 m and 60 m grids, and writes the calibrated config, `docs/model/calibration.md` and its JSON results.
+**Goal:** A reproducible script fits `base_ignition`, `wind_coefficient`, `slope_coefficient` and `burn_steps` per fuel class (one `slope_coefficient` for all classes until Amendment 2) to published spread rates. It verifies the fit with the real engine on 30 m and 60 m grids, and writes the calibrated config, `docs/model/calibration.md` and its JSON results.
 
 **Architecture:** Two pure modules and one runner.
 - `fire_targets.py` gives the published head-fire speed for each class, wind and slope.
@@ -12,7 +12,9 @@ On uniform ground with the wind blowing straight upslope, every neighbour's igni
 
 **Tech Stack:** Python 3.12, numpy, rasterio, PyYAML (`scripts/data/requirements.txt`), the CUDA engine on the homelab GTX 1660.
 
-**Spec:** `docs/decisions/ADR-0029-real-time-and-wind-series.md`, section 1 items 1 to 7 and Amendment 1.
+**Spec:** `docs/decisions/ADR-0029-real-time-and-wind-series.md`, section 1 items 1 to 7 and Amendments 1 and 2.
+
+**Revised on 11 December (Amendment 2):** the first full run failed on slope points with one `slope_coefficient` for all classes. The fit below is now joint per class, with the eighth-power objective; the engine change is PR #213. The downhill report is new.
 
 ## Global Constraints
 
@@ -71,14 +73,14 @@ On uniform ground with the wind blowing straight upslope, every neighbour's igni
     past it, beside the uniform speed of the second fuel.
 - **Steep-cell share:** per landscape, the share of cells with fuel code 1 to 4 whose slope exceeds 20°. The slope is `atan(|∇z|)`, with `np.gradient(elevation, cell_size)`.
 - **Interpolation:** bilinear in (`log base`, `k`) on `log speed`. A stalled cell of the table makes any interpolation that uses it "stalled".
-- **Fit, per class and `burn_steps`:**
-  - minimise the sum over the counted flat points of `(log S(base, wc·V) − log target)²`;
-  - search `wc` on 0 to 0.40 in steps of 0.005, and for each `wc` find `log base` with a 41-point scan of the table's range followed by golden-section search around the best point;
-  - a stalled prediction costs `(log 1e-6)²`.
-- **`burn_steps` per class:** the smallest ladder value whose engine verification, on the flat counted points at 30 m (seed 7), passes the bound.
-- **Slope:**
-  - with every class's three values fixed, find one `sc` in [0, 5] that minimises the same sum over all classes' counted slope points;
-  - a scan in steps of 0.05, then steps of 0.01 within ±0.05 of the best value.
+- **Fit, per class and `burn_steps` (Amendment 2):**
+  - minimise the sum over all counted points, flat and slope, of `|log S(base, wc·V + sc·tan α) − log target|⁸`;
+  - search `wc` on 0 to 0.40 in steps of 0.01 and `sc` on 0 to 8 in steps of 0.1; for each pair find `log base` with a 21-point scan of the table's range followed by 30 golden-section steps around the best point;
+  - a stalled prediction costs `|log 1e-6|⁸`;
+  - a fitted `wc` or `sc` on a bound of its range is flagged in the report.
+- **`burn_steps` per class:** the smallest ladder value whose engine verification, on every counted point at 30 m (seed 7), passes the bound.
+- **Slope:** fitted per class with the other two values (Amendment 2 removed the single slope fit).
+- **Downhill (reported, not counted):** each fitted class at 2, 6 and 12 m/s, 10° and 20° downhill with the wind, on 30 m, beside its flat speed. The probe plane falls east, with its east edge at 0 m.
 - **Final verification** (seed 7, 30 m and 60 m, every sweep point, counted or not) decides pass or fail per class. Nothing iterates after it. A failing class stops part 3: no config is written, and the report shows the failure for the maintainer.
 - **Results:**
   - the generated report is `docs/model/calibration.md`, with its data in `docs/model/calibration-results.json`;
@@ -137,8 +139,8 @@ Standard library only.
 - `speed_from_fronts(steps: list[int], fronts: list[int]) -> float | None`, where None means "rerun with half T", 0.0 means stalled, and the edge rule applies;
 - `horizon_minutes(v_cells_per_step: float, dt_s: float) -> list[int]`;
 - `class SpeedTable` with `(burn_steps, bases, ks, speeds)` and `predict(base, k) -> float | None` (None means stalled);
-- `fit_class(table, targets: list[tuple[float, float]]) -> tuple[float, float]`, from (wind, target cells/step) to (base, wc);
-- `fit_slope(tables, fits, slope_targets) -> float`;
+- `fit_class(table, targets: list[tuple[float, float, float]]) -> tuple[float, float, float]`, from (wind, slope degrees, target cells/step) to (base, wc, sc);
+- `fit_bounds(wc, sc) -> list[str]`;
 - `counted(wind, target_m_per_min) -> bool`, which is `2 ≤ wind ≤ 12 and target ≤ 240`;
 - `passes(errors: list[float]) -> bool`.
 
@@ -151,9 +153,10 @@ Standard library only.
     - a last front of 8 gives 0.0;
   - `counted(6, 300) is False`, `counted(15, 10) is False`, `counted(2, 36.5) is True`;
   - `passes([0.1, 0.2, 0.49])` is True, `passes([0.1, 0.2, 0.51])` is False, and `passes([0.3, 0.3, 0.0])` is False (median 0.3);
-  - fit recovery: build a `SpeedTable` from the function `S = 6 · base · exp(0.9 k)` with no stalls, give `fit_class` targets made with base 0.001 and wc 0.2 at the five winds, and expect them back within 2 %;
+  - fit recovery: build a `SpeedTable` from the function `S = 6 · base · exp(0.9 k)` with no stalls, give `fit_class` targets made with base 0.001, wc 0.2 and sc 1.5 at the five winds and 0°, 10° and 20°, and expect base within 2 %, wc within 0.005 and sc within 0.05;
   - a table with a stalled corner: the fit never returns a (base, wc) whose predictions use it;
-  - `fit_slope` recovers sc 1.5 within 0.02 from targets made with the same synthetic `S`.
+  - the objective: `_cost([2, 1], [1, 1]) == log(2)⁸`, and a stalled prediction costs more than any finite one;
+  - `fit_bounds` flags a coefficient on either bound of its range.
 - [ ] **Step 2:** run. Expected: import fails.
 - [ ] **Step 3:** implement.
 - [ ] **Step 4:** run. Expected: they pass.
