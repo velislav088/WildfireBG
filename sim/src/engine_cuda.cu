@@ -51,7 +51,7 @@ constexpr int kMaxGridY = 65535;
 constexpr double kUsableMemoryFraction = 0.8;
 
 __constant__ double c_base_times_moisture[256];
-__constant__ double c_wind[kNeighbourCount];
+__constant__ double c_wind[256 * kNeighbourCount];  // [fuel class][neighbour], as Precomputed::wind
 __constant__ double c_distance[kNeighbourCount];
 __constant__ std::uint32_t c_burn_steps[256];
 __constant__ double c_slope_coefficient;
@@ -148,7 +148,7 @@ __global__ void step_kernel(int step, int rows, int cols, std::uint64_t cell_cou
         const std::uint8_t fuel_j = fuel[j];
         const double tan_s = slope_tan(elevation_i, elevation[j], c_distance[n]);
         const double p =
-            ignition_probability(c_base_times_moisture[fuel_j], 1.0, c_wind[n],
+            ignition_probability(c_base_times_moisture[fuel_j], 1.0, c_wind[fuel_j * kNeighbourCount + n],
                                  slope_factor(c_slope_coefficient, tan_s), c_max_ignition_probability);
         if (p <= 0.0) continue;  // cannot ignite: no draw needed
         const std::uint64_t counter =

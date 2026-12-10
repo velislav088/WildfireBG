@@ -89,7 +89,8 @@ void run_member(const ModelConfig& c, const Landscape& l, const Request& r, cons
                 const auto ju = static_cast<std::size_t>(j);
                 if (s.status[ju] != kUnburned) continue;
                 const double tan_s = slope_tan(elevation_i, l.elevation[ju], pre.distance[n]);
-                const double p = ignition_probability(pre.base_times_moisture[l.fuel[ju]], 1.0, pre.wind[n],
+                const std::uint8_t fuel_j = l.fuel[ju];
+                const double p = ignition_probability(pre.base_times_moisture[fuel_j], 1.0, pre.wind[fuel_j][n],
                                                       slope_factor(c.slope_coefficient, tan_s),
                                                       c.max_ignition_probability);
                 if (p <= 0.0) continue;  // cannot ignite: no draw needed

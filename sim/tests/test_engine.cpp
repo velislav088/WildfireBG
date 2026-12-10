@@ -256,3 +256,77 @@ TEST(Arrival, StochasticTwoCellConditionalMean) {
     EXPECT_EQ(res.arrival_step_sums, (std::vector<std::uint64_t>{0, 5}));
     EXPECT_EQ(arrival_time_mean(res), (std::vector<float>{0.0f, static_cast<float>(5.0 / 3.0)}));
 }
+
+namespace {
+
+// The repository config (0.3-provisional) written as schema 2: the same values, with its single
+// wind coefficient in every class.
+const char* kRepoConfigAsSchemaTwo = R"(schema_version: 2
+model_version: "test"
+time_basis: test
+step_s_per_m: 0.4
+neighborhood: moore8
+max_ignition_probability: 0.95
+slope_coefficient: 1.5
+fuel_moisture_fraction: 0.30
+calibrated_domain:
+  wind_speed_ms: { min: 2, max: 12 }
+  cell_sizes_m: [30]
+fuel_classes:
+  0: { name: non_burnable, base_ignition: 0.0, burn_steps: 0, wind_coefficient: 0.07 }
+  1: { name: grass, base_ignition: 0.45, burn_steps: 3, wind_coefficient: 0.07 }
+  2: { name: shrub, base_ignition: 0.30, burn_steps: 5, wind_coefficient: 0.07 }
+  3: { name: forest, base_ignition: 0.20, burn_steps: 8, wind_coefficient: 0.07 }
+  4: { name: cropland_low, base_ignition: 0.15, burn_steps: 2, wind_coefficient: 0.07 }
+)";
+
+}  // namespace
+
+TEST(Ensemble, SchemaTwoWithEqualCoefficientsMatchesSchemaOne) {
+    // A wrong index into the per-class wind table would change these counts.
+    const ModelConfig one = parse_config(support::read_file(WILDFIRE_REPO_CONFIG));
+    const ModelConfig two = parse_config(kRepoConfigAsSchemaTwo);
+    const support::LandscapeSpec spec = support::synthetic_landscape(96, 96);
+    Landscape l = flat(96, 96, spec.fuel);
+    for (std::size_t i = 0; i < l.elevation.size(); ++i) l.elevation[i] = spec.elevation[i];
+    l.fuel[48 * 96 + 48] = 1;
+    Request r = request(48, 48, 300, 100, 2026);
+    r.wind_speed_ms = 8.0;
+    r.wind_toward_deg = 45.0;
+    const EnsembleResult a = run_ensemble_cpu(one, l, r);
+    const EnsembleResult b = run_ensemble_cpu(two, l, r);
+    EXPECT_EQ(a.burn_counts, b.burn_counts);
+    EXPECT_EQ(a.arrival_step_sums, b.arrival_step_sums);
+    std::uint64_t burned = 0;
+    for (std::uint32_t n : a.burn_counts) burned += n;
+    EXPECT_GT(burned, 100u * 50u);  // the fires spread, so the comparison means something
+}
+
+TEST(Ensemble, WindCoefficientIsThatOfTheTargetClass) {
+    // A 1 x 3 strip: west neighbour (class 2, coefficient 0), ignition (class 2), east neighbour
+    // (class 1, coefficient 0.3). Wind 3 m/s toward the east, one step. The ignition probability
+    // of each neighbour uses the coefficient of the neighbour's own class, like base_ignition.
+    const ModelConfig c = parse_config(R"(schema_version: 2
+model_version: "test"
+time_basis: test
+step_s_per_m: 0.2
+neighborhood: moore8
+max_ignition_probability: 0.95
+slope_coefficient: 0.0
+fuel_moisture_fraction: 1.0
+calibrated_domain:
+  wind_speed_ms: { min: 2, max: 12 }
+  cell_sizes_m: [30]
+fuel_classes:
+  1: { name: windy, base_ignition: 0.2, burn_steps: 3, wind_coefficient: 0.3 }
+  2: { name: sheltered, base_ignition: 0.2, burn_steps: 3, wind_coefficient: 0.0 }
+)");
+    const Landscape l = flat(1, 3, {2, 2, 1});
+    Request r = request(0, 1, 1, 4000, 11);
+    r.wind_speed_ms = 3.0;
+    r.wind_toward_deg = 90.0;
+    const auto p = burn_probability(run_ensemble_cpu(c, l, r), 4000);
+    EXPECT_NEAR(p[0], 0.2, 0.03);                    // upwind, sheltered: exp(0) = 1
+    EXPECT_NEAR(p[2], 0.2 * std::exp(0.9), 0.03);    // downwind, windy: exp(0.3 * 3 * 1)
+}
+
