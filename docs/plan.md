@@ -26,7 +26,7 @@ Facts from the НОИТ 2026/27 regulations (read on 9 December 2026).
 
 | Date | What |
 |------|------|
-| 12 Dec 2026 | The idea is registered. The category is "Съвременни системи за визуална информация" (decided on 9 December) |
+| by 12 Dec 2026 | The idea is registered (done on 9 December). The category is "Съвременни системи за визуална информация". Everything in the registration, the name included, can be edited later |
 | 13–21 Dec | School round: the school commission checks the idea |
 | 9 Jan 2027 | List of projects admitted to the regional round |
 | by 25 Feb | Paper documents to the school commission |
@@ -122,8 +122,8 @@ Funnel address.
 
 Checked against Linear on 11 December 2026. Each has an issue with the steps.
 
-1. **WIL-144, name:** keep WildfireBG or change it, and whether it is final at registration.
-   Registration closes on 12 December.
+1. **WIL-144, name:** keep WildfireBG or change it. The registration can be edited later, so the
+   name is not fixed by it.
 2. **WIL-152, school round (13–21 Dec):** the printout and the consent declaration.
 3. **WIL-145:** contact BGAlert and РИОСВ. Claude drafts; the maintainer sends or visits.
 4. **WIL-133 (M-24):** one command on the home server and one BIOS setting.
