@@ -1,0 +1,1020 @@
+{
+  "schema_version": 1,
+  "name": "Kresna 2017 back-test v2: inputs",
+  "spec": "docs/decisions/ADR-0029-real-time-and-wind-series.md, items 18 to 20; docs/model/backtest-v2-plan.md",
+  "generator": {
+    "script": "scripts/data/backtest_v2_inputs.py",
+    "version": "1.0.0"
+  },
+  "sources": [
+    {
+      "id": "D8",
+      "name": "NASA FIRMS archive detections, VIIRS_SNPP_SP",
+      "file": "data/raw/firms/kresna-2017/VIIRS_SNPP_SP.csv",
+      "urls": [
+        "https://firms.modaps.eosdis.nasa.gov/api/area/csv/[MAP_KEY]/VIIRS_SNPP_SP/22.9,41.6,23.4,42/5/2017-08-23",
+        "https://firms.modaps.eosdis.nasa.gov/api/area/csv/[MAP_KEY]/VIIRS_SNPP_SP/22.9,41.6,23.4,42/5/2017-08-28"
+      ],
+      "retrieved": "2026-12-11",
+      "licence": "NASA FIRMS data are free and open without restriction (NASA Earth Science Data and Information Policy); credit requested: see docs/data/ATTRIBUTION.md",
+      "rows": 121,
+      "sha256": "b99f904ac211cb2341b9620edd873cb46026769f8dc45f84a983145dc42b0e30"
+    },
+    {
+      "id": "D8",
+      "name": "NASA FIRMS archive detections, MODIS_SP",
+      "file": "data/raw/firms/kresna-2017/MODIS_SP.csv",
+      "urls": [
+        "https://firms.modaps.eosdis.nasa.gov/api/area/csv/[MAP_KEY]/MODIS_SP/22.9,41.6,23.4,42/5/2017-08-23",
+        "https://firms.modaps.eosdis.nasa.gov/api/area/csv/[MAP_KEY]/MODIS_SP/22.9,41.6,23.4,42/5/2017-08-28"
+      ],
+      "retrieved": "2026-12-11",
+      "licence": "NASA FIRMS data are free and open without restriction (NASA Earth Science Data and Information Policy); credit requested: see docs/data/ATTRIBUTION.md",
+      "rows": 21,
+      "sha256": "193a67fa67d236199e95980f718c0de35002c5b4e5d3d12d5f752cb191614ac5"
+    },
+    {
+      "id": "D9",
+      "name": "NASA CMR granule metadata of VNP14IMG v002, MOD14 v061 and MYD14 v061",
+      "file": "data/cache/backtest-v2/overpasses.json",
+      "urls": [
+        "https://cmr.earthdata.nasa.gov/search/granules.json?short_name=VNP14IMG&version=002&bounding_box=22.9%2C41.6%2C23.4%2C42&temporal=2017-08-23T00%3A00%3A00Z%2C2017-09-02T00%3A00%3A00Z&page_size=2000&sort_key=start_date",
+        "https://cmr.earthdata.nasa.gov/search/granules.json?short_name=MOD14&version=061&bounding_box=22.9%2C41.6%2C23.4%2C42&temporal=2017-08-23T00%3A00%3A00Z%2C2017-09-02T00%3A00%3A00Z&page_size=2000&sort_key=start_date",
+        "https://cmr.earthdata.nasa.gov/search/granules.json?short_name=MYD14&version=061&bounding_box=22.9%2C41.6%2C23.4%2C42&temporal=2017-08-23T00%3A00%3A00Z%2C2017-09-02T00%3A00%3A00Z&page_size=2000&sort_key=start_date"
+      ],
+      "retrieved": "2026-12-11",
+      "licence": "NASA Earth science data use policy: open, no restriction",
+      "granules": 85,
+      "sha256": "a4d4c70db2430b7a3d16ecf620a767f4072e74479f2bbbe33afa16d3ecf7f997"
+    },
+    {
+      "id": "D4",
+      "name": "Open-Meteo historical weather API, ERA5 (models=era5), hourly 10 m wind",
+      "file": "data/raw/era5/kresna-2017.json",
+      "url": "https://archive-api.open-meteo.com/v1/archive?latitude=41.8161&longitude=23.1797&start_date=2017-08-24&end_date=2017-08-26&hourly=wind_speed_10m,wind_direction_10m&wind_speed_unit=ms&timezone=GMT&models=era5",
+      "retrieved": "2026-12-11",
+      "licence": "CC BY 4.0 (Open-Meteo); ERA5: Copernicus Climate Change Service, see docs/data/ATTRIBUTION.md",
+      "sha256": "14a0f173eca0ac0b2c10481b450a6d2f0d2656434d0d5332d04350960d52f9fe"
+    },
+    {
+      "id": "D2",
+      "name": "Copernicus Global Land Service Land Cover 100 m, collection 3, epoch 2016, discrete classification",
+      "version": "v3.0.1 (2016-conso)",
+      "url": "https://zenodo.org/records/3518026/files/PROBAV_LC100_global_v3.0.1_2016-conso_Discrete-Classification-map_EPSG-4326.tif",
+      "doi": "10.5281/zenodo.3518026",
+      "retrieved": "2026-12-11",
+      "licence": "CC BY 4.0",
+      "file": "data/cache/cgls-lc100-2016/kresna-window.npy",
+      "sha256": "f9fa0ac5c934c7622a843255bea95f755b057166ea0501d6ab932227f105688f"
+    },
+    {
+      "id": "D5",
+      "name": "Kresna 2017 observed scar (Sentinel-2 dNBR, simplified to 30 m)",
+      "file": "docs/data/kresna-2017-observed-scar.geojson",
+      "licence": "Contains modified Copernicus Sentinel data 2017",
+      "sha256": "7dcae0fc4ef6e7630308ff3241378e32b7b1105f06a4ca75a6ab937f65e79dd5"
+    }
+  ],
+  "landscape": {
+    "dir": "data/cache/backtest-v2/kresna-prefire-2016",
+    "built_by": "python scripts/data/make_bulgaria_landscape.py --tile kresna --land-cover-epoch 2016 --out data/cache/backtest-v2/kresna-prefire-2016",
+    "manifest_sha256": "1b6dc6bd8146b20df37d388f242ba38b7581df327bf611d4a51504deb30cae18",
+    "checksums": {
+      "elevation.tif": "82c8ee27b0ea6d4d9ef1c1026a473a919f80aa3847e97e225d4cb7acb0a39c9d",
+      "fuel.tif": "5a78744355010b904132989cbc301bb85b5e2224bad18933d53bc9522646157a"
+    },
+    "same_grid_and_elevation_as": "data/landscapes/kresna"
+  },
+  "fuel_comparison_2016_vs_2019": {
+    "all": {
+      "cells": 262144,
+      "before": {
+        "non_burnable": 3015,
+        "grass": 16311,
+        "shrub": 25213,
+        "forest": 209780,
+        "cropland_low": 7825
+      },
+      "after": {
+        "non_burnable": 3038,
+        "grass": 22787,
+        "shrub": 24555,
+        "forest": 197569,
+        "cropland_low": 14195
+      },
+      "difference": {
+        "non_burnable": 23,
+        "grass": 6476,
+        "shrub": -658,
+        "forest": -12211,
+        "cropland_low": 6370
+      },
+      "changed_cells": 13213,
+      "changed_fraction": 0.0504
+    },
+    "scar": {
+      "cells": 24222,
+      "before": {
+        "non_burnable": 9,
+        "grass": 2110,
+        "shrub": 2794,
+        "forest": 18945,
+        "cropland_low": 364
+      },
+      "after": {
+        "non_burnable": 0,
+        "grass": 8109,
+        "shrub": 2116,
+        "forest": 7303,
+        "cropland_low": 6694
+      },
+      "difference": {
+        "non_burnable": -9,
+        "grass": 5999,
+        "shrub": -678,
+        "forest": -11642,
+        "cropland_low": 6330
+      },
+      "changed_cells": 12605,
+      "changed_fraction": 0.5204
+    },
+    "outside_scar": {
+      "cells": 237922,
+      "before": {
+        "non_burnable": 3006,
+        "grass": 14201,
+        "shrub": 22419,
+        "forest": 190835,
+        "cropland_low": 7461
+      },
+      "after": {
+        "non_burnable": 3038,
+        "grass": 14678,
+        "shrub": 22439,
+        "forest": 190266,
+        "cropland_low": 7501
+      },
+      "difference": {
+        "non_burnable": 32,
+        "grass": 477,
+        "shrub": 20,
+        "forest": -569,
+        "cropland_low": 40
+      },
+      "changed_cells": 608,
+      "changed_fraction": 0.0026
+    }
+  },
+  "selection": {
+    "buffer_m": 1000.0,
+    "rule": "footprint within buffer_m of the observed scar",
+    "other_fires": {
+      "detections": 3,
+      "nearest_distance_to_scar_m": 20377.7,
+      "days": [
+        "2017-08-25"
+      ]
+    }
+  },
+  "time_zero": {
+    "utc": "2017-08-24T10:51Z",
+    "platform": "S-NPP",
+    "instrument": "VIIRS",
+    "viirs_detections_before_not_this_fire": 0,
+    "previous_viirs_pass_without_detection": {
+      "platform": "S-NPP",
+      "utc": "2017-08-24T01:09:00Z",
+      "granules": [
+        "VNP14IMG.A2017236.0106.002.2024075015023"
+      ],
+      "minutes_before_t0": 582.0
+    },
+    "previous_pass_any_satellite": {
+      "platform": "Terra",
+      "utc": "2017-08-24T10:02:30Z",
+      "granules": [
+        "MOD14.A2017236.1000.061.2021279191923"
+      ],
+      "minutes_before_t0": 48.5
+    }
+  },
+  "ignition": {
+    "note": "Input only, never scored. A detection marks a satellite overpass, not the ignition time or point.",
+    "detections": [
+      {
+        "firms": {
+          "latitude": "41.80871",
+          "longitude": "23.18534",
+          "scan": "0.42",
+          "track": "0.46",
+          "acq_date": "2017-08-24",
+          "acq_time": "1051",
+          "satellite": "N",
+          "instrument": "VIIRS",
+          "confidence": "n",
+          "frp": "4.17",
+          "daynight": "D",
+          "version": "2"
+        },
+        "utc": "2017-08-24T10:51Z",
+        "footprint_utm_m": [
+          681320.7,
+          4630616.3,
+          681740.7,
+          4631076.3
+        ],
+        "footprint_km": [
+          0.42,
+          0.46
+        ],
+        "footprint_cells": {
+          "rows": [
+            214,
+            228
+          ],
+          "cols": [
+            347,
+            360
+          ],
+          "cells": 210,
+          "burnable": 210
+        },
+        "distance_to_scar_m": 0.0,
+        "centre_inside_scar": true,
+        "nearest_burnable_cell": {
+          "row": 221,
+          "col": 353
+        }
+      },
+      {
+        "firms": {
+          "latitude": "41.81165",
+          "longitude": "23.17865",
+          "scan": "0.42",
+          "track": "0.46",
+          "acq_date": "2017-08-24",
+          "acq_time": "1051",
+          "satellite": "N",
+          "instrument": "VIIRS",
+          "confidence": "h",
+          "frp": "148.93",
+          "daynight": "D",
+          "version": "2"
+        },
+        "utc": "2017-08-24T10:51Z",
+        "footprint_utm_m": [
+          680756.6,
+          4630928.7,
+          681176.6,
+          4631388.7
+        ],
+        "footprint_km": [
+          0.42,
+          0.46
+        ],
+        "footprint_cells": {
+          "rows": [
+            203,
+            218
+          ],
+          "cols": [
+            328,
+            341
+          ],
+          "cells": 224,
+          "burnable": 224
+        },
+        "distance_to_scar_m": 0.0,
+        "centre_inside_scar": true,
+        "nearest_burnable_cell": {
+          "row": 211,
+          "col": 334
+        }
+      },
+      {
+        "firms": {
+          "latitude": "41.81282",
+          "longitude": "23.18393",
+          "scan": "0.42",
+          "track": "0.46",
+          "acq_date": "2017-08-24",
+          "acq_time": "1051",
+          "satellite": "N",
+          "instrument": "VIIRS",
+          "confidence": "l",
+          "frp": "148.93",
+          "daynight": "D",
+          "version": "2"
+        },
+        "utc": "2017-08-24T10:51Z",
+        "footprint_utm_m": [
+          681191.9,
+          4631069.7,
+          681611.9,
+          4631529.7
+        ],
+        "footprint_km": [
+          0.42,
+          0.46
+        ],
+        "footprint_cells": {
+          "rows": [
+            199,
+            213
+          ],
+          "cols": [
+            342,
+            355
+          ],
+          "cells": 210,
+          "burnable": 210
+        },
+        "distance_to_scar_m": 0.0,
+        "centre_inside_scar": true,
+        "nearest_burnable_cell": {
+          "row": 206,
+          "col": 349
+        }
+      },
+      {
+        "firms": {
+          "latitude": "41.81452",
+          "longitude": "23.17166",
+          "scan": "0.42",
+          "track": "0.46",
+          "acq_date": "2017-08-24",
+          "acq_time": "1051",
+          "satellite": "N",
+          "instrument": "VIIRS",
+          "confidence": "n",
+          "frp": "21.45",
+          "daynight": "D",
+          "version": "2"
+        },
+        "utc": "2017-08-24T10:51Z",
+        "footprint_utm_m": [
+          680167.9,
+          4631232.6,
+          680587.9,
+          4631692.6
+        ],
+        "footprint_km": [
+          0.42,
+          0.46
+        ],
+        "footprint_cells": {
+          "rows": [
+            193,
+            208
+          ],
+          "cols": [
+            308,
+            321
+          ],
+          "cells": 224,
+          "burnable": 224
+        },
+        "distance_to_scar_m": 0.0,
+        "centre_inside_scar": false,
+        "nearest_burnable_cell": {
+          "row": 200,
+          "col": 315
+        }
+      },
+      {
+        "firms": {
+          "latitude": "41.81576",
+          "longitude": "23.17726",
+          "scan": "0.42",
+          "track": "0.46",
+          "acq_date": "2017-08-24",
+          "acq_time": "1051",
+          "satellite": "N",
+          "instrument": "VIIRS",
+          "confidence": "h",
+          "frp": "148.93",
+          "daynight": "D",
+          "version": "2"
+        },
+        "utc": "2017-08-24T10:51Z",
+        "footprint_utm_m": [
+          680629.6,
+          4631382.1,
+          681049.6,
+          4631842.1
+        ],
+        "footprint_km": [
+          0.42,
+          0.46
+        ],
+        "footprint_cells": {
+          "rows": [
+            188,
+            203
+          ],
+          "cols": [
+            324,
+            337
+          ],
+          "cells": 224,
+          "burnable": 224
+        },
+        "distance_to_scar_m": 0.0,
+        "centre_inside_scar": true,
+        "nearest_burnable_cell": {
+          "row": 195,
+          "col": 330
+        }
+      },
+      {
+        "firms": {
+          "latitude": "41.81712",
+          "longitude": "23.17949",
+          "scan": "0.42",
+          "track": "0.46",
+          "acq_date": "2017-08-24",
+          "acq_time": "1051",
+          "satellite": "N",
+          "instrument": "VIIRS",
+          "confidence": "l",
+          "frp": "35.99",
+          "daynight": "D",
+          "version": "2"
+        },
+        "utc": "2017-08-24T10:51Z",
+        "footprint_utm_m": [
+          680811.0,
+          4631537.8,
+          681231.0,
+          4631997.8
+        ],
+        "footprint_km": [
+          0.42,
+          0.46
+        ],
+        "footprint_cells": {
+          "rows": [
+            183,
+            197
+          ],
+          "cols": [
+            330,
+            343
+          ],
+          "cells": 210,
+          "burnable": 210
+        },
+        "distance_to_scar_m": 0.0,
+        "centre_inside_scar": true,
+        "nearest_burnable_cell": {
+          "row": 190,
+          "col": 336
+        }
+      },
+      {
+        "firms": {
+          "latitude": "41.8183",
+          "longitude": "23.18468",
+          "scan": "0.42",
+          "track": "0.45",
+          "acq_date": "2017-08-24",
+          "acq_time": "1051",
+          "satellite": "N",
+          "instrument": "VIIRS",
+          "confidence": "n",
+          "frp": "35.99",
+          "daynight": "D",
+          "version": "2"
+        },
+        "utc": "2017-08-24T10:51Z",
+        "footprint_utm_m": [
+          681238.8,
+          4631684.8,
+          681658.8,
+          4632134.8
+        ],
+        "footprint_km": [
+          0.42,
+          0.45
+        ],
+        "footprint_cells": {
+          "rows": [
+            179,
+            193
+          ],
+          "cols": [
+            344,
+            357
+          ],
+          "cells": 210,
+          "burnable": 210
+        },
+        "distance_to_scar_m": 0.0,
+        "centre_inside_scar": true,
+        "nearest_burnable_cell": {
+          "row": 186,
+          "col": 350
+        }
+      },
+      {
+        "firms": {
+          "latitude": "41.81989",
+          "longitude": "23.17593",
+          "scan": "0.42",
+          "track": "0.46",
+          "acq_date": "2017-08-24",
+          "acq_time": "1051",
+          "satellite": "N",
+          "instrument": "VIIRS",
+          "confidence": "n",
+          "frp": "14.39",
+          "daynight": "D",
+          "version": "2"
+        },
+        "utc": "2017-08-24T10:51Z",
+        "footprint_utm_m": [
+          680507.5,
+          4631837.9,
+          680927.5,
+          4632297.9
+        ],
+        "footprint_km": [
+          0.42,
+          0.46
+        ],
+        "footprint_cells": {
+          "rows": [
+            173,
+            187
+          ],
+          "cols": [
+            320,
+            333
+          ],
+          "cells": 210,
+          "burnable": 210
+        },
+        "distance_to_scar_m": 0.0,
+        "centre_inside_scar": true,
+        "nearest_burnable_cell": {
+          "row": 180,
+          "col": 326
+        }
+      },
+      {
+        "firms": {
+          "latitude": "41.82106",
+          "longitude": "23.1812",
+          "scan": "0.42",
+          "track": "0.46",
+          "acq_date": "2017-08-24",
+          "acq_time": "1051",
+          "satellite": "N",
+          "instrument": "VIIRS",
+          "confidence": "n",
+          "frp": "14.39",
+          "daynight": "D",
+          "version": "2"
+        },
+        "utc": "2017-08-24T10:51Z",
+        "footprint_utm_m": [
+          680941.9,
+          4631978.9,
+          681361.9,
+          4632438.9
+        ],
+        "footprint_km": [
+          0.42,
+          0.46
+        ],
+        "footprint_cells": {
+          "rows": [
+            168,
+            183
+          ],
+          "cols": [
+            334,
+            347
+          ],
+          "cells": 224,
+          "burnable": 224
+        },
+        "distance_to_scar_m": 0.0,
+        "centre_inside_scar": false,
+        "nearest_burnable_cell": {
+          "row": 176,
+          "col": 341
+        }
+      },
+      {
+        "firms": {
+          "latitude": "41.82124",
+          "longitude": "23.17809",
+          "scan": "0.42",
+          "track": "0.46",
+          "acq_date": "2017-08-24",
+          "acq_time": "1051",
+          "satellite": "N",
+          "instrument": "VIIRS",
+          "confidence": "n",
+          "frp": "35.99",
+          "daynight": "D",
+          "version": "2"
+        },
+        "utc": "2017-08-24T10:51Z",
+        "footprint_utm_m": [
+          680683.1,
+          4631992.3,
+          681103.1,
+          4632452.3
+        ],
+        "footprint_km": [
+          0.42,
+          0.46
+        ],
+        "footprint_cells": {
+          "rows": [
+            168,
+            182
+          ],
+          "cols": [
+            325,
+            338
+          ],
+          "cells": 210,
+          "burnable": 210
+        },
+        "distance_to_scar_m": 0.0,
+        "centre_inside_scar": false,
+        "nearest_burnable_cell": {
+          "row": 175,
+          "col": 332
+        }
+      }
+    ],
+    "mean_centre_utm_m": [
+      681034.9,
+      4631655.6
+    ],
+    "primary_cell": {
+      "row": 194,
+      "col": 337,
+      "lat": 41.816099,
+      "lon": 23.179744,
+      "fuel": 2
+    }
+  },
+  "run": {
+    "time_step_s": 6,
+    "run_min": 2880,
+    "max_steps": 28800,
+    "model_version": "0.4-calibrated"
+  },
+  "wind": {
+    "era5_cell": {
+      "lat": 41.75,
+      "lon": 23.25
+    },
+    "requested_point": {
+      "lat": 41.816099,
+      "lon": 23.179744
+    },
+    "entries": 49,
+    "outside_wind_domain_entries": 44,
+    "series_file": "data/cache/backtest-v2/wind_series.json",
+    "series_sha256": "43d62cfbdf536e97cd665e947a666eb4740fd1b79d947cb4b523731115cb9684",
+    "wind_series": [
+      {
+        "from_min": 0,
+        "speed_ms": 1.7,
+        "toward_deg": 140.0
+      },
+      {
+        "from_min": 9,
+        "speed_ms": 1.86,
+        "toward_deg": 144.0
+      },
+      {
+        "from_min": 69,
+        "speed_ms": 2.02,
+        "toward_deg": 147.0
+      },
+      {
+        "from_min": 129,
+        "speed_ms": 2.11,
+        "toward_deg": 149.0
+      },
+      {
+        "from_min": 189,
+        "speed_ms": 2.06,
+        "toward_deg": 151.0
+      },
+      {
+        "from_min": 249,
+        "speed_ms": 2.1,
+        "toward_deg": 155.0
+      },
+      {
+        "from_min": 309,
+        "speed_ms": 1.84,
+        "toward_deg": 151.0
+      },
+      {
+        "from_min": 369,
+        "speed_ms": 1.7,
+        "toward_deg": 152.0
+      },
+      {
+        "from_min": 429,
+        "speed_ms": 1.82,
+        "toward_deg": 171.0
+      },
+      {
+        "from_min": 489,
+        "speed_ms": 1.9,
+        "toward_deg": 183.0
+      },
+      {
+        "from_min": 549,
+        "speed_ms": 2.01,
+        "toward_deg": 186.0
+      },
+      {
+        "from_min": 609,
+        "speed_ms": 1.9,
+        "toward_deg": 198.0
+      },
+      {
+        "from_min": 669,
+        "speed_ms": 1.66,
+        "toward_deg": 205.0
+      },
+      {
+        "from_min": 729,
+        "speed_ms": 1.61,
+        "toward_deg": 210.0
+      },
+      {
+        "from_min": 789,
+        "speed_ms": 1.28,
+        "toward_deg": 219.0
+      },
+      {
+        "from_min": 849,
+        "speed_ms": 1.13,
+        "toward_deg": 225.0
+      },
+      {
+        "from_min": 909,
+        "speed_ms": 1.14,
+        "toward_deg": 218.0
+      },
+      {
+        "from_min": 969,
+        "speed_ms": 1.22,
+        "toward_deg": 215.0
+      },
+      {
+        "from_min": 1029,
+        "speed_ms": 1.3,
+        "toward_deg": 212.0
+      },
+      {
+        "from_min": 1089,
+        "speed_ms": 0.92,
+        "toward_deg": 221.0
+      },
+      {
+        "from_min": 1149,
+        "speed_ms": 0.78,
+        "toward_deg": 220.0
+      },
+      {
+        "from_min": 1209,
+        "speed_ms": 0.3,
+        "toward_deg": 270.0
+      },
+      {
+        "from_min": 1269,
+        "speed_ms": 0.2,
+        "toward_deg": 90.0
+      },
+      {
+        "from_min": 1329,
+        "speed_ms": 0.45,
+        "toward_deg": 117.0
+      },
+      {
+        "from_min": 1389,
+        "speed_ms": 0.6,
+        "toward_deg": 90.0
+      },
+      {
+        "from_min": 1449,
+        "speed_ms": 0.54,
+        "toward_deg": 112.0
+      },
+      {
+        "from_min": 1509,
+        "speed_ms": 0.86,
+        "toward_deg": 126.0
+      },
+      {
+        "from_min": 1569,
+        "speed_ms": 1.13,
+        "toward_deg": 135.0
+      },
+      {
+        "from_min": 1629,
+        "speed_ms": 1.17,
+        "toward_deg": 149.0
+      },
+      {
+        "from_min": 1689,
+        "speed_ms": 1.12,
+        "toward_deg": 153.0
+      },
+      {
+        "from_min": 1749,
+        "speed_ms": 0.72,
+        "toward_deg": 146.0
+      },
+      {
+        "from_min": 1809,
+        "speed_ms": 0.82,
+        "toward_deg": 166.0
+      },
+      {
+        "from_min": 1869,
+        "speed_ms": 1.14,
+        "toward_deg": 195.0
+      },
+      {
+        "from_min": 1929,
+        "speed_ms": 1.3,
+        "toward_deg": 212.0
+      },
+      {
+        "from_min": 1989,
+        "speed_ms": 1.2,
+        "toward_deg": 228.0
+      },
+      {
+        "from_min": 2049,
+        "speed_ms": 1.14,
+        "toward_deg": 232.0
+      },
+      {
+        "from_min": 2109,
+        "speed_ms": 1.22,
+        "toward_deg": 235.0
+      },
+      {
+        "from_min": 2169,
+        "speed_ms": 1.13,
+        "toward_deg": 225.0
+      },
+      {
+        "from_min": 2229,
+        "speed_ms": 1.06,
+        "toward_deg": 221.0
+      },
+      {
+        "from_min": 2289,
+        "speed_ms": 1.06,
+        "toward_deg": 221.0
+      },
+      {
+        "from_min": 2349,
+        "speed_ms": 1.06,
+        "toward_deg": 221.0
+      },
+      {
+        "from_min": 2409,
+        "speed_ms": 1.06,
+        "toward_deg": 221.0
+      },
+      {
+        "from_min": 2469,
+        "speed_ms": 1.0,
+        "toward_deg": 217.0
+      },
+      {
+        "from_min": 2529,
+        "speed_ms": 0.86,
+        "toward_deg": 216.0
+      },
+      {
+        "from_min": 2589,
+        "speed_ms": 0.89,
+        "toward_deg": 207.0
+      },
+      {
+        "from_min": 2649,
+        "speed_ms": 0.71,
+        "toward_deg": 188.0
+      },
+      {
+        "from_min": 2709,
+        "speed_ms": 0.8,
+        "toward_deg": 180.0
+      },
+      {
+        "from_min": 2769,
+        "speed_ms": 0.7,
+        "toward_deg": 180.0
+      },
+      {
+        "from_min": 2829,
+        "speed_ms": 0.42,
+        "toward_deg": 135.0
+      }
+    ]
+  },
+  "scored_passes_in_window": [
+    {
+      "platform": "Aqua",
+      "utc": "2017-08-24T11:44Z",
+      "minutes_after_t0": 53,
+      "fire_detections": 6,
+      "other_detections": 0
+    },
+    {
+      "platform": "S-NPP",
+      "utc": "2017-08-24T12:31Z",
+      "minutes_after_t0": 100,
+      "fire_detections": 17,
+      "other_detections": 0
+    },
+    {
+      "platform": "Terra",
+      "utc": "2017-08-24T19:32Z",
+      "minutes_after_t0": 521,
+      "fire_detections": 1,
+      "other_detections": 0
+    },
+    {
+      "platform": "Terra",
+      "utc": "2017-08-24T21:10Z",
+      "minutes_after_t0": 619,
+      "fire_detections": 2,
+      "other_detections": 0
+    },
+    {
+      "platform": "S-NPP",
+      "utc": "2017-08-25T00:49Z",
+      "minutes_after_t0": 838,
+      "fire_detections": 35,
+      "other_detections": 3
+    },
+    {
+      "platform": "Terra",
+      "utc": "2017-08-25T09:09Z",
+      "minutes_after_t0": 1338,
+      "fire_detections": 2,
+      "other_detections": 0
+    },
+    {
+      "platform": "S-NPP",
+      "utc": "2017-08-25T10:32Z",
+      "minutes_after_t0": 1421,
+      "fire_detections": 8,
+      "other_detections": 0
+    },
+    {
+      "platform": "Aqua",
+      "utc": "2017-08-25T10:49Z",
+      "minutes_after_t0": 1438,
+      "fire_detections": 1,
+      "other_detections": 0
+    },
+    {
+      "platform": "S-NPP",
+      "utc": "2017-08-25T12:12Z",
+      "minutes_after_t0": 1521,
+      "fire_detections": 5,
+      "other_detections": 0
+    },
+    {
+      "platform": "Terra",
+      "utc": "2017-08-25T20:15Z",
+      "minutes_after_t0": 2004,
+      "fire_detections": 1,
+      "other_detections": 0
+    },
+    {
+      "platform": "Aqua",
+      "utc": "2017-08-26T00:26Z",
+      "minutes_after_t0": 2255,
+      "fire_detections": 1,
+      "other_detections": 0
+    },
+    {
+      "platform": "S-NPP",
+      "utc": "2017-08-26T00:30Z",
+      "minutes_after_t0": 2259,
+      "fire_detections": 17,
+      "other_detections": 0
+    }
+  ]
+}
