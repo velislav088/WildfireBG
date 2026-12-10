@@ -239,7 +239,7 @@ EnsembleResult run_ensemble_cuda_with(const ModelConfig& config, const Landscape
     }
     check(cudaMemcpyToSymbol(c_base_times_moisture, pre.base_times_moisture, sizeof(pre.base_times_moisture)),
           "copy base ignition table");
-    check(cudaMemcpyToSymbol(c_wind, pre.wind, sizeof(pre.wind)), "copy wind table");
+    check(cudaMemcpyToSymbol(c_wind, pre.wind[0].factor, sizeof(WindTable)), "copy wind table");
     check(cudaMemcpyToSymbol(c_distance, pre.distance, sizeof(pre.distance)), "copy distance table");
     check(cudaMemcpyToSymbol(c_burn_steps, burn_steps, sizeof(burn_steps)), "copy burn steps table");
     check(cudaMemcpyToSymbol(c_slope_coefficient, pre.slope_coefficient, sizeof(pre.slope_coefficient)),
