@@ -1,6 +1,6 @@
 # ADR-0029: Real time per step, and wind that changes over time
 
-- **Status:** Proposed, 9 December 2026; revised twice on 10 December after Codex's reviews on PR #209.
+- **Status:** Proposed, 9 December 2026; revised three times on 10 December after Codex's reviews on PR #209.
   Waiting for the maintainer's acceptance (WIL-153). He accepted the first version on 10 December
   before the review arrived; the review found gaps that change what he accepted, so this version goes
   back to him. The changes are listed at the end.
@@ -72,17 +72,19 @@ equivalence tests six weeks before the feature freeze. It goes in the report as 
 
 ### 1. Real time: option T3
 
-1. **The step length is set per metre of cell, and it fixes a top speed.** The config holds
+1. **The step length is set per metre of cell, and it fixes a speed cutoff.** The config holds
    `step_s_per_m`, and a run's step is `time_step_s = step_s_per_m × cell_size_m`. On flat ground a
    front that moves one cell per step covers twice the distance on a 60 m grid as on a 30 m grid.
    Scaling the step with the cell keeps the speed in metres per minute the same on both.
-   - **The value:** `step_s_per_m = 0.2`, so 6 s on a 30 m grid. At 0.8 cells per step this gives a
-     **top speed of 240 m/min** on any grid. It is chosen so that the fastest flat-ground target, grass
+   - **The value:** `step_s_per_m = 0.2`, so 6 s on a 30 m grid. The geometric ceiling at that step
+     is one cell per step: 300 m/min along a grid axis and about 424 m/min on a diagonal. Near the
+     ceiling, more wind or slope barely speeds the model up. So the calibration uses a lower
+     **cutoff of 0.8 cells per step, 240 m/min** on any grid. It is chosen so that the fastest flat-ground target, grass
      at 12 m/s, fits under it: Cheney's model at the moisture of item 4 gives 235 m/min there.
-   - **Faster spread is beyond the model.** Grass running upslope in strong wind can reach several
-     times 240 m/min in the published models. The model cannot follow it at this step, and it would
-     need a step under 2 s and four times the steps. Those sweep points are reported as "beyond the
-     top speed", are not fitted, and lie outside the calibrated domain (item 4). The app and the
+   - **Faster spread is outside the calibration.** Grass running upslope in strong wind can reach
+     several times 240 m/min in the published models. The model cannot follow it faithfully at this
+     step; that would need a step under 2 s and four times the steps. Those sweep points are reported
+     as "above the cutoff", are not fitted, and lie outside the calibrated domain (item 4). The app and the
      report say that very fast grass fires on slopes are under-predicted.
    - **Steps this needs:** 12 hours are 7,200 steps, and 48 hours are 28,800 steps.
    - **Side effect:** `burn_steps` (how long a cell burns) also scales with the cell size. It is not
@@ -122,7 +124,7 @@ equivalence tests six weeks before the feature freeze. It goes in the report as 
      then represents only the D1L1 day. Other moisture levels are a known limitation, and the app says
      so.
    - **Domain:** the sweep points of item 5 that pass. That is 10 m wind from 2 to 12 m/s, slopes from
-     0 to 20°, cell sizes of 30 or 60 m, and only speeds under the top speed of item 1. Calm air is
+     0 to 20°, cell sizes of 30 or 60 m, and only speeds under the cutoff of item 1. Calm air is
      outside it, because the model spreads too much in calm air (`plausibility.md`).
    - **The flag:** a run is not rejected outside the domain. Its result says
      `outside_calibrated_domain: true` when the wind, or any entry of its wind series, is below 2 or
@@ -143,8 +145,8 @@ equivalence tests six weeks before the feature freeze. It goes in the report as 
      from Rothermel's slope factor. For Cheney grass, the slope target uses McArthur's rule that the
      rate doubles with every 10° of upslope, as given by Noble, Bary and Gill (1980). Applied to Cheney
      it is an extrapolation, and `calibration.md` says so.
-   - **Pass:** for each class, over the points under the top speed, the median absolute relative error
-     is at most 25 %, and no point is off by more than 50 %. Points beyond the top speed are listed with
+   - **Pass:** for each class, over the points under the cutoff, the median absolute relative error
+     is at most 25 %, and no point is off by more than 50 %. Points above the cutoff are listed with
      their target, and they do not count.
    - **Grid check:** the same fit is checked again on a 60 m grid. It must pass the same bound.
    - **If a class fails,** A1 stops and brings the result to the maintainer before anything ships.
@@ -219,11 +221,12 @@ equivalence tests six weeks before the feature freeze. It goes in the report as 
     - **Only GPU workers take runs over 1,000 steps.** Workers register their device. The claim query
       skips such runs for a CPU worker, so a long run never lands on the CPU.
     - **The measurement that decides the cap (A1):** compute time alone, on the slowest GPU worker (the
-      GTX 1660), for Кресна at the API's maximum of 2,000 members and 12 hours. It must finish within
-      the timeout that the operator is willing to set (proposed: 5 minutes). There is no reliable
+      GTX 1660), for Кресна at the API's maximum of 2,000 members and 12 hours. **The rule:** the
+      engine timeout is twice the measured time, and it may be at most 5 minutes. So the run must
+      finish in 150 s or less. There is no reliable
       estimate yet. The failover test's 52 s for 2,000 members × 1,000 steps is mostly lease waiting;
-      the computation inside it was about 8 s. If 12 hours does not fit, the cap becomes 6 hours, and
-      the maintainer is told.
+      the computation inside it was about 8 s. If 12 hours does not pass the rule, the same rule is
+      applied to 6 hours. If 6 hours does not pass either, the maintainer decides.
     - **A2:** runs through the engine CLI with `--max-steps` raised to 28,800 (item 18).
 
 ### 3. Wind that changes over time
@@ -295,7 +298,8 @@ equivalence tests six weeks before the feature freeze. It goes in the report as 
     - **Timing:** for every later overpass inside the window, the model's state is taken at the step
       nearest the overpass time. A detection is a hit when its footprint overlaps the area burned by
       then with probability at least 0.5. The score is hits divided by detections. The gap to the
-      previous overpass is reported as the timing uncertainty of that score.
+      previous overpass whose swath covered that place (VIIRS or MODIS) is reported as the timing
+      uncertainty of that score.
     - **What is not scored:** pixels with no detection are not counted as misses. Smoke, cloud and a
       fire too weak to detect all hide a burning area, and FIRMS does not say which. The plan reports
       the predicted area outside every footprint, but it does not score it.
@@ -323,7 +327,7 @@ equivalence tests six weeks before the feature freeze. It goes in the report as 
     The fallback is to ship time only for the classes that pass.
   - Results of the demo landscapes change. The report and the deck are updated in Phase D (WIL-165).
   - Longer API runs use more GPU time per request. The 12-hour cap depends on A1's measurement.
-  - **The top speed (item 1):** grass running fast up a slope in strong wind is under-predicted. This
+  - **The speed cutoff (item 1):** grass running fast up a slope in strong wind is under-predicted. This
     is a property of a cellular model at this step, and the app and report say so.
 - **Compatibility and rollout:**
   - **Versions:** requests that use `wind_series`, `horizons_min` or more than 1,000 steps are
@@ -345,15 +349,20 @@ equivalence tests six weeks before the feature freeze. It goes in the report as 
     3. **The 0.4 engine, config and API ship.** Workers still on 0.3 claim nothing new. A run queued
        for 0.3 before the switch stays claimable only by 0.3 workers. The release notes say to let the
        queue drain first.
-    4. **Errors:** if no worker can take a run, it stays queued and then expires like any unclaimed
-       run. No new API code is needed. `503 service_unavailable` is the existing code for an API that
-       cannot serve.
+    4. **No run waits forever.** Today nothing expires a queued run. So:
+       - **At submission:** the API refuses a run with `503 service_unavailable` if no worker seen in
+         the last 45 seconds could take it. That means its model version, and a GPU for runs over
+         1,000 steps.
+       - **In the queue:** a run that nobody has claimed for 30 minutes fails with `service_unavailable`
+         and the message "no worker could take this run".
+       - **The claim query** filters by model version and device before it picks the oldest run, so a
+         run that one worker cannot take never blocks the others.
   - **Database:** only additive migrations. Old stored runs are served with the old basis.
 
 ## What the maintainer is asked to accept
 
 1. **T3 for real time:** calibrate to published models for one stated dry day, and test against real
-   fires without fitting to them. A step of 6 s on a 30 m grid, with a top speed of 240 m/min; faster
+   fires without fitting to them. A step of 6 s on a 30 m grid, with a speed cutoff of 240 m/min; faster
    spread is outside the calibrated domain.
 2. **The contract changes:**
    - the step per metre of cell, and one wind coefficient per fuel class (config version 2);
@@ -372,7 +381,7 @@ equivalence tests six weeks before the feature freeze. It goes in the report as 
 
 - **`max_steps` no longer stays at 1,000.** At the calibrated 6 s step, 1,000 steps are 100 minutes.
   That cannot answer "within 3 hours", and it cannot replay Кресна.
-- **New:** a top speed. Very fast grass fires on slopes are beyond the model at this step, and are
+- **New:** a speed cutoff. Very fast grass fires on slopes are beyond the calibration at this step, and are
   marked as such instead of being fitted.
 - **New:** probability-by-horizon outputs. Without them, "probability within 3 hours" cannot be
   computed.
