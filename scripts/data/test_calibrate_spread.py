@@ -222,6 +222,21 @@ class RunnerPieceTests(unittest.TestCase):
         self.assertIn("## Downhill (reported, not counted)", text)
         self.assertIn("| grass | 6 | -10 | 55.00 | 110.00 | 0.50 | 25 % |", text)
 
+    def test_a_boundary_crossed_too_fast_to_time_is_not_reported_as_not_crossed(self):
+        row = {"code": 1, "cell_m": 30.0, "wind_ms": 6.0, "slope_deg": 0.0, "target_m_per_min": 125.0,
+               "model_m_per_min": 110.0, "error": 0.12, "counted": True, "extinction_share": 0.0}
+        base = {"verdicts": c.class_verdicts([row]), "fits": {1: {"burn_steps": 36, "floor": 9, "base": 0.017,
+                                                                  "wc": 0.33, "sc": 5.7, "on_bound": []}},
+                "points": [row], "steep": [], "unfitted": []}
+        edge = c.EDGE_FRONT + 5
+        fast = {"from": 3, "to": 1, "fronts": [1, 3, 5, 115, edge, edge], "steps": [1, 2, 3, 4, 5, 6],
+                "crossing_share": 0.97, "uniform_m_per_min": 118.45, "speed_after_m_per_min": None}
+        text = c.report_markdown({**base, "boundaries": [fast]})
+        self.assertIn("| forest | grass | 97 % | crossed, too fast to time between samples | 118.45 |", text)
+        stalled = {**fast, "fronts": [1, 2, 3, 4, 5, 6], "crossing_share": 0.0}
+        text = c.report_markdown({**base, "boundaries": [stalled]})
+        self.assertIn("| forest | grass | 0 % | median front did not cross | 118.45 |", text)
+
     def test_boundary_landscape_splits_the_fuel_past_the_boundary(self):
         import tempfile
 

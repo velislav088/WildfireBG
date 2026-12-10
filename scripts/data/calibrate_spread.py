@@ -717,7 +717,15 @@ def report_markdown(results: dict) -> str:
               "so a short-lived source may fail to light a fuel with a small probability (ADR-0029, Amendment 1).",
               "", "| From | To | Crossed | Speed after the boundary | Same fuel, uniform |", "|---|---|---|---|---|"]
     for b in results.get("boundaries", []):
-        after = "median front did not cross" if b["speed_after_m_per_min"] is None else f"{b['speed_after_m_per_min']:.2f}"
+        farthest = max(b.get("fronts") or [0])
+        if b["speed_after_m_per_min"] is not None:
+            after = f"{b['speed_after_m_per_min']:.2f}"
+        elif farthest >= EDGE_FRONT:  # crossed, and reached the far edge between two samples
+            after = "crossed, too fast to time between samples"
+        elif farthest >= BOUNDARY_OFFSET + 5:
+            after = "crossed, too few samples to time"
+        else:
+            after = "median front did not cross"
         uniform = "–" if b.get("uniform_m_per_min") is None else f"{b['uniform_m_per_min']:.2f}"
         lines.append(f"| {fire_targets.REFERENCES[int(b['from'])].name} | {fire_targets.REFERENCES[int(b['to'])].name} | "
                      f"{_pct(b['crossing_share'])} | {after} | {uniform} |")
