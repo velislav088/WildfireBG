@@ -57,7 +57,9 @@ def test_claim_counts_the_attempt_and_names_the_worker(setup: Any, payload: Any)
     client, service, _ = setup
     run_id = client.post("/v1/runs", json=payload).json()["id"]
     assert row(service, run_id)["attempts"] == 0
-    claimed = service.queue.claim(lease_seconds=60, worker="laptop-rtx5050")
+    claimed = service.queue.claim(
+        model_version="0.1-provisional", lease_seconds=60, worker="laptop-rtx5050"
+    )
     assert claimed["attempts"] == 1
     assert row(service, run_id)["worker"] == "laptop-rtx5050"
 
@@ -89,7 +91,7 @@ def test_finished_log_line_names_the_worker(setup: Any, payload: Any, caplog: An
 def test_renewal_keeps_a_run_that_outlasts_its_lease(setup: Any, payload: Any) -> None:
     client, service, _ = setup
     run_id = client.post("/v1/runs", json=payload).json()["id"]
-    run = service.queue.claim(lease_seconds=0.6)
+    run = service.queue.claim(model_version="0.1-provisional", lease_seconds=0.6)
     with Heartbeat(service.queue, run, 0.6):
         time.sleep(1.8)  # three leases
         assert service.queue.requeue_expired() == 0
@@ -100,7 +102,7 @@ def test_renewal_keeps_a_run_that_outlasts_its_lease(setup: Any, payload: Any) -
 def test_a_worker_that_stops_renewing_is_requeued_after_the_lease(setup: Any, payload: Any) -> None:
     client, service, _ = setup
     run_id = client.post("/v1/runs", json=payload).json()["id"]
-    run = service.queue.claim(lease_seconds=60)
+    run = service.queue.claim(model_version="0.1-provisional", lease_seconds=60)
     beat = Heartbeat(service.queue, run, 60)
     with beat:
         pass  # the thread has stopped: no more renewals
@@ -118,13 +120,13 @@ def test_renewal_only_works_for_the_holder_and_never_revives_a_lost_lease(
 ) -> None:
     client, service, _ = setup
     run_id = client.post("/v1/runs", json=payload).json()["id"]
-    first = service.queue.claim(lease_seconds=60)
+    first = service.queue.claim(model_version="0.1-provisional", lease_seconds=60)
     assert service.queue.renew(first, 60)
     assert not service.queue.renew({**first, "lease_token": "someone-else"}, 60)
     expire(service, run_id)
     assert not service.queue.renew(first, 60)  # already out: not revived
     service.queue.requeue_expired()
-    second = service.queue.claim(lease_seconds=60)
+    second = service.queue.claim(model_version="0.1-provisional", lease_seconds=60)
     assert not service.queue.renew(first, 60)  # old token
     assert service.queue.renew(second, 60)
 
@@ -132,7 +134,7 @@ def test_renewal_only_works_for_the_holder_and_never_revives_a_lost_lease(
 def test_a_failed_renewal_is_retried_and_does_not_stop_the_run(setup: Any, payload: Any) -> None:
     client, service, _ = setup
     client.post("/v1/runs", json=payload)
-    run = service.queue.claim(lease_seconds=60)
+    run = service.queue.claim(model_version="0.1-provisional", lease_seconds=60)
     calls = {"n": 0}
     real = service.queue.renew
 
@@ -153,11 +155,14 @@ def test_an_abandoned_run_fails_after_the_attempt_limit(setup: Any, payload: Any
     client, service, _ = setup
     run_id = client.post("/v1/runs", json=payload).json()["id"]
     for attempt in (1, 2):
-        assert service.queue.claim(lease_seconds=60)["attempts"] == attempt
+        assert (
+            service.queue.claim(model_version="0.1-provisional", lease_seconds=60)["attempts"]
+            == attempt
+        )
         expire(service, run_id)
         assert service.queue.requeue_expired(max_attempts=3) == 1
         assert row(service, run_id)["state"] == "queued"
-    assert service.queue.claim(lease_seconds=60)["attempts"] == 3
+    assert service.queue.claim(model_version="0.1-provisional", lease_seconds=60)["attempts"] == 3
     expire(service, run_id)
     assert service.queue.requeue_expired(max_attempts=3) == 1
     failed = row(service, run_id)
@@ -165,13 +170,15 @@ def test_an_abandoned_run_fails_after_the_attempt_limit(setup: Any, payload: Any
     assert failed["error"]["code"] == "engine_error"
     assert failed["finished_at"] is not None
     assert client.get(f"/v1/runs/{run_id}").json()["state"] == "failed"
-    assert service.queue.claim(lease_seconds=60) is None  # nothing left to retry
+    assert (
+        service.queue.claim(model_version="0.1-provisional", lease_seconds=60) is None
+    )  # nothing left to retry
 
 
 def test_the_worker_uses_the_configured_attempt_limit(setup: Any, payload: Any) -> None:
     client, service, engine = setup
     run_id = client.post("/v1/runs", json=payload).json()["id"]
-    service.queue.claim(lease_seconds=60)
+    service.queue.claim(model_version="0.1-provisional", lease_seconds=60)
     expire(service, run_id)
     make_worker(service, engine, max_attempts=1).once()
     assert row(service, run_id)["state"] == "failed"
@@ -180,8 +187,15 @@ def test_the_worker_uses_the_configured_attempt_limit(setup: Any, payload: Any) 
 def test_claim_delay_gives_a_gpu_worker_the_first_run(setup: Any, payload: Any) -> None:
     client, service, _ = setup
     client.post("/v1/runs", json=payload)
-    assert service.queue.claim(lease_seconds=60, worker="cpu", claim_delay_s=3) is None
-    gpu = service.queue.claim(lease_seconds=60, worker="gpu", claim_delay_s=0)
+    assert (
+        service.queue.claim(
+            model_version="0.1-provisional", lease_seconds=60, worker="cpu", claim_delay_s=3
+        )
+        is None
+    )
+    gpu = service.queue.claim(
+        model_version="0.1-provisional", lease_seconds=60, worker="gpu", claim_delay_s=0
+    )
     assert gpu is not None
     assert row(service, gpu["id"])["worker"] == "gpu"
 
@@ -194,7 +208,12 @@ def test_a_run_that_waited_long_enough_goes_to_the_delayed_worker(setup: Any, pa
             "UPDATE runs SET queued_at = CURRENT_TIMESTAMP - interval '5 seconds' WHERE id = %s",
             (run_id,),
         )
-    assert service.queue.claim(lease_seconds=60, worker="cpu", claim_delay_s=3)["id"] == run_id
+    assert (
+        service.queue.claim(
+            model_version="0.1-provisional", lease_seconds=60, worker="cpu", claim_delay_s=3
+        )["id"]
+        == run_id
+    )
 
 
 def test_a_requeued_run_is_delayed_again_from_the_requeue(setup: Any, payload: Any) -> None:
@@ -206,25 +225,40 @@ def test_a_requeued_run_is_delayed_again_from_the_requeue(setup: Any, payload: A
             " queued_at = CURRENT_TIMESTAMP - interval '60 seconds' WHERE id = %s",
             (run_id,),
         )
-    service.queue.claim(lease_seconds=60)
+    service.queue.claim(model_version="0.1-provisional", lease_seconds=60)
     expire(service, run_id)
     assert service.queue.requeue_expired() == 1
-    assert service.queue.claim(lease_seconds=60, worker="cpu", claim_delay_s=3) is None
+    assert (
+        service.queue.claim(
+            model_version="0.1-provisional", lease_seconds=60, worker="cpu", claim_delay_s=3
+        )
+        is None
+    )
     with service.queue.connect() as conn:
         conn.execute(
             "UPDATE runs SET queued_at = CURRENT_TIMESTAMP - interval '4 seconds' WHERE id = %s",
             (run_id,),
         )
-    assert service.queue.claim(lease_seconds=60, worker="cpu", claim_delay_s=3)["id"] == run_id
+    assert (
+        service.queue.claim(
+            model_version="0.1-provisional", lease_seconds=60, worker="cpu", claim_delay_s=3
+        )["id"]
+        == run_id
+    )
 
 
 def test_a_requeued_run_is_claimable_at_once_without_a_delay(setup: Any, payload: Any) -> None:
     client, service, _ = setup
     run_id = client.post("/v1/runs", json=payload).json()["id"]
-    service.queue.claim(lease_seconds=60)
+    service.queue.claim(model_version="0.1-provisional", lease_seconds=60)
     expire(service, run_id)
     service.queue.requeue_expired()
-    assert service.queue.claim(lease_seconds=60, worker="gpu", claim_delay_s=0)["id"] == run_id
+    assert (
+        service.queue.claim(
+            model_version="0.1-provisional", lease_seconds=60, worker="gpu", claim_delay_s=0
+        )["id"]
+        == run_id
+    )
 
 
 def test_the_migration_backfills_queued_at_on_existing_rows(setup: Any, payload: Any) -> None:
@@ -254,11 +288,19 @@ def test_the_migration_backfills_queued_at_on_existing_rows(setup: Any, payload:
 def test_a_worker_claims_only_landscapes_it_can_serve(setup: Any, payload: Any) -> None:
     client, service, _ = setup
     run_id = client.post("/v1/runs", json=payload).json()["id"]
-    assert service.queue.claim(lease_seconds=60, landscapes=["kresna"]) is None
-    assert service.queue.claim(lease_seconds=60, landscapes=[]) is None
-    assert service.queue.claim(lease_seconds=60, landscapes=["kresna", "synthetic-01"])["id"] == (
-        run_id
+    assert (
+        service.queue.claim(
+            model_version="0.1-provisional", lease_seconds=60, landscapes=["kresna"]
+        )
+        is None
     )
+    assert (
+        service.queue.claim(model_version="0.1-provisional", lease_seconds=60, landscapes=[])
+        is None
+    )
+    assert service.queue.claim(
+        model_version="0.1-provisional", lease_seconds=60, landscapes=["kresna", "synthetic-01"]
+    )["id"] == (run_id)
 
 
 def test_two_workers_never_run_the_same_run_at_once(setup: Any, payload: Any) -> None:
@@ -268,7 +310,9 @@ def test_two_workers_never_run_the_same_run_at_once(setup: Any, payload: Any) ->
     lock = threading.Lock()
 
     def consume(name: str) -> None:
-        while run := service.queue.claim(lease_seconds=60, worker=name):
+        while run := service.queue.claim(
+            model_version="0.1-provisional", lease_seconds=60, worker=name
+        ):
             with lock:
                 taken.append(run["id"])
 
@@ -536,10 +580,14 @@ def test_a_requeue_and_an_abandoned_run_each_leave_a_log_line(
     client, service, _ = setup
     run_id = client.post("/v1/runs", json=payload).json()["id"]
     with caplog.at_level(logging.WARNING, logger="wildfirebg_api.queue"):
-        service.queue.claim(lease_seconds=60, worker="laptop-rtx5050")
+        service.queue.claim(
+            model_version="0.1-provisional", lease_seconds=60, worker="laptop-rtx5050"
+        )
         expire(service, run_id)
         assert service.queue.requeue_expired(max_attempts=2) == 1
-        service.queue.claim(lease_seconds=60, worker="homelab-gtx1660")
+        service.queue.claim(
+            model_version="0.1-provisional", lease_seconds=60, worker="homelab-gtx1660"
+        )
         expire(service, run_id)
         assert service.queue.requeue_expired(max_attempts=2) == 1
     events = [

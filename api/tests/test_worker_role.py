@@ -92,6 +92,8 @@ def test_worker_role_processes_and_expires_runs(
     worker_database: tuple[Queue, Queue], tmp_path: Path
 ) -> None:
     owner, worker_queue = worker_database
+    config = tmp_path / "model.yaml"
+    config.write_text("model_version: 0.1-provisional\n", encoding="utf-8")
     landscapes = tmp_path / "landscapes"
     make_tile(
         landscapes / "synthetic-01",
@@ -103,7 +105,9 @@ def test_worker_role_processes_and_expires_runs(
     )
     request = {"landscape_id": "synthetic-01", "ensemble_size": 1}
     expired_id = owner.submit(request, {}, 1, "test", 10)["id"]
-    assert owner.finish(owner.claim(), None, {"run_manifest.json": b"old output"})
+    assert owner.finish(
+        owner.claim(model_version="0.1-provisional"), None, {"run_manifest.json": b"old output"}
+    )
     with owner.connect() as conn:
         conn.execute(
             "UPDATE runs SET finished_at = now() - interval '2 hours' WHERE id = %s",
@@ -118,6 +122,7 @@ def test_worker_role_processes_and_expires_runs(
         output_retention_hours=1,
         worker_name="laptop-rtx5050",
         worker_claim_delay_s=0,
+        engine_config=config,
     )
     engine = HeartbeatProbe(owner, run_id)
     assert Worker(worker_queue, engine, Landscapes(landscapes), settings).once()
@@ -137,12 +142,26 @@ def test_worker_role_processes_and_expires_runs(
         assert conn.execute("SELECT current_user").fetchone()["current_user"] == ROLE_NAME
     # The role claims with a delay and requeues an expired run, which both use queued_at.
     requeued_id = owner.submit(request, {}, 3, "test", 10)["id"]
-    assert worker_queue.claim(lease_seconds=60, claim_delay_s=3) is None
-    assert worker_queue.claim(lease_seconds=0.01, claim_delay_s=0)["id"] == requeued_id
+    assert (
+        worker_queue.claim(model_version="0.1-provisional", lease_seconds=60, claim_delay_s=3)
+        is None
+    )
+    assert (
+        worker_queue.claim(model_version="0.1-provisional", lease_seconds=0.01, claim_delay_s=0)[
+            "id"
+        ]
+        == requeued_id
+    )
     time.sleep(0.1)
     assert worker_queue.requeue_expired() == 1
-    assert worker_queue.claim(lease_seconds=60, claim_delay_s=3) is None
-    assert worker_queue.claim(lease_seconds=60, claim_delay_s=0)["id"] == requeued_id
+    assert (
+        worker_queue.claim(model_version="0.1-provisional", lease_seconds=60, claim_delay_s=3)
+        is None
+    )
+    assert (
+        worker_queue.claim(model_version="0.1-provisional", lease_seconds=60, claim_delay_s=0)["id"]
+        == requeued_id
+    )
     denied = (
         "INSERT INTO runs (id, state, request, engine_request, seed, client_address)"
         " VALUES ('denied', 'queued', '{}', '{}', 1, 'test')",

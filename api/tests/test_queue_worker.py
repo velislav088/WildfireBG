@@ -17,7 +17,7 @@ def test_two_concurrent_claimers_claim_each_run_once(setup: Any, payload: Any) -
     def consume() -> Any:
         barrier.wait()
         claimed = []
-        while run := service.queue.claim(lease_seconds=60):
+        while run := service.queue.claim(model_version="0.1-provisional", lease_seconds=60):
             claimed.append(run["id"])
         return claimed
 
@@ -32,11 +32,11 @@ def test_two_concurrent_claimers_claim_each_run_once(setup: Any, payload: Any) -
 def test_expired_lease_requeues_and_stale_worker_cannot_finish(setup: Any, payload: Any) -> None:
     client, service, _ = setup
     run_id = client.post("/v1/runs", json=payload).json()["id"]
-    first = service.queue.claim(lease_seconds=0)
+    first = service.queue.claim(model_version="0.1-provisional", lease_seconds=0)
     assert first["id"] == run_id
     assert service.queue.requeue_expired() == 1
     assert client.get(f"/v1/runs/{run_id}").json()["state"] == "queued"
-    second = service.queue.claim(lease_seconds=60)
+    second = service.queue.claim(model_version="0.1-provisional", lease_seconds=60)
     assert first["lease_token"] != second["lease_token"]
     assert not service.queue.finish(first, error=None)
     assert service.queue.finish(second, error=None)

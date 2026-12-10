@@ -77,7 +77,7 @@ def test_worker_stores_the_allowlisted_outputs_with_the_state_change(
 def test_lost_lease_stores_nothing(setup: Any, payload: Any) -> None:
     client, service, _ = setup
     run_id = client.post("/v1/runs", json=payload).json()["id"]
-    run = service.queue.claim(lease_seconds=60)
+    run = service.queue.claim(model_version="0.1-provisional", lease_seconds=60)
     with service.queue.connect() as conn:
         conn.execute(
             "UPDATE runs SET lease_until = CURRENT_TIMESTAMP - interval '1 second' WHERE id = %s",
@@ -92,9 +92,9 @@ def test_lost_lease_stores_nothing(setup: Any, payload: Any) -> None:
 def test_stale_worker_cannot_overwrite_another_workers_result(setup: Any, payload: Any) -> None:
     client, service, _ = setup
     run_id = client.post("/v1/runs", json=payload).json()["id"]
-    first = service.queue.claim(lease_seconds=0)
+    first = service.queue.claim(model_version="0.1-provisional", lease_seconds=0)
     assert service.queue.requeue_expired() == 1
-    second = service.queue.claim(lease_seconds=60)
+    second = service.queue.claim(model_version="0.1-provisional", lease_seconds=60)
     current = {"burn_probability.tif": TIFF, "run_manifest.json": MANIFEST}
     assert service.queue.finish(second, None, current)
     late = {"burn_probability.tif": b"late", "run_manifest.json": b"{}"}
@@ -105,7 +105,7 @@ def test_stale_worker_cannot_overwrite_another_workers_result(setup: Any, payloa
 def test_failed_run_stores_no_outputs(setup: Any, payload: Any) -> None:
     client, service, _ = setup
     run_id = client.post("/v1/runs", json=payload).json()["id"]
-    run = service.queue.claim(lease_seconds=60)
+    run = service.queue.claim(model_version="0.1-provisional", lease_seconds=60)
     failure = ApiError(code=ErrorCode.engine_error, message="Engine run failed")
     assert service.queue.finish(run, failure, {"burn_probability.tif": TIFF})
     assert client.get(f"/v1/runs/{run_id}").json()["state"] == "failed"
@@ -115,7 +115,7 @@ def test_failed_run_stores_no_outputs(setup: Any, payload: Any) -> None:
 def test_routes_return_the_stored_bytes_unchanged(setup: Any, payload: Any) -> None:
     client, service, _ = setup
     run_id = client.post("/v1/runs", json=payload).json()["id"]
-    run = service.queue.claim(lease_seconds=60)
+    run = service.queue.claim(model_version="0.1-provisional", lease_seconds=60)
     outputs = {"burn_probability.tif": TIFF, "run_manifest.json": MANIFEST}
     assert service.queue.finish(run, None, outputs)
     tiff = client.get(f"/v1/runs/{run_id}/burn_probability.tif")

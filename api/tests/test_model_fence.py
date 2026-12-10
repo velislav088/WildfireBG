@@ -4,6 +4,7 @@
 from pathlib import Path
 from typing import Any
 
+import numpy as np
 import psycopg
 import pytest
 
@@ -94,3 +95,99 @@ def test_migration_runs_twice(queue: Any) -> None:
     queue.migrate()
     run_id = submit(queue, "m1")
     assert queue.claim(model_version="m1")["id"] == run_id
+
+
+def age_queued(queue: Any, run_id: str, minutes: int, created_minutes: int | None = None) -> None:
+    with queue.connect() as conn:
+        conn.execute(
+            "UPDATE runs SET queued_at = CURRENT_TIMESTAMP - %s * interval '1 minute',"
+            " created_at = CURRENT_TIMESTAMP - %s * interval '1 minute' WHERE id = %s",
+            (minutes, created_minutes if created_minutes is not None else minutes, run_id),
+        )
+
+
+def test_report_model_and_capable_worker_seen(queue: Any) -> None:
+    queue.report_model("i1", "m1")
+    assert queue.capable_worker_seen("m1")
+    assert not queue.capable_worker_seen("m2")
+    assert not queue.capable_worker_seen("m1", within_s=0)
+    queue.report_model("i1", "m2")
+    assert queue.capable_worker_seen("m2")
+    assert not queue.capable_worker_seen("m1")
+
+
+def test_fail_stale_queued_fails_old_runs_only(queue: Any) -> None:
+    old = submit(queue, "m1")
+    fresh = submit(queue, "m1")
+    age_queued(queue, old, 31)
+    assert queue.fail_stale_queued(1800) == 1
+    failed = queue.get(old)
+    assert failed["state"] == "failed"
+    assert failed["error"]["code"] == "service_unavailable"
+    assert failed["finished_at"] is not None
+    assert state(queue, fresh) == "queued"
+
+
+def test_deadline_counts_from_requeue(queue: Any) -> None:
+    run_id = submit(queue, "m1")
+    age_queued(queue, run_id, 1, created_minutes=40)
+    assert queue.fail_stale_queued(1800) == 0
+    assert state(queue, run_id) == "queued"
+
+
+def fence_app(tmp_path: Path, queue: Any) -> Any:
+    from conftest import FakeEngine, make_tile
+    from fastapi.testclient import TestClient
+
+    from wildfirebg_api.main import create_app
+    from wildfirebg_api.settings import Settings
+
+    tmp_path = tmp_path / "fence"
+    landscapes = tmp_path / "landscapes"
+    fuel = np.ones((4, 4), dtype="uint8")
+    make_tile(landscapes / "synthetic-01", "Synthetic hills", "EPSG:32635", 350000, 4740000, fuel)
+    config = tmp_path / "model.yaml"
+    config.write_text("model_version: m1\n", encoding="utf-8")
+    settings = Settings(
+        database_url=queue.database_url,
+        landscapes_dir=landscapes,
+        runs_dir=tmp_path / "runs",
+        engine_config=config,
+        environment="development",
+        require_capable_worker=True,
+    )
+    app = create_app(settings, queue=queue, engine=FakeEngine())
+    return TestClient(app), app.state.service, settings
+
+
+def test_submit_refused_when_no_capable_worker(tmp_path: Path, queue: Any, payload: Any) -> None:
+    client, _, _ = fence_app(tmp_path, queue)
+    with client:
+        refused = client.post("/v1/runs", json=payload)
+        assert refused.status_code == 503
+        assert refused.json()["error"]["code"] == "service_unavailable"
+        assert refused.headers["Retry-After"] == "60"
+        queue.report_model("i1", "m0")
+        assert client.post("/v1/runs", json=payload).status_code == 503
+        queue.report_model("i2", "m1")
+        accepted = client.post("/v1/runs", json=payload)
+        assert accepted.status_code == 202
+        assert queue.get(accepted.json()["id"])["model_version"] == "m1"
+
+
+def test_worker_claims_with_its_model_version(tmp_path: Path, queue: Any, payload: Any) -> None:
+    from conftest import FakeEngine
+
+    from wildfirebg_api.worker import Worker
+
+    client, service, settings = fence_app(tmp_path, queue)
+    with client:
+        other = submit(queue, "m0")
+        worker = Worker(queue, FakeEngine(), service.landscapes, settings)
+        assert worker.model_version == "m1"
+        assert queue.capable_worker_seen("m1")
+        own = client.post("/v1/runs", json=payload).json()["id"]
+        assert worker.once()
+        assert state(queue, own) == "succeeded"
+        assert state(queue, other) == "queued"
+        assert not worker.once()

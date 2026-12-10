@@ -8,6 +8,7 @@ from datetime import datetime
 from .cluster import CACHE_SECONDS
 from .engine import Engine
 from .landscapes import Landscapes
+from .model_version import read_model_version
 from .models import (
     ARRIVAL_TIME_FILE,
     ClusterStats,
@@ -21,7 +22,7 @@ from .models import (
     Submission,
     WorkersResponse,
 )
-from .queue import Queue
+from .queue import QUEUE_FULL_RETRY_AFTER_S, Queue
 from .settings import Settings
 
 
@@ -33,6 +34,17 @@ class Service:
         self.landscapes = Landscapes(settings.landscapes_dir, settings.extra_landscapes_dirs)
         self._cluster_cache: dict[str, tuple[float, dict]] = {}
         self._cluster_lock = threading.Lock()
+        self._model_version: str | None = None
+
+    @property
+    def model_version(self) -> str:
+        """The model this API accepts runs for, read once from the engine config (ADR-0029)."""
+        if self._model_version is None:
+            try:
+                self._model_version = read_model_version(self.settings.engine_config)
+            except (OSError, ValueError) as exc:
+                raise DomainError(ErrorCode.service_unavailable, 503) from exc
+        return self._model_version
 
     def _cluster(self, kind: str) -> dict:
         with self._cluster_lock:
@@ -68,6 +80,17 @@ class Service:
             prior = self.queue.replay(payload, idempotency_key)
             if prior is not None:
                 return self._submission(prior)
+        # Fail runs nobody took, so a stuck run never counts against the queue cap for ever.
+        self.queue.fail_stale_queued(self.settings.queued_deadline_s)
+        if self.settings.require_capable_worker and not self.queue.capable_worker_seen(
+            self.model_version
+        ):
+            raise DomainError(
+                ErrorCode.service_unavailable,
+                503,
+                "No worker can take this run",
+                retry_after=QUEUE_FULL_RETRY_AFTER_S,
+            )
         if request.seed is not None and self.settings.environment != "development":
             raise DomainError(ErrorCode.invalid_request, 422, "Client seed requires development")
         if request.ensemble_size > self.settings.max_ensemble:
@@ -92,6 +115,7 @@ class Service:
             self.settings.rate_limit_per_hour,
             idempotency_key,
             max_queued=self.settings.max_queued_runs,
+            model_version=self.model_version,
         )
         return self._submission(row)
 

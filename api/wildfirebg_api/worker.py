@@ -12,6 +12,7 @@ from uuid import uuid4
 from .cluster import HEARTBEAT_INTERVAL_S
 from .engine import Engine, SubprocessEngine
 from .landscapes import Landscapes
+from .model_version import read_model_version
 from .models import ARRIVAL_TIME_FILE, ApiError, ErrorCode
 from .queue import Queue
 from .settings import Settings
@@ -116,12 +117,18 @@ class Worker:
         self.landscapes = landscapes
         self.settings = settings
         self.instance_id = uuid4().hex
+        # Fails at start, before any claim, when the config names no model (ADR-0029).
+        self.model_version = read_model_version(settings.engine_config)
         self._last_retention_sweep: float | None = None
         self._servable: list[str] = []
         self._servable_at: float | None = None
         self.announce()
 
     def announce(self) -> None:
+        try:
+            self.queue.report_model(self.instance_id, self.model_version)
+        except Exception:
+            logger.warning(json.dumps({"event": "worker_model_report_failed"}))
         if not self.settings.worker_public_name:
             return
         try:
@@ -217,6 +224,7 @@ class Worker:
 
     def once(self) -> bool:
         self.queue.requeue_expired(self.settings.max_attempts)
+        self.queue.fail_stale_queued(self.settings.queued_deadline_s)
         self.sweep_retention()
         run = self.queue.claim(
             lease_seconds=self.settings.lease_seconds,
@@ -224,6 +232,7 @@ class Worker:
             claim_delay_s=self.settings.worker_claim_delay_s,
             landscapes=self.servable_landscapes(),
             instance_id=self.instance_id,
+            model_version=self.model_version,
         )
         if run is None:
             return False

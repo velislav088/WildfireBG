@@ -215,6 +215,55 @@ class Queue:
                 ),
             ).fetchone()
 
+    def report_model(self, instance_id: str, model_version: str) -> None:
+        """Record that this worker process is alive and computes ``model_version`` (ADR-0029).
+
+        Every worker reports, with or without a public name. Reports older than a day are
+        deleted on the way, so the table holds only recent processes.
+        """
+        with self.connect() as conn:
+            conn.execute(
+                """INSERT INTO worker_models (instance_id, model_version, last_seen_at)
+                VALUES (%s, %s, clock_timestamp()) ON CONFLICT (instance_id) DO UPDATE
+                SET model_version = EXCLUDED.model_version, last_seen_at = EXCLUDED.last_seen_at""",
+                (instance_id, model_version),
+            )
+            conn.execute(
+                "DELETE FROM worker_models"
+                " WHERE last_seen_at < clock_timestamp() - interval '1 day'"
+            )
+
+    def capable_worker_seen(self, model_version: str, within_s: float = 45) -> bool:
+        """True when a worker of ``model_version`` reported within the last ``within_s`` seconds."""
+        with self.connect() as conn:
+            return (
+                conn.execute(
+                    """SELECT 1 FROM worker_models WHERE model_version = %s
+                    AND last_seen_at > clock_timestamp() - %s * interval '1 second' LIMIT 1""",
+                    (model_version, within_s),
+                ).fetchone()
+                is not None
+            )
+
+    def fail_stale_queued(self, deadline_s: float) -> int:
+        """Fail runs queued (or requeued) for longer than ``deadline_s``: none waits for ever.
+
+        Each is logged as ``run_unclaimed`` with its id only. Returns the number failed.
+        """
+        error = ApiError(
+            code=ErrorCode.service_unavailable, message="No worker could take this run"
+        )
+        with self.connect() as conn:
+            rows = conn.execute(
+                """UPDATE runs SET state = 'failed', error = %s, finished_at = CURRENT_TIMESTAMP
+                WHERE state = 'queued'
+                AND queued_at <= CURRENT_TIMESTAMP - %s * interval '1 second' RETURNING id""",
+                (Jsonb(error.model_dump()), deadline_s),
+            ).fetchall()
+        for row in rows:
+            logger.warning(json.dumps({"event": "run_unclaimed", "id": row["id"]}))
+        return len(rows)
+
     def renew(self, run: dict, lease_seconds: float) -> bool:
         """Extend the lease of a run this worker still holds (the heartbeat).
 
