@@ -66,6 +66,19 @@ class Settings:
     worker_claim_delay_s: float = field(
         default_factory=lambda: float(os.getenv("WILDFIRE_WORKER_CLAIM_DELAY_S", "0"))
     )
+    # API only: a run still queued after this long fails with service_unavailable when the API
+    # next looks at it (a new submission, or a status request for it).
+    queued_deadline_s: float = field(
+        default_factory=lambda: float(os.getenv("WILDFIRE_QUEUED_DEADLINE_S", "1800"))
+    )
+    # Refuse a new run (503) unless a worker of the same model version reported in the last 45 s
+    # (ADR-0029). Turn off only where no worker runs, as in tests.
+    require_capable_worker: bool = field(
+        default_factory=lambda: (
+            os.getenv("WILDFIRE_REQUIRE_CAPABLE_WORKER", "true").strip().lower()
+            in ("1", "true", "yes")
+        )
+    )
     # How often a worker re-reads which landscapes it can serve.
     landscape_refresh_s: float = field(
         default_factory=lambda: float(os.getenv("WILDFIRE_LANDSCAPE_REFRESH_S", "600"))
@@ -140,6 +153,8 @@ class Settings:
             raise ValueError("WILDFIRE_MAX_ATTEMPTS must be at least 1")
         if not (math.isfinite(self.worker_claim_delay_s) and self.worker_claim_delay_s >= 0):
             raise ValueError("WILDFIRE_WORKER_CLAIM_DELAY_S must be a number, 0 or more")
+        if not (math.isfinite(self.queued_deadline_s) and self.queued_deadline_s > 0):
+            raise ValueError("WILDFIRE_QUEUED_DEADLINE_S must be a positive number")
         if not (math.isfinite(self.landscape_refresh_s) and self.landscape_refresh_s > 0):
             raise ValueError("WILDFIRE_LANDSCAPE_REFRESH_S must be a positive number")
         for proxy in self.trusted_proxies:

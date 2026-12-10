@@ -8,6 +8,7 @@ from datetime import datetime
 from .cluster import CACHE_SECONDS
 from .engine import Engine
 from .landscapes import Landscapes
+from .model_version import read_model_version
 from .models import (
     ARRIVAL_TIME_FILE,
     ClusterStats,
@@ -21,7 +22,7 @@ from .models import (
     Submission,
     WorkersResponse,
 )
-from .queue import Queue
+from .queue import QUEUE_FULL_RETRY_AFTER_S, Queue
 from .settings import Settings
 
 
@@ -33,6 +34,17 @@ class Service:
         self.landscapes = Landscapes(settings.landscapes_dir, settings.extra_landscapes_dirs)
         self._cluster_cache: dict[str, tuple[float, dict]] = {}
         self._cluster_lock = threading.Lock()
+        self._model_version: str | None = None
+
+    @property
+    def model_version(self) -> str:
+        """The model this API accepts runs for, read once from the engine config (ADR-0029)."""
+        if self._model_version is None:
+            try:
+                self._model_version = read_model_version(self.settings.engine_config)
+            except (OSError, ValueError) as exc:
+                raise DomainError(ErrorCode.service_unavailable, 503) from exc
+        return self._model_version
 
     def _cluster(self, kind: str) -> dict:
         with self._cluster_lock:
@@ -76,6 +88,17 @@ class Service:
         if max(landscape.info.rows, landscape.info.cols) > self.settings.max_grid_cells:
             raise DomainError(ErrorCode.limit_exceeded, 422)
         cell = landscape.cell(request.ignition)
+        # Fail runs nobody took, so a stuck run never counts against the queue cap for ever.
+        self.queue.fail_stale_queued(self.settings.queued_deadline_s)
+        if self.settings.require_capable_worker and not self.queue.capable_worker_seen(
+            self.model_version, request.landscape_id
+        ):
+            raise DomainError(
+                ErrorCode.service_unavailable,
+                503,
+                "No worker can take this run",
+                retry_after=QUEUE_FULL_RETRY_AFTER_S,
+            )
         seed = request.seed if request.seed is not None else secrets.randbits(64)
         engine_request = {
             "schema_version": 1,
@@ -92,6 +115,7 @@ class Service:
             self.settings.rate_limit_per_hour,
             idempotency_key,
             max_queued=self.settings.max_queued_runs,
+            model_version=self.model_version,
         )
         return self._submission(row)
 
@@ -106,6 +130,11 @@ class Service:
 
     def metadata(self, run_id: str) -> RunMetadata:
         run = self.queue.get(run_id)
+        # A client polling a run that no worker takes sees it fail at the deadline, even when
+        # nobody submits anything else. Re-read in any case: a concurrent poll may have failed it.
+        if run["state"] == "queued":
+            self.queue.fail_stale_queued(self.settings.queued_deadline_s)
+            run = self.queue.get(run_id)
         # Never pass the internal runs.worker through the public model.
         run["worker"] = run["public_worker"]
         if run["state"] != "queued":
