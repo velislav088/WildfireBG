@@ -17,6 +17,8 @@ FARSITE, and not an operational forecast. The report must say so.
   - `fuel[r][c]`: integer class code from `fuel_classes`.
 - **Ignition cell** `(r0, c0)`.
 - **Wind:** speed `V` (m/s), and direction `φ` (degrees clockwise from north, the direction the wind blows toward).
+  With a wind series (request schema 2, ADR-0029), `V` and `φ` at step `t` are those of the last entry
+  whose `from_min × 60 ≤ (t − 1) × time_step_s`; everything else in the step rule is unchanged.
 - **Ensemble:** size `N`, seed `S`, step limit `T`.
 
 ## Cell states
@@ -170,7 +172,8 @@ unvalidated.
 - Fuel moisture is one constant, not per cell or per time.
 - A step is not a calibrated unit of time (see "Step rule"). `time_step_s` (12 s, ADR-0023) is a rough
   display scale from one grass model, not a calibration.
-- No terrain-driven wind, no spotting, no crown fire, no weather time series.
+- No terrain-driven wind, no spotting, no crown fire. Wind may change over time (a wind series), but
+  it is the same in every cell. Fuel moisture has no time series.
 - Land cover is mapped to fuel classes by a simple table. The mapping is itself uncertain.
 - Parameters are not calibrated. Changing them changes the results. The config file is the
   single place to change them.
