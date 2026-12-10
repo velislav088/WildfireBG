@@ -44,6 +44,7 @@ class Queue:
                 "0004_queue_workers.sql",
                 "0005_cluster_telemetry.sql",
                 "0006_queued_at.sql",
+                "0007_model_fence.sql",
             ):
                 conn.execute(files("wildfirebg_api.migrations").joinpath(name).read_text())
             self.cluster.backfill(conn)
@@ -62,10 +63,13 @@ class Queue:
         rate_limit: int,
         idempotency_key: str | None = None,
         max_queued: int | None = None,
+        model_version: str | None = None,
     ) -> dict:
         """Queue a run for ``client`` unless its hourly limit or the queue cap is reached.
 
         ``max_queued`` is the cap on runs queued by all clients together; None means no cap.
+        ``model_version`` pins the run: only a worker declaring the same version may start it
+        (ADR-0029). None leaves it unpinned, as runs made before the fence are.
         A replay of an idempotency key returns the earlier run before either limit applies.
         """
         with self.connect() as conn:
@@ -104,9 +108,16 @@ class Queue:
                     )
             row = conn.execute(
                 """INSERT INTO runs
-                (id, state, request, engine_request, seed, client_address)
-                VALUES (%s, 'queued', %s, %s, %s, %s) RETURNING *""",
-                ("run_" + uuid4().hex, Jsonb(request), Jsonb(engine_request), seed, client),
+                (id, state, request, engine_request, seed, client_address, model_version)
+                VALUES (%s, 'queued', %s, %s, %s, %s, %s) RETURNING *""",
+                (
+                    "run_" + uuid4().hex,
+                    Jsonb(request),
+                    Jsonb(engine_request),
+                    seed,
+                    client,
+                    model_version,
+                ),
             ).fetchone()
             if digest is not None:
                 conn.execute(
@@ -157,15 +168,24 @@ class Queue:
         claim_delay_s: float = 0,
         landscapes: list[str] | None = None,
         instance_id: str | None = None,
+        model_version: str | None = None,
     ) -> dict | None:
         """Claim the oldest queued run this worker may take, or return None.
 
         ``claim_delay_s``: only runs queued (or requeued) for at least this long (a CPU worker
         waits so that a GPU worker is first). ``landscapes``: only runs for these landscape ids
         (None means any, an empty list means none). A claim sets the lease, counts the attempt
-        and records the worker (ADR-0019).
+        and records the worker (ADR-0019). ``model_version``: the worker's model. Only runs
+        pinned to it, or not pinned at all, are taken; the version is declared to the database,
+        whose trigger refuses any other start (ADR-0029). None takes unpinned runs only.
         """
         with self.connect() as conn:
+            if model_version is not None:
+                # Transaction-local: the declaration ends with this claim's transaction.
+                conn.execute(
+                    "SELECT set_config('wildfire.worker_model_version', %s, true)",
+                    (model_version,),
+                )
             registration = conn.execute(
                 """SELECT public_name FROM worker_registry WHERE instance_id = %s
                 AND last_seen_at > clock_timestamp() - interval '45 seconds' FOR SHARE""",
@@ -179,6 +199,7 @@ class Queue:
                 WHERE id = (SELECT id FROM runs WHERE state = 'queued'
                     AND queued_at <= CURRENT_TIMESTAMP - %s * interval '1 second'
                     AND (%s::text[] IS NULL OR request->>'landscape_id' = ANY(%s::text[]))
+                    AND (model_version IS NULL OR model_version = %s)
                     ORDER BY created_at, id FOR UPDATE SKIP LOCKED LIMIT 1)
                 RETURNING *""",
                 (
@@ -190,6 +211,7 @@ class Queue:
                     claim_delay_s,
                     landscapes,
                     landscapes,
+                    model_version,
                 ),
             ).fetchone()
 
