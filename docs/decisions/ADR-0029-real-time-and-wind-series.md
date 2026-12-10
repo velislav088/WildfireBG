@@ -3,10 +3,9 @@
 - **Status:** Accepted on 10 December 2026 by the maintainer (WIL-153), after three Codex reviews on
   PR #209. He had accepted the first version that morning, before the reviews; the reviews changed
   what he accepted, so the revised version went back to him. The changes are listed at the end.
-  **Amendment 1** (burn duration fitted per fuel class, at the end) is proposed: the maintainer
-  approved the change on 10 December (WIL-154) and accepts its text on WIL-153. **Amendment 2**
-  (slope coefficient per fuel class, after it) is proposed the same way: approved on 10 December,
-  text accepted on WIL-153.
+  **Amendment 1** (burn duration fitted per fuel class) and **Amendment 2** (slope coefficient per
+  fuel class), both at the end, were accepted on 11 December 2026 by the maintainer (WIL-153), after
+  three and one Codex reviews on PR #212.
 - **Date:** 2026-12-10
 - **Deciders:** velislav088 accepts or rejects. Prepared by Claude Code.
 - **Amends:** ADR-0023 (the approximate 12-second scale) and ADR-0024 (the API stays in
@@ -409,8 +408,8 @@ fence; A3 (WIL-155) follows.
 
 ## Amendment 1 (10 December 2026): burn duration fitted per fuel class
 
-**Status:** proposed. The maintainer approved the change on WIL-154 on 10 December and accepts this
-text on WIL-153. Nothing that depends on it ships before then.
+**Status:** accepted on 11 December 2026 by the maintainer (WIL-153). He approved the change on
+10 December, and Codex reviewed the text three times on PR #212.
 
 ### Why
 
@@ -526,8 +525,8 @@ fitting, gave 1.8 to 10 m/min against targets of 0.9 to 7.4 m/min.
 
 ## Amendment 2 (11 December 2026): slope coefficient per fuel class
 
-**Status:** proposed. The maintainer approved the change on 10 December, after the calibration run
-below, and accepts this text on WIL-153. Nothing that depends on it ships before then.
+**Status:** accepted on 11 December 2026 by the maintainer (WIL-153). He approved the change on
+10 December, after the calibration run below, and Codex reviewed the text on PR #212.
 
 ### Why
 
