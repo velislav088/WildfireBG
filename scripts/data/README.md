@@ -94,6 +94,17 @@ published grass model, the median taken as the proposed scale, what it makes of 
 1000 steps, and the model's own shrub and forest speeds in km/h. Standard library only; it changes and
 writes nothing. `python scripts/data/test_time_scale.py` runs its tests.
 
+## fire_targets.py (ADR-0029, A1)
+
+The published head-fire speeds that the calibration fits the model to, for one dry day (moisture
+scenario D1L1) and the 10 m open wind:
+- grass: Cheney et al. 1998;
+- shrub, forest and cropland: Rothermel as the BehavePlus engine computes it, with Scott and Burgan's
+  SH2, TU1 (sheltered) and GR1.
+
+`python scripts/data/fire_targets.py` prints the targets of the sweep. Standard library only.
+`python scripts/data/test_fire_targets.py` runs its tests, also in CTest as `fire_targets`.
+
 ## Fitted reconstruction of Kresna 2017 (T-072)
 
 `fit_kresna.py` searches the ignition cell, wind and steps for the best overlap with the observed scar (fitting, not validation; `docs/model/validation.md`, Part 3). `export_kresna_scar.py` writes the simplified scar GeoJSON for the web app. Both need numpy and rasterio for the fit, and only the standard library for the export.

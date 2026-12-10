@@ -58,6 +58,10 @@ if(Python3_Interpreter_FOUND)
     add_test(NAME time_scale
         COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/../scripts/data/test_time_scale.py)
     set_tests_properties(time_scale PROPERTIES SKIP_RETURN_CODE 77)
+    # Published spread rates for the calibration (ADR-0029, A1): standard library only.
+    add_test(NAME fire_targets
+        COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/../scripts/data/test_fire_targets.py)
+    set_tests_properties(fire_targets PROPERTIES SKIP_RETURN_CODE 77)
     # Fitted reconstruction of Kresna 2017 and the scar export (T-072): no engine, no network.
     add_test(NAME kresna_fit
         COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/../scripts/data/test_fit_kresna.py)
