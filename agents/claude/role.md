@@ -1,5 +1,7 @@
 # Claude Code: role
 
+> **From 9 December 2026** (WIL-141) Claude Code drives and implements in every area, and Codex reviews every pull request and takes bounded tasks handed over by Claude Code. See `agents/README.md`, "Roles from 9 December 2026". The ownership below is the tournament's (8 November – 4 December), kept as a record and as the list of each agent's areas of experience.
+
 ## What Claude Code owns
 
 - `sim/`: the simulation engine. The CPU reference, then the CUDA kernels, the CLI, raster
