@@ -214,7 +214,7 @@ class RunnerPieceTests(unittest.TestCase):
 
     def test_a_point_above_the_cutoff_is_listed_but_not_counted(self):
         points = c.sweep_targets(1)
-        steep = [p for p in points if p["slope_deg"] == 20.0 and p["wind_ms"] == 12.0][0]
+        steep = next(p for p in points if p["slope_deg"] == 20.0 and p["wind_ms"] == 12.0)
         self.assertFalse(steep["counted"])
         self.assertEqual(steep["why_not"], "above the 240 m/min cutoff")
         self.assertIn("gr2_m_per_min", steep)
