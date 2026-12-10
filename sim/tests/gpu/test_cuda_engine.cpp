@@ -449,7 +449,7 @@ TEST_F(Cuda, OneEntryWindSeriesGivesIdenticalRasters) {
     fs::remove_all(root, ec);
 }
 
-TEST_F(Cuda, WindSeriesDirectionChangeMatchesCpu) {
+TEST_F(Cuda, ScenarioWindSeriesDirectionChange) {
     const Landscape l = load_landscape(WILDFIRE_SYNTHETIC_01_DIR, config_, true);
     Comparison worst;
     for (const std::uint64_t seed : {11ULL, 22ULL, 33ULL}) {

@@ -49,7 +49,7 @@
   - `Cli.WindSeriesSetsTheDomainFlag`: all entries inside → `false`; one entry at 1 m/s → `true`.
 - `gpu/test_cuda_engine.cpp`
   - `Cuda.OneEntryWindSeriesMatchesWindExactly`: counts, arrival sums, horizon counts and encoded rasters equal on the device.
-  - `Cuda.WindSeriesDirectionChangeMatchesCpu`: three entries with direction changes on synthetic-01, seeds 11, 22, 33, within 0.01.
+  - `Cuda.ScenarioWindSeriesDirectionChange`: three entries with direction changes on synthetic-01, seeds 11, 22, 33, within 0.01.
   - `Cuda.WindSeriesDoesNotDependOnBatchSize`: several batches give the same result (each batch starts again from entry 0).
 
 ## Tasks
