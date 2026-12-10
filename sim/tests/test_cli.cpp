@@ -77,17 +77,16 @@ time_basis: calibrated-test
 step_s_per_m: )") + std::to_string(step_s_per_m) + R"(
 neighborhood: moore8
 max_ignition_probability: 0.95
-slope_coefficient: 1.5
 fuel_moisture_fraction: 1.0
 calibrated_domain:
   wind_speed_ms: { min: 2, max: 12 }
   cell_sizes_m: [30, 60]
 fuel_classes:
-  0: { name: non_burnable, base_ignition: 0.0, burn_steps: 0, wind_coefficient: 0.0 }
-  1: { name: grass, base_ignition: 0.3, burn_steps: 3, wind_coefficient: 0.07 }
-  2: { name: shrub, base_ignition: 0.2, burn_steps: 5, wind_coefficient: 0.05 }
-  3: { name: forest, base_ignition: 0.1, burn_steps: 8, wind_coefficient: 0.03 }
-  4: { name: cropland_low, base_ignition: 0.1, burn_steps: 2, wind_coefficient: 0.07 }
+  0: { name: non_burnable, base_ignition: 0.0, burn_steps: 0, wind_coefficient: 0.0, slope_coefficient: 0.0 }
+  1: { name: grass, base_ignition: 0.3, burn_steps: 3, wind_coefficient: 0.07, slope_coefficient: 1.5 }
+  2: { name: shrub, base_ignition: 0.2, burn_steps: 5, wind_coefficient: 0.05, slope_coefficient: 1.1 }
+  3: { name: forest, base_ignition: 0.1, burn_steps: 8, wind_coefficient: 0.03, slope_coefficient: 1.9 }
+  4: { name: cropland_low, base_ignition: 0.1, burn_steps: 2, wind_coefficient: 0.07, slope_coefficient: 1.4 }
 )");
         request_["schema_version"] = 2;
     }
