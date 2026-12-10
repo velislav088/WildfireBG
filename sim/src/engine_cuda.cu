@@ -55,7 +55,7 @@ __constant__ double c_base_times_moisture[256];
 __constant__ double c_wind[256 * kNeighbourCount];  // [fuel class][neighbour], as Precomputed::wind
 __constant__ double c_distance[kNeighbourCount];
 __constant__ std::uint32_t c_burn_steps[256];
-__constant__ double c_slope_coefficient;
+__constant__ double c_slope_coefficient[256];  // per target fuel class, as Precomputed::slope_coefficient
 __constant__ double c_max_ignition_probability;
 __constant__ std::uint32_t c_horizon_steps[kMaxHorizons];
 __constant__ int c_horizon_count;
@@ -152,7 +152,7 @@ __global__ void step_kernel(int step, int rows, int cols, std::uint64_t cell_cou
         const double tan_s = slope_tan(elevation_i, elevation[j], c_distance[n]);
         const double p =
             ignition_probability(c_base_times_moisture[fuel_j], 1.0, c_wind[fuel_j * kNeighbourCount + n],
-                                 slope_factor(c_slope_coefficient, tan_s), c_max_ignition_probability);
+                                 slope_factor(c_slope_coefficient[fuel_j], tan_s), c_max_ignition_probability);
         if (p <= 0.0) continue;  // cannot ignite: no draw needed
         const std::uint64_t counter =
             draw_counter(static_cast<std::uint64_t>(step), cell_count, static_cast<std::uint64_t>(c), n);
@@ -242,8 +242,8 @@ EnsembleResult run_ensemble_cuda_with(const ModelConfig& config, const Landscape
     check(cudaMemcpyToSymbol(c_wind, pre.wind, sizeof(pre.wind)), "copy wind table");
     check(cudaMemcpyToSymbol(c_distance, pre.distance, sizeof(pre.distance)), "copy distance table");
     check(cudaMemcpyToSymbol(c_burn_steps, burn_steps, sizeof(burn_steps)), "copy burn steps table");
-    check(cudaMemcpyToSymbol(c_slope_coefficient, &config.slope_coefficient, sizeof(double)),
-          "copy slope coefficient");
+    check(cudaMemcpyToSymbol(c_slope_coefficient, pre.slope_coefficient, sizeof(pre.slope_coefficient)),
+          "copy slope coefficient table");
     check(cudaMemcpyToSymbol(c_max_ignition_probability, &config.max_ignition_probability, sizeof(double)),
           "copy max ignition probability");
     if (request.horizon_steps.size() > kMaxHorizons) fail(ExitCode::kInternalError, "cuda: too many horizons");

@@ -260,30 +260,29 @@ TEST(Arrival, StochasticTwoCellConditionalMean) {
 namespace {
 
 // The repository config (0.3-provisional) written as schema 2: the same values, with its single
-// wind coefficient in every class.
+// wind and slope coefficients in every class.
 const char* kRepoConfigAsSchemaTwo = R"(schema_version: 2
 model_version: "test"
 time_basis: test
 step_s_per_m: 0.4
 neighborhood: moore8
 max_ignition_probability: 0.95
-slope_coefficient: 1.5
 fuel_moisture_fraction: 0.30
 calibrated_domain:
   wind_speed_ms: { min: 2, max: 12 }
   cell_sizes_m: [30]
 fuel_classes:
-  0: { name: non_burnable, base_ignition: 0.0, burn_steps: 0, wind_coefficient: 0.07 }
-  1: { name: grass, base_ignition: 0.45, burn_steps: 3, wind_coefficient: 0.07 }
-  2: { name: shrub, base_ignition: 0.30, burn_steps: 5, wind_coefficient: 0.07 }
-  3: { name: forest, base_ignition: 0.20, burn_steps: 8, wind_coefficient: 0.07 }
-  4: { name: cropland_low, base_ignition: 0.15, burn_steps: 2, wind_coefficient: 0.07 }
+  0: { name: non_burnable, base_ignition: 0.0, burn_steps: 0, wind_coefficient: 0.07, slope_coefficient: 1.5 }
+  1: { name: grass, base_ignition: 0.45, burn_steps: 3, wind_coefficient: 0.07, slope_coefficient: 1.5 }
+  2: { name: shrub, base_ignition: 0.30, burn_steps: 5, wind_coefficient: 0.07, slope_coefficient: 1.5 }
+  3: { name: forest, base_ignition: 0.20, burn_steps: 8, wind_coefficient: 0.07, slope_coefficient: 1.5 }
+  4: { name: cropland_low, base_ignition: 0.15, burn_steps: 2, wind_coefficient: 0.07, slope_coefficient: 1.5 }
 )";
 
 }  // namespace
 
 TEST(Ensemble, SchemaTwoWithEqualCoefficientsMatchesSchemaOne) {
-    // A wrong index into the per-class wind table would change these counts.
+    // A wrong index into the per-class wind or slope table would change these counts.
     const ModelConfig one = parse_config(support::read_file(WILDFIRE_REPO_CONFIG));
     const ModelConfig two = parse_config(kRepoConfigAsSchemaTwo);
     const support::LandscapeSpec spec = support::synthetic_landscape(96, 96);
@@ -312,14 +311,13 @@ time_basis: test
 step_s_per_m: 0.2
 neighborhood: moore8
 max_ignition_probability: 0.95
-slope_coefficient: 0.0
 fuel_moisture_fraction: 1.0
 calibrated_domain:
   wind_speed_ms: { min: 2, max: 12 }
   cell_sizes_m: [30]
 fuel_classes:
-  1: { name: windy, base_ignition: 0.2, burn_steps: 3, wind_coefficient: 0.3 }
-  2: { name: sheltered, base_ignition: 0.2, burn_steps: 3, wind_coefficient: 0.0 }
+  1: { name: windy, base_ignition: 0.2, burn_steps: 3, wind_coefficient: 0.3, slope_coefficient: 0.0 }
+  2: { name: sheltered, base_ignition: 0.2, burn_steps: 3, wind_coefficient: 0.0, slope_coefficient: 0.0 }
 )");
     const Landscape l = flat(1, 3, {2, 2, 1});
     Request r = request(0, 1, 1, 4000, 11);
@@ -328,6 +326,32 @@ fuel_classes:
     const auto p = burn_probability(run_ensemble_cpu(c, l, r), 4000);
     EXPECT_NEAR(p[0], 0.2, 0.03);                    // upwind, sheltered: exp(0) = 1
     EXPECT_NEAR(p[2], 0.2 * std::exp(0.9), 0.03);    // downwind, windy: exp(0.3 * 3 * 1)
+}
+
+TEST(Ensemble, SlopeCoefficientIsThatOfTheTargetClass) {
+    // A 1 x 3 strip: the ignition (class 2, coefficient 0) lies 15 m below both neighbours, so the
+    // slope to each is tan = 15 / 30 = 0.5. West neighbour: class 2, coefficient 0. East neighbour:
+    // class 1, coefficient 2. No wind, one step. Each neighbour's ignition probability uses the
+    // coefficient of the neighbour's own class (ADR-0029, amendment 2), not that of the burning cell.
+    const ModelConfig c = parse_config(R"(schema_version: 2
+model_version: "test"
+time_basis: test
+step_s_per_m: 0.2
+neighborhood: moore8
+max_ignition_probability: 0.95
+fuel_moisture_fraction: 1.0
+calibrated_domain:
+  wind_speed_ms: { min: 2, max: 12 }
+  cell_sizes_m: [30]
+fuel_classes:
+  1: { name: steep, base_ignition: 0.2, burn_steps: 3, wind_coefficient: 0.0, slope_coefficient: 2.0 }
+  2: { name: level, base_ignition: 0.2, burn_steps: 3, wind_coefficient: 0.0, slope_coefficient: 0.0 }
+)");
+    Landscape l = flat(1, 3, {2, 2, 1});
+    l.elevation = {115.0, 100.0, 115.0};
+    const auto p = burn_probability(run_ensemble_cpu(c, l, request(0, 1, 1, 4000, 13)), 4000);
+    EXPECT_NEAR(p[0], 0.2, 0.03);                    // uphill, level class: exp(0 * 0.5) = 1
+    EXPECT_NEAR(p[2], 0.2 * std::exp(1.0), 0.03);    // uphill, steep class: exp(2 * 0.5)
 }
 
 TEST(Horizon, StepLimit) {

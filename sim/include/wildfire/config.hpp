@@ -18,6 +18,7 @@ struct FuelClass {
     double base_ignition = 0.0;  // per-step probability, [0, 1]
     int burn_steps = 0;          // steps a cell keeps burning, >= 0
     double wind_coefficient = 0.0;  // 1 / (m/s); schema 1 copies the single top-level value
+    double slope_coefficient = 0.0;  // dimensionless; schema 1 copies the single top-level value
 };
 
 struct ModelConfig {
@@ -36,7 +37,7 @@ struct ModelConfig {
     std::vector<double> domain_cell_sizes_m;
     double max_ignition_probability = 0.0;
     double wind_coefficient = 0.0;   // 1 / (m/s); schema 1 only, copied into every class
-    double slope_coefficient = 0.0;  // dimensionless
+    double slope_coefficient = 0.0;  // dimensionless; schema 1 only, copied into every class
     double fuel_moisture_fraction = 0.0;
     std::array<FuelClass, 256> fuel_classes{};  // indexed by the uint8 code in fuel.tif
 
