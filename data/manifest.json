@@ -1,6 +1,26 @@
 {
   "schema_version": 1,
   "sources": {
+    "cgls-lc100-2016/kresna-window.npy": {
+      "dataset": "D2",
+      "doi": "10.5281/zenodo.3518026",
+      "full_file_md5": "4cbbcec4b6d23af2d7358a47115a06d6",
+      "geotransform": [
+        23.034722222221546,
+        0.0009920634920634888,
+        0.0,
+        41.89087301587314,
+        0.0,
+        -0.0009920634920634888
+      ],
+      "licence": "CC BY 4.0",
+      "name": "Copernicus Global Land Service Land Cover 100 m, collection 3, epoch 2016, discrete classification",
+      "note": "Window extract read by HTTP range requests; the SHA-256 covers the extracted .npy only.",
+      "retrieved": "2026-12-11",
+      "sha256": "f9fa0ac5c934c7622a843255bea95f755b057166ea0501d6ab932227f105688f",
+      "url": "https://zenodo.org/records/3518026/files/PROBAV_LC100_global_v3.0.1_2016-conso_Discrete-Classification-map_EPSG-4326.tif",
+      "version": "v3.0.1 (2016-conso)"
+    },
     "cgls-lc100-2019/kresna-window.npy": {
       "dataset": "D2",
       "doi": "10.5281/zenodo.3939050",
