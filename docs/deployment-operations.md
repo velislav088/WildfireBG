@@ -96,7 +96,10 @@ table inet wildfirebg_funnel {
 `deploy/.env` and take effect with `bash deploy/compose.sh up -d`:
 `WILDFIRE_RATE_LIMIT_PER_HOUR` (runs per visitor per hour, default 30; use 120 while a jury
 behind one network tries the site), `WILDFIRE_REQUEST_LIMIT_PER_MINUTE` (default 1,800) and
-`WILDFIRE_MAX_QUEUED_RUNS` (default 100). The Funnel listener sends HSTS for one year; to
+`WILDFIRE_MAX_QUEUED_RUNS` (default 100) and `WILDFIRE_QUEUED_DEADLINE_S` (default 1,800). A run
+still queued after the deadline fails when the API next looks at it: a status request for it, or
+any submission. Until then a worker that comes back may still take it. Only the API applies the
+deadline, so it is set in `deploy/.env` for the API alone. The Funnel listener sends HSTS for one year; to
 withdraw it, serve `max-age=0` over HTTPS for a while before removing the header. After a
 deployment, check the headers against the loopback ports (no load):
 
@@ -215,3 +218,28 @@ the public `/v1/health` returns JSON before anyone logs in to the homelab. On th
 `bash deploy/compose.sh ps` for the worker and other services, and compare unrelated containers.
 Docker's `unless-stopped` policy restores services that were running before the reboot, and
 the Funnel `--bg` setting persists in `tailscaled`.
+
+## Model versions and the rollout fence
+
+ADR-0029 pins every run to the `model_version` in `config/spread_model.yaml` of the API that
+accepted it. A worker starts a run only if its own config has the same version; the database
+refuses any other start, whatever code the worker runs. Every worker also reports its version
+and its landscapes each heartbeat, and the API refuses a new run (`503`) while no live worker
+of its version serves its landscape.
+
+- **See each worker's model:** `bash deploy/compose.sh exec -T postgres psql -X -U wildfire -d
+  wildfire -c "SELECT model_version, last_seen_at FROM worker_models ORDER BY last_seen_at DESC"`.
+- **When this change is deployed** (migration 0007):
+  1. Runs queued or running at that moment are pinned to `0.3-provisional`, the model they
+     were accepted for.
+  2. Apply `deploy/sql/worker_role.sql` again (runbook, "Remote laptop worker", step 2), so
+     that remote workers may write their reports. Without it they still compute, but the API
+     cannot see them.
+  3. Update the laptop and homelab GPU workers too. A worker on older code starts nothing
+     any more: the database refuses its claims, and it logs `worker_loop_failed` with a
+     growing pause until it is updated.
+- **When a model version changes:**
+  1. Update every worker (homelab and laptop) before or together with the API.
+  2. Let the queue drain first: runs queued for the old version are taken only by workers
+     still on the old version.
+  3. Runs nobody can take fail after `WILDFIRE_QUEUED_DEADLINE_S`.

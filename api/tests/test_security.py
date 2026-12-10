@@ -95,7 +95,7 @@ def test_queue_cap_answers_503_with_retry_after(setup: Any, payload: Any) -> Non
     assert (replay.status_code, replay.json()["id"]) == (202, first.json()["id"])
 
     # A claimed run leaves the queue, so there is room again.
-    assert service.queue.claim() is not None
+    assert service.queue.claim(model_version="0.1-provisional") is not None
     assert client.post("/v1/runs", json=payload).status_code == 202
 
 
@@ -271,6 +271,7 @@ def test_finished_runs_forget_the_client_address(setup: Any, payload: Any) -> No
             " WHERE id = %s",
             (ended_recently,),
         )
+        conn.execute("SELECT set_config('wildfire.worker_model_version', '0.1-provisional', true)")
         conn.execute("UPDATE runs SET state = 'running' WHERE id = %s", (old_running,))
     assert queue.forget_client_addresses(24) == 1
     assert stored_address(service, ended_long_ago) == FORGOTTEN_ADDRESS

@@ -36,8 +36,8 @@ def test_conflicting_payload_uses_existing_error_and_does_not_enqueue(
     assert first.status_code == 202
     assert conflict.status_code == 409
     assert conflict.json()["error"]["code"] == "invalid_request"
-    assert service.queue.claim()["id"] == first.json()["id"]
-    assert service.queue.claim() is None
+    assert service.queue.claim(model_version="0.1-provisional")["id"] == first.json()["id"]
+    assert service.queue.claim(model_version="0.1-provisional") is None
 
 
 def test_retries_do_not_charge_rate_limit_or_revalidate_landscape(setup: Any, payload: Any) -> None:
@@ -120,7 +120,7 @@ def test_invalid_key_is_rejected_without_enqueue(setup: Any, payload: Any, key: 
     response = client.post("/v1/runs", json=payload, headers={"Idempotency-Key": key})
     assert response.status_code == 422
     assert response.json()["error"]["code"] == "invalid_request"
-    assert service.queue.claim() is None
+    assert service.queue.claim(model_version="0.1-provisional") is None
 
 
 def test_duplicate_key_headers_are_rejected(setup: Any, payload: Any) -> None:
@@ -170,8 +170,8 @@ def test_conflicting_concurrent_submissions_leave_one_run(setup: Any, payload: A
     with ThreadPoolExecutor(max_workers=2) as pool:
         responses = list(pool.map(submit, [20, 21]))
     assert sorted(response.status_code for response in responses) == [202, 409]
-    assert service.queue.claim() is not None
-    assert service.queue.claim() is None
+    assert service.queue.claim(model_version="0.1-provisional") is not None
+    assert service.queue.claim(model_version="0.1-provisional") is None
 
 
 def test_rate_rejection_rolls_back_reservation(setup: Any, payload: Any) -> None:

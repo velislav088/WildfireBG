@@ -205,6 +205,7 @@ def setup(tmp_path: Any, queue: Any) -> Any:
         runs_dir=tmp_path / "runs",
         engine_config=config,
         environment="development",
+        require_capable_worker=False,
     )
     engine = FakeEngine()
     app = create_app(settings, queue=queue, engine=engine)

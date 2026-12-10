@@ -6,12 +6,14 @@ import sys
 import threading
 import time
 from collections.abc import Callable
+from dataclasses import replace
 from pathlib import Path
 from uuid import uuid4
 
 from .cluster import HEARTBEAT_INTERVAL_S
 from .engine import Engine, SubprocessEngine
 from .landscapes import Landscapes
+from .model_version import read_model_version, snapshot_engine_config
 from .models import ARRIVAL_TIME_FILE, ApiError, ErrorCode
 from .queue import Queue
 from .settings import Settings
@@ -116,12 +118,20 @@ class Worker:
         self.landscapes = landscapes
         self.settings = settings
         self.instance_id = uuid4().hex
+        # Fails at start, before any claim, when the config names no model (ADR-0029).
+        self.model_version = read_model_version(settings.engine_config)
         self._last_retention_sweep: float | None = None
         self._servable: list[str] = []
         self._servable_at: float | None = None
+        # Only the claim path refreshes the list; the heartbeat reports the last one it found.
+        self.servable_landscapes()
         self.announce()
 
     def announce(self) -> None:
+        try:
+            self.queue.report_model(self.instance_id, self.model_version, list(self._servable))
+        except Exception:
+            logger.warning(json.dumps({"event": "worker_model_report_failed"}))
         if not self.settings.worker_public_name:
             return
         try:
@@ -224,6 +234,7 @@ class Worker:
             claim_delay_s=self.settings.worker_claim_delay_s,
             landscapes=self.servable_landscapes(),
             instance_id=self.instance_id,
+            model_version=self.model_version,
         )
         if run is None:
             return False
@@ -303,10 +314,12 @@ def run_forever(
             sleep(1)
 
 
-def main() -> None:
-    logging.basicConfig(stream=sys.stdout, level=logging.INFO, format="%(message)s")
-    settings = Settings()
-    worker = Worker(
+def build_worker(settings: Settings) -> Worker:
+    """The worker process: its declared model and its engine use one copy of the config."""
+    settings = replace(
+        settings, engine_config=snapshot_engine_config(settings.engine_config, settings.runs_dir)
+    )
+    return Worker(
         Queue(settings.database_url),
         SubprocessEngine(
             settings.engine_bin,
@@ -317,6 +330,11 @@ def main() -> None:
         Landscapes(settings.landscapes_dir, settings.extra_landscapes_dirs),
         settings,
     )
+
+
+def main() -> None:
+    logging.basicConfig(stream=sys.stdout, level=logging.INFO, format="%(message)s")
+    worker = build_worker(Settings())
     with RegistryHeartbeat(worker):
         run_forever(worker)
 

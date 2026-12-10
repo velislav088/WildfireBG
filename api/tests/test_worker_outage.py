@@ -103,9 +103,9 @@ def test_finish_is_abandoned_when_the_outage_outlasts_the_lease(
 def test_a_stale_finish_after_the_outage_is_not_accepted(setup: Any, payload: Any) -> None:
     client, service, engine = setup
     client.post("/v1/runs", json=payload)
-    first = service.queue.claim(lease_seconds=0)
+    first = service.queue.claim(model_version="0.1-provisional", lease_seconds=0)
     assert service.queue.requeue_expired() == 1
-    service.queue.claim(lease_seconds=60)
+    service.queue.claim(model_version="0.1-provisional", lease_seconds=60)
     worker = Worker(service.queue, engine, service.landscapes, service.settings)
     assert worker.finish_with_retry(first, None, None, 1e12) is False
 

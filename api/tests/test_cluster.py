@@ -41,7 +41,9 @@ def test_public_identity_is_snapshotted_and_expiry_preserves_totals(
     queue = service.queue
     assert queue.cluster.announce("GPU One", "instance-a")
     run_id = submit(setup, payload)
-    run = queue.claim(worker="private-machine-sentinel", instance_id="instance-a")
+    run = queue.claim(
+        model_version="0.1-provisional", worker="private-machine-sentinel", instance_id="instance-a"
+    )
     complete(queue, run, "cuda:Test GPU")
     metadata = client.get(f"/v1/runs/{run_id}").json()
     assert metadata["worker"] == "GPU One"
@@ -76,7 +78,9 @@ def test_registry_freshness_busy_and_instance_fencing(setup: Any, payload: Any) 
     assert not queue.cluster.announce("GPU One", "second")
     assert queue.cluster.announce("GPU Two", "second")
     submit(setup, payload)
-    old = queue.claim(worker="same-internal-name", instance_id="first")
+    old = queue.claim(
+        model_version="0.1-provisional", worker="same-internal-name", instance_id="first"
+    )
     rows = queue.cluster.workers()["items"]
     assert [row["state"] for row in rows] == ["busy", "online"]
     with queue.connect() as conn:
@@ -95,7 +99,9 @@ def test_registry_freshness_busy_and_instance_fencing(setup: Any, payload: Any) 
         conn.execute("UPDATE runs SET lease_until = clock_timestamp() - interval '1 second'")
     queue.requeue_expired()
     assert setup[0].get(f"/v1/runs/{old['id']}").json()["worker"] is None
-    current = queue.claim(worker="same-internal-name", instance_id="replacement")
+    current = queue.claim(
+        model_version="0.1-provisional", worker="same-internal-name", instance_id="replacement"
+    )
     assert not queue.finish(
         old, None, {"run_manifest.json": b'{"device":"cpu","ensemble_completed":10}'}
     )
@@ -115,7 +121,9 @@ def test_queue_position_uses_id_ties_and_unregistered_identity_is_null(
         body = setup[0].get(f"/v1/runs/{run_id}").json()
         assert body["queue_position"] == position
         assert body["worker"] is None
-    run = queue.claim(worker="private-machine-sentinel", instance_id="unknown")
+    run = queue.claim(
+        model_version="0.1-provisional", worker="private-machine-sentinel", instance_id="unknown"
+    )
     assert run["id"] == ids[0]
     body = setup[0].get(f"/v1/runs/{run['id']}").json()
     assert body["worker"] is None
@@ -129,7 +137,12 @@ def test_invalid_metrics_stay_unknown(setup: Any, payload: Any, members: Any, ru
     queue = setup[1].queue
     assert queue.cluster.announce("CPU One", "one")
     submit(setup, payload)
-    complete(queue, queue.claim(instance_id="one"), members=members, runtime=runtime)
+    complete(
+        queue,
+        queue.claim(model_version="0.1-provisional", instance_id="one"),
+        members=members,
+        runtime=runtime,
+    )
     assert queue.cluster.stats()["members_simulated"] == 0
     assert queue.cluster.stats()["computed_runs"] == 1
     assert queue.cluster.workers()["items"][0]["median_run_ms"] is None
@@ -143,7 +156,7 @@ def test_stats_group_unknown_devices_and_use_verified_members(setup: Any, payloa
         {"device": "cuda:Test GPU", "ensemble_completed": 9, "runtime_ms": 30},
     ):
         submit(setup, payload)
-        run = queue.claim()
+        run = queue.claim(model_version="0.1-provisional")
         assert queue.finish(run, None, {"run_manifest.json": json.dumps(manifest).encode()})
     submit(setup, payload)
     stats = queue.cluster.stats()
@@ -159,7 +172,11 @@ def test_private_identity_never_leaks_to_public_responses(setup: Any, payload: A
     queue = service.queue
     assert queue.cluster.announce("CPU One", "private-instance-sentinel")
     run_id = submit(setup, payload)
-    run = queue.claim(worker="private-host-sentinel", instance_id="private-instance-sentinel")
+    run = queue.claim(
+        model_version="0.1-provisional",
+        worker="private-host-sentinel",
+        instance_id="private-instance-sentinel",
+    )
     complete(queue, run)
     with queue.connect() as conn:
         conn.execute(
@@ -233,7 +250,7 @@ def test_telemetry_cache_expires_at_five_seconds(setup: Any, monkeypatch: Any) -
 def test_legacy_summary_backfill_is_idempotent_and_retention_safe(setup: Any, payload: Any) -> None:
     queue = setup[1].queue
     submit(setup, payload)
-    complete(queue, queue.claim(), members=6, runtime=42)
+    complete(queue, queue.claim(model_version="0.1-provisional"), members=6, runtime=42)
     with queue.connect() as conn:
         conn.execute(
             "UPDATE runs SET summary_recorded = false, computed_members = NULL,"
@@ -250,7 +267,7 @@ def test_late_old_instance_cannot_set_replacement_device(setup: Any, payload: An
     queue = setup[1].queue
     assert queue.cluster.announce("GPU One", "old")
     submit(setup, payload)
-    run = queue.claim(instance_id="old")
+    run = queue.claim(model_version="0.1-provisional", instance_id="old")
     with queue.connect() as conn:
         conn.execute(
             "UPDATE worker_registry SET last_seen_at = clock_timestamp() - interval '46 seconds'"
@@ -265,16 +282,20 @@ def test_missing_device_does_not_erase_last_verified_device(setup: Any, payload:
     queue = setup[1].queue
     assert queue.cluster.announce("CPU One", "one")
     submit(setup, payload)
-    complete(queue, queue.claim(instance_id="one"))
+    complete(queue, queue.claim(model_version="0.1-provisional", instance_id="one"))
     submit(setup, payload)
-    assert queue.finish(queue.claim(instance_id="one"), None, {"run_manifest.json": b"{}"})
+    assert queue.finish(
+        queue.claim(model_version="0.1-provisional", instance_id="one"),
+        None,
+        {"run_manifest.json": b"{}"},
+    )
     assert queue.cluster.workers()["items"][0]["device"] == "cpu"
 
 
 def test_overflowing_runtime_is_unknown(setup: Any, payload: Any) -> None:
     queue = setup[1].queue
     submit(setup, payload)
-    complete(queue, queue.claim(), runtime=10**400)
+    complete(queue, queue.claim(model_version="0.1-provisional"), runtime=10**400)
     assert queue.cluster.stats()["computed_runs"] == 1
 
 
@@ -283,10 +304,12 @@ def test_renaming_separates_history_and_median_excludes_unknowns(setup: Any, pay
     assert queue.cluster.announce("CPU One", "old")
     for runtime in (10, 30, None):
         submit(setup, payload)
-        complete(queue, queue.claim(instance_id="old"), runtime=runtime)
+        complete(
+            queue, queue.claim(model_version="0.1-provisional", instance_id="old"), runtime=runtime
+        )
     assert queue.cluster.announce("CPU Two", "new")
     submit(setup, payload)
-    complete(queue, queue.claim(instance_id="new"), runtime=99)
+    complete(queue, queue.claim(model_version="0.1-provisional", instance_id="new"), runtime=99)
     rows = queue.cluster.workers()["items"]
     assert [row["completed_runs"] for row in rows] == [3, 1]
     assert [row["median_run_ms"] for row in rows] == [20, 99]
