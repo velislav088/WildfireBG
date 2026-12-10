@@ -65,12 +65,12 @@ On uniform ground with the wind blowing straight upslope, every neighbour's igni
 - **Interpolation:** bilinear in (`log base`, `k`) on `log speed`. A stalled cell of the table makes any interpolation that uses it "stalled".
 - **Fit, per class and `burn_steps`:**
   - minimise the sum over the counted flat points of `(log S(base, wc·V) − log target)²`;
-  - search `wc` on 0 to 0.40 in steps of 0.005, and for each `wc` find `log base` by golden-section search within the table's range;
+  - search `wc` on 0 to 0.40 in steps of 0.005, and for each `wc` find `log base` with a 41-point scan of the table's range followed by golden-section search around the best point;
   - a stalled prediction costs `(log 1e-6)²`.
 - **`burn_steps` per class:** the smallest ladder value whose engine verification, on the flat counted points at 30 m (seed 7), passes the bound.
 - **Slope:**
   - with every class's three values fixed, find one `sc` in [0, 5] that minimises the same sum over all classes' counted slope points;
-  - golden-section search, then a grid step of 0.01 around its result.
+  - a scan in steps of 0.05, then steps of 0.01 within ±0.05 of the best value.
 - **Final verification** (seed 7, 30 m and 60 m, every sweep point, counted or not) decides pass or fail per class. Nothing iterates after it. A failing class stops part 3: no config is written, and the report shows the failure for the maintainer.
 - **Results:**
   - the generated report is `docs/model/calibration.md`, with its data in `docs/model/calibration-results.json`;

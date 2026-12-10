@@ -1,0 +1,150 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""Tests for the pure parts of calibrate_spread.py. Skipped (exit 77) without numpy or PyYAML."""
+
+import math
+import sys
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+try:
+    import numpy as np
+    import yaml  # noqa: F401
+except ImportError:
+    sys.exit(77)
+
+import calibrate_spread as c
+
+WINDS = [2.0, 4.0, 6.0, 9.0, 12.0]
+
+
+def synthetic_table(burn_steps=100, stalled=lambda base, k: False):
+    """A table of S = 6 * base * exp(0.9 k), in cells per step."""
+    bases = np.geomspace(1e-5, 0.05, 10)
+    ks = np.arange(0.0, 4.01, 0.5)
+    speeds = np.array([[math.nan if stalled(b, k) else 6 * b * math.exp(0.9 * k) for k in ks] for b in bases])
+    return c.SpeedTable(burn_steps, bases, ks, speeds)
+
+
+class UnitTests(unittest.TestCase):
+    def test_speed_in_cells_per_step_is_the_same_on_every_grid(self):
+        self.assertAlmostEqual(c.cells_per_step(300.0), 1.0)
+        self.assertAlmostEqual(c.cells_per_step(36.5), 36.5 * 0.2 / 60)
+
+    def test_burn_steps_floor_and_ladder(self):
+        self.assertEqual(c.burn_steps_floor(0.22), 1364)
+        self.assertEqual(c.burn_steps_floor(36.5), 9)
+        self.assertEqual(c.ladder(9), [9, 18, 36, 72, 144])
+        self.assertEqual(c.ladder(20000), [20000, 40000, 80000, 100000])
+
+    def test_counted_points(self):
+        self.assertFalse(c.counted(6.0, 300.0))  # above the cutoff
+        self.assertFalse(c.counted(15.0, 10.0))  # outside the wind domain
+        self.assertFalse(c.counted(0.0, 0.5))
+        self.assertTrue(c.counted(2.0, 36.5))
+        self.assertTrue(c.counted(12.0, 240.0))
+
+    def test_pass_bound(self):
+        self.assertTrue(c.passes([0.1, 0.2, 0.49]))
+        self.assertFalse(c.passes([0.1, 0.2, 0.51]))
+        self.assertFalse(c.passes([0.3, 0.3, 0.0]))  # median 0.3
+        self.assertFalse(c.passes([]))
+
+    def test_relative_error_of_a_stalled_point_is_one(self):
+        self.assertEqual(c.relative_error(0.0, 2.0), 1.0)
+        self.assertAlmostEqual(c.relative_error(3.0, 2.0), 0.5)
+
+
+class FrontTests(unittest.TestCase):
+    def blank(self):
+        return np.zeros((c.PROBE_ROWS, c.PROBE_COLS), dtype=np.float32)
+
+    def test_median_front_is_the_farthest_band_cell_at_one_half(self):
+        p = self.blank()
+        p[c.IGNITION_ROW + 2, c.IGNITION_COL + 25] = 0.5
+        self.assertEqual(c.median_front(p), 25)
+
+    def test_cells_below_one_half_or_outside_the_band_are_ignored(self):
+        p = self.blank()
+        p[c.IGNITION_ROW, c.IGNITION_COL + 30] = 0.49
+        p[c.IGNITION_ROW + 4, c.IGNITION_COL + 40] = 1.0
+        p[c.IGNITION_ROW, c.IGNITION_COL + 3] = 1.0
+        self.assertEqual(c.median_front(p), 3)
+        self.assertEqual(c.median_front(self.blank()), 0)
+
+    def test_speed_is_the_slope_over_the_last_four_horizons(self):
+        self.assertAlmostEqual(c.speed_from_fronts([10, 20, 30, 40, 50, 60], [0, 5, 10, 15, 20, 25]), 0.5)
+
+    def test_horizons_at_the_grid_edge_are_dropped(self):
+        steps = [100, 200, 300, 400, 500, 600]
+        self.assertAlmostEqual(c.speed_from_fronts(steps, [10, 30, 50, 70, 135, 140]), 0.2)
+
+    def test_too_few_horizons_before_the_edge_asks_for_a_shorter_run(self):
+        self.assertIsNone(c.speed_from_fronts([100, 200, 300, 400, 500, 600], [10, 136, 140, 140, 140, 140]))
+
+    def test_a_front_under_ten_cells_is_stalled(self):
+        self.assertEqual(c.speed_from_fronts([10, 20, 30, 40, 50, 60], [1, 2, 4, 5, 7, 8]), 0.0)
+
+    def test_horizons_follow_the_step_of_the_grid(self):
+        self.assertEqual(c.horizon_minutes(0.5, 6.0), [2, 4, 6, 8, 10, 12])
+        self.assertEqual(c.horizon_minutes(0.5, 12.0), [4, 8, 12, 16, 20, 24])
+        slow = c.horizon_minutes(1e-5, 6.0)
+        self.assertEqual(slow[-1] * 60 // 6, 45000)
+        self.assertEqual(c.horizon_minutes(5.0, 6.0), [1, 2, 3, 4, 5, 6])  # at least 60 steps
+        for m in (c.horizon_minutes(0.37, 6.0), c.horizon_minutes(0.0013, 12.0)):
+            self.assertEqual(len(m), 6)
+            self.assertEqual(m, sorted(set(m)))
+
+
+class TableAndFitTests(unittest.TestCase):
+    def test_table_axes(self):
+        bases, ks = c.table_axes(0.001, 0.01)
+        self.assertEqual(len(bases), 10)
+        self.assertAlmostEqual(bases[0], 0.001 / (6 * math.e**4) / 2)
+        self.assertAlmostEqual(bases[-1], 2 * 0.01 / 6)
+        self.assertEqual(list(ks), [0.0, 0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 3.5, 4.0])
+        self.assertEqual(c.table_axes(0.1, 3.0)[0][-1], 0.95)
+
+    def test_interpolation_is_exact_on_the_grid_and_log_linear_between(self):
+        t = synthetic_table()
+        b = t.bases[3]
+        self.assertAlmostEqual(t.predict(b, 1.0), 6 * b * math.exp(0.9))
+        mid = math.sqrt(t.bases[3] * t.bases[4])
+        self.assertAlmostEqual(t.predict(mid, 1.25), 6 * mid * math.exp(0.9 * 1.25), places=12)
+        self.assertIsNone(t.predict(t.bases[0] / 2, 1.0))  # outside the table
+        self.assertIsNone(t.predict(b, 4.5))
+
+    def test_a_stalled_cell_makes_its_neighbourhood_stalled(self):
+        t = synthetic_table(stalled=lambda base, k: base < 1e-4 and k < 1.0)
+        self.assertIsNone(t.predict(t.bases[0], 0.25))
+        self.assertIsNotNone(t.predict(t.bases[-1], 0.25))
+
+    def test_the_fit_recovers_known_values(self):
+        t = synthetic_table()
+        targets = [(w, 6 * 0.001 * math.exp(0.9 * 0.2 * w)) for w in WINDS]
+        base, wc = c.fit_class(t, targets)
+        self.assertAlmostEqual(base / 0.001, 1.0, delta=0.02)
+        self.assertAlmostEqual(wc / 0.2, 1.0, delta=0.02)
+
+    def test_the_fit_never_rests_on_a_stalled_cell(self):
+        t = synthetic_table(stalled=lambda base, k: base < 2e-4)
+        # The exact answer (base 1e-4) lies in the stalled part; the fit must stay out of it.
+        targets = [(w, 6 * 1e-4 * math.exp(0.9 * 0.1 * w)) for w in WINDS]
+        base, wc = c.fit_class(t, targets)
+        for w in WINDS:
+            self.assertIsNotNone(t.predict(base, wc * w))
+
+    def test_the_slope_fit_recovers_a_known_coefficient(self):
+        tables = {1: synthetic_table(), 2: synthetic_table()}
+        fits = {1: (0.001, 0.2), 2: (0.0005, 0.1)}
+        slope_targets = []
+        for code, (base, wc) in fits.items():
+            for w in WINDS:
+                for deg in (10.0, 20.0):
+                    k = wc * w + 1.5 * math.tan(math.radians(deg))
+                    slope_targets.append((code, w, deg, 6 * base * math.exp(0.9 * k)))
+        self.assertAlmostEqual(c.fit_slope(tables, fits, slope_targets), 1.5, delta=0.02)
+
+
+if __name__ == "__main__":
+    unittest.main()
