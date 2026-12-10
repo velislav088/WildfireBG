@@ -310,3 +310,79 @@ TEST_F(Cuda, ArrivalRecordsFirstClaimAndCutoffExactly) {
         }
     }
 }
+
+TEST_F(Cuda, HorizonsMatchCpu) {
+    // ADR-0029: probability by a horizon, within the burn-probability tolerance of the CPU.
+    const Landscape l =
+        load_landscape(std::string(WILDFIRE_FIXTURES_DIR) + "/landscape_small", config_, true);
+    for (const std::uint64_t seed : {42ULL, 2026ULL}) {
+        Request r = make_request(32, 32, 6.0, seed, 500);
+        r.horizon_steps = {25, 100, 400};
+        const EnsembleResult cpu = run_ensemble_cpu(config_, l, r);
+        const EnsembleResult gpu = run_ensemble_cuda(config_, l, r);
+        ASSERT_EQ(gpu.horizon_counts.size(), 3u);
+        for (std::size_t h = 0; h < 3; ++h) {
+            const auto a = member_fraction(cpu.horizon_counts[h], 500);
+            const auto b = member_fraction(gpu.horizon_counts[h], 500);
+            ASSERT_EQ(b.size(), a.size());
+            double max_diff = 0.0;
+            for (std::size_t i = 0; i < a.size(); ++i) {
+                max_diff = std::max(max_diff, std::fabs(static_cast<double>(a[i]) - static_cast<double>(b[i])));
+            }
+            std::printf("[horizon] seed=%llu limit=%d: max |p_cpu - p_gpu| = %.6f\n",
+                        static_cast<unsigned long long>(seed), r.horizon_steps[h], max_diff);
+            EXPECT_LE(max_diff, kTolerance);
+        }
+        // A horizon at the run's length counts every burned cell, on the device too.
+        EXPECT_EQ(gpu.horizon_counts[2], gpu.burn_counts);
+        std::uint64_t early = 0, late = 0;
+        for (std::size_t i = 0; i < gpu.burn_counts.size(); ++i) {
+            EXPECT_LE(gpu.horizon_counts[0][i], gpu.horizon_counts[1][i]);
+            early += gpu.horizon_counts[0][i];
+            late += gpu.horizon_counts[1][i];
+        }
+        EXPECT_LT(early, late);
+    }
+}
+
+TEST_F(Cuda, HorizonsDoNotDependOnBatchSize) {
+    const Landscape l =
+        load_landscape(std::string(WILDFIRE_FIXTURES_DIR) + "/landscape_small", config_, true);
+    Request r = make_request(32, 32, 6.0, 5, 100);
+    r.horizon_steps = {0, 30, 90};
+    CudaOptions small;
+    small.max_batch_members = 7;
+    const EnsembleResult batched = run_ensemble_cuda_with(config_, l, r, small);
+    const EnsembleResult unbatched = run_ensemble_cuda(config_, l, r);
+    EXPECT_EQ(batched.horizon_counts, unbatched.horizon_counts);
+    // Limit 0: only the ignition cell, in every member.
+    EXPECT_EQ(unbatched.horizon_counts[0][32 * l.cols + 32], 100u);
+    std::uint64_t at_zero = 0;
+    for (std::uint32_t n : unbatched.horizon_counts[0]) at_zero += n;
+    EXPECT_EQ(at_zero, 100u);
+}
+
+TEST_F(Cuda, SchemaTwoMatchesCpu) {
+    // A wind coefficient per fuel class (ADR-0029): the device reads the same per-class table.
+    const ModelConfig two = parse_config(R"(schema_version: 2
+model_version: "test-0.4"
+time_basis: calibrated-test
+step_s_per_m: 0.2
+neighborhood: moore8
+max_ignition_probability: 0.95
+slope_coefficient: 1.5
+fuel_moisture_fraction: 0.30
+calibrated_domain:
+  wind_speed_ms: { min: 2, max: 12 }
+  cell_sizes_m: [30, 60]
+fuel_classes:
+  0: { name: non_burnable, base_ignition: 0.0, burn_steps: 0, wind_coefficient: 0.0 }
+  1: { name: grass, base_ignition: 0.45, burn_steps: 3, wind_coefficient: 0.12 }
+  2: { name: shrub, base_ignition: 0.30, burn_steps: 5, wind_coefficient: 0.08 }
+  3: { name: forest, base_ignition: 0.20, burn_steps: 8, wind_coefficient: 0.03 }
+  4: { name: cropland_low, base_ignition: 0.15, burn_steps: 2, wind_coefficient: 0.10 }
+)");
+    const Landscape l = load_landscape(WILDFIRE_SYNTHETIC_01_DIR, two, true);
+    check_equivalence("synthetic-01 schema 2", two, l, 256, 256);
+}
+

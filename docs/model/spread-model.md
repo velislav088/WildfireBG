@@ -50,13 +50,20 @@ Consequences of this order:
   observed spread rates. The web app may show an approximate time, always with "≈" and next to the
   step; the engine and the API stay in steps. It is not checked for shrub or forest, and for the
   Kresna demo it is far too short (`plausibility.md`, ADR-0023).
+- **Config schema 2 (ADR-0029, engine 0.3.0).** The config may instead give `step_s_per_m`, and a
+  run's step is then `time_step_s = step_s_per_m × cell_size_m`, so a front that moves one cell
+  per step has the same speed in metres per minute on any grid. The engine writes the run's
+  `time_step_s`, the config's `time_basis` and `outside_calibrated_domain` into
+  `run_manifest.json`. No formula reads the step: it only converts steps to time. The calibrated
+  schema 2 values come with model `0.4-calibrated` (A1, `calibration.md`); until then the
+  repository config stays schema 1.
 
 ## Ignition probability
 
 ```
 p_ij = clamp( base[fuel(j)] × f_moisture × W(θ_ij) × S(s_ij), 0, max_ignition_probability )
 
-W(θ)   = exp( wind_coefficient × V × cos(θ) )
+W(θ)   = exp( wind_coefficient[fuel(j)] × V × cos(θ) )
 S(s)   = exp( slope_coefficient × tan(s) )
 θ_ij   = angle between wind "toward" direction φ and the vector from i to j
 s_ij   = atan( (elevation[j] − elevation[i]) / distance_ij )   (radians)
@@ -68,6 +75,10 @@ Notes:
 
 - `fuel(j)` is the **target** cell's class. A non-burnable target has `base = 0`, so it never
   ignites.
+- The wind coefficient is also the target class's (config schema 2, ADR-0029): a sheltered forest
+  floor and open grass respond differently to the same 10 m wind. A schema 1 config has one
+  coefficient, used for every class. Tested by `Ensemble.WindCoefficientIsThatOfTheTargetClass` and
+  `Ensemble.SchemaTwoWithEqualCoefficientsMatchesSchemaOne`.
 - `cos(θ)` is computed with the unit vector from `i` to `j` and the unit vector toward `φ`.
   Calm air (`V = 0`) makes `W = 1`.
 - `tan(s)` is bounded: slopes steeper than 60° are treated as 60° to avoid division blow-up.
@@ -111,6 +122,14 @@ cutoff. Multiple successful parents contribute once per cell and member. Never-b
 have value -1 (also GDAL_NODATA metadata), never a physical arrival time. The grid and
 georeferencing match the landscape. Steps have no calibrated duration; see "Step rule" for the
 approximate scale.
+
+**Burn probability by a horizon (ADR-0029).** A schema 2 request may give `horizons_min`. For
+each horizon of *m* minutes, the engine finds the last step `H` with `H × time_step_s ≤ m × 60`
+and writes `burn_probability_<m>min.tif`: per cell, the fraction of members in which the cell
+ignited at a step `t ≤ H`. The ignition cell has `t = 0` and counts in every horizon. A horizon
+equal to the run's length gives exactly `burn_probability.tif` (`Horizon.RunLengthEqualsBurnProbability`).
+The mean arrival time cannot give this: two members arriving at hours 2 and 4 have the same mean as
+two arriving at hour 3, but half as much probability of arriving within 3 hours.
 
 Both engines accumulate uint64 ignition-step sums next to burn counts. Conversion uses
 `float32(double(sum) / double(count))`, or -1 when count is zero. Probability bytes and the

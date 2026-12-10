@@ -40,6 +40,38 @@ ExitCode request_code(const json& j, const Limits& limits = Limits{}) {
 
 std::string repo_config() { return support::read_file(WILDFIRE_REPO_CONFIG); }
 
+// Config schema 2 (ADR-0029): step per metre of cell, a wind coefficient per class, a domain.
+const char* kSchemaTwo = R"(schema_version: 2
+model_version: "test-0.4"
+time_basis: calibrated-test
+step_s_per_m: 0.2
+neighborhood: moore8
+max_ignition_probability: 0.95
+slope_coefficient: 1.5
+fuel_moisture_fraction: 1.0
+calibrated_domain:
+  wind_speed_ms: { min: 2, max: 12 }
+  cell_sizes_m: [30, 60]
+fuel_classes:
+  0: { name: non_burnable, base_ignition: 0.0, burn_steps: 0, wind_coefficient: 0.0 }
+  1: { name: grass, base_ignition: 0.45, burn_steps: 3, wind_coefficient: 0.11 }
+  3: { name: forest, base_ignition: 0.20, burn_steps: 8, wind_coefficient: 0.04 }
+)";
+
+json schema_two_request() {
+    json j = valid_request();
+    j["schema_version"] = 2;
+    j["max_steps"] = 7200;
+    j["horizons_min"] = json::array({60, 180});
+    return j;
+}
+
+Limits long_runs() {
+    Limits limits;
+    limits.max_steps = 28800;
+    return limits;
+}
+
 ExitCode config_code(const std::string& yaml) {
     try {
         parse_config(yaml);
@@ -105,7 +137,7 @@ TEST(Request, BoundaryValuesAreAccepted) {
 
 TEST(Request, OutOfRangeAndWrongTypesAreInvalid) {
     for (auto [path, value] : std::vector<std::pair<const char*, json>>{
-             {"/schema_version", 2}, {"/wind/speed_ms", -0.1}, {"/wind/speed_ms", 30.01},
+             {"/schema_version", 3}, {"/wind/speed_ms", -0.1}, {"/wind/speed_ms", 30.01},
              {"/wind/toward_deg", -1}, {"/wind/toward_deg", 360.5}, {"/wind/speed_ms", "6"},
              {"/ensemble/size", 0}, {"/ensemble/size", -5}, {"/ensemble/size", 10.0},
              {"/max_steps", 0}, {"/max_steps", 2.5}, {"/ensemble/seed", -1},
@@ -156,7 +188,7 @@ TEST(Config, RepositoryConfigLoads) {
 
 TEST(Config, InvalidConfigsAreExitTwo) {
     const std::string base = repo_config();
-    EXPECT_EQ(config_code(replace(base, "schema_version: 1", "schema_version: 2")), ExitCode::kInvalidRequest);
+    EXPECT_EQ(config_code(replace(base, "schema_version: 1", "schema_version: 3")), ExitCode::kInvalidRequest);
     EXPECT_EQ(config_code(replace(base, "neighborhood: moore8", "neighborhood: vonneumann")), ExitCode::kInvalidRequest);
     EXPECT_EQ(config_code(replace(base, "max_ignition_probability: 0.95", "max_ignition_probability: 1.5")), ExitCode::kInvalidRequest);
     EXPECT_EQ(config_code(replace(base, "wind_coefficient: 0.07", "wind_coefficient: fast")), ExitCode::kInvalidRequest);
@@ -166,4 +198,104 @@ TEST(Config, InvalidConfigsAreExitTwo) {
     EXPECT_EQ(config_code(replace(base, "slope_coefficient: 1.5", "")), ExitCode::kInvalidRequest);
     EXPECT_EQ(config_code("key: [unclosed"), ExitCode::kInvalidRequest);
     EXPECT_EQ(config_code("- a list"), ExitCode::kInvalidRequest);
+}
+
+TEST(Config, SchemaTwoLoads) {
+    const ModelConfig c = parse_config(kSchemaTwo);
+    EXPECT_EQ(c.schema_version, 2);
+    EXPECT_EQ(c.model_version, "test-0.4");
+    EXPECT_EQ(c.time_basis, "calibrated-test");
+    EXPECT_DOUBLE_EQ(c.step_s_per_m, 0.2);
+    EXPECT_DOUBLE_EQ(c.fuel_classes[1].wind_coefficient, 0.11);
+    EXPECT_DOUBLE_EQ(c.fuel_classes[3].wind_coefficient, 0.04);
+    EXPECT_TRUE(c.has_calibrated_domain);
+    EXPECT_DOUBLE_EQ(c.run_time_step_s(30.0), 6.0);
+    EXPECT_DOUBLE_EQ(c.run_time_step_s(60.0), 12.0);
+    EXPECT_FALSE(c.outside_calibrated_domain(6.0, 30.0));
+    EXPECT_FALSE(c.outside_calibrated_domain(2.0, 60.0));
+    EXPECT_FALSE(c.outside_calibrated_domain(12.0, 30.0));
+    EXPECT_TRUE(c.outside_calibrated_domain(1.0, 30.0));
+    EXPECT_TRUE(c.outside_calibrated_domain(13.0, 30.0));
+    EXPECT_TRUE(c.outside_calibrated_domain(6.0, 45.0));
+}
+
+TEST(Config, SchemaOneFillsTheNewFields) {
+    const ModelConfig c = parse_config(repo_config());
+    EXPECT_EQ(c.schema_version, 1);
+    for (int code : {0, 1, 2, 3, 4}) EXPECT_DOUBLE_EQ(c.fuel_classes[code].wind_coefficient, 0.07) << code;
+    EXPECT_DOUBLE_EQ(c.run_time_step_s(30.0), 12.0);
+    EXPECT_DOUBLE_EQ(c.run_time_step_s(60.0), 12.0);
+    EXPECT_EQ(c.time_basis, "approximate-grass-12s");
+    EXPECT_FALSE(c.has_calibrated_domain);
+    EXPECT_TRUE(c.outside_calibrated_domain(6.0, 30.0));
+}
+
+TEST(Config, InvalidSchemaTwoIsExitTwo) {
+    const std::string base = kSchemaTwo;
+    for (const auto& [from, to] : std::vector<std::pair<std::string, std::string>>{
+             {"burn_steps: 3, wind_coefficient: 0.11", "burn_steps: 3"},
+             {"slope_coefficient: 1.5", "slope_coefficient: 1.5\nwind_coefficient: 0.07"},
+             {"step_s_per_m: 0.2", "step_s_per_m: 0.2\ntime_step_s: 6"},
+             {"step_s_per_m: 0.2", "step_s_per_m: 0"},
+             {"step_s_per_m: 0.2", "step_s_per_m: -0.2"},
+             {"step_s_per_m: 0.2", ""},
+             {"{ min: 2, max: 12 }", "{ min: 12, max: 2 }"},
+             {"{ min: 2, max: 12 }", "{ min: -1, max: 12 }"},
+             {"{ min: 2, max: 12 }", "{ min: 2 }"},
+             {"[30, 60]", "[]"},
+             {"[30, 60]", "[30, -60]"},
+             {"cell_sizes_m: [30, 60]", "cell_sizes_m: [30, 60]\n  slope_deg: 20"},
+             {"time_basis: calibrated-test", "time_basis: \"\""},
+             {"time_basis: calibrated-test", ""},
+             {"wind_coefficient: 0.04", "wind_coefficient: strong"},
+             {"schema_version: 2", "schema_version: 3"}}) {
+        EXPECT_EQ(config_code(replace(base, from, to)), ExitCode::kInvalidRequest) << from << " -> " << to;
+    }
+}
+
+TEST(Request, SchemaTwoWithHorizonsParses) {
+    const Request r = parse_request(schema_two_request().dump(), long_runs());
+    EXPECT_EQ(r.schema_version, 2);
+    EXPECT_EQ(r.max_steps, 7200);
+    EXPECT_EQ(r.horizons_min, (std::vector<int>{60, 180}));
+    json j = schema_two_request();
+    j.erase("horizons_min");
+    EXPECT_TRUE(parse_request(j.dump(), long_runs()).horizons_min.empty());
+    EXPECT_TRUE(parse_request(valid_request().dump(), Limits{}).horizons_min.empty());
+    EXPECT_EQ(parse_request(valid_request().dump(), Limits{}).schema_version, 1);
+}
+
+TEST(Request, HorizonShapeErrorsAreExitTwo) {
+    for (const json& horizons : std::vector<json>{
+             json::array(), json::array({10, 20, 30, 40, 50, 60, 70}), json::array({0}),
+             json::array({60, 60}), json::array({180, 60}), json::array({1.5}), json("60"),
+             json::array({-5}), json::array({json::array({60})}), json(nullptr)}) {
+        json j = schema_two_request();
+        j["horizons_min"] = horizons;
+        EXPECT_EQ(request_code(j, long_runs()), ExitCode::kInvalidRequest) << horizons;
+    }
+    json v1 = valid_request();
+    v1["horizons_min"] = json::array({60});
+    EXPECT_EQ(request_code(v1, long_runs()), ExitCode::kInvalidRequest);
+}
+
+TEST(Request, StepLimitsBySchema) {
+    json j = schema_two_request();
+    j["max_steps"] = 50000;
+    Limits huge;
+    huge.max_steps = 1000000;
+    EXPECT_EQ(request_code(j, huge), ExitCode::kSuccess);
+    j["max_steps"] = 50001;
+    EXPECT_EQ(request_code(j, huge), ExitCode::kInvalidRequest);
+    // Above the schema maximum is invalid whatever the operator cap is.
+    EXPECT_EQ(request_code(j), ExitCode::kInvalidRequest);
+    EXPECT_EQ(request_code(j, long_runs()), ExitCode::kInvalidRequest);
+    j["max_steps"] = 2000;
+    EXPECT_EQ(request_code(j), ExitCode::kLimitExceeded);
+    json v1 = valid_request();
+    v1["max_steps"] = 1500;
+    EXPECT_EQ(request_code(v1, long_runs()), ExitCode::kInvalidRequest);
+    EXPECT_EQ(request_code(v1), ExitCode::kLimitExceeded);
+    v1["max_steps"] = 1000;
+    EXPECT_EQ(request_code(v1, long_runs()), ExitCode::kSuccess);
 }

@@ -58,7 +58,7 @@ wildfire-sim run \
 | `wind.toward_deg` | number | 0 to 360, degrees clockwise from north, the direction the wind blows toward |
 | `ensemble.size` | integer | 1 to 2000 (MVP cap; configurable by the operator) |
 | `ensemble.seed` | unsigned 64-bit integer | Any value; same seed means identical output |
-| `max_steps` | integer | 1 to 1000 |
+| `max_steps` | integer | 1 to 1000 (schema 2: up to 50,000, see "Contract v2 additions") |
 
 Unknown fields are rejected (exit 2). This keeps the contract strict.
 
@@ -111,6 +111,65 @@ The arrival-time raster and the `outputs` manifest list are additive (ADR-0021).
 is byte-identical to what earlier engines wrote for the same request. The arrival raster is
 deterministic on one device, and CPU and CUDA agree on it within `1e-3` steps in cells where their
 burn counts agree.
+
+## Contract v2 additions (ADR-0029, engine 0.3.0)
+
+These are additive. Version 1 configs and requests are read exactly as before and give
+byte-identical rasters.
+
+### Config schema 2
+
+`schema_version: 2` replaces `time_step_s` with `step_s_per_m`, moves `wind_coefficient` into each
+fuel class, and adds `time_basis` and `calibrated_domain`:
+
+```yaml
+schema_version: 2
+model_version: "0.4-calibrated"
+time_basis: calibrated-0.4
+step_s_per_m: 0.2              # a run's step is step_s_per_m * cell_size_m seconds
+neighborhood: moore8
+max_ignition_probability: 0.95
+slope_coefficient: 1.5
+fuel_moisture_fraction: 1.0
+calibrated_domain:
+  wind_speed_ms: { min: 2, max: 12 }
+  cell_sizes_m: [30, 60]
+fuel_classes:
+  1: { name: grass, base_ignition: 0.45, burn_steps: 3, wind_coefficient: 0.11 }
+```
+
+The values above illustrate the shape; the calibrated ones come with model `0.4-calibrated`. A top-level
+`wind_coefficient` or `time_step_s` in schema 2 is an unknown key (exit 2).
+
+### Request schema 2
+
+`schema_version: 2` allows everything in version 1, plus:
+
+| Field | Type | Rules |
+|-------|------|-------|
+| `max_steps` | integer | 1 to 50,000 (schema maximum, exit 2 above it); the operator cap `--max-steps` (default 1,000) still applies (exit 4) |
+| `horizons_min` | array of integers, optional | 1 to 6 values, each at least 1, strictly increasing, and each within the run: `minutes × 60 ≤ max_steps × time_step_s` (exit 2 otherwise) |
+
+A version 1 request with `max_steps` above 1,000 is exit 2 when the operator cap allows it, and exit
+4 as before when it does not.
+
+### Outputs and manifest
+
+- For each horizon, `burn_probability_<minutes>min.tif`: float32, the landscape grid, the fraction of
+  members in which the cell ignited by the last step within the horizon (`docs/model/spread-model.md`,
+  "Output").
+- `run_manifest.json` gains, for every run:
+
+  | Field | Meaning |
+  |-------|---------|
+  | `model_version` | The config's model version |
+  | `time_step_s` | Seconds per step for this run: `time_step_s` of a schema 1 config, `step_s_per_m × cell_size_m` for schema 2 |
+  | `time_basis` | What the time is based on: `approximate-grass-12s` for schema 1 (ADR-0023), the config's `time_basis` for schema 2 |
+  | `outside_calibrated_domain` | `true` when the wind is outside `calibrated_domain.wind_speed_ms` or the cell size is not in `cell_sizes_m`; always `true` for schema 1 |
+  | `horizons` | Only when horizons were requested: `[{"minutes": 180, "file": "burn_probability_180min.tif"}, ...]` |
+
+  `outputs` lists every file written, horizon files included. The manifest's `schema_version` stays 1:
+  the new fields are additive.
 
 ## Compatibility rules
 

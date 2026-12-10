@@ -64,11 +64,19 @@ Request parse_request(const std::string& json_text, const Limits& limits) {
         invalid(std::string("not valid JSON: ") + e.what());
     }
 
-    only_keys(root, {"schema_version", "ignition", "wind", "ensemble", "max_steps"}, "");
+    if (!root.is_object()) invalid("'request' must be an object");
     const json& version = object_field(root, "schema_version", "");
-    if (!version.is_number_integer() || version.get<std::int64_t>() != 1) invalid("schema_version must be 1");
-
+    if (!version.is_number_integer() || (version.get<std::int64_t>() != 1 && version.get<std::int64_t>() != 2)) {
+        invalid("schema_version must be 1 or 2");
+    }
     Request r;
+    r.schema_version = static_cast<int>(version.get<std::int64_t>());
+    if (r.schema_version == 1) {
+        only_keys(root, {"schema_version", "ignition", "wind", "ensemble", "max_steps"}, "");
+    } else {
+        only_keys(root, {"schema_version", "ignition", "wind", "ensemble", "max_steps", "horizons_min"}, "");
+    }
+
     const json& ignition = object_field(root, "ignition", "");
     only_keys(ignition, {"row", "col"}, "ignition.");
     const std::int64_t row = integer(ignition, "row", "ignition.");
@@ -103,11 +111,35 @@ Request parse_request(const std::string& json_text, const Limits& limits) {
 
     const std::int64_t steps = integer(root, "max_steps", "");
     if (steps < 1) invalid("'max_steps' must be at least 1");
+    // Schema 2: above the schema maximum is invalid whatever the operator cap is.
+    if (r.schema_version == 2 && steps > kSchemaMaxSteps) {
+        invalid("'max_steps' must be at most " + std::to_string(kSchemaMaxSteps));
+    }
     if (steps > limits.max_steps) {
         fail(ExitCode::kLimitExceeded, "request: 'max_steps' " + std::to_string(steps) +
                                            " exceeds the limit of " + std::to_string(limits.max_steps));
     }
+    // Schema 1 keeps its order (the cap first, as before ADR-0029); above 1,000 it needs schema 2.
+    if (r.schema_version == 1 && steps > kSchema1MaxSteps) {
+        invalid("'max_steps' above " + std::to_string(kSchema1MaxSteps) + " needs schema_version 2");
+    }
     r.max_steps = static_cast<int>(steps);
+
+    if (auto it = root.find("horizons_min"); it != root.end()) {
+        const json& horizons = *it;
+        if (!horizons.is_array() || horizons.empty() || horizons.size() > kMaxHorizons) {
+            invalid("'horizons_min' must be a list of 1 to " + std::to_string(kMaxHorizons) + " integers");
+        }
+        for (const json& item : horizons) {
+            if (!item.is_number_integer()) invalid("'horizons_min' must hold integers");
+            const std::int64_t minutes = item.get<std::int64_t>();
+            if (minutes < 1 || minutes > INT32_MAX) invalid("'horizons_min' values must be at least 1");
+            if (!r.horizons_min.empty() && minutes <= r.horizons_min.back()) {
+                invalid("'horizons_min' must be strictly increasing");
+            }
+            r.horizons_min.push_back(static_cast<int>(minutes));
+        }
+    }
 
     r.echo = root;
     return r;

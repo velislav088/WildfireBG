@@ -13,6 +13,8 @@
 // their draw could never ignite anything. Only burning cells are visited each step.
 
 #include <algorithm>
+#include <climits>
+#include <cmath>
 
 #include "precompute.hpp"
 #include "wildfire/engine.hpp"
@@ -47,7 +49,8 @@ struct MemberState {
 // Runs member `member`; afterwards state.touched lists every cell that burned.
 void run_member(const ModelConfig& c, const Landscape& l, const Request& r, const Precomputed& pre,
                 std::uint64_t member, MemberState& s, VisitOrder order,
-                std::vector<std::uint64_t>* arrival_sums = nullptr) {
+                std::vector<std::uint64_t>* arrival_sums = nullptr,
+                std::vector<std::vector<std::uint32_t>>* horizon_counts = nullptr) {
     const std::uint64_t member_seed = derive_seed(r.seed, member);
     const int rows = l.rows;
     const int cols = l.cols;
@@ -59,6 +62,10 @@ void run_member(const ModelConfig& c, const Landscape& l, const Request& r, cons
         c.fuel_classes[l.fuel[static_cast<std::size_t>(start)]].burn_steps;
     s.burning.push_back(start);
     s.touched.push_back(start);
+    // The ignition cell burns from step 0, within every horizon.
+    if (horizon_counts) {
+        for (auto& counts : *horizon_counts) ++counts[static_cast<std::size_t>(start)];
+    }
 
     for (int t = 1; t <= r.max_steps && !s.burning.empty(); ++t) {
         // 1. Countdown. Keeps the list sorted.
@@ -89,7 +96,8 @@ void run_member(const ModelConfig& c, const Landscape& l, const Request& r, cons
                 const auto ju = static_cast<std::size_t>(j);
                 if (s.status[ju] != kUnburned) continue;
                 const double tan_s = slope_tan(elevation_i, l.elevation[ju], pre.distance[n]);
-                const double p = ignition_probability(pre.base_times_moisture[l.fuel[ju]], 1.0, pre.wind[n],
+                const std::uint8_t fuel_j = l.fuel[ju];
+                const double p = ignition_probability(pre.base_times_moisture[fuel_j], 1.0, pre.wind[fuel_j][n],
                                                       slope_factor(c.slope_coefficient, tan_s),
                                                       c.max_ignition_probability);
                 if (p <= 0.0) continue;  // cannot ignite: no draw needed
@@ -109,6 +117,11 @@ void run_member(const ModelConfig& c, const Landscape& l, const Request& r, cons
                 s.countdown[ju] = c.fuel_classes[l.fuel[ju]].burn_steps;
                 s.touched.push_back(j);
                 if (arrival_sums) (*arrival_sums)[ju] += static_cast<std::uint64_t>(t);
+                if (horizon_counts) {
+                    for (std::size_t h = 0; h < horizon_counts->size(); ++h) {
+                        if (t <= r.horizon_steps[h]) ++(*horizon_counts)[h][ju];
+                    }
+                }
             }
             s.next_burning.clear();
             std::merge(s.burning.begin(), s.burning.end(), s.ignited.begin(), s.ignited.end(),
@@ -135,24 +148,38 @@ EnsembleResult run_ensemble_cpu(const ModelConfig& config, const Landscape& land
     EnsembleResult result;
     result.burn_counts.assign(cells, 0);
     result.arrival_step_sums.assign(cells, 0);
+    result.horizon_counts.assign(request.horizon_steps.size(), std::vector<std::uint32_t>(cells, 0));
     const Precomputed pre = precompute(config, landscape, request);
     MemberState state(cells);
     for (int k = 0; k < request.ensemble_size; ++k) {
         state.reset();
         run_member(config, landscape, request, pre, static_cast<std::uint64_t>(k), state,
-                   VisitOrder::kRowMajor, &result.arrival_step_sums);
+                   VisitOrder::kRowMajor, &result.arrival_step_sums, &result.horizon_counts);
         for (std::int64_t idx : state.touched) ++result.burn_counts[static_cast<std::size_t>(idx)];
         ++result.members_completed;
     }
     return result;
 }
 
-std::vector<float> burn_probability(const EnsembleResult& result, int ensemble_size) {
-    std::vector<float> p(result.burn_counts.size());
+std::vector<float> member_fraction(const std::vector<std::uint32_t>& counts, int ensemble_size) {
+    std::vector<float> p(counts.size());
     const double n = static_cast<double>(ensemble_size);
-    for (std::size_t i = 0; i < p.size(); ++i)
-        p[i] = static_cast<float>(static_cast<double>(result.burn_counts[i]) / n);
+    for (std::size_t i = 0; i < p.size(); ++i) p[i] = static_cast<float>(static_cast<double>(counts[i]) / n);
     return p;
+}
+
+std::vector<float> burn_probability(const EnsembleResult& result, int ensemble_size) {
+    return member_fraction(result.burn_counts, ensemble_size);
+}
+
+int horizon_step_limit(int minutes, double time_step_s) {
+    // Start from the quotient, then step until t * dt <= limit < (t + 1) * dt holds exactly in
+    // double: a step of 6.000000000000001 s must not keep a step that ends after the horizon.
+    const double limit = static_cast<double>(minutes) * 60.0;
+    double t = std::floor(limit / time_step_s);
+    while (t > 0.0 && t * time_step_s > limit) t -= 1.0;
+    while ((t + 1.0) * time_step_s <= limit) t += 1.0;
+    return t >= static_cast<double>(INT_MAX) ? INT_MAX : static_cast<int>(t);
 }
 
 std::vector<float> arrival_time_mean(const EnsembleResult& result) {
