@@ -8,7 +8,7 @@ skip when a dependency, device, fixture or opt-in setting is missing.
 
 | Kind | Definitions | What it verifies and where it runs |
 | --- | ---: | --- |
-| Engine unit, CPU (GoogleTest) | 80 | Checks spread, input validation, raster I/O, CLI behavior and determinism. Runs in CI job **Engine**. |
+| Engine unit, CPU (GoogleTest) | 81 | Checks spread, input validation, raster I/O, CLI behavior and determinism. Runs in CI job **Engine**. |
 | Engine unit, GPU (GoogleTest) | 9 | Checks CUDA device reporting, determinism, batching, memory and arrival recording. Runs in **GPU tests** on the self-hosted runner. |
 | CPU-versus-GPU equivalence (GoogleTest) | 7 | Compares burn probabilities and arrival outputs across seeds and landscapes. Part of the 16 GPU GoogleTest definitions in **GPU tests**. |
 | API (pytest) | 200 | Checks the HTTP contract, input limits, queue rules, worker behavior and outputs. Runs in **API**. |
