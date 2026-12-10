@@ -176,8 +176,8 @@ class Queue:
         waits so that a GPU worker is first). ``landscapes``: only runs for these landscape ids
         (None means any, an empty list means none). A claim sets the lease, counts the attempt
         and records the worker (ADR-0019). ``model_version``: the worker's model. Only runs
-        pinned to it, or not pinned at all, are taken; the version is declared to the database,
-        whose trigger refuses any other start (ADR-0029). None takes unpinned runs only.
+        pinned to it are taken; the version is declared to the database, whose trigger refuses
+        any other start (ADR-0029). None takes only unpinned runs, as code before the fence did.
         """
         with self.connect() as conn:
             if model_version is not None:
@@ -199,7 +199,7 @@ class Queue:
                 WHERE id = (SELECT id FROM runs WHERE state = 'queued'
                     AND queued_at <= CURRENT_TIMESTAMP - %s * interval '1 second'
                     AND (%s::text[] IS NULL OR request->>'landscape_id' = ANY(%s::text[]))
-                    AND (model_version IS NULL OR model_version = %s)
+                    AND model_version IS NOT DISTINCT FROM %s
                     ORDER BY created_at, id FOR UPDATE SKIP LOCKED LIMIT 1)
                 RETURNING *""",
                 (
@@ -215,32 +215,40 @@ class Queue:
                 ),
             ).fetchone()
 
-    def report_model(self, instance_id: str, model_version: str) -> None:
-        """Record that this worker process is alive and computes ``model_version`` (ADR-0029).
+    def report_model(
+        self, instance_id: str, model_version: str, landscapes: list[str] | None = None
+    ) -> None:
+        """Record that this worker process is alive, computes ``model_version`` and can serve
+        ``landscapes`` (None: any) (ADR-0029).
 
         Every worker reports, with or without a public name. Reports older than a day are
         deleted on the way, so the table holds only recent processes.
         """
         with self.connect() as conn:
             conn.execute(
-                """INSERT INTO worker_models (instance_id, model_version, last_seen_at)
-                VALUES (%s, %s, clock_timestamp()) ON CONFLICT (instance_id) DO UPDATE
-                SET model_version = EXCLUDED.model_version, last_seen_at = EXCLUDED.last_seen_at""",
-                (instance_id, model_version),
+                """INSERT INTO worker_models (instance_id, model_version, landscapes, last_seen_at)
+                VALUES (%s, %s, %s, clock_timestamp()) ON CONFLICT (instance_id) DO UPDATE
+                SET model_version = EXCLUDED.model_version, landscapes = EXCLUDED.landscapes,
+                last_seen_at = EXCLUDED.last_seen_at""",
+                (instance_id, model_version, landscapes),
             )
             conn.execute(
                 "DELETE FROM worker_models"
                 " WHERE last_seen_at < clock_timestamp() - interval '1 day'"
             )
 
-    def capable_worker_seen(self, model_version: str, within_s: float = 45) -> bool:
-        """True when a worker of ``model_version`` reported within the last ``within_s`` seconds."""
+    def capable_worker_seen(
+        self, model_version: str, landscape_id: str | None = None, within_s: float = 45
+    ) -> bool:
+        """True when a worker of ``model_version`` that serves ``landscape_id`` (None: any
+        landscape) reported within the last ``within_s`` seconds."""
         with self.connect() as conn:
             return (
                 conn.execute(
                     """SELECT 1 FROM worker_models WHERE model_version = %s
+                    AND (%s::text IS NULL OR landscapes IS NULL OR %s::text = ANY(landscapes))
                     AND last_seen_at > clock_timestamp() - %s * interval '1 second' LIMIT 1""",
-                    (model_version, within_s),
+                    (model_version, landscape_id, landscape_id, within_s),
                 ).fetchone()
                 is not None
             )
@@ -248,7 +256,8 @@ class Queue:
     def fail_stale_queued(self, deadline_s: float) -> int:
         """Fail runs queued (or requeued) for longer than ``deadline_s``: none waits for ever.
 
-        Each is logged as ``run_unclaimed`` with its id only. Returns the number failed.
+        Only the API calls this, so the deadline is set in one place. Each run is logged as
+        ``run_unclaimed`` with its id only. Returns the number failed.
         """
         error = ApiError(
             code=ErrorCode.service_unavailable, message="No worker could take this run"

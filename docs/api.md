@@ -25,13 +25,15 @@ Changing this contract needs an ADR and maintainer approval.
 - When `WILDFIRE_MAX_QUEUED_RUNS` runs are queued (default 100), `POST /v1/runs`
   returns `503 service_unavailable` with `Retry-After: 60`.
 - Each run is pinned to the model version of the API's engine config (ADR-0029). When no
-  worker of that model version has reported in the last 45 seconds, `POST /v1/runs`
-  returns `503 service_unavailable` with `Retry-After: 60` and the message "No worker can
-  take this run". `WILDFIRE_REQUIRE_CAPABLE_WORKER=false` turns this check off, for setups
-  without workers such as tests.
-- A run that stays `queued` for `WILDFIRE_QUEUED_DEADLINE_S` (default 1,800 seconds,
-  counted from when it was last queued) becomes `failed` with error code
-  `service_unavailable` and the message "No worker could take this run".
+  worker of that model version that serves the requested landscape has reported in the last
+  45 seconds, `POST /v1/runs` returns `503 service_unavailable` with `Retry-After: 60` and
+  the message "No worker can take this run". An unknown landscape is still
+  `404 landscape_not_found`. `WILDFIRE_REQUIRE_CAPABLE_WORKER=false` turns this check off,
+  for setups without workers such as tests.
+- A run still `queued` after `WILDFIRE_QUEUED_DEADLINE_S` (default 1,800 seconds, counted
+  from when it was last queued) becomes `failed`, with error code `service_unavailable`
+  and the message "No worker could take this run", as soon as the API looks at it again:
+  a status request for that run, or any new submission.
 - OpenAPI lists the shared error response model for `404`, `409`, `422`,
   `429` and `503`. The error code identifies the cause.
 

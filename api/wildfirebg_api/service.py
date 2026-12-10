@@ -80,17 +80,6 @@ class Service:
             prior = self.queue.replay(payload, idempotency_key)
             if prior is not None:
                 return self._submission(prior)
-        # Fail runs nobody took, so a stuck run never counts against the queue cap for ever.
-        self.queue.fail_stale_queued(self.settings.queued_deadline_s)
-        if self.settings.require_capable_worker and not self.queue.capable_worker_seen(
-            self.model_version
-        ):
-            raise DomainError(
-                ErrorCode.service_unavailable,
-                503,
-                "No worker can take this run",
-                retry_after=QUEUE_FULL_RETRY_AFTER_S,
-            )
         if request.seed is not None and self.settings.environment != "development":
             raise DomainError(ErrorCode.invalid_request, 422, "Client seed requires development")
         if request.ensemble_size > self.settings.max_ensemble:
@@ -99,6 +88,17 @@ class Service:
         if max(landscape.info.rows, landscape.info.cols) > self.settings.max_grid_cells:
             raise DomainError(ErrorCode.limit_exceeded, 422)
         cell = landscape.cell(request.ignition)
+        # Fail runs nobody took, so a stuck run never counts against the queue cap for ever.
+        self.queue.fail_stale_queued(self.settings.queued_deadline_s)
+        if self.settings.require_capable_worker and not self.queue.capable_worker_seen(
+            self.model_version, request.landscape_id
+        ):
+            raise DomainError(
+                ErrorCode.service_unavailable,
+                503,
+                "No worker can take this run",
+                retry_after=QUEUE_FULL_RETRY_AFTER_S,
+            )
         seed = request.seed if request.seed is not None else secrets.randbits(64)
         engine_request = {
             "schema_version": 1,
@@ -130,6 +130,12 @@ class Service:
 
     def metadata(self, run_id: str) -> RunMetadata:
         run = self.queue.get(run_id)
+        # A client polling a run that no worker takes sees it fail at the deadline, even when
+        # nobody submits anything else.
+        if run["state"] == "queued" and self.queue.fail_stale_queued(
+            self.settings.queued_deadline_s
+        ):
+            run = self.queue.get(run_id)
         # Never pass the internal runs.worker through the public model.
         run["worker"] = run["public_worker"]
         if run["state"] != "queued":

@@ -126,7 +126,9 @@ class Worker:
 
     def announce(self) -> None:
         try:
-            self.queue.report_model(self.instance_id, self.model_version)
+            self.queue.report_model(
+                self.instance_id, self.model_version, self.servable_landscapes()
+            )
         except Exception:
             logger.warning(json.dumps({"event": "worker_model_report_failed"}))
         if not self.settings.worker_public_name:
@@ -224,7 +226,6 @@ class Worker:
 
     def once(self) -> bool:
         self.queue.requeue_expired(self.settings.max_attempts)
-        self.queue.fail_stale_queued(self.settings.queued_deadline_s)
         self.sweep_retention()
         run = self.queue.claim(
             lease_seconds=self.settings.lease_seconds,

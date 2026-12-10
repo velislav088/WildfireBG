@@ -34,7 +34,7 @@ def test_repository_config_has_model_version() -> None:
 
 
 def submit(queue: Any, model_version: str | None = None) -> str:
-    request = {"landscape_id": "synthetic-01", "max_steps": 20}
+    request = {"landscape_id": "synthetic-01", "max_steps": 20, "ensemble_size": 5}
     row = queue.submit(
         request, {"schema_version": 1}, 7, "203.0.113.9", 1000, model_version=model_version
     )
@@ -83,11 +83,30 @@ def test_claim_without_version_takes_only_legacy_runs(queue: Any) -> None:
     assert state(queue, pinned) == "queued"
 
 
-def test_legacy_run_claimable_by_any_worker(queue: Any) -> None:
-    first = submit(queue)
-    second = submit(queue)
-    assert queue.claim(model_version="m1")["id"] == first
-    assert queue.claim()["id"] == second
+def test_unpinned_run_only_for_workers_without_a_version(queue: Any) -> None:
+    run_id = submit(queue)
+    assert queue.claim(model_version="m1") is None
+    with pytest.raises(psycopg.Error) as refused, queue.connect() as conn:
+        conn.execute("SELECT set_config('wildfire.worker_model_version', 'm1', true)")
+        conn.execute("UPDATE runs SET state = 'running' WHERE id = %s", (run_id,))
+    assert refused.value.sqlstate == "WF001"
+    assert queue.claim()["id"] == run_id
+
+
+def test_migration_pins_live_runs_to_the_model_before_the_fence(queue: Any) -> None:
+    queued, running, finished = submit(queue), submit(queue), submit(queue)
+    with queue.connect() as conn:
+        conn.execute("UPDATE runs SET state = 'running' WHERE id = %s", (running,))
+        conn.execute("UPDATE runs SET state = 'succeeded' WHERE id = %s", (finished,))
+        conn.execute("ALTER TABLE runs DROP COLUMN model_version")
+    queue.migrate()
+    pinned = {run_id: queue.get(run_id)["model_version"] for run_id in (queued, running, finished)}
+    # The literal in migration 0007 is the model that existed before the fence, for ever.
+    assert pinned == {queued: "0.3-provisional", running: "0.3-provisional", finished: None}
+    # The migration runs at every start; later unpinned rows are not pinned again.
+    later = submit(queue)
+    queue.migrate()
+    assert queue.get(later)["model_version"] is None
 
 
 def test_migration_runs_twice(queue: Any) -> None:
@@ -107,13 +126,17 @@ def age_queued(queue: Any, run_id: str, minutes: int, created_minutes: int | Non
 
 
 def test_report_model_and_capable_worker_seen(queue: Any) -> None:
-    queue.report_model("i1", "m1")
+    queue.report_model("i1", "m1", ["synthetic-01"])
     assert queue.capable_worker_seen("m1")
+    assert queue.capable_worker_seen("m1", "synthetic-01")
+    assert not queue.capable_worker_seen("m1", "kresna-2017")
     assert not queue.capable_worker_seen("m2")
     assert not queue.capable_worker_seen("m1", within_s=0)
-    queue.report_model("i1", "m2")
-    assert queue.capable_worker_seen("m2")
+    queue.report_model("i1", "m2", [])
+    assert not queue.capable_worker_seen("m2", "synthetic-01")
     assert not queue.capable_worker_seen("m1")
+    queue.report_model("i2", "m2")
+    assert queue.capable_worker_seen("m2", "kresna-2017")
 
 
 def test_fail_stale_queued_fails_old_runs_only(queue: Any) -> None:
@@ -169,7 +192,12 @@ def test_submit_refused_when_no_capable_worker(tmp_path: Path, queue: Any, paylo
         assert refused.headers["Retry-After"] == "60"
         queue.report_model("i1", "m0")
         assert client.post("/v1/runs", json=payload).status_code == 503
-        queue.report_model("i2", "m1")
+        queue.report_model("i2", "m1", ["kresna-2017"])
+        assert client.post("/v1/runs", json=payload).status_code == 503
+        # An unknown landscape is still a 404, not a 503.
+        unknown = client.post("/v1/runs", json={**payload, "landscape_id": "nowhere"})
+        assert unknown.status_code == 404
+        queue.report_model("i2", "m1", ["synthetic-01"])
         accepted = client.post("/v1/runs", json=payload)
         assert accepted.status_code == 202
         assert queue.get(accepted.json()["id"])["model_version"] == "m1"
@@ -191,3 +219,27 @@ def test_worker_claims_with_its_model_version(tmp_path: Path, queue: Any, payloa
         assert state(queue, own) == "succeeded"
         assert state(queue, other) == "queued"
         assert not worker.once()
+
+
+def test_polling_a_stale_run_fails_it(tmp_path: Path, queue: Any, payload: Any) -> None:
+    client, _, _ = fence_app(tmp_path, queue)
+    with client:
+        queue.report_model("i1", "m1")
+        run_id = client.post("/v1/runs", json=payload).json()["id"]
+        assert client.get(f"/v1/runs/{run_id}").json()["state"] == "queued"
+        age_queued(queue, run_id, 31)
+        polled = client.get(f"/v1/runs/{run_id}").json()
+        assert polled["state"] == "failed"
+        assert polled["error"]["code"] == "service_unavailable"
+
+
+def test_worker_does_not_apply_the_deadline(tmp_path: Path, queue: Any) -> None:
+    from conftest import FakeEngine
+
+    from wildfirebg_api.worker import Worker
+
+    _, service, settings = fence_app(tmp_path, queue)
+    run_id = submit(queue, "m0")
+    age_queued(queue, run_id, 31)
+    Worker(queue, FakeEngine(), service.landscapes, settings).once()
+    assert state(queue, run_id) == "queued"

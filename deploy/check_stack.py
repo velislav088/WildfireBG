@@ -21,16 +21,23 @@ args = parser.parse_args()
 origin = args.origin
 
 
-def request(path: str, body: dict | None = None) -> bytes:
+def request(path: str, body: dict | None = None, wait_for_worker_s: float = 0) -> bytes:
+    """GET or POST ``path``. A new run may get 503 until the first worker reports (ADR-0029):
+    with ``wait_for_worker_s``, retry a 503 for that long."""
     data = json.dumps(body).encode() if body is not None else None
-    req = urllib.request.Request(
-        origin + path, data=data, headers={"Content-Type": "application/json"}
-    )
-    try:
-        with urllib.request.urlopen(req, timeout=15) as response:
-            return response.read()
-    except urllib.error.HTTPError as exc:
-        raise RuntimeError(f"HTTP {exc.code}: {exc.read().decode()}") from None
+    deadline = time.monotonic() + wait_for_worker_s
+    while True:
+        req = urllib.request.Request(
+            origin + path, data=data, headers={"Content-Type": "application/json"}
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=15) as response:
+                return response.read()
+        except urllib.error.HTTPError as exc:
+            if exc.code == 503 and time.monotonic() < deadline:
+                time.sleep(2)
+                continue
+            raise RuntimeError(f"HTTP {exc.code}: {exc.read().decode()}") from None
 
 
 assert b"<html" in request("/map").lower()
@@ -74,6 +81,7 @@ for landscape in landscapes:
                 "ensemble_size": 5,
                 "max_steps": 10,
             },
+            wait_for_worker_s=90,
         )
     )
     path = submitted["links"]["self"]

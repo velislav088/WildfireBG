@@ -66,7 +66,8 @@ class Settings:
     worker_claim_delay_s: float = field(
         default_factory=lambda: float(os.getenv("WILDFIRE_WORKER_CLAIM_DELAY_S", "0"))
     )
-    # A queued run that no worker has claimed for this long fails with service_unavailable.
+    # API only: a run still queued after this long fails with service_unavailable when the API
+    # next looks at it (a new submission, or a status request for it).
     queued_deadline_s: float = field(
         default_factory=lambda: float(os.getenv("WILDFIRE_QUEUED_DEADLINE_S", "1800"))
     )

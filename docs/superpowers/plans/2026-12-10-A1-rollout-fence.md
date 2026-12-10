@@ -25,19 +25,39 @@ accepted for a different model version, and make sure no run waits in the queue 
 - part 3: the calibration sweep and `calibration.md`;
 - part 4: API and web time, `horizon_min`, and GPU-only long runs.
 
+## Changed after review
+
+The first Codex review of PR #210 changed four decisions below; the code and tests follow this list.
+
+- **Symmetric fence.** A worker that declares a version starts only runs pinned to it; a worker
+  that declares nothing starts only unpinned runs. Trigger: `NEW.model_version IS DISTINCT FROM
+  NULLIF(current_setting('wildfire.worker_model_version', true), '')` raises `WF001`. Claim filter:
+  `model_version IS NOT DISTINCT FROM %s`.
+- **Live legacy runs are pinned once.** When migration 0007 adds the column, it sets
+  `model_version = '0.3-provisional'` on runs that are `queued` or `running`, the only model that
+  existed then. This matches the ADR, so the PR no longer deviates from it.
+- **Landscapes in presence.** `worker_models` has `landscapes text[]` (NULL: any).
+  `report_model(instance_id, model_version, landscapes=None)` and
+  `capable_worker_seen(model_version, landscape_id=None, within_s=45)`. The admission check runs
+  after landscape validation, so an unknown landscape is still a 404.
+- **The API alone applies the deadline**, on each submission and on a status request for a queued
+  run. Workers no longer call `fail_stale_queued`, so the setting lives in one place.
+- `deploy/check_stack.py` retries a 503 on its submission for up to 90 s while the first worker
+  reports.
+
 ## Global Constraints
 
 - Migrations are additive only; new file `api/migrations/0007_model_fence.sql`, idempotent like
   0006 (safe to run twice), appended to the list in `Queue.migrate`.
 - No new API error code. Use `service_unavailable` (HTTP 503, `Retry-After: 60`) at submission, and
   as the run's error code for the queue deadline.
-- Runs created before the migration have `model_version` NULL. Any worker may claim them, and the
-  30-minute deadline removes any that linger. This deviates slightly from the ADR: it says such runs
-  stay claimable "only by 0.3 workers". It is recorded in the PR.
+- Runs created before the migration have `model_version` NULL. (Superseded after review: see
+  "Changed after review" below.)
 - Logs never contain request bodies, seeds or connection strings (existing rule in `worker.py`).
 - Commit subjects: `type(scope): lowercase text`, at most 72 characters, no period, no AI attribution.
-- Tests run with `PG_BIN=C:/Users/Gigabyte/Projects/WildfireBG/api/.venv/postgres/pgsql/bin` and
-  `--basetemp` in the scratchpad. In a worktree, reinstall the API editable from that worktree first.
+- Tests run with `PG_BIN` set to a PostgreSQL 16 `bin` folder and `--basetemp` in a scratch folder.
+  In a worktree, install the API editable from that worktree first: a shared virtual environment
+  loads the migrations of whichever checkout it was installed from.
 
 ## Review Focus
 

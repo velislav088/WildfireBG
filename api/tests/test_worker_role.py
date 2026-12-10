@@ -104,7 +104,8 @@ def test_worker_role_processes_and_expires_runs(
         np.ones((4, 4), dtype="uint8"),
     )
     request = {"landscape_id": "synthetic-01", "ensemble_size": 1}
-    expired_id = owner.submit(request, {}, 1, "test", 10)["id"]
+    pin = {"model_version": "0.1-provisional"}
+    expired_id = owner.submit(request, {}, 1, "test", 10, **pin)["id"]
     assert owner.finish(
         owner.claim(model_version="0.1-provisional"), None, {"run_manifest.json": b"old output"}
     )
@@ -113,7 +114,7 @@ def test_worker_role_processes_and_expires_runs(
             "UPDATE runs SET finished_at = now() - interval '2 hours' WHERE id = %s",
             (expired_id,),
         )
-    run_id = owner.submit(request, {}, 2, "test", 10, idempotency_key="test-key")["id"]
+    run_id = owner.submit(request, {}, 2, "test", 10, idempotency_key="test-key", **pin)["id"]
     settings = Settings(
         database_url=worker_queue.database_url,
         landscapes_dir=landscapes,
@@ -125,7 +126,10 @@ def test_worker_role_processes_and_expires_runs(
         engine_config=config,
     )
     engine = HeartbeatProbe(owner, run_id)
-    assert Worker(worker_queue, engine, Landscapes(landscapes), settings).once()
+    worker = Worker(worker_queue, engine, Landscapes(landscapes), settings)
+    # The limited login records the worker's model and landscapes; the API reads them (ADR-0029).
+    assert owner.capable_worker_seen("0.1-provisional", "synthetic-01")
+    assert worker.once()
     assert engine.renewed
     finished = owner.get(run_id)
     assert (finished["state"], finished["worker"], finished["attempts"]) == (
@@ -141,7 +145,7 @@ def test_worker_role_processes_and_expires_runs(
     with worker_queue.connect() as conn:
         assert conn.execute("SELECT current_user").fetchone()["current_user"] == ROLE_NAME
     # The role claims with a delay and requeues an expired run, which both use queued_at.
-    requeued_id = owner.submit(request, {}, 3, "test", 10)["id"]
+    requeued_id = owner.submit(request, {}, 3, "test", 10, **pin)["id"]
     assert (
         worker_queue.claim(model_version="0.1-provisional", lease_seconds=60, claim_delay_s=3)
         is None

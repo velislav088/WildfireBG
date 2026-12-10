@@ -1,27 +1,37 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
 -- ADR-0029 rollout fence. A run is pinned to the model version the API accepted it for, and the
--- database refuses to start it on a worker that does not declare that same version. Worker code
--- cannot get around it: old workers never declare a version, so their claims of pinned runs fail.
--- Runs created before this migration have no version and stay claimable by any worker; the queue
--- deadline removes any that linger. Safe to apply more than once.
+-- database starts it only on a worker that declares that same version. The rule is symmetric:
+-- a worker that declares a version starts only runs pinned to it, and a worker that declares
+-- nothing (code older than this migration) starts only unpinned runs. Safe to apply more than once.
 
-ALTER TABLE runs ADD COLUMN IF NOT EXISTS model_version text;
+DO $migration$
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns
+                   WHERE table_schema = current_schema() AND table_name = 'runs'
+                   AND column_name = 'model_version') THEN
+        ALTER TABLE runs ADD COLUMN model_version text;
+        -- Runs still waiting or computing when the fence arrives were accepted for the only model
+        -- that existed then. This literal is that model and must never change with the config.
+        UPDATE runs SET model_version = '0.3-provisional' WHERE state IN ('queued', 'running');
+    END IF;
+END;
+$migration$;
 
--- Every worker reports its model here, named or not, so the API can refuse a run no live worker
--- could take. Rows older than a day are deleted by the next report.
+-- Every worker reports its model, and the landscapes it can serve (NULL: any), so the API can
+-- refuse a run no live worker could take. Reports older than a day are deleted by the next one.
 CREATE TABLE IF NOT EXISTS worker_models (
     instance_id text PRIMARY KEY,
     model_version text NOT NULL,
+    landscapes text[],
     last_seen_at timestamptz NOT NULL
 );
 
 CREATE OR REPLACE FUNCTION runs_claim_fence() RETURNS trigger
 LANGUAGE plpgsql AS $fence$
 DECLARE
-    declared text := current_setting('wildfire.worker_model_version', true);
+    declared text := NULLIF(current_setting('wildfire.worker_model_version', true), '');
 BEGIN
-    IF NEW.model_version IS NOT NULL
-       AND (declared IS NULL OR declared = '' OR declared <> NEW.model_version) THEN
+    IF NEW.model_version IS DISTINCT FROM declared THEN
         RAISE EXCEPTION 'worker model version does not match the run'
             USING ERRCODE = 'WF001';
     END IF;
