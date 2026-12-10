@@ -3,6 +3,9 @@
 - **Status:** Accepted on 10 December 2026 by the maintainer (WIL-153), after three Codex reviews on
   PR #209. He had accepted the first version that morning, before the reviews; the reviews changed
   what he accepted, so the revised version went back to him. The changes are listed at the end.
+  **Amendment 1** (burn duration fitted per fuel class) and **Amendment 2** (slope coefficient per
+  fuel class), both at the end, were accepted on 11 December 2026 by the maintainer (WIL-153), after
+  three and one Codex reviews on PR #212.
 - **Date:** 2026-12-10
 - **Deciders:** velislav088 accepts or rejects. Prepared by Claude Code.
 - **Amends:** ADR-0023 (the approximate 12-second scale) and ADR-0024 (the API stays in
@@ -50,8 +53,9 @@ fires and choose the step length that matches. Rejected as the main method: one 
 or two numbers. Fitting to Кресна would also use up A2, which is then no longer an independent test.
 
 **T3. Calibrate the model to published rate-of-spread models (recommended).** Fix the step length per
-metre of cell. Fit, per fuel class, `base_ignition` and a wind coefficient, then one
-`slope_coefficient` for the whole model. The goal: the model's head-fire speed over a stated range
+metre of cell. Fit, per fuel class, `base_ignition`, a wind coefficient and, since Amendment 1,
+`burn_steps`, then one `slope_coefficient` for the whole model (since Amendment 2, one per class,
+fitted with the others). The goal: the model's head-fire speed over a stated range
 of wind and slope matches a published surface-fire model for that fuel, within a stated bound.
 
 - **Shrub, forest and cropland:** Rothermel's surface fire spread model (Rothermel, 1972, USDA Forest
@@ -86,18 +90,19 @@ equivalence tests six weeks before the feature freeze. It goes in the report as 
      as "above the cutoff", are not fitted, and lie outside the calibrated domain (item 4). The app and the
      report say that very fast grass fires on slopes are under-predicted.
    - **Steps this needs:** 12 hours are 7,200 steps, and 48 hours are 28,800 steps.
-   - **Side effect:** `burn_steps` (how long a cell burns) also scales with the cell size. It is not
-     calibrated, and this is stated as a limitation.
+   - **Burn duration:** a cell burns for `burn_steps` steps, so for `burn_steps × time_step_s` seconds,
+     which grows with the cell size. Amendment 1 fits `burn_steps` per class and explains why this
+     growth is intended.
 
    The value and its reason go into `spread-model.md`.
-2. **Each fuel class names its reference model** in `config/spread_model.yaml`. The candidates below
-   are decided in A1, with the reason for each:
+2. **Each fuel class names its reference model** in `config/spread_model.yaml`. Decided in A1
+   (Amendment 1 gives the reasons):
 
-   | Class | Candidate reference model |
+   | Class | Reference model |
    |---|---|
-   | grass | Cheney 1998, and Scott & Burgan GR2 |
+   | grass | Cheney 1998; Scott & Burgan GR2 is reported as a cross-check, not fitted |
    | shrub | Scott & Burgan SH2 |
-   | forest | Scott & Burgan TL3 or TU1, the timber litter or understory type closest to Bulgarian oak and pine stands |
+   | forest | Scott & Burgan TU1, under the reference stand of item 3 (sheltered) |
    | cropland_low | Scott & Burgan GR1 |
 
 3. **One wind reference: the 10 m open wind.** Requests, wind series, ERA5 and weather forecasts all
@@ -113,7 +118,8 @@ equivalence tests six weeks before the feature freeze. It goes in the report as 
      stands in for it. That understates the wind above a tall canopy, and this is stated as a
      limitation.
    - **The wind coefficient becomes one per fuel class** (`wind_coefficient` moves into `fuel_classes`).
-     A single coefficient cannot fit a sheltered forest floor and open grass at once.
+     A single coefficient cannot fit a sheltered forest floor and open grass at once. Amendment 2 does
+     the same for the slope coefficient.
 4. **One stated fuel moisture scenario, and a stated domain.**
    - **Moisture:** Scott and Burgan's scenario D1L1, very dry: dead 1-h, 10-h and 100-h fuels at 3, 4
      and 5 %, live herbaceous 30 % (fully cured) and live woody 60 %. For Cheney: grass 100 % cured,
@@ -323,7 +329,8 @@ equivalence tests six weeks before the feature freeze. It goes in the report as 
     the homelab GPU is used.
 - **Risk:**
   - The cellular model may fail the bound for some fuel. Then A1 stops and the maintainer decides.
-    The fallback is to ship time only for the classes that pass.
+    The fallback is to ship time only for the classes that pass. Amendment 1 removes the failure that
+    the first feasibility check found.
   - Results of the demo landscapes change. The report and the deck are updated in Phase D (WIL-165).
   - Longer API runs use more GPU time per request. The 12-hour cap depends on A1's measurement.
   - **The speed cutoff (item 1):** grass running fast up a slope in strong wind is under-predicted. This
@@ -331,7 +338,7 @@ equivalence tests six weeks before the feature freeze. It goes in the report as 
 - **Compatibility and rollout:**
   - **Versions:** requests that use `wind_series`, `horizons_min` or more than 1,000 steps are
     request `schema_version: 2`. The config becomes `schema_version: 2` (`step_s_per_m`, wind
-    coefficient per class). The new engine accepts request versions 1 and 2. Version 1 requests give
+    coefficient per class, and since Amendment 2 slope coefficient per class). The new engine accepts request versions 1 and 2. Version 1 requests give
     the same rasters as before, except where the new calibration changes the numbers. Config files
     are deployed with the engine image, never on their own.
   - **Old workers and old models.** An old worker would claim a new run and fail it, and request
@@ -398,3 +405,220 @@ equivalence tests six weeks before the feature freeze. It goes in the report as 
 
 Accepted on 10 December 2026. A1 (WIL-154) starts at once with the small release of the rollout
 fence; A3 (WIL-155) follows.
+
+## Amendment 1 (10 December 2026): burn duration fitted per fuel class
+
+**Status:** accepted on 11 December 2026 by the maintainer (WIL-153). He approved the change on
+10 December, and Codex reviewed the text three times on PR #212.
+
+### Why
+
+Before the sweep, A1 measured how slowly the model can spread with today's `burn_steps`.
+- **Setup:** flat ground, 30 m cells, 6 s steps, 200 members.
+- **Steps of `base_ignition`:** 0.005 to 0.02 near the value below which the fire dies out in most
+  members. There the median front of item 5 stops.
+- **Wind:** calm air, and for grass and forest also `wind_coefficient × V` = 0.6.
+- **Targets:** at 10 m wind of 2 to 12 m/s and moisture D1L1, computed with the equations and fuel
+  tables of the BehavePlus engine (firelab/behave), with the wind conversion of item 3.
+
+The table gives the slowest advancing spread observed. It is not a proven minimum.
+
+| Class | `burn_steps` today | Slowest advancing spread observed | Target |
+|---|---|---|---|
+| cropland_low (GR1) | 2 | about 45 m/min (`base_ignition` 0.26, calm; 47 % of members had not reached 5 cells by the end of the 6-minute run) | 1.4 to 17 m/min |
+| grass (Cheney) | 3 | about 30 m/min (0.14, calm; 48 % had not reached 5 cells by the end of the run) | 36 to 235 m/min |
+| shrub (SH2) | 5 | about 81 m/min (0.08, calm; not sampled with wind) | 0.9 to 7.4 m/min |
+| forest (TU1, sheltered) | 8 | about 32 m/min (0.035, `k` = 0.6) | 0.22 to 1.24 m/min |
+
+- **Cropland, shrub and forest:** even the slowest observed spread is above the class's *fastest*
+  target, by 2.7 to 25 times. So no fit of `base_ignition` and wind coefficient was found that could
+  pass the bound of item 5.
+- **Why:** a cell that ignites its neighbours for only a few steps either passes the fire on quickly or
+  lets it die.
+- **Grass:** the slowest observed spread is near the 2 m/s target, but only where about half the
+  members had not reached 5 cells by the end of the run. There a change of 0.01 in `base_ignition` changes the speed almost four times, and wind
+  of `k` = 0.6 more than quintuples it.
+
+With longer `burn_steps` the model spreads at about 6 × `base_ignition` cells per step on flat ground
+without wind, in the low-probability range sampled, and the fire survives. With `burn_steps` 1,000 and `base_ignition` 0.0005 it spread at
+0.9 m/min, and 97.5 % of members reached 5 cells. A first shrub run with `burn_steps` 1,500, before any
+fitting, gave 1.8 to 10 m/min against targets of 0.9 to 7.4 m/min.
+
+### Decision
+
+1. **`burn_steps` is fitted per class,** together with `base_ignition` and the wind coefficient.
+   - **Physical reading:** on a grid of 30 m cells, a cell must keep burning while the real front
+     crosses it, so a cell's burn time is the time the front takes to cross it. It is no longer the
+     flame residence time of the fuel.
+   - **Floor:** the crossing time at the class's slowest target in the domain. In steps it is
+     `60 / (v × step_s_per_m)`, with `v` that target in m/min. It is the same on every grid, so the
+     60 m check of item 5 still applies.
+   - **Fit, in this order, with nothing reconsidered afterwards:**
+     1. For each class, try `burn_steps` of 1, 2, 4, 8 and 16 times the floor. For each value, fit
+        `base_ignition` and the wind coefficient to the class's counted flat points. Check them with
+        the engine on those points on the 30 m grid. Keep the smallest `burn_steps` that passes the
+        bound. The smallest, because every burning cell costs work in every step.
+     2. With every class's three values fixed, fit the one `slope_coefficient` to all classes' counted
+        slope points. *(Replaced by Amendment 2: the slope coefficient is fitted per class in step 1.)*
+     3. Run the final check with the engine on every point, on the 30 m and the 60 m grid. It alone
+        decides pass or fail. A class that fails stops A1, as item 5 says. No other `burn_steps` is
+        tried after the slope fit.
+   - **Details:** search bounds, the objective (least squares in log speed; Amendment 2 changes it), seeds (one for fitting,
+     another for checking) and measurement windows are fixed in `scripts/data/calibrate_spread.py`
+     and stated in `calibration.md`.
+   - **Limit:** the config's limit of 100,000 steps stays.
+2. **Burn time grows with the cell size, by design.** It is `burn_steps × step_s_per_m × cell_size_m`
+   seconds, as the crossing time is. Item 1's old remark that this was an uncalibrated side effect is
+   replaced.
+3. **Reference models, decided in A1:**
+   - **Grass:** Cheney 1998, as already used (ADR-0023). GR2 is reported beside it as a cross-check,
+     and it is not fitted.
+   - **Shrub:** SH2, moderate load dry-climate shrub. **Cropland:** GR1, short sparse dry-climate
+     grass, for stubble and low crops.
+   - **Forest:** TU1, a low load timber understory of grass and shrub, under the sheltered reference
+     stand of item 3. TU1 assumes grass and shrub under the trees, which fits open, dry oak and pine
+     stands; TL3 assumes a closed conifer litter bed. Which of the two is closer to Bulgarian stands has
+     not been measured, and `calibration.md` states that. Both are surface fires, and TU1 at 0.22 to
+     1.24 m/min is the faster (TL3: 0.13 to 0.61 m/min).
+4. **Unchanged:** the step, the cutoff, the domain, the sweep points, the statistic, the pass bound
+   and the rule that A1 stops if a class fails.
+
+### Consequences
+
+- **Forest fires barely move.** TU1 under the reference stand, on flat ground, gives 13 to 75 m per
+  hour on a very dry day.
+  - **Faster real forest fires:** some spread as crown fires, which the model does not have. Others
+    are surface fires in heavier litter, other fuel structures or less shelter. Scott and Burgan have
+    other forest fuel models for those.
+  - **So:** a fast forest fire that the model misses is not automatically a crown-fire limitation.
+    The reference fuel or the stand may be wrong.
+  - **A2:** the back-test rules do not change. A2 tests whether forest spread at Кресна is
+    under-predicted, and the report says which explanation the evidence supports.
+- **Runs cost more.** A burning cell is processed in every step until it burns out, so long
+  `burn_steps` means more cells to process per step. For grass, the estimate is about ten times more
+  work per step. Memory does not grow: the state word and the frontier lists already have room for
+  every cell. A1's GTX 1660 measurement decides between the 12-hour and the 6-hour cap, as item 3 of
+  "What the maintainer is asked to accept" already provides. If even 6 hours breaks the timeout rule,
+  A1 stops and brings the numbers to the maintainer.
+- **`burn_steps` changes meaning** in `spread-model.md` and the config. It becomes how long a cell
+  can still ignite its neighbours, not how long the fuel flames. It is a fitted window, so it is not the
+  crossing time under every condition. A forest cell's window is at least about 138 minutes on a 30 m grid (the floor), but
+  at 12 m/s the front crosses the cell in about 24.
+- **Long windows act beyond uniform fuel and steady wind.**
+  - **Wind changes (A3):** a cell that ignited hours ago is still a source when the wind turns, so a
+    turned wind can light cells far behind the front.
+  - **Fuel boundaries:** the window belongs to the source cell, while the ignition probability
+    belongs to the target. A neighbour ignites within the window with probability
+    `1 − (1 − p_target)^(burn_steps_source − 1)`. So a grass cell, with a short window, may fail to
+    light forest, which has a small `p`. Surrounded by long-lived forest sources, forest spreads
+    reliably.
+  - **Checks:**
+    - A1 adds a fuel-boundary check to `calibration.md`: for grass to forest, forest to grass, grass to
+      shrub and shrub to forest, the share of members whose fire crosses a straight boundary, and the
+      speed after it.
+    - A3 adds a wind-change check.
+  - **Until those checks exist,** the calibration claims speed only on uniform fuel in steady wind, and
+    the app and the report say so.
+- **Earlier text:** the version of 10 December removed a claim that forest was off by "two orders of
+  magnitude", because no data supported it. The feasibility check above now measures that gap: a
+  slowest observed spread of about 32 m/min against targets of 0.22 to 1.24 m/min.
+
+## Amendment 2 (11 December 2026): slope coefficient per fuel class
+
+**Status:** accepted on 11 December 2026 by the maintainer (WIL-153). He approved the change on
+10 December, after the calibration run below, and Codex reviewed the text on PR #212.
+
+### Why
+
+A1's calibration ran on 10 December on the homelab GTX 1660, under Amendment 1.
+- **Flat ground:** every class passed step 1 of Amendment 1 with `burn_steps` at 4 times its floor:
+  grass 36, cropland 848, shrub 1,340, forest 5,528.
+- **Final check:** three classes failed, all on slope points. The fitted `slope_coefficient`, one for
+  all classes, was 1.5.
+
+| Class | Median / worst error, 30 m | Worst point |
+|---|---|---|
+| grass | 25 % / 55 % | 20°, 2 m/s: model 66, target 146 m/min |
+| shrub | 16 % / 84 % | 20°, 12 m/s: model 15.2, target 8.2 m/min |
+| forest | 10 % / 42 % (passes) | 20°, 12 m/s: model 2.25, target 1.58 m/min |
+| cropland_low | 20 % / 82 % | 20°, 12 m/s: model 34.3, target 18.8 m/min |
+
+The 60 m grid gave the same within one point.
+
+**Why one value cannot fit:**
+- **Grass:** its slope target follows McArthur's rule (item 5): the speed doubles with every 10° at
+  any wind.
+- **Shrub, forest and cropland:** Rothermel adds slope as a fixed amount of speed, `R0 × φs`. That
+  amount is large next to the flat speed in light wind and small in strong wind. SH2 at 20° is 1.9
+  times its flat speed at 2 m/s, but 1.1 times at 12 m/s.
+- **The model:** slope multiplies a neighbour's ignition probability by `exp(slope_coefficient × tan s)`,
+  so it changes the speed by a similar factor at every wind. Grass needs a large coefficient, and the
+  other classes a small one.
+
+**What was tried before this text,** using the speed tables measured in that run:
+1. **A coefficient per class, fitted alone,** with Amendment 1's `base_ignition` and wind coefficient
+   kept. Checked with the engine, grass passed. Shrub, forest and cropland still failed, with worst
+   errors of 57 %, 51 % and 69 %.
+2. **All three values fitted together** on all of the class's counted points, by least squares: the
+   table predicted cropland to miss the bound by 3 points (53 %).
+3. **All three together, with the objective of decision 3:** predicted to pass. The engine check
+   (checking seed, both grids) passed every class. The numbers are under Consequences.
+
+### Decision
+
+1. **`slope_coefficient` moves into each fuel class** in config schema 2, as `wind_coefficient` did.
+   - **Rule:** the target cell's class gives it, like `base_ignition` and the wind coefficient.
+   - **Schema 2:** a top-level `slope_coefficient` is an unknown key (exit 2). No schema 2 config has
+     been deployed, so its shape can still change.
+   - **Schema 1:** its single value is copied into every class, and its rasters stay byte-identical.
+   - **Engine:** PR #213.
+2. **Amendment 1's fit order becomes:**
+   1. For each class, try `burn_steps` of 1, 2, 4, 8 and 16 times the floor. For each value, fit
+      `base_ignition`, the wind coefficient and the slope coefficient together, to all of the class's
+      counted points, flat and slope. Check them with the engine on those points on the 30 m grid.
+      Keep the smallest `burn_steps` that passes the bound.
+   2. Run the final check with the engine on every point, on the 30 m and the 60 m grid. It alone
+      decides pass or fail. A class that fails stops A1, as item 5 says. No other `burn_steps` is
+      tried after it.
+
+   Amendment 1's step 2, one slope coefficient for all classes, is removed.
+3. **The objective is the sum of the eighth powers of the log errors,** not of their squares.
+   - **Why:** it comes close to minimising the worst point, and the worst point is the part of the
+     bound that binds.
+   - **Chosen after seeing the data:** it replaced least squares after the prediction above for
+     cropland. `calibration.md` says so. The final check, with engine runs and a different seed from
+     the fit, still decides alone.
+4. **Search bounds:** wind coefficient 0 to 0.40, slope coefficient 0 to 8. A fitted value on a bound
+   is flagged in `calibration.md`.
+5. **Unchanged:** the targets, the sweep points, the domain, the pass bound, the ladder of
+   `burn_steps` and the rule that A1 stops if a class fails.
+
+### Consequences
+
+**Engine check before this text** (10 December; `burn_steps` as above; engine runs with the checking
+seed):
+
+| Class | Slope coefficient | Median / worst, 30 m | Median / worst, 60 m |
+|---|---|---|---|
+| grass | 5.7 | 21 % / 27 % | 21 % / 27 % |
+| shrub | 1.1 | 13 % / 37 % | 13 % / 37 % |
+| forest | 1.9 | 13 % / 34 % | 13 % / 34 % |
+| cropland_low | 1.4 | 20 % / 43 % | 20 % / 43 % |
+
+The calibration itself runs again with the amended code. Its `calibration.md` decides, not this
+table.
+
+- **Remaining error:** on 20° slopes in 12 m/s wind the model is still too fast: shrub by 37 %,
+  forest by 34 %, cropland by 43 %. A coefficient per class matches a class's light-wind and
+  strong-wind slope points only on balance. `calibration.md` lists every point.
+- **Grass rests on few slope points.** Only three of its slope points are under the cutoff of item 1:
+  10° at 2 and 4 m/s, and 20° at 2 m/s. McArthur's rule is itself an extrapolation for Cheney's model
+  (item 5).
+- **Downhill is not calibrated, before or after this change.** Every slope point is a fire running
+  uphill with the wind. A large coefficient also slows spread downhill. With grass's 5.7, a neighbour
+  20° downhill gets 0.13 times the ignition probability of a level one; with the shared 1.5 it got
+  0.58 times. `calibration.md` reports each class's speed down 10° and 20° slopes, with the wind,
+  beside its flat speed. That is information, not counted, and the app's method page states that
+  downhill spread is not calibrated.
+- **No cost per step:** the slope factor is computed per neighbour as before. Only its coefficient
+  now comes from a table of the target's class.
