@@ -287,6 +287,9 @@ TEST(Request, StepLimitsBySchema) {
     EXPECT_EQ(request_code(j, huge), ExitCode::kSuccess);
     j["max_steps"] = 50001;
     EXPECT_EQ(request_code(j, huge), ExitCode::kInvalidRequest);
+    // Above the schema maximum is invalid whatever the operator cap is.
+    EXPECT_EQ(request_code(j), ExitCode::kInvalidRequest);
+    EXPECT_EQ(request_code(j, long_runs()), ExitCode::kInvalidRequest);
     j["max_steps"] = 2000;
     EXPECT_EQ(request_code(j), ExitCode::kLimitExceeded);
     json v1 = valid_request();

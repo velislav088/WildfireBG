@@ -111,14 +111,17 @@ Request parse_request(const std::string& json_text, const Limits& limits) {
 
     const std::int64_t steps = integer(root, "max_steps", "");
     if (steps < 1) invalid("'max_steps' must be at least 1");
+    // Schema 2: above the schema maximum is invalid whatever the operator cap is.
+    if (r.schema_version == 2 && steps > kSchemaMaxSteps) {
+        invalid("'max_steps' must be at most " + std::to_string(kSchemaMaxSteps));
+    }
     if (steps > limits.max_steps) {
         fail(ExitCode::kLimitExceeded, "request: 'max_steps' " + std::to_string(steps) +
                                            " exceeds the limit of " + std::to_string(limits.max_steps));
     }
-    const std::int64_t schema_max = r.schema_version == 1 ? kSchema1MaxSteps : kSchemaMaxSteps;
-    if (steps > schema_max) {
-        invalid("'max_steps' above " + std::to_string(schema_max) + " needs " +
-                (r.schema_version == 1 ? std::string("schema_version 2") : std::string("a smaller run")));
+    // Schema 1 keeps its order (the cap first, as before ADR-0029); above 1,000 it needs schema 2.
+    if (r.schema_version == 1 && steps > kSchema1MaxSteps) {
+        invalid("'max_steps' above " + std::to_string(kSchema1MaxSteps) + " needs schema_version 2");
     }
     r.max_steps = static_cast<int>(steps);
 
