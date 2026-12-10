@@ -105,6 +105,22 @@ scenario D1L1) and the 10 m open wind:
 `python scripts/data/fire_targets.py` prints the targets of the sweep. Standard library only.
 `python scripts/data/test_fire_targets.py` runs its tests, also in CTest as `fire_targets`.
 
+## calibrate_spread.py (ADR-0029, A1)
+
+Fits `base_ignition`, `wind_coefficient` and `burn_steps` per fuel class, and one `slope_coefficient`,
+to `fire_targets.py`. Then it checks the fit with engine runs on 30 m and 60 m grids, and writes
+`config/spread_model-0.4.yaml`, `docs/model/calibration.md` and `docs/model/calibration-results.json`.
+The method is in `docs/superpowers/plans/2026-12-10-A1-calibration.md` and in the generated page.
+Engine runs are cached in `--work`, so a rerun resumes.
+
+    python scripts/data/calibrate_spread.py --engine sim/build-sm75/wildfire-sim --device cuda \
+        --work ~/wf-calib-work --landscape data/landscapes/kresna
+
+Exit 0: every class passes. Exit 3: a class failed; no config is written, and the page says which.
+`--quick` runs a reduced sweep for testing the script, and its page says so. Needs numpy, PyYAML and
+rasterio. `python scripts/data/test_calibrate_spread.py` runs the tests of its pure parts, also in
+CTest as `calibration_fit`.
+
 ## Fitted reconstruction of Kresna 2017 (T-072)
 
 `fit_kresna.py` searches the ignition cell, wind and steps for the best overlap with the observed scar (fitting, not validation; `docs/model/validation.md`, Part 3). `export_kresna_scar.py` writes the simplified scar GeoJSON for the web app. Both need numpy and rasterio for the fit, and only the standard library for the export.

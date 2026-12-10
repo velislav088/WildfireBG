@@ -9,7 +9,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 try:
     import numpy as np
-    import yaml  # noqa: F401
+    import yaml
 except ImportError:
     sys.exit(77)
 
@@ -144,6 +144,81 @@ class TableAndFitTests(unittest.TestCase):
                     k = wc * w + 1.5 * math.tan(math.radians(deg))
                     slope_targets.append((code, w, deg, 6 * base * math.exp(0.9 * k)))
         self.assertAlmostEqual(c.fit_slope(tables, fits, slope_targets), 1.5, delta=0.02)
+
+
+class RunnerPieceTests(unittest.TestCase):
+    def test_probe_landscape_is_a_plane_rising_east(self):
+        import json
+        import struct
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as tmp:
+            d = c.write_probe_landscape(Path(tmp) / "probe", 3, 20.0, 60.0)
+            manifest = json.loads((d / "manifest.json").read_text(encoding="utf-8"))
+            self.assertEqual(manifest["cell_size_m"], 60.0)
+            raw = (d / "elevation.tif").read_bytes()
+            # ADR-0012 subset: pixel data starts at byte 8, float32 little-endian, row-major.
+            first_row = struct.unpack_from(f"<{c.PROBE_COLS}f", raw, 8)
+            self.assertAlmostEqual(first_row[10], 10 * 60.0 * math.tan(math.radians(20.0)), places=3)
+            self.assertEqual((d / "fuel.tif").read_bytes()[8], 3)
+
+    def test_requests_at_sixty_metres_use_the_twelve_second_step(self):
+        r = c.probe_request(6.0, 7, 0.5, 12.0)
+        self.assertEqual(r["horizons_min"], [4, 8, 12, 16, 20, 24])
+        self.assertEqual(r["max_steps"], 24 * 5)
+        self.assertEqual(r["schema_version"], 2)
+        self.assertEqual(r["wind"], {"speed_ms": 6.0, "toward_deg": 90.0})
+
+    def test_the_calibrated_config(self):
+        text = c.config_yaml({1: (0.02, 0.15), 3: (0.0004, 0.12)}, {1: 72, 3: 5456}, 1.25)
+        config = yaml.safe_load(text)
+        self.assertEqual(config["schema_version"], 2)
+        self.assertEqual(config["model_version"], "0.4-calibrated")
+        self.assertEqual(config["time_basis"], "calibrated-0.4")
+        self.assertEqual(config["step_s_per_m"], 0.2)
+        self.assertEqual(config["fuel_moisture_fraction"], 1.0)
+        self.assertEqual(config["slope_coefficient"], 1.25)
+        self.assertEqual(config["calibrated_domain"], {"wind_speed_ms": {"min": 2, "max": 12}, "cell_sizes_m": [30, 60]})
+        self.assertEqual(config["fuel_classes"][3], {"name": "forest", "base_ignition": 0.0004, "burn_steps": 5456,
+                                                     "wind_coefficient": 0.12})
+        self.assertIn("# Rothermel 1972, Scott & Burgan 2005 TU1", text)
+        self.assertIn("# Cheney et al. 1998", text)
+
+    def test_a_failed_class_is_reported_as_failed(self):
+        row = {"code": 2, "cell_m": 30.0, "wind_ms": 6.0, "slope_deg": 0.0, "target_m_per_min": 3.0,
+               "model_m_per_min": 6.0, "error": 1.0, "counted": True, "extinction_share": 0.1}
+        results = {"verdicts": c.class_verdicts([row]), "fits": {2: {"burn_steps": 400, "floor": 200, "base": 0.001,
+                                                                     "wc": 0.2}},
+                   "slope_coefficient": 0.5, "points": [row], "steep": [], "unfitted": [4]}
+        text = c.report_markdown(results)
+        self.assertIn("**FAILED** for shrub, cropland_low", text)
+        self.assertIn("No config", text)
+
+    def test_boundary_landscape_splits_the_fuel_past_the_boundary(self):
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as tmp:
+            d = c.write_boundary_landscape(Path(tmp) / "b", 1, 3, 30.0)
+            raw = (d / "fuel.tif").read_bytes()
+            row = raw[8:8 + c.PROBE_COLS]
+            edge = c.IGNITION_COL + c.BOUNDARY_OFFSET
+            self.assertEqual((row[edge], row[edge + 1]), (1, 3))
+            self.assertEqual(set(row[:edge + 1]), {1})
+
+    def test_boundary_summary(self):
+        beyond = c.BOUNDARY_OFFSET + 5
+        s = c.boundary_summary([100, 200, 300, 400], [5, beyond, beyond + 10, beyond + 20], 0.8)
+        self.assertEqual(s["crossing_share"], 0.8)
+        self.assertAlmostEqual(s["speed_after_cells_per_step"], 0.1)
+        self.assertIsNone(c.boundary_summary([100, 200], [5, 8], 0.1)["speed_after_cells_per_step"])
+
+    def test_a_point_above_the_cutoff_is_listed_but_not_counted(self):
+        points = c.sweep_targets(1)
+        steep = [p for p in points if p["slope_deg"] == 20.0 and p["wind_ms"] == 12.0][0]
+        self.assertFalse(steep["counted"])
+        self.assertEqual(steep["why_not"], "above the 240 m/min cutoff")
+        self.assertIn("gr2_m_per_min", steep)
+        self.assertEqual(len(points), 21)
 
 
 if __name__ == "__main__":

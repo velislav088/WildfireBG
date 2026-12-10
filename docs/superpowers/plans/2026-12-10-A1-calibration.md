@@ -50,8 +50,10 @@ On uniform ground with the wind blowing straight upslope, every neighbour's igni
   - `max_steps = m6 × 60 / dt`.
 - **Speed:**
   - the least-squares slope of front (cells) against horizon steps, over the last 4 horizons whose front is under 135 cells;
-  - if fewer than 3 remain, rerun with `T` halved, once;
-  - if the last front is under 10 cells, the point is "stalled", with speed 0.
+  - if fewer than 3 remain, rerun with `T` halved;
+  - if the last front is under 10 cells and the run was shorter than 45,000 steps, rerun with `T`
+    four times longer. A slow fire must not be taken for a dead one;
+  - at most 4 reruns. A last front still under 10 cells means the point is "stalled", with speed 0.
 - **Extinction share:** `1 − p`, where `p` is the full-run burn probability 3 cells downwind of the ignition. It is reported as "died before 3 cells".
 - **Table:** for each class and each `burn_steps` it needs:
   - `k` from 0 to 4 in steps of 0.5 (9 values);
@@ -61,6 +63,12 @@ On uniform ground with the wind blowing straight upslope, every neighbour's igni
   - by two steps of `k`, or by a factor of 4 in `base` on that side;
   - then it fits again.
   If the fit is still on the edge, that class fails.
+- **Fuel-boundary check (Amendment 1, reported, not a pass rule):**
+  - pairs: grass to forest, forest to grass, grass to shrub, shrub to forest;
+  - flat 30 m ground, with the boundary 10 cells east of the ignition, and wind 6 m/s toward it;
+  - a run long enough to cross the first fuel and 30 cells of the second;
+  - report the share of members that reached 5 cells past the boundary, and the median-front speed
+    past it, beside the uniform speed of the second fuel.
 - **Steep-cell share:** per landscape, the share of cells with fuel code 1 to 4 whose slope exceeds 20°. The slope is `atan(|∇z|)`, with `np.gradient(elevation, cell_size)`.
 - **Interpolation:** bilinear in (`log base`, `k`) on `log speed`. A stalled cell of the table makes any interpolation that uses it "stalled".
 - **Fit, per class and `burn_steps`:**
