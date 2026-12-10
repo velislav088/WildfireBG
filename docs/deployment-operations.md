@@ -96,7 +96,8 @@ table inet wildfirebg_funnel {
 `deploy/.env` and take effect with `bash deploy/compose.sh up -d`:
 `WILDFIRE_RATE_LIMIT_PER_HOUR` (runs per visitor per hour, default 30; use 120 while a jury
 behind one network tries the site), `WILDFIRE_REQUEST_LIMIT_PER_MINUTE` (default 1,800) and
-`WILDFIRE_MAX_QUEUED_RUNS` (default 100). The Funnel listener sends HSTS for one year; to
+`WILDFIRE_MAX_QUEUED_RUNS` (default 100) and `WILDFIRE_QUEUED_DEADLINE_S` (default 1,800: a run
+nobody claims within it fails). The Funnel listener sends HSTS for one year; to
 withdraw it, serve `max-age=0` over HTTPS for a while before removing the header. After a
 deployment, check the headers against the loopback ports (no load):
 
@@ -215,3 +216,20 @@ the public `/v1/health` returns JSON before anyone logs in to the homelab. On th
 `bash deploy/compose.sh ps` for the worker and other services, and compare unrelated containers.
 Docker's `unless-stopped` policy restores services that were running before the reboot, and
 the Funnel `--bg` setting persists in `tailscaled`.
+
+## Model versions and the rollout fence
+
+ADR-0029 pins every run to the `model_version` in `config/spread_model.yaml` of the API that
+accepted it. A worker starts a run only if its own config has the same version; the database
+refuses any other start, whatever code the worker runs. Every worker also reports its version
+each heartbeat, and the API refuses new runs (`503`) while no worker of its version is alive.
+
+- **See each worker's model:** `bash deploy/compose.sh exec -T postgres psql -X -U wildfire -d
+  wildfire -c "SELECT model_version, last_seen_at FROM worker_models ORDER BY last_seen_at DESC"`.
+- **After this change is deployed** (migration 0007), apply `deploy/sql/worker_role.sql` again
+  (runbook, "Remote laptop worker", step 2), so that remote workers may write their reports.
+  Without it they still compute, but the API cannot see them.
+- **When a model version changes:**
+  1. Update every worker (homelab and laptop) before or together with the API.
+  2. Let the queue drain first: runs queued for the old version are taken only by old workers.
+  3. Runs nobody can take fail after `WILDFIRE_QUEUED_DEADLINE_S`.
