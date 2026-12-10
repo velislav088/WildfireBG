@@ -15,7 +15,7 @@
 - **Schema 1 is frozen.** A schema 1 config and a schema 1 request give byte-identical `burn_probability.tif` and `arrival_time_mean.tif` to the engine on `main` (the determinism tests and baselines must pass unchanged).
 - **Exit codes keep their meaning.** Malformed or out-of-schema input is 2; above an operator cap (`--max-ensemble`, `--max-steps`, `--max-cells`) is 4. No new exit code.
 - **Out of scope here:** `wind_series` (A3, WIL-155), the calibrated values and the switch of `config/spread_model.yaml` to `0.4-calibrated` (part 3), the API, worker and web (part 4). `config/spread_model.yaml` stays schema 1, `0.3-provisional`, in this PR.
-- **CUDA tests run on the homelab GTX 1660** (`ssh velislav@homelab`, toolkit in `~/cuda-12.9`, build dir `sim/build-sm75`); CI's GPU job runs only on pushes to `main` with the laptop on mains power.
+- **CUDA tests run on the homelab GTX 1660** (`ssh <user>@homelab`, toolkit in `~/cuda-12.9`, build dir `sim/build-sm75`); CI's GPU job runs only on pushes to `main` with the laptop on mains power.
 - Commit subjects: `type(scope): lowercase text`, at most 72 characters, no period, no AI attribution. No personal data in code, docs or PRs.
 
 ## Decisions this plan fixes (the ADR leaves them open)
