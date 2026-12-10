@@ -125,8 +125,9 @@ class Service:
         cell = landscape.cell(request.ignition)
         # Fail runs nobody took, so a stuck run never counts against the queue cap for ever.
         self.queue.fail_stale_queued(self.settings.queued_deadline_s)
+        # A run over CPU_MAX_STEPS steps also needs a live GPU worker (ADR-0029 item 13).
         if self.settings.require_capable_worker and not self.queue.capable_worker_seen(
-            self.model_version, request.landscape_id
+            self.model_version, request.landscape_id, gpu=steps > CPU_MAX_STEPS
         ):
             raise DomainError(
                 ErrorCode.service_unavailable,

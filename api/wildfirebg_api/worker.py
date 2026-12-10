@@ -15,7 +15,7 @@ from .engine import Engine, SubprocessEngine
 from .landscapes import Landscapes
 from .model_version import read_model_version, snapshot_engine_config
 from .models import ARRIVAL_TIME_FILE, ApiError, ErrorCode
-from .queue import Queue
+from .queue import GPU_DEVICES, Queue
 from .settings import Settings
 
 logger = logging.getLogger(__name__)
@@ -129,7 +129,12 @@ class Worker:
 
     def announce(self) -> None:
         try:
-            self.queue.report_model(self.instance_id, self.model_version, list(self._servable))
+            self.queue.report_model(
+                self.instance_id,
+                self.model_version,
+                list(self._servable),
+                device=self.settings.engine_device,
+            )
         except Exception:
             logger.warning(json.dumps({"event": "worker_model_report_failed"}))
         if not self.settings.worker_public_name:
@@ -235,6 +240,7 @@ class Worker:
             landscapes=self.servable_landscapes(),
             instance_id=self.instance_id,
             model_version=self.model_version,
+            gpu=self.settings.engine_device in GPU_DEVICES,
         )
         if run is None:
             return False
