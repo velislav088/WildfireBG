@@ -385,3 +385,11 @@ fuel_classes:
     check_equivalence("synthetic-01 schema 2", two, l, 256, 256);
 }
 
+TEST_F(Cuda, CalibratedConfigMatchesCpu) {
+    // Model 0.4-calibrated (ADR-0029, A1): burn windows of thousands of steps and a slope coefficient
+    // per class. The ignition at (256, 256) is grass, so the fire spreads within the 500 steps.
+    const ModelConfig calibrated = parse_config(support::read_file(WILDFIRE_REPO_CONFIG_04));
+    const Landscape l = load_landscape(WILDFIRE_SYNTHETIC_01_DIR, calibrated, true);
+    check_equivalence("synthetic-01 calibrated 0.4", calibrated, l, 256, 256);
+}
+

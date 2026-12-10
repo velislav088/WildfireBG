@@ -23,6 +23,7 @@ wildfire_strict_flags(wildfire_tests)
 target_link_libraries(wildfire_tests PRIVATE wildfire_core GTest::gtest_main)
 target_compile_definitions(wildfire_tests PRIVATE
     WILDFIRE_REPO_CONFIG="${PROJECT_SOURCE_DIR}/../config/spread_model.yaml"
+    WILDFIRE_REPO_CONFIG_04="${PROJECT_SOURCE_DIR}/../config/spread_model-0.4.yaml"
     WILDFIRE_FIXTURES_DIR="${CMAKE_CURRENT_SOURCE_DIR}/fixtures")
 gtest_discover_tests(wildfire_tests DISCOVERY_TIMEOUT 60)
 
@@ -88,6 +89,7 @@ if(WILDFIRE_ENABLE_CUDA)
     set(WILDFIRE_SYNTHETIC_01_DIR "${CMAKE_CURRENT_BINARY_DIR}/synthetic-01")
     target_compile_definitions(wildfire_gpu_tests PRIVATE
         WILDFIRE_REPO_CONFIG="${PROJECT_SOURCE_DIR}/../config/spread_model.yaml"
+        WILDFIRE_REPO_CONFIG_04="${PROJECT_SOURCE_DIR}/../config/spread_model-0.4.yaml"
         WILDFIRE_FIXTURES_DIR="${CMAKE_CURRENT_SOURCE_DIR}/fixtures"
         WILDFIRE_SYNTHETIC_01_DIR="${WILDFIRE_SYNTHETIC_01_DIR}"
         WILDFIRE_KRESNA_DIR="${PROJECT_SOURCE_DIR}/../data/landscapes/kresna")
