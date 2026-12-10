@@ -243,3 +243,67 @@ def test_worker_does_not_apply_the_deadline(tmp_path: Path, queue: Any) -> None:
     age_queued(queue, run_id, 31)
     Worker(queue, FakeEngine(), service.landscapes, settings).once()
     assert state(queue, run_id) == "queued"
+
+
+def test_snapshot_engine_config_is_content_addressed(tmp_path: Path) -> None:
+    from wildfirebg_api.model_version import snapshot_engine_config
+
+    config = tmp_path / "model.yaml"
+    config.write_text("model_version: m1\n", encoding="utf-8")
+    runs = tmp_path / "runs"
+    first = snapshot_engine_config(config, runs)
+    assert first.parent == runs and first.name.startswith("engine-config-")
+    assert first.read_bytes() == config.read_bytes()
+    assert snapshot_engine_config(config, runs) == first
+    config.write_text("model_version: m2\n", encoding="utf-8")
+    assert read_model_version(first) == "m1"
+    assert snapshot_engine_config(config, runs) != first
+    assert not list(runs.glob(".*.partial"))
+
+
+def test_worker_declares_and_runs_one_config_copy(tmp_path: Path, queue: Any) -> None:
+    from dataclasses import replace
+
+    from wildfirebg_api.worker import build_worker
+
+    _, _, settings = fence_app(tmp_path, queue)
+    worker = build_worker(replace(settings, engine_bin=tmp_path / "wildfire-sim"))
+    assert worker.engine.config == worker.settings.engine_config.resolve()
+    assert worker.settings.engine_config.parent == settings.runs_dir
+    # A pull in the checkout after the start changes neither the declaration nor the engine input.
+    settings.engine_config.write_text("model_version: m2\n", encoding="utf-8")
+    assert worker.model_version == "m1"
+    assert read_model_version(worker.engine.config) == "m1"
+
+
+def test_heartbeat_reports_without_rescanning_landscapes(tmp_path: Path, queue: Any) -> None:
+    from conftest import FakeEngine
+
+    from wildfirebg_api.worker import Worker
+
+    _, service, settings = fence_app(tmp_path, queue)
+    scans = []
+    original = service.landscapes.servable
+    service.landscapes.servable = lambda: scans.append(1) or original()
+    worker = Worker(queue, FakeEngine(), service.landscapes, settings)
+    assert len(scans) == 1
+    assert queue.capable_worker_seen("m1", "synthetic-01")
+    worker._servable_at = float("-inf")
+    worker.announce()
+    assert len(scans) == 1
+
+
+def test_concurrent_poll_sees_the_failed_state(tmp_path: Path, queue: Any, payload: Any) -> None:
+    client, service, _ = fence_app(tmp_path, queue)
+    with client:
+        queue.report_model("i1", "m1")
+        run_id = client.post("/v1/runs", json=payload).json()["id"]
+        age_queued(queue, run_id, 31)
+        real = queue.fail_stale_queued
+
+        def other_poll_wins(deadline_s: float) -> int:
+            real(deadline_s)
+            return 0
+
+        service.queue.fail_stale_queued = other_poll_wins
+        assert client.get(f"/v1/runs/{run_id}").json()["state"] == "failed"

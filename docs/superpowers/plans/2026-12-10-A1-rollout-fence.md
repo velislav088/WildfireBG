@@ -41,7 +41,18 @@ The first Codex review of PR #210 changed four decisions below; the code and tes
   `capable_worker_seen(model_version, landscape_id=None, within_s=45)`. The admission check runs
   after landscape validation, so an unknown landscape is still a 404.
 - **The API alone applies the deadline**, on each submission and on a status request for a queued
-  run. Workers no longer call `fail_stale_queued`, so the setting lives in one place.
+  run. Workers no longer call `fail_stale_queued`, so the setting lives in one place. A worker that
+  returns after 30 minutes may still claim a run the API has not yet failed, and then computes it.
+
+The second review added:
+
+- **One config per worker process.** `build_worker` copies the engine config into `runs_dir` once
+  (`snapshot_engine_config`, named by its SHA-256). The worker declares that copy's model and the
+  engine runs with it, so a `git pull` under a running native worker changes nothing until a restart.
+- **Only the claim path refreshes the landscape list.** The worker scans once at start; the heartbeat
+  reports the last list it found.
+- **A status poll always re-reads a queued run** after applying the deadline, so a concurrent poll
+  that failed it is seen.
 - `deploy/check_stack.py` retries a 503 on its submission for up to 90 s while the first worker
   reports.
 

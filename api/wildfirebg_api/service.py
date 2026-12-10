@@ -131,10 +131,9 @@ class Service:
     def metadata(self, run_id: str) -> RunMetadata:
         run = self.queue.get(run_id)
         # A client polling a run that no worker takes sees it fail at the deadline, even when
-        # nobody submits anything else.
-        if run["state"] == "queued" and self.queue.fail_stale_queued(
-            self.settings.queued_deadline_s
-        ):
+        # nobody submits anything else. Re-read in any case: a concurrent poll may have failed it.
+        if run["state"] == "queued":
+            self.queue.fail_stale_queued(self.settings.queued_deadline_s)
             run = self.queue.get(run_id)
         # Never pass the internal runs.worker through the public model.
         run["worker"] = run["public_worker"]

@@ -96,8 +96,10 @@ table inet wildfirebg_funnel {
 `deploy/.env` and take effect with `bash deploy/compose.sh up -d`:
 `WILDFIRE_RATE_LIMIT_PER_HOUR` (runs per visitor per hour, default 30; use 120 while a jury
 behind one network tries the site), `WILDFIRE_REQUEST_LIMIT_PER_MINUTE` (default 1,800) and
-`WILDFIRE_MAX_QUEUED_RUNS` (default 100) and `WILDFIRE_QUEUED_DEADLINE_S` (default 1,800: a run
-nobody claims within it fails; only the API reads it, so workers need no copy). The Funnel listener sends HSTS for one year; to
+`WILDFIRE_MAX_QUEUED_RUNS` (default 100) and `WILDFIRE_QUEUED_DEADLINE_S` (default 1,800). A run
+still queued after the deadline fails when the API next looks at it: a status request for it, or
+any submission. Until then a worker that comes back may still take it. Only the API applies the
+deadline, so it is set in `deploy/.env` for the API alone. The Funnel listener sends HSTS for one year; to
 withdraw it, serve `max-age=0` over HTTPS for a while before removing the header. After a
 deployment, check the headers against the loopback ports (no load):
 

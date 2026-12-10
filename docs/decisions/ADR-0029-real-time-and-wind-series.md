@@ -356,6 +356,11 @@ equivalence tests six weeks before the feature freeze. It goes in the report as 
          and the message "no worker could take this run".
        - **The claim query** filters by model version and device before it picks the oldest run, so a
          run that one worker cannot take never blocks the others.
+       - **Implementation note (A1, 10 December).** The API applies the 30 minutes when it next
+         looks at the run: a status request for it, or any submission. A worker that comes back
+         before that may still take the run, and then computes it. Workers do not apply the
+         deadline, so it is set in one place. This does not change the decision: no run waits
+         for ever, and nobody waiting sees a run stay queued past 30 minutes.
   - **Database:** only additive migrations. Old stored runs are served with the old basis.
 
 ## What the maintainer is asked to accept
