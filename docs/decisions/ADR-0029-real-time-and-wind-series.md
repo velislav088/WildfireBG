@@ -1,12 +1,11 @@
 # ADR-0029: Real time per step, and wind that changes over time
 
-- **Status:** Proposed, 9 December 2026; revised three times on 10 December after Codex's reviews on PR #209.
-  Waiting for the maintainer's acceptance (WIL-153). He accepted the first version on 10 December
-  before the review arrived; the review found gaps that change what he accepted, so this version goes
-  back to him. The changes are listed at the end.
+- **Status:** Accepted on 10 December 2026 by the maintainer (WIL-153), after three Codex reviews on
+  PR #209. He had accepted the first version that morning, before the reviews; the reviews changed
+  what he accepted, so the revised version went back to him. The changes are listed at the end.
 - **Date:** 2026-12-10
 - **Deciders:** velislav088 accepts or rejects. Prepared by Claude Code.
-- **Amends, if accepted:** ADR-0023 (the approximate 12-second scale) and ADR-0024 (the API stays in
+- **Amends:** ADR-0023 (the approximate 12-second scale) and ADR-0024 (the API stays in
   steps). Changes the contracts `docs/engine-interface.md` (request and config schema version 2),
   `docs/api.md` and `config/spread_model.yaml`.
 - **Related:** `docs/model/spread-model.md`, `docs/model/plausibility.md`, `docs/model/validation.md`,
@@ -392,5 +391,5 @@ equivalence tests six weeks before the feature freeze. It goes in the report as 
 - **Removed:** the claim that forest is off by "two orders of magnitude", which the data does not
   support.
 
-When accepted, this file's status line changes to "Accepted on <date>", and A1 and A3 start on
-22 December.
+Accepted on 10 December 2026. A1 (WIL-154) starts at once with the small release of the rollout
+fence; A3 (WIL-155) follows.
