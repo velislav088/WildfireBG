@@ -18,6 +18,9 @@ namespace wildfire {
 struct EnsembleResult {
     std::vector<std::uint32_t> burn_counts;        // per cell, members in which the cell burned
     std::vector<std::uint64_t> arrival_step_sums;  // first ignition steps, summed over burned members
+    // One vector per entry of Request::horizon_steps: per cell, the members in which the cell
+    // ignited at a step t <= that limit (the ignition cell at t = 0). Empty without horizons.
+    std::vector<std::vector<std::uint32_t>> horizon_counts;
     int members_completed = 0;
     std::string device = "cpu";  // "cpu" or "cuda:<device name>", written to run_manifest.json
     int batches = 1;             // member batches the engine used (CUDA batches by device memory)
@@ -36,8 +39,14 @@ void simulate_member(const ModelConfig& config, const Landscape& landscape, cons
 EnsembleResult run_ensemble_cpu(const ModelConfig& config, const Landscape& landscape,
                                 const Request& request);
 
+// count / N per cell, as float32.
+std::vector<float> member_fraction(const std::vector<std::uint32_t>& counts, int ensemble_size);
+
 // burn_probability = count / N, as float32.
 std::vector<float> burn_probability(const EnsembleResult& result, int ensemble_size);
+
+// The last step t >= 0 with t * time_step_s <= minutes * 60 (ADR-0029, horizons).
+int horizon_step_limit(int minutes, double time_step_s);
 
 // Conditional mean ignition step; -1 for cells that burned in no member.
 std::vector<float> arrival_time_mean(const EnsembleResult& result);

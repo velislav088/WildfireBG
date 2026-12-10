@@ -147,7 +147,7 @@ int run(const std::vector<std::string>& args, std::ostream& out, std::ostream& e
 
     const std::string config_text = read_text(o.config, "config");
     const ModelConfig config = parse_config(config_text);
-    const Request request = parse_request(read_text(o.request, "request"), o.limits);
+    Request request = parse_request(read_text(o.request, "request"), o.limits);
     log(err, "info", "inputs_valid", {{"model_version", config.model_version}});
 
     const Landscape landscape = load_landscape(o.landscape, config, o.verify);
@@ -170,17 +170,32 @@ int run(const std::vector<std::string>& args, std::ostream& out, std::ostream& e
     }
     log(err, "info", "landscape_loaded", {{"rows", landscape.rows}, {"cols", landscape.cols}});
 
+    // Real time (ADR-0029): the step follows from the config and, for schema 2, the cell size.
+    const double time_step_s = config.run_time_step_s(landscape.cell_size_m);
+    const double run_s = static_cast<double>(request.max_steps) * time_step_s;
+    for (int minutes : request.horizons_min) {
+        // A relative margin of 1e-9 keeps a horizon equal to the run's length despite rounding.
+        if (static_cast<double>(minutes) * 60.0 > run_s * (1.0 + 1e-9)) {
+            fail(ExitCode::kInvalidRequest, "request: horizon of " + std::to_string(minutes) +
+                                                " min is past the end of the run");
+        }
+        request.horizon_steps.push_back(horizon_step_limit(minutes, time_step_s));
+    }
+
     const std::string started_at = utc_now_iso8601();
     const auto t0 = std::chrono::steady_clock::now();
     log(err, "info", "run_started", {{"device", o.device}});
     const EnsembleResult result = (o.device == "cuda" ? cuda_runner : cpu_runner)(config, landscape, request);
     const auto runtime_ms =
         std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - t0).count();
-    if (result.members_completed != request.ensemble_size ||
-        result.burn_counts.size() != static_cast<std::size_t>(cells) ||
-        result.arrival_step_sums.size() != static_cast<std::size_t>(cells)) {
-        fail(ExitCode::kInternalError, "engine returned an incomplete result");
+    bool complete = result.members_completed == request.ensemble_size &&
+                    result.burn_counts.size() == static_cast<std::size_t>(cells) &&
+                    result.arrival_step_sums.size() == static_cast<std::size_t>(cells) &&
+                    result.horizon_counts.size() == request.horizon_steps.size();
+    for (const auto& counts : result.horizon_counts) {
+        complete = complete && counts.size() == static_cast<std::size_t>(cells);
     }
+    if (!complete) fail(ExitCode::kInternalError, "engine returned an incomplete result");
 
     Raster raster;
     raster.rows = landscape.rows;
@@ -197,14 +212,32 @@ int run(const std::vector<std::string>& args, std::ostream& out, std::ostream& e
     write_file(fs::path(o.out) / "arrival_time_mean.tif",
                std::string(arrival_tif.begin(), arrival_tif.end()));
 
+    ordered_json outputs = {"burn_probability.tif", "arrival_time_mean.tif"};
+    ordered_json horizons = ordered_json::array();
+    raster.nodata_ascii.clear();
+    for (std::size_t h = 0; h < request.horizons_min.size(); ++h) {
+        const std::string name = "burn_probability_" + std::to_string(request.horizons_min[h]) + "min.tif";
+        raster.f32 = member_fraction(result.horizon_counts[h], request.ensemble_size);
+        const auto horizon_tif = encode_geotiff(raster);
+        write_file(fs::path(o.out) / name, std::string(horizon_tif.begin(), horizon_tif.end()));
+        outputs.push_back(name);
+        horizons.push_back({{"minutes", request.horizons_min[h]}, {"file", name}});
+    }
+
     ordered_json manifest;
     manifest["schema_version"] = 1;
-    manifest["outputs"] = {"burn_probability.tif", "arrival_time_mean.tif"};
+    manifest["outputs"] = outputs;
+    if (!horizons.empty()) manifest["horizons"] = horizons;
     manifest["engine_version"] = WILDFIRE_ENGINE_VERSION;
     manifest["engine_commit"] = WILDFIRE_ENGINE_COMMIT;
     manifest["device"] = result.device;
     manifest["config_sha256"] = sha256_hex(config_text);
     manifest["landscape_sha256"] = landscape.manifest_sha256;
+    manifest["model_version"] = config.model_version;
+    manifest["time_step_s"] = time_step_s;
+    manifest["time_basis"] = config.time_basis;
+    manifest["outside_calibrated_domain"] =
+        config.outside_calibrated_domain(request.wind_speed_ms, landscape.cell_size_m);
     manifest["request"] = request.echo;
     manifest["ensemble_completed"] = result.members_completed;
     manifest["runtime_ms"] = runtime_ms;

@@ -51,7 +51,7 @@ class Cli : public ::testing::Test {
         support::write_text(root_ / "request.json", request_.dump());
         std::vector<std::string> args = {"run",
                                          "--config",
-                                         WILDFIRE_REPO_CONFIG,
+                                         config_.empty() ? std::string(WILDFIRE_REPO_CONFIG) : config_.string(),
                                          "--request",
                                          (root_ / "request.json").string(),
                                          "--landscape",
@@ -68,7 +68,36 @@ class Cli : public ::testing::Test {
 
     json summary() const { return json::parse(stdout_); }
 
-    fs::path root_, landscape_, out_;
+    // Switch the run to a schema 2 config (ADR-0029) with this step per metre.
+    void use_schema_two(double step_s_per_m = 0.2) {
+        config_ = root_ / "config2.yaml";
+        support::write_text(config_, std::string(R"(schema_version: 2
+model_version: "test-0.4"
+time_basis: calibrated-test
+step_s_per_m: )") + std::to_string(step_s_per_m) + R"(
+neighborhood: moore8
+max_ignition_probability: 0.95
+slope_coefficient: 1.5
+fuel_moisture_fraction: 1.0
+calibrated_domain:
+  wind_speed_ms: { min: 2, max: 12 }
+  cell_sizes_m: [30, 60]
+fuel_classes:
+  0: { name: non_burnable, base_ignition: 0.0, burn_steps: 0, wind_coefficient: 0.0 }
+  1: { name: grass, base_ignition: 0.3, burn_steps: 3, wind_coefficient: 0.07 }
+  2: { name: shrub, base_ignition: 0.2, burn_steps: 5, wind_coefficient: 0.05 }
+  3: { name: forest, base_ignition: 0.1, burn_steps: 8, wind_coefficient: 0.03 }
+  4: { name: cropland_low, base_ignition: 0.1, burn_steps: 2, wind_coefficient: 0.07 }
+)");
+        request_["schema_version"] = 2;
+    }
+
+    std::vector<float> raster(const std::string& name) const {
+        const auto bytes = support::read_file(out_ / name);
+        return decode_geotiff(std::vector<std::uint8_t>(bytes.begin(), bytes.end())).f32;
+    }
+
+    fs::path root_, landscape_, out_, config_;
     json request_;
     std::string stdout_, stderr_;
 };
@@ -97,7 +126,7 @@ TEST_F(Cli, RunManifestHasEveryContractField) {
     }
     EXPECT_EQ(m["schema_version"], 1);
     EXPECT_EQ(m["device"], "cpu");
-    EXPECT_EQ(m["engine_version"], "0.2.0");
+    EXPECT_EQ(m["engine_version"], "0.3.0");
     EXPECT_EQ(m["request"], request_);
     EXPECT_EQ(m["ensemble_completed"], 20);
     EXPECT_EQ(m["config_sha256"].get<std::string>().size(), 64u);
@@ -276,3 +305,78 @@ TEST_F(Cli, MissingArrivalSumsIsExit5BeforeWritingOutputs) {
     EXPECT_EQ(summary()["error"], "engine_error");
     EXPECT_TRUE(fs::is_empty(out_));
 }
+
+TEST_F(Cli, ManifestHasTimeFieldsForSchemaOne) {
+    ASSERT_EQ(run(), 0) << stdout_ << stderr_;
+    const json m = json::parse(support::read_file(out_ / "run_manifest.json"));
+    EXPECT_EQ(m["model_version"], "0.3-provisional");
+    EXPECT_EQ(m["time_step_s"], 12.0);
+    EXPECT_EQ(m["time_basis"], "approximate-grass-12s");
+    EXPECT_EQ(m["outside_calibrated_domain"], true);
+    EXPECT_FALSE(m.contains("horizons"));
+}
+
+TEST_F(Cli, ManifestHasTimeFieldsForSchemaTwo) {
+    use_schema_two();
+    ASSERT_EQ(run(), 0) << stdout_ << stderr_;
+    json m = json::parse(support::read_file(out_ / "run_manifest.json"));
+    EXPECT_EQ(m["model_version"], "test-0.4");
+    EXPECT_DOUBLE_EQ(m["time_step_s"].get<double>(), 0.2 * 30.0);
+    EXPECT_EQ(m["time_basis"], "calibrated-test");
+    EXPECT_EQ(m["outside_calibrated_domain"], false);
+    EXPECT_EQ(m["request"]["schema_version"], 2);
+    fs::remove_all(out_);
+    fs::create_directories(out_);
+    request_["wind"]["speed_ms"] = 1.0;  // below the calibrated wind range
+    ASSERT_EQ(run(), 0) << stdout_ << stderr_;
+    m = json::parse(support::read_file(out_ / "run_manifest.json"));
+    EXPECT_EQ(m["outside_calibrated_domain"], true);
+}
+
+TEST_F(Cli, WritesHorizonRasters) {
+    use_schema_two();  // 6 s a step: 100 steps are 10 minutes
+    request_["horizons_min"] = json::array({1, 2});
+    ASSERT_EQ(run(), 0) << stdout_ << stderr_;
+    const json m = json::parse(support::read_file(out_ / "run_manifest.json"));
+    EXPECT_EQ(m["outputs"], json::array({"burn_probability.tif", "arrival_time_mean.tif",
+                                         "burn_probability_1min.tif", "burn_probability_2min.tif"}));
+    EXPECT_EQ(m["horizons"], json::parse(R"([{"minutes": 1, "file": "burn_probability_1min.tif"},
+                                            {"minutes": 2, "file": "burn_probability_2min.tif"}])"));
+    const auto all = raster("burn_probability.tif");
+    const auto one = raster("burn_probability_1min.tif");
+    const auto two = raster("burn_probability_2min.tif");
+    ASSERT_EQ(one.size(), all.size());
+    ASSERT_EQ(two.size(), all.size());
+    for (std::size_t i = 0; i < all.size(); ++i) {
+        EXPECT_GE(one[i], 0.0f);
+        EXPECT_LE(one[i], two[i]);
+        EXPECT_LE(two[i], all[i]);
+    }
+    EXPECT_EQ(one[5 * 32 + 7], 1.0f);  // the ignition cell burns from the start
+}
+
+TEST_F(Cli, HorizonPastTheRunIsExitTwo) {
+    use_schema_two();  // 100 steps of 6 s: 10 minutes
+    request_["horizons_min"] = json::array({10});
+    ASSERT_EQ(run(), 0) << stdout_ << stderr_;
+    fs::remove_all(out_);
+    fs::create_directories(out_);
+    request_["horizons_min"] = json::array({11});
+    EXPECT_EQ(run(), 2);
+    EXPECT_EQ(summary()["error"], "invalid_request");
+    EXPECT_TRUE(fs::is_empty(out_));
+}
+
+TEST_F(Cli, MissingHorizonCountsIsExit5BeforeWritingOutputs) {
+    use_schema_two();
+    request_["horizons_min"] = json::array({1});
+    const EnsembleRunner malformed = [](const ModelConfig& c, const Landscape& l, const Request& r) {
+        auto res = run_ensemble_cpu(c, l, r);
+        res.horizon_counts.clear();
+        return res;
+    };
+    EXPECT_EQ(run({}, malformed), 5);
+    EXPECT_EQ(summary()["error"], "engine_error");
+    EXPECT_TRUE(fs::is_empty(out_));
+}
+

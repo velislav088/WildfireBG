@@ -330,3 +330,57 @@ fuel_classes:
     EXPECT_NEAR(p[2], 0.2 * std::exp(0.9), 0.03);    // downwind, windy: exp(0.3 * 3 * 1)
 }
 
+TEST(Horizon, StepLimit) {
+    EXPECT_EQ(horizon_step_limit(60, 6.0), 600);
+    EXPECT_EQ(horizon_step_limit(60, 7.0), 514);
+    EXPECT_EQ(horizon_step_limit(1, 61.0), 0);
+    EXPECT_EQ(horizon_step_limit(1, 60.0), 1);
+    // 0.2 * 30.000000000000004 is a hair above 6 s: the limit is the largest t with t * dt <= 3600.
+    const double dt = 0.2 * 30.000000000000004;
+    const int limit = horizon_step_limit(60, dt);
+    EXPECT_LE(static_cast<double>(limit) * dt, 3600.0);
+    EXPECT_GT(static_cast<double>(limit + 1) * dt, 3600.0);
+}
+
+TEST(Horizon, CertainSpreadCountsByStep) {
+    // Certain ignition on a 1 x 9 strip from the middle: by step t the fire covers +-t cells.
+    const ModelConfig c = certain_config(100);
+    const Landscape l = flat(1, 9);
+    Request r = request(0, 4, 6, 3);
+    r.horizon_steps = {0, 1, 2};
+    const EnsembleResult res = run_ensemble_cpu(c, l, r);
+    ASSERT_EQ(res.horizon_counts.size(), 3u);
+    const std::vector<std::uint32_t> at0 = {0, 0, 0, 0, 3, 0, 0, 0, 0};
+    const std::vector<std::uint32_t> at1 = {0, 0, 0, 3, 3, 3, 0, 0, 0};
+    const std::vector<std::uint32_t> at2 = {0, 0, 3, 3, 3, 3, 3, 0, 0};
+    EXPECT_EQ(res.horizon_counts[0], at0);
+    EXPECT_EQ(res.horizon_counts[1], at1);
+    EXPECT_EQ(res.horizon_counts[2], at2);
+}
+
+TEST(Horizon, RunLengthEqualsBurnProbability) {
+    // A horizon that covers every step counts every cell that burned, the ignition cell included.
+    const ModelConfig c = parse_config(support::read_file(WILDFIRE_REPO_CONFIG));
+    const support::LandscapeSpec spec = support::synthetic_landscape(64, 64);
+    Landscape l = flat(64, 64, spec.fuel);
+    for (std::size_t i = 0; i < l.elevation.size(); ++i) l.elevation[i] = spec.elevation[i];
+    l.fuel[32 * 64 + 32] = 1;
+    Request r = request(32, 32, 200, 50, 5);
+    r.wind_speed_ms = 6.0;
+    r.horizon_steps = {50, 200};
+    const EnsembleResult res = run_ensemble_cpu(c, l, r);
+    EXPECT_EQ(res.horizon_counts[1], res.burn_counts);
+    EXPECT_EQ(member_fraction(res.horizon_counts[1], 50), burn_probability(res, 50));
+    bool fewer = false;
+    for (std::size_t i = 0; i < res.burn_counts.size(); ++i) {
+        EXPECT_LE(res.horizon_counts[0][i], res.horizon_counts[1][i]);
+        fewer = fewer || res.horizon_counts[0][i] < res.horizon_counts[1][i];
+    }
+    EXPECT_TRUE(fewer);  // step 50 is before the end, so some cells burn later
+}
+
+TEST(Horizon, NoHorizonsNoCounts) {
+    const EnsembleResult res = run_ensemble_cpu(certain_config(3), flat(3, 3), request(1, 1, 5));
+    EXPECT_TRUE(res.horizon_counts.empty());
+}
+
