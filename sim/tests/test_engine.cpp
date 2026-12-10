@@ -516,7 +516,8 @@ Landscape hilly(int size) {
     const support::LandscapeSpec spec = support::synthetic_landscape(size, size);
     Landscape l = flat(size, size, spec.fuel);
     for (std::size_t i = 0; i < l.elevation.size(); ++i) l.elevation[i] = spec.elevation[i];
-    l.fuel[static_cast<std::size_t>(size / 2) * static_cast<std::size_t>(size) + static_cast<std::size_t>(size / 2)] = 1;
+    const auto mid = static_cast<std::size_t>(size / 2);
+    l.fuel[mid * static_cast<std::size_t>(size) + mid] = 1;
     return l;
 }
 

@@ -181,6 +181,22 @@ int run(const std::vector<std::string>& args, std::ostream& out, std::ostream& e
         }
         request.horizon_steps.push_back(horizon_step_limit(minutes, time_step_s));
     }
+    // Wind series (ADR-0029, items 14 and 15): every entry starts before the end of the run, and
+    // the engine needs the first step of each. The margin keeps an entry at the run's length out
+    // despite rounding.
+    for (const WindEntry& entry : request.wind_series) {
+        if (static_cast<double>(entry.from_min) * 60.0 >= run_s * (1.0 - 1e-9)) {
+            fail(ExitCode::kInvalidRequest, "request: wind_series entry from " + std::to_string(entry.from_min) +
+                                                " min is not before the end of the run");
+        }
+        request.wind_series_steps.push_back(wind_entry_first_step(entry.from_min, time_step_s));
+    }
+    // Outside the calibrated domain when the wind, or any entry of the series, is (ADR-0029, item 4).
+    bool outside_domain = request.wind_series.empty() &&
+                          config.outside_calibrated_domain(request.wind_speed_ms, landscape.cell_size_m);
+    for (const WindEntry& entry : request.wind_series) {
+        outside_domain = outside_domain || config.outside_calibrated_domain(entry.speed_ms, landscape.cell_size_m);
+    }
 
     const std::string started_at = utc_now_iso8601();
     const auto t0 = std::chrono::steady_clock::now();
@@ -236,8 +252,7 @@ int run(const std::vector<std::string>& args, std::ostream& out, std::ostream& e
     manifest["model_version"] = config.model_version;
     manifest["time_step_s"] = time_step_s;
     manifest["time_basis"] = config.time_basis;
-    manifest["outside_calibrated_domain"] =
-        config.outside_calibrated_domain(request.wind_speed_ms, landscape.cell_size_m);
+    manifest["outside_calibrated_domain"] = outside_domain;
     manifest["request"] = request.echo;
     manifest["ensemble_completed"] = result.members_completed;
     manifest["runtime_ms"] = runtime_ms;
