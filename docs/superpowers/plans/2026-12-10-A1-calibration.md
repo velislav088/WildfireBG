@@ -66,7 +66,7 @@ On uniform ground with the wind blowing straight upslope, every neighbour's igni
 - **Fuel-boundary check (Amendment 1, reported, not a pass rule):**
   - pairs: grass to forest, forest to grass, grass to shrub, shrub to forest;
   - flat 30 m ground, with the boundary 10 cells east of the ignition, and wind 6 m/s toward it;
-  - a run long enough to cross the first fuel and 30 cells of the second;
+  - a run twice as long as the targets need to cross the first fuel and 30 cells of the second;
   - report the share of members that reached 5 cells past the boundary, and the median-front speed
     past it, beside the uniform speed of the second fuel.
 - **Steep-cell share:** per landscape, the share of cells with fuel code 1 to 4 whose slope exceeds 20°. The slope is `atan(|∇z|)`, with `np.gradient(elevation, cell_size)`.

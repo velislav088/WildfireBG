@@ -367,7 +367,8 @@ class Prober:
     def boundary(self, config: str, code_a: int, code_b: int, v_a: float, v_b: float) -> dict:
         """Fire from code_a into code_b at BOUNDARY_WIND_MS on flat 30 m ground (reported, not a pass rule)."""
         land = write_boundary_landscape(self.work / "landscapes" / f"b{code_a}-{code_b}", code_a, code_b, 30.0)
-        steps_needed = BOUNDARY_OFFSET / max(v_a, 1e-9) + BOUNDARY_TRAVEL / max(v_b, 1e-9)
+        # Twice the time the targets give: a fire starting from one cell is slower than its target at first.
+        steps_needed = 2.0 * (BOUNDARY_OFFSET / max(v_a, 1e-9) + BOUNDARY_TRAVEL / max(v_b, 1e-9))
         request = probe_request(BOUNDARY_WIND_MS, VERIFY_SEED, TRAVEL_CELLS / steps_needed, 6.0)
         key = _cache_key(config, json.dumps(request, sort_keys=True), land.name, self.device, "boundary")
         cached = self.work / "probes" / f"{key}.json"
