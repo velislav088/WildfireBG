@@ -63,6 +63,31 @@ class ClassMappingTest(unittest.TestCase):
         self.assertTrue(set(bg.LAND_COVER_TO_FUEL.values()) <= {0, 1, 2, 3, 4})
 
 
+class LandCoverEpochTest(unittest.TestCase):
+    def test_2019_is_the_default_and_unchanged(self) -> None:
+        self.assertEqual(bg.DEFAULT_LAND_COVER_EPOCH, 2019)
+        e = bg.LAND_COVER_EPOCHS[2019]
+        self.assertEqual(e.url, bg.LC_URL)
+        self.assertEqual(e.full_file_md5, bg.LC_FULL_FILE_MD5)
+        self.assertEqual(e.doi, "10.5281/zenodo.3939050")
+        self.assertEqual(e.version, "v3.0.1 (2019-nrt)")
+        self.assertEqual(bg.land_cover_cache_key("kresna", 2019), "cgls-lc100-2019/kresna-window.npy")
+
+    def test_2016_is_the_same_product_before_the_fire(self) -> None:
+        e = bg.LAND_COVER_EPOCHS[2016]
+        self.assertEqual(e.doi, "10.5281/zenodo.3518026")
+        self.assertEqual(
+            e.url,
+            "https://zenodo.org/records/3518026/files/"
+            "PROBAV_LC100_global_v3.0.1_2016-conso_Discrete-Classification-map_EPSG-4326.tif",
+        )
+        self.assertEqual(e.full_file_md5, "4cbbcec4b6d23af2d7358a47115a06d6")
+        self.assertEqual(e.version, "v3.0.1 (2016-conso)")
+        self.assertIn("epoch 2016", e.name)
+        self.assertEqual(e.licence, bg.LAND_COVER_EPOCHS[2019].licence)
+        self.assertEqual(bg.land_cover_cache_key("kresna", 2016), "cgls-lc100-2016/kresna-window.npy")
+
+
 class WindowTest(unittest.TestCase):
     def test_grid_is_snapped_and_centred(self) -> None:
         w = bg.utm_window(678619.1, 4629805.2, size=512, cell_size_m=30.0)
