@@ -47,15 +47,14 @@ time_basis: calibrated-test
 step_s_per_m: 0.2
 neighborhood: moore8
 max_ignition_probability: 0.95
-slope_coefficient: 1.5
 fuel_moisture_fraction: 1.0
 calibrated_domain:
   wind_speed_ms: { min: 2, max: 12 }
   cell_sizes_m: [30, 60]
 fuel_classes:
-  0: { name: non_burnable, base_ignition: 0.0, burn_steps: 0, wind_coefficient: 0.0 }
-  1: { name: grass, base_ignition: 0.45, burn_steps: 3, wind_coefficient: 0.11 }
-  3: { name: forest, base_ignition: 0.20, burn_steps: 8, wind_coefficient: 0.04 }
+  0: { name: non_burnable, base_ignition: 0.0, burn_steps: 0, wind_coefficient: 0.0, slope_coefficient: 0.0 }
+  1: { name: grass, base_ignition: 0.45, burn_steps: 3, wind_coefficient: 0.11, slope_coefficient: 5.7 }
+  3: { name: forest, base_ignition: 0.20, burn_steps: 8, wind_coefficient: 0.04, slope_coefficient: 1.9 }
 )";
 
 json schema_two_request() {
@@ -208,6 +207,8 @@ TEST(Config, SchemaTwoLoads) {
     EXPECT_DOUBLE_EQ(c.step_s_per_m, 0.2);
     EXPECT_DOUBLE_EQ(c.fuel_classes[1].wind_coefficient, 0.11);
     EXPECT_DOUBLE_EQ(c.fuel_classes[3].wind_coefficient, 0.04);
+    EXPECT_DOUBLE_EQ(c.fuel_classes[1].slope_coefficient, 5.7);
+    EXPECT_DOUBLE_EQ(c.fuel_classes[3].slope_coefficient, 1.9);
     EXPECT_TRUE(c.has_calibrated_domain);
     EXPECT_DOUBLE_EQ(c.run_time_step_s(30.0), 6.0);
     EXPECT_DOUBLE_EQ(c.run_time_step_s(60.0), 12.0);
@@ -222,7 +223,10 @@ TEST(Config, SchemaTwoLoads) {
 TEST(Config, SchemaOneFillsTheNewFields) {
     const ModelConfig c = parse_config(repo_config());
     EXPECT_EQ(c.schema_version, 1);
-    for (int code : {0, 1, 2, 3, 4}) EXPECT_DOUBLE_EQ(c.fuel_classes[code].wind_coefficient, 0.07) << code;
+    for (int code : {0, 1, 2, 3, 4}) {
+        EXPECT_DOUBLE_EQ(c.fuel_classes[code].wind_coefficient, 0.07) << code;
+        EXPECT_DOUBLE_EQ(c.fuel_classes[code].slope_coefficient, 1.5) << code;
+    }
     EXPECT_DOUBLE_EQ(c.run_time_step_s(30.0), 12.0);
     EXPECT_DOUBLE_EQ(c.run_time_step_s(60.0), 12.0);
     EXPECT_EQ(c.time_basis, "approximate-grass-12s");
@@ -234,7 +238,10 @@ TEST(Config, InvalidSchemaTwoIsExitTwo) {
     const std::string base = kSchemaTwo;
     for (const auto& [from, to] : std::vector<std::pair<std::string, std::string>>{
              {"burn_steps: 3, wind_coefficient: 0.11", "burn_steps: 3"},
-             {"slope_coefficient: 1.5", "slope_coefficient: 1.5\nwind_coefficient: 0.07"},
+             {"max_ignition_probability: 0.95", "max_ignition_probability: 0.95\nwind_coefficient: 0.07"},
+             {"max_ignition_probability: 0.95", "max_ignition_probability: 0.95\nslope_coefficient: 1.5"},
+             {"wind_coefficient: 0.11, slope_coefficient: 5.7", "wind_coefficient: 0.11"},
+             {"slope_coefficient: 1.9", "slope_coefficient: steep"},
              {"step_s_per_m: 0.2", "step_s_per_m: 0.2\ntime_step_s: 6"},
              {"step_s_per_m: 0.2", "step_s_per_m: 0"},
              {"step_s_per_m: 0.2", "step_s_per_m: -0.2"},
