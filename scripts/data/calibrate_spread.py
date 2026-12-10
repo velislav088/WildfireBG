@@ -623,8 +623,9 @@ def report_markdown(results: dict) -> str:
         "- **Statistic:** the median head-fire front, the farthest cell within 3 rows of the wind axis with",
         "  burn probability at least 0.5, on a 61 × 161 probe grid of one class. Its speed is the least-squares",
         "  slope over the last four of six horizons before the edge. 200 members.",
-        "- **Extinction share:** the share of members whose fire never reached the cell 3 cells downwind of",
-        "  the ignition (90 m on the 30 m grid, 180 m on the 60 m grid).",
+        "- **Not reached:** the share of members whose fire had not reached the cell 3 cells downwind of the",
+        "  ignition (90 m on the 30 m grid, 180 m on the 60 m grid) by the end of the run. Almost all of them",
+        "  died out; a fire that slow is not distinguishable from a dead one within the run.",
         "- **Fit:** for each `burn_steps` on the ladder (1, 2, 4, 8, 16 times the floor, the time the front",
         "  takes to cross a cell at the slowest counted flat target), a table of speeds over `base_ignition`",
         "  and `k = wind_coefficient × V + slope_coefficient × tan(slope)` is measured with the engine (seed",
@@ -641,7 +642,7 @@ def report_markdown(results: dict) -> str:
         "",
         "Speeds in m/min. Error is |model − target| / target. A stalled point has model speed 0.",
         "",
-        "| Class | Grid | Wind m/s | Slope ° | Target | Model | Error | Counted | Died before 3 cells | GR2 check |",
+        "| Class | Grid | Wind m/s | Slope ° | Target | Model | Error | Counted | Not reached 3 cells | GR2 check |",
         "|---|---|---|---|---|---|---|---|---|---|",
     ]
     for r in results["points"]:
