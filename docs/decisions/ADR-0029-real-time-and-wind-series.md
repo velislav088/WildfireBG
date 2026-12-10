@@ -4,7 +4,9 @@
   PR #209. He had accepted the first version that morning, before the reviews; the reviews changed
   what he accepted, so the revised version went back to him. The changes are listed at the end.
   **Amendment 1** (burn duration fitted per fuel class, at the end) is proposed: the maintainer
-  approved the change on 10 December (WIL-154) and accepts its text on WIL-153.
+  approved the change on 10 December (WIL-154) and accepts its text on WIL-153. **Amendment 2**
+  (slope coefficient per fuel class, after it) is proposed the same way: approved on 10 December,
+  text accepted on WIL-153.
 - **Date:** 2026-12-10
 - **Deciders:** velislav088 accepts or rejects. Prepared by Claude Code.
 - **Amends:** ADR-0023 (the approximate 12-second scale) and ADR-0024 (the API stays in
@@ -53,7 +55,8 @@ or two numbers. Fitting to Кресна would also use up A2, which is then no l
 
 **T3. Calibrate the model to published rate-of-spread models (recommended).** Fix the step length per
 metre of cell. Fit, per fuel class, `base_ignition`, a wind coefficient and, since Amendment 1,
-`burn_steps`, then one `slope_coefficient` for the whole model. The goal: the model's head-fire speed over a stated range
+`burn_steps`, then one `slope_coefficient` for the whole model (since Amendment 2, one per class,
+fitted with the others). The goal: the model's head-fire speed over a stated range
 of wind and slope matches a published surface-fire model for that fuel, within a stated bound.
 
 - **Shrub, forest and cropland:** Rothermel's surface fire spread model (Rothermel, 1972, USDA Forest
@@ -116,7 +119,8 @@ equivalence tests six weeks before the feature freeze. It goes in the report as 
      stands in for it. That understates the wind above a tall canopy, and this is stated as a
      limitation.
    - **The wind coefficient becomes one per fuel class** (`wind_coefficient` moves into `fuel_classes`).
-     A single coefficient cannot fit a sheltered forest floor and open grass at once.
+     A single coefficient cannot fit a sheltered forest floor and open grass at once. Amendment 2 does
+     the same for the slope coefficient.
 4. **One stated fuel moisture scenario, and a stated domain.**
    - **Moisture:** Scott and Burgan's scenario D1L1, very dry: dead 1-h, 10-h and 100-h fuels at 3, 4
      and 5 %, live herbaceous 30 % (fully cured) and live woody 60 %. For Cheney: grass 100 % cured,
@@ -335,7 +339,7 @@ equivalence tests six weeks before the feature freeze. It goes in the report as 
 - **Compatibility and rollout:**
   - **Versions:** requests that use `wind_series`, `horizons_min` or more than 1,000 steps are
     request `schema_version: 2`. The config becomes `schema_version: 2` (`step_s_per_m`, wind
-    coefficient per class). The new engine accepts request versions 1 and 2. Version 1 requests give
+    coefficient per class, and since Amendment 2 slope coefficient per class). The new engine accepts request versions 1 and 2. Version 1 requests give
     the same rasters as before, except where the new calibration changes the numbers. Config files
     are deployed with the engine image, never on their own.
   - **Old workers and old models.** An old worker would claim a new run and fail it, and request
@@ -456,11 +460,11 @@ fitting, gave 1.8 to 10 m/min against targets of 0.9 to 7.4 m/min.
         the engine on those points on the 30 m grid. Keep the smallest `burn_steps` that passes the
         bound. The smallest, because every burning cell costs work in every step.
      2. With every class's three values fixed, fit the one `slope_coefficient` to all classes' counted
-        slope points.
+        slope points. *(Replaced by Amendment 2: the slope coefficient is fitted per class in step 1.)*
      3. Run the final check with the engine on every point, on the 30 m and the 60 m grid. It alone
         decides pass or fail. A class that fails stops A1, as item 5 says. No other `burn_steps` is
         tried after the slope fit.
-   - **Details:** search bounds, the objective (least squares in log speed), seeds (one for fitting,
+   - **Details:** search bounds, the objective (least squares in log speed; Amendment 2 changes it), seeds (one for fitting,
      another for checking) and measurement windows are fixed in `scripts/data/calibrate_spread.py`
      and stated in `calibration.md`.
    - **Limit:** the config's limit of 100,000 steps stays.
@@ -519,3 +523,103 @@ fitting, gave 1.8 to 10 m/min against targets of 0.9 to 7.4 m/min.
 - **Earlier text:** the version of 10 December removed a claim that forest was off by "two orders of
   magnitude", because no data supported it. The feasibility check above now measures that gap: a
   slowest observed spread of about 32 m/min against targets of 0.22 to 1.24 m/min.
+
+## Amendment 2 (11 December 2026): slope coefficient per fuel class
+
+**Status:** proposed. The maintainer approved the change on 10 December, after the calibration run
+below, and accepts this text on WIL-153. Nothing that depends on it ships before then.
+
+### Why
+
+A1's calibration ran on 10 December on the homelab GTX 1660, under Amendment 1.
+- **Flat ground:** every class passed step 1 of Amendment 1 with `burn_steps` at 4 times its floor:
+  grass 36, cropland 848, shrub 1,340, forest 5,528.
+- **Final check:** three classes failed, all on slope points. The fitted `slope_coefficient`, one for
+  all classes, was 1.5.
+
+| Class | Median / worst error, 30 m | Worst point |
+|---|---|---|
+| grass | 25 % / 55 % | 20°, 2 m/s: model 66, target 146 m/min |
+| shrub | 16 % / 84 % | 20°, 12 m/s: model 15.2, target 8.2 m/min |
+| forest | 10 % / 42 % (passes) | 20°, 12 m/s: model 2.25, target 1.58 m/min |
+| cropland_low | 20 % / 82 % | 20°, 12 m/s: model 34.3, target 18.8 m/min |
+
+The 60 m grid gave the same within one point.
+
+**Why one value cannot fit:**
+- **Grass:** its slope target follows McArthur's rule (item 5): the speed doubles with every 10° at
+  any wind.
+- **Shrub, forest and cropland:** Rothermel adds slope as a fixed amount of speed, `R0 × φs`. That
+  amount is large next to the flat speed in light wind and small in strong wind. SH2 at 20° is 1.9
+  times its flat speed at 2 m/s, but 1.1 times at 12 m/s.
+- **The model:** slope multiplies a neighbour's ignition probability by `exp(slope_coefficient × tan s)`,
+  so it changes the speed by a similar factor at every wind. Grass needs a large coefficient, and the
+  other classes a small one.
+
+**What was tried before this text,** using the speed tables measured in that run:
+1. **A coefficient per class, fitted alone,** with Amendment 1's `base_ignition` and wind coefficient
+   kept. Checked with the engine, grass passed. Shrub, forest and cropland still failed, with worst
+   errors of 57 %, 51 % and 69 %.
+2. **All three values fitted together** on all of the class's counted points, by least squares: the
+   table predicted cropland to miss the bound by 3 points (53 %).
+3. **All three together, with the objective of decision 3:** predicted to pass. The engine check
+   (checking seed, both grids) passed every class. The numbers are under Consequences.
+
+### Decision
+
+1. **`slope_coefficient` moves into each fuel class** in config schema 2, as `wind_coefficient` did.
+   - **Rule:** the target cell's class gives it, like `base_ignition` and the wind coefficient.
+   - **Schema 2:** a top-level `slope_coefficient` is an unknown key (exit 2). No schema 2 config has
+     been deployed, so its shape can still change.
+   - **Schema 1:** its single value is copied into every class, and its rasters stay byte-identical.
+   - **Engine:** PR #213.
+2. **Amendment 1's fit order becomes:**
+   1. For each class, try `burn_steps` of 1, 2, 4, 8 and 16 times the floor. For each value, fit
+      `base_ignition`, the wind coefficient and the slope coefficient together, to all of the class's
+      counted points, flat and slope. Check them with the engine on those points on the 30 m grid.
+      Keep the smallest `burn_steps` that passes the bound.
+   2. Run the final check with the engine on every point, on the 30 m and the 60 m grid. It alone
+      decides pass or fail. A class that fails stops A1, as item 5 says. No other `burn_steps` is
+      tried after it.
+
+   Amendment 1's step 2, one slope coefficient for all classes, is removed.
+3. **The objective is the sum of the eighth powers of the log errors,** not of their squares.
+   - **Why:** it comes close to minimising the worst point, and the worst point is the part of the
+     bound that binds.
+   - **Chosen after seeing the data:** it replaced least squares after the prediction above for
+     cropland. `calibration.md` says so. The final check, with engine runs and a different seed from
+     the fit, still decides alone.
+4. **Search bounds:** wind coefficient 0 to 0.40, slope coefficient 0 to 8. A fitted value on a bound
+   is flagged in `calibration.md`.
+5. **Unchanged:** the targets, the sweep points, the domain, the pass bound, the ladder of
+   `burn_steps` and the rule that A1 stops if a class fails.
+
+### Consequences
+
+**Engine check before this text** (10 December; `burn_steps` as above; engine runs with the checking
+seed):
+
+| Class | Slope coefficient | Median / worst, 30 m | Median / worst, 60 m |
+|---|---|---|---|
+| grass | 5.7 | 21 % / 27 % | 21 % / 27 % |
+| shrub | 1.1 | 13 % / 37 % | 13 % / 37 % |
+| forest | 1.9 | 13 % / 34 % | 13 % / 34 % |
+| cropland_low | 1.4 | 20 % / 43 % | 20 % / 43 % |
+
+The calibration itself runs again with the amended code. Its `calibration.md` decides, not this
+table.
+
+- **Remaining error:** on 20° slopes in 12 m/s wind the model is still too fast: shrub by 37 %,
+  forest by 34 %, cropland by 43 %. A coefficient per class matches a class's light-wind and
+  strong-wind slope points only on balance. `calibration.md` lists every point.
+- **Grass rests on few slope points.** Only three of its slope points are under the cutoff of item 1:
+  10° at 2 and 4 m/s, and 20° at 2 m/s. McArthur's rule is itself an extrapolation for Cheney's model
+  (item 5).
+- **Downhill is not calibrated, before or after this change.** Every slope point is a fire running
+  uphill with the wind. A large coefficient also slows spread downhill. With grass's 5.7, a neighbour
+  20° downhill gets 0.13 times the ignition probability of a level one; with the shared 1.5 it got
+  0.58 times. `calibration.md` reports each class's speed down 10° and 20° slopes, with the wind,
+  beside its flat speed. That is information, not counted, and the app's method page states that
+  downhill spread is not calibrated.
+- **No cost per step:** the slope factor is computed per neighbour as before. Only its coefficient
+  now comes from a table of the target's class.
