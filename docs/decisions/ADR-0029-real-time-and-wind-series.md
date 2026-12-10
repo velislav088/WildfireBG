@@ -422,18 +422,18 @@ The table gives the slowest advancing spread observed. It is not a proven minimu
 
 | Class | `burn_steps` today | Slowest advancing spread observed | Target |
 |---|---|---|---|
-| cropland_low (GR1) | 2 | about 45 m/min (`base_ignition` 0.26; 47 % of members never reach 5 cells) | 1.4 to 17 m/min |
-| grass (Cheney) | 3 | about 30 m/min (0.14; 48 % never reach 5 cells) | 36 to 235 m/min |
-| shrub (SH2) | 5 | about 81 m/min (0.08) | 0.9 to 7.4 m/min |
-| forest (TU1, sheltered) | 8 | about 41 m/min (0.045) | 0.22 to 1.24 m/min |
+| cropland_low (GR1) | 2 | about 45 m/min (`base_ignition` 0.26, calm; 47 % of members had not reached 5 cells by the end of the 6-minute run) | 1.4 to 17 m/min |
+| grass (Cheney) | 3 | about 30 m/min (0.14, calm; 48 % had not reached 5 cells by the end of the run) | 36 to 235 m/min |
+| shrub (SH2) | 5 | about 81 m/min (0.08, calm; not sampled with wind) | 0.9 to 7.4 m/min |
+| forest (TU1, sheltered) | 8 | about 32 m/min (0.035, `k` = 0.6) | 0.22 to 1.24 m/min |
 
 - **Cropland, shrub and forest:** even the slowest observed spread is above the class's *fastest*
-  target, by 2.7 to 33 times. So no fit of `base_ignition` and wind coefficient was found that could
+  target, by 2.7 to 25 times. So no fit of `base_ignition` and wind coefficient was found that could
   pass the bound of item 5.
 - **Why:** a cell that ignites its neighbours for only a few steps either passes the fire on quickly or
   lets it die.
 - **Grass:** the slowest observed spread is near the 2 m/s target, but only where about half the
-  members die. There a change of 0.01 in `base_ignition` changes the speed almost four times, and wind
+  members had not reached 5 cells by the end of the run. There a change of 0.01 in `base_ignition` changes the speed almost four times, and wind
   of `k` = 0.6 more than quintuples it.
 
 With longer `burn_steps` the model spreads at about 6 × `base_ignition` cells per step on flat ground
@@ -518,4 +518,4 @@ fitting, gave 1.8 to 10 m/min against targets of 0.9 to 7.4 m/min.
     the app and the report say so.
 - **Earlier text:** the version of 10 December removed a claim that forest was off by "two orders of
   magnitude", because no data supported it. The feasibility check above now measures that gap: a
-  slowest spread of 69 m/min against targets of 0.22 to 1.24 m/min.
+  slowest observed spread of about 32 m/min against targets of 0.22 to 1.24 m/min.
