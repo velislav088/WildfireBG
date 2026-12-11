@@ -488,6 +488,17 @@ std::vector<long long> east_then_west(int switch_step, int max_steps) {
 
 }  // namespace
 
+TEST(ExhaustedCells, LeaveTheListOnceNoNeighbourCanIgnite) {
+    // Every cell ignites at once and would burn for 900 steps, but after about 5 steps nothing is
+    // left to ignite. A cell with no unburned burnable neighbour can never ignite anything again,
+    // so the run ends early, and every cell still counts as burned.
+    const ModelConfig c = certain_config(900);
+    const Landscape l = flat(9, 9);
+    const EnsembleResult result = run_ensemble_cpu(c, l, request(4, 4, 1000, 3));
+    EXPECT_LT(result.steps_run, 20);
+    EXPECT_EQ(result.burn_counts, std::vector<std::uint32_t>(81, 3u));
+}
+
 TEST(WindSeries, ChangesDirectionAtTheEntryBoundary) {
     const ModelConfig c = downwind_only_config(45.0);
     Request r = request(0, 10, 9);
