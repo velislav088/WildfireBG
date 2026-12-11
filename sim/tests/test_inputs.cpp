@@ -185,6 +185,23 @@ TEST(Config, RepositoryConfigLoads) {
     EXPECT_FALSE(c.fuel_classes[5].defined);
 }
 
+TEST(Config, CalibratedConfigLoads) {
+    // Model 0.4-calibrated (ADR-0029, A1), written by scripts/data/calibrate_spread.py.
+    const ModelConfig c = parse_config(support::read_file(WILDFIRE_REPO_CONFIG_04));
+    EXPECT_EQ(c.schema_version, 2);
+    EXPECT_EQ(c.model_version, "0.4-calibrated");
+    EXPECT_EQ(c.time_basis, "calibrated-0.4");
+    EXPECT_DOUBLE_EQ(c.run_time_step_s(30.0), 6.0);
+    EXPECT_FALSE(c.outside_calibrated_domain(6.0, 30.0));
+    EXPECT_TRUE(c.outside_calibrated_domain(13.0, 30.0));
+    EXPECT_FALSE(c.burnable(0));
+    for (int code : {1, 2, 3, 4}) {
+        EXPECT_TRUE(c.burnable(code)) << code;
+        EXPECT_GE(c.fuel_classes[code].slope_coefficient, 0.0) << code;
+        EXPECT_LE(c.fuel_classes[code].burn_steps, 100000) << code;
+    }
+}
+
 TEST(Config, InvalidConfigsAreExitTwo) {
     const std::string base = repo_config();
     EXPECT_EQ(config_code(replace(base, "schema_version: 1", "schema_version: 3")), ExitCode::kInvalidRequest);
