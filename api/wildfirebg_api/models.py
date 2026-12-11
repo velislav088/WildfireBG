@@ -116,6 +116,10 @@ class RunMetadata(BaseModel):
     queue_wait_ms: float | None = Field(default=None, ge=0)
     run_duration_ms: float | None = Field(default=None, ge=0)
     total_duration_ms: float | None = Field(default=None, ge=0)
+    # Only for a succeeded run, from its stored manifest (ADR-0029 items 10 and 11).
+    time_step_s: float | None = Field(default=None, gt=0)
+    time_basis: str | None = None
+    outside_calibrated_domain: bool | None = None
 
 
 class PublicWorker(BaseModel):
@@ -164,6 +168,8 @@ class LandscapeInfo(BaseModel):
     # grid.origin (ADR-0014).
     origin: Ignition
     bounds: Bounds = Field(json_schema_extra={"readOnly": True})
+    # Seconds per step of a run on this landscape under the API's model (ADR-0029 item 10).
+    time_step_s: float | None = Field(default=None, gt=0)
 
 
 class LandscapesResponse(BaseModel):
@@ -182,6 +188,14 @@ class Grid(BaseModel):
 ARRIVAL_TIME_FILE = "arrival_time_mean.tif"
 
 
+class HorizonFile(BaseModel):
+    """One requested horizon's burn probability file (ADR-0029 item 9)."""
+
+    minutes: int
+    file: str
+    url: str
+
+
 class RunResult(BaseModel):
     id: str
     grid: Grid
@@ -189,6 +203,12 @@ class RunResult(BaseModel):
     manifest_url: str
     # Optional (ADR-0024): present only when the run stored an arrival-time raster.
     arrival_time_url: str | None = None
+    # ADR-0029 items 10 and 11: from the stored manifest, absent when it gives no valid step.
+    time_step_s: float | None = Field(default=None, gt=0)
+    time_basis: str | None = None
+    outside_calibrated_domain: bool | None = None
+    # Every horizon the request asked for, in its order; empty without horizons.
+    horizons: list[HorizonFile] = Field(default_factory=list)
 
 
 class Health(BaseModel):

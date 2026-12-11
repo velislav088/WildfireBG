@@ -15,6 +15,8 @@ from .models import (
     DomainError,
     ErrorCode,
     Health,
+    HorizonFile,
+    LandscapeInfo,
     Links,
     RunMetadata,
     RunRequest,
@@ -26,6 +28,8 @@ from .queue import QUEUE_FULL_RETRY_AFTER_S, Queue
 from .run_time import (
     CPU_MAX_STEPS,
     TimeBasis,
+    horizon_file,
+    manifest_time,
     max_run_steps,
     read_time_basis,
     steps_for_minutes,
@@ -193,16 +197,28 @@ class Service:
         )
         if run["state"] == "succeeded":
             # Optional for legacy manifests; only the stored manifest may contribute.
-            try:
-                manifest = json.loads(self.queue.output(run_id, "run_manifest.json") or b"")
-                device = manifest.get("device")
-                if isinstance(device, str) and (
-                    device == "cpu" or (device.startswith("cuda:") and len(device) > 5)
-                ):
-                    run["device"] = device
-            except (ValueError, AttributeError):
-                pass
+            manifest = self._manifest(run_id)
+            device = manifest.get("device") if isinstance(manifest, dict) else None
+            if isinstance(device, str) and (
+                device == "cpu" or (device.startswith("cuda:") and len(device) > 5)
+            ):
+                run["device"] = device
+            run.update(manifest_time(manifest))
         return RunMetadata.model_validate(run)
+
+    def _manifest(self, run_id: str) -> object:
+        """The stored manifest, parsed, or None when it is missing or not JSON."""
+        try:
+            return json.loads(self.queue.output(run_id, "run_manifest.json") or b"")
+        except ValueError:
+            return None
+
+    def landscape_infos(self) -> list[LandscapeInfo]:
+        """The listing, with each landscape's step under the API's model (ADR-0029 item 10)."""
+        return [
+            item.info.model_copy(update={"time_step_s": self.time_step_s(item.info.cell_size_m)})
+            for item in self.landscapes.all()
+        ]
 
     def ready(self, run_id: str) -> dict:
         run = self.queue.get(run_id)
@@ -216,6 +232,15 @@ class Service:
         # Set only when the file exists, so that the route leaves it out otherwise (ADR-0024).
         if self.queue.has_output(run_id, ARRIVAL_TIME_FILE):
             fields["arrival_time_url"] = f"/v1/runs/{run_id}/arrival_time.tif"
+        fields |= manifest_time(self._manifest(run_id))
+        fields["horizons"] = [
+            HorizonFile(
+                minutes=minutes,
+                file=horizon_file(minutes),
+                url=f"/v1/runs/{run_id}/outputs/{horizon_file(minutes)}",
+            )
+            for minutes in run["request"].get("horizons_min", [])
+        ]
         return RunResult(
             id=run_id,
             grid=self.landscapes.get(run["request"]["landscape_id"]).grid(),
@@ -231,6 +256,20 @@ class Service:
         if content is None:
             raise DomainError(ErrorCode.run_not_found, 404)
         return content
+
+    def horizon(self, run_id: str, minutes: str) -> bytes:
+        """Return one horizon file of a succeeded run (ADR-0029 item 9).
+
+        ``run_not_found`` for minutes the request did not ask for, including any spelling other
+        than the engine's (``015``); ``service_unavailable`` if a requested file is not stored.
+        """
+        run = self.ready(run_id)
+        asked = run["request"].get("horizons_min", [])
+        if not (minutes.isascii() and minutes.isdigit() and str(int(minutes)) == minutes):
+            raise DomainError(ErrorCode.run_not_found, 404)
+        if int(minutes) not in asked:
+            raise DomainError(ErrorCode.run_not_found, 404)
+        return self.file(run_id, horizon_file(int(minutes)))
 
     def file(self, run_id: str, filename: str) -> bytes:
         """Return a stored output of a succeeded run, looked up by run id and a fixed name."""

@@ -127,7 +127,7 @@ def create_app(
 
     @app.get("/v1/landscapes", response_model=LandscapesResponse)
     def landscapes() -> LandscapesResponse:
-        return LandscapesResponse(items=[item.info for item in service.landscapes.all()])
+        return LandscapesResponse(items=service.landscape_infos())
 
     @app.get("/v1/workers", response_model=WorkersResponse)
     def workers() -> WorkersResponse:
@@ -176,6 +176,14 @@ def create_app(
         return Response(
             content=service.optional_file(id, ARRIVAL_TIME_FILE), media_type="image/tiff"
         )
+
+    @app.get(
+        "/v1/runs/{id}/outputs/burn_probability_{minutes}min.tif",
+        response_class=Response,
+        responses={200: {"content": {"image/tiff": {}}}},
+    )
+    def horizon(id: str, minutes: str) -> Response:
+        return Response(content=service.horizon(id, minutes), media_type="image/tiff")
 
     @app.get(
         "/v1/runs/{id}/manifest",
