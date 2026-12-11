@@ -317,8 +317,26 @@ def config_yaml(fits: dict[int, tuple[float, float, float]], burn: dict[int, int
     return _config(classes, comments)
 
 
+# Bump when the measurement changes, so a resumed run never reuses results measured another way.
+METHOD_VERSION = "2"
+# Fewer counted upslope points than this in a class is named in the limitations.
+THIN_SLOPE_POINTS = 6
+
+
 def _cache_key(*parts: str) -> str:
     return hashlib.sha1("\x00".join(parts).encode("utf-8")).hexdigest()
+
+
+def _file_sha256(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def _landscape_fingerprint(land: Path) -> str:
+    """Hash of every file of a landscape, so a changed raster is never served from the cache."""
+    h = hashlib.sha256()
+    for f in sorted(p for p in land.rglob("*") if p.is_file()):
+        h.update(f.relative_to(land).as_posix().encode("utf-8") + b"\x00" + _file_sha256(f).encode("ascii"))
+    return h.hexdigest()
 
 
 class Prober:
@@ -326,6 +344,7 @@ class Prober:
 
     def __init__(self, engine: str, device: str, work: Path):
         self.engine, self.device, self.work = engine, device, work
+        self.engine_sha256 = _file_sha256(Path(engine))
         (work / "probes").mkdir(parents=True, exist_ok=True)
         (work / "landscapes").mkdir(parents=True, exist_ok=True)
 
@@ -333,8 +352,13 @@ class Prober:
         name = f"c{code}-s{slope_deg:g}-m{cell_m:g}"
         return write_probe_landscape(self.work / "landscapes" / name, code, slope_deg, cell_m)
 
+    def cache_key(self, config: str, request: dict, land: Path, *extra: str) -> str:
+        """Identifies a measurement: method, engine build, landscape contents, config, request and device."""
+        return _cache_key(METHOD_VERSION, self.engine_sha256, _landscape_fingerprint(land), config,
+                          json.dumps(request, sort_keys=True), self.device, *extra)
+
     def _run(self, config: str, request: dict, land: Path) -> dict:
-        key = _cache_key(config, json.dumps(request, sort_keys=True), land.name, self.device)
+        key = self.cache_key(config, request, land)
         cached = self.work / "probes" / f"{key}.json"
         if cached.exists():
             return json.loads(cached.read_text(encoding="utf-8"))
@@ -373,7 +397,7 @@ class Prober:
             steps = [round(m * 60 / dt) for m in request["horizons_min"]]
             speed = speed_from_fronts(steps, r["fronts"])
             row = {"speed": speed, "fronts": r["fronts"], "steps": steps,
-                   "extinction_share": round(1.0 - r["reach"], 4), "time_step_s": r["time_step_s"]}
+                   "unreached_share": round(1.0 - r["reach"], 4), "time_step_s": r["time_step_s"]}
             print(json.dumps({"probe": land.name, "wind": wind_ms, **row}), file=sys.stderr, flush=True)
             if speed is None:
                 v *= 2.0  # the front reached the edge: shorter run
@@ -391,7 +415,7 @@ class Prober:
         # Twice the time the targets give: a fire starting from one cell is slower than its target at first.
         steps_needed = 2.0 * (BOUNDARY_OFFSET / max(v_a, 1e-9) + BOUNDARY_TRAVEL / max(v_b, 1e-9))
         request = probe_request(BOUNDARY_WIND_MS, VERIFY_SEED, TRAVEL_CELLS / steps_needed, 6.0)
-        key = _cache_key(config, json.dumps(request, sort_keys=True), land.name, self.device, "boundary")
+        key = self.cache_key(config, request, land, "boundary")
         cached = self.work / "probes" / f"{key}.json"
         if not cached.exists():
             import rasterio
@@ -529,7 +553,7 @@ def downhill(prober: Prober, config: str, codes: list[int], rows: list[dict]) ->
                 r = prober.measure(config, prober.landscape(code, slope, 30.0), wind, VERIFY_SEED, guess, 30.0)
                 out.append({"code": code, "wind_ms": wind, "slope_deg": slope,
                             "model_m_per_min": round(r["speed"] * 60.0 / STEP_S_PER_M, 4),
-                            "flat_m_per_min": flat, "extinction_share": r["extinction_share"]})
+                            "flat_m_per_min": flat, "unreached_share": r["unreached_share"]})
     return out
 
 
@@ -592,7 +616,7 @@ def verify_all(prober: Prober, config: str, points: dict[int, list[dict]]) -> li
                 model = r["speed"] * 60.0 / STEP_S_PER_M
                 rows.append({**p, "cell_m": cell, "model_m_per_min": round(model, 4),
                              "error": round(relative_error(model, p["target_m_per_min"]), 4),
-                             "extinction_share": r["extinction_share"], "fronts": r["fronts"], "steps": r["steps"]})
+                             "unreached_share": r["unreached_share"], "fronts": r["fronts"], "steps": r["steps"]})
     return rows
 
 
@@ -676,9 +700,10 @@ def report_markdown(results: dict) -> str:
         "- **Statistic:** the median head-fire front, the farthest cell within 3 rows of the wind axis with",
         "  burn probability at least 0.5, on a 61 × 161 probe grid of one class. Its speed is the least-squares",
         "  slope over the last four of six horizons before the edge. 200 members.",
-        "- **Not reached:** the share of members whose fire had not reached the cell 3 cells downwind of the",
-        "  ignition (90 m on the 30 m grid, 180 m on the 60 m grid) by the end of the run. Almost all of them",
-        "  died out; a fire that slow is not distinguishable from a dead one within the run.",
+        "- **Not reached:** the share of members whose fire never burned the cell 3 cells downwind of the",
+        "  ignition (90 m on the 30 m grid, 180 m on the 60 m grid). It is not a member extinction fraction:",
+        "  the engine reports no per-member extinction, a fire can pass beside that cell, and a fire that",
+        "  burned it can still die later. It shows how often a fire fails to get going.",
         "- **Fit:** for each `burn_steps` on the ladder (1, 2, 4, 8, 16 times the floor, the time the front",
         "  takes to cross a cell at the slowest counted flat target), a table of speeds over `base_ignition`",
         "  and `k = wind_coefficient × V + slope_coefficient × tan(slope)` is measured with the engine (seed",
@@ -709,7 +734,7 @@ def report_markdown(results: dict) -> str:
         why = "yes" if r["counted"] else f"no: {r['why_not']}"
         lines.append(f"| {ref.name} | {r['cell_m']:g} m | {r['wind_ms']:g} | {r['slope_deg']:g} | "
                      f"{r['target_m_per_min']:.2f} | {r['model_m_per_min']:.2f} | {_pct(r['error'])} | {why} | "
-                     f"{_pct(r['extinction_share'])} | {gr2} |")
+                     f"{_pct(r['unreached_share'])} | {gr2} |")
     lines += ["", "## Fuel boundaries (reported, not a pass rule)", "",
               f"Flat 30 m ground, wind {BOUNDARY_WIND_MS:g} m/s toward the boundary, which lies {BOUNDARY_OFFSET} cells",
               "downwind of the ignition. Crossed: the share of members whose fire reached 5 cells past the",
@@ -741,13 +766,19 @@ def report_markdown(results: dict) -> str:
             ratio = f"{d['model_m_per_min'] / flat:.2f}" if flat else "–"
             flat_text = f"{flat:.2f}" if flat is not None else "–"
             lines.append(f"| {fire_targets.REFERENCES[int(d['code'])].name} | {d['wind_ms']:g} | {d['slope_deg']:g} | "
-                         f"{d['model_m_per_min']:.2f} | {flat_text} | {ratio} | {_pct(d['extinction_share'])} |")
+                         f"{d['model_m_per_min']:.2f} | {flat_text} | {ratio} | {_pct(d['unreached_share'])} |")
     lines += ["", "## Steep ground in the landscapes", "",
               "Slope is not flagged per run (ADR-0029, item 4). The sweep covers 0 to 20°; this is the share of",
               "burnable cells steeper than that.", "", "| Landscape | Burnable cells | Steeper than 20° |", "|---|---|---|"]
     for s in results["steep"]:
         lines.append(f"| {s['landscape']} | {s['burnable_cells']} | {_pct(s['steeper_than_20_deg'])} |")
     lines += ["", "## Limitations", "",
+              "- The speeds hold for uniform fuel, uniform slope and a steady wind, the conditions of the probes.",
+              "  Mixed fuel is only looked at across the boundaries above; a turning wind is not checked here.",
+              "- The forest target uses a fixed reference stand (15 m, cover 50 %, crown ratio 0.4) to turn the",
+              "  10 m wind into a mid-flame wind. Under an open stand the real mid-flame wind is stronger, so the",
+              "  target, and the model fitted to it, under-predict forest spread there.",
+              *_thin_slope_lines(results["points"]),
               "- One dry day (D1L1) only. Other moisture is not represented.",
               "- Surface fire only. Crown fire is not modelled, so large forest fires are under-predicted.",
               "- Spread above 240 m/min (grass running upslope in strong wind) is above the cutoff and under-predicted.",
@@ -756,6 +787,20 @@ def report_markdown(results: dict) -> str:
               "- The speeds match published models; they are not an uncertainty on a real fire's arrival time.",
               ""]
     return "\n".join(lines)
+
+
+def _thin_slope_lines(points: list[dict]) -> list[str]:
+    """A limitation for each class whose slope fit rests on few upslope points (most are above the cutoff)."""
+    lines = []
+    for code in sorted({int(p["code"]) for p in points}):
+        up = sorted((p["slope_deg"], p["wind_ms"]) for p in points if int(p["code"]) == code and p["counted"]
+                    and p["cell_m"] == 30.0 and p["slope_deg"] > 0)
+        if len(up) < THIN_SLOPE_POINTS:
+            where = ", ".join(f"{s:g}° at {w:g} m/s" for s, w in up) or "none"
+            lines += [f"- The {fire_targets.REFERENCES[code].name} slope coefficient rests on {len(up)} counted upslope "
+                      f"points on the 30 m grid: {where}.",
+                      "  The other upslope points are not counted (see the table of points)."]
+    return lines
 
 
 def main(argv: list[str] | None = None) -> int:
