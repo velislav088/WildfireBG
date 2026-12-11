@@ -4,6 +4,7 @@ import { ApiError } from '../api/client';
 import type { Result } from '../api/types';
 import { gridBounds, type Bounds } from './bounds';
 import { colorRamp } from './colorRamp';
+import type { TimeScale } from './moment';
 import { createStepStore } from './stepStore';
 import { buildTimeline, type Frames } from './timeline';
 
@@ -16,6 +17,11 @@ export interface DecodedRaster {
   bounds: Bounds;
   /** Set when the run has an arrival-time raster: the overlay then follows the moment (T-053). */
   frames?: Frames;
+  /** The run's time scale (ADR-0029), kept with its result so that Undo restores both together;
+   *  null when the run has no valid time fields. */
+  time?: TimeScale | null;
+  /** The run's length in steps, or null when it cannot be known. */
+  steps?: number | null;
 }
 const MAX_RASTER_PIXELS = 2048 * 2048;
 

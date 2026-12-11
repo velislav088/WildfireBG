@@ -65,25 +65,40 @@ for (const [language, locale] of [
       expect(api.states).toEqual(['running', 'succeeded']);
     });
 
-    test('simulation length: the chosen length is sent as max_steps', async ({ page }) => {
+    test('simulated time: hours and minutes are sent as horizon_min, never max_steps', async ({
+      page,
+    }) => {
       const api = await mockApi(page);
       await open(page);
-      expect(
-        await page
-          .locator('.length-name')
-          .evaluateAll((names) => names.map((name) => name.scrollWidth > name.clientWidth)),
-      ).toEqual([false, false, false]);
-      // Standard (400 steps) is the default; choose Long (1000 steps).
-      await expect(
-        page.getByRole('radio', { name: new RegExp(locale.controls.lengthStandard) }),
-      ).toBeChecked();
-      await page
-        .getByRole('radio', { name: new RegExp(locale.controls.lengthLong) })
-        .check({ force: true });
+      const hours = page.getByLabel(locale.controls.hours, { exact: true });
+      const minutes = page.getByLabel(locale.controls.minutes, { exact: true });
+      // One hour by default; the landscape's 6 s step makes it 600 steps.
+      await expect(hours).toHaveValue('1');
+      await expect(minutes).toHaveValue('0');
+      await expect(page.locator('.duration .field-note')).toContainText('600');
+      await hours.fill('2');
+      await minutes.fill('30');
+      // 150 minutes at 6 s are 1,500 steps: over 1,000, so the long-run note shows.
+      await expect(page.locator('.duration .field-note')).toContainText(/1[,\s\u00a0]?500/);
+      await expect(page.locator('.duration .field-note')).toContainText(
+        locale.controls.durationLongNote,
+      );
       await chooseIgnition(page);
       await runButton(page).click();
       await expect(page.getByText(locale.status.succeeded, { exact: true })).toBeVisible();
-      expect(api.submitted[0]).toMatchObject({ max_steps: 1000 });
+      expect(api.submitted[0]).toMatchObject({ horizon_min: 150 });
+      expect(api.submitted[0]).not.toHaveProperty('max_steps');
+    });
+
+    test('simulated time: more than the cap cannot be sent', async ({ page }) => {
+      const api = await mockApi(page);
+      await open(page);
+      await page.getByLabel(locale.controls.hours, { exact: true }).fill('12');
+      await page.getByLabel(locale.controls.minutes, { exact: true }).fill('1');
+      await chooseIgnition(page);
+      await expect(page.locator('.duration .validation')).toBeVisible();
+      await expect(runButton(page)).toBeDisabled();
+      expect(api.submitted).toHaveLength(0);
     });
 
     test('error: ignition outside the landscape shows a translated message and no overlay', async ({

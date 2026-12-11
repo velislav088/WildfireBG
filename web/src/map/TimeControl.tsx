@@ -13,9 +13,12 @@ const CHART_H = 64;
 export default function TimeControl({
   timeline,
   store,
+  stepS,
 }: {
   timeline: Timeline;
   store: StepStore;
+  /** Seconds per step from the run itself (ADR-0029), or null: then only steps are shown. */
+  stepS: number | null;
 }): JSX.Element {
   const { t, i18n } = useTranslation();
   const step = useSyncExternalStore(store.subscribe, store.get);
@@ -58,7 +61,7 @@ export default function TimeControl({
   const [announced, setAnnounced] = useState('');
   const lastAnnounced = useRef(0);
   const pending = useRef<number | null>(null);
-  const moment = formatMoment(step, maxSteps);
+  const moment = formatMoment(step, maxSteps, stepS);
   useEffect(() => {
     const now = Date.now();
     const wait = 1000 - (now - lastAnnounced.current);
@@ -69,10 +72,10 @@ export default function TimeControl({
       pending.current = window.setTimeout(() => {
         pending.current = null;
         lastAnnounced.current = Date.now();
-        setAnnounced(formatMoment(store.get(), maxSteps));
+        setAnnounced(formatMoment(store.get(), maxSteps, stepS));
       }, wait);
     }
-  }, [moment, maxSteps, store]);
+  }, [moment, maxSteps, stepS, store]);
   useEffect(
     () => () => {
       if (pending.current !== null) clearTimeout(pending.current);
@@ -149,7 +152,6 @@ export default function TimeControl({
         <path className="time-chart-line" d={chartPath(timeline, CHART_W, CHART_H)} />
         <line className="time-chart-marker" x1={x} x2={x} y1={0} y2={CHART_H} />
       </svg>
-      <p className="notice time-basis">{t('time.basis')}</p>
       <p className="visually-hidden" aria-live="polite">
         {announced}
       </p>

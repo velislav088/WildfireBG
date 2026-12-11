@@ -10,7 +10,10 @@ import Learn from '../learn/Learn';
 import Guide from '../learn/Guide';
 import HowItWorks from '../learn/HowItWorks';
 import Method from '../learn/Method';
+import { MAX_HORIZON_MIN } from '../map/duration';
+import { CALIBRATION_REPORT } from '../map/moment';
 import {
+  CALIBRATION,
   DEFINITIONS,
   EQUIVALENCE,
   KRESNA,
@@ -82,7 +85,6 @@ describe('numbers', () => {
         `about ${en(MODEL.grassWind, 2)} with a ${en(MODEL.grassWindSpeed)} m/s`,
       ],
       ['members', report, `(${en(MODEL.members)} in the web app`],
-      ['step', report, `${en(MODEL.stepSeconds)} s per step`],
       [
         'example',
         report,
@@ -158,7 +160,20 @@ describe('numbers', () => {
         `**${en(KRESNA.fittedJaccard, 2)}** at the\n${KRESNA.threshold} threshold`,
       ],
       ['uncertainty', report, `about ${KRESNA.areaUncertaintyPercent} percent`],
-      ['plausibility', read(SOURCES.plausibility), `about ${MODEL.stepSeconds} s`],
+      // What the speed is calibrated for (ADR-0029).
+      [
+        'wind height',
+        read(SOURCES.realTime),
+        `One wind reference: the ${CALIBRATION.windHeight} m open wind`,
+      ],
+      [
+        'calibrated wind',
+        read(SOURCES.realTime),
+        `That is ${CALIBRATION.windHeight} m wind from ${CALIBRATION.windMin} to ${CALIBRATION.windMax} m/s`,
+      ],
+      ['calibrated slope', read(SOURCES.realTime), `10° and ${CALIBRATION.slopeMax}° uphill`],
+      ['cutoff', read(SOURCES.realTime), `0.8 cells per step, ${CALIBRATION.cutoff} m/min`],
+      ['downhill', read(SOURCES.realTime), 'downhill spread is not calibrated'],
     ];
     // The test table is a dated snapshot of docs/testing.md (T-095). readiness.md quotes the same
     // snapshot, every row, in one sentence; the report keeps its own, earlier table.
@@ -200,9 +215,13 @@ describe('numbers', () => {
     const tested = TESTS.rows.map(({ count }) => count);
     expect(tested.reduce((sum, count) => sum + count, 0)).toBe(TESTS.total);
     expect(TESTS.engineCpu + TESTS.engineGpu).toBe(count('engine'));
-    const lengths = read('web/src/App.tsx');
-    for (const steps of MODEL.lengths)
-      cases.push([`length ${steps}`, lengths, `steps: ${steps} }`]);
+    // The longest simulated time is the run form's cap (ADR-0029, item 10).
+    cases.push([
+      'horizon cap',
+      read('web/src/map/duration.ts'),
+      `MAX_HORIZON_MIN = ${MODEL.horizonMaxMin};`,
+    ]);
+    expect(MODEL.horizonMaxMin).toBe(MAX_HORIZON_MIN);
     for (const [name, text, needle] of cases) {
       expect(text, `${name}: "${needle}" is not in its source`).toContain(needle);
     }
@@ -238,9 +257,8 @@ describe('numbers', () => {
       guide: [
         f(MODEL.windMin),
         f(MODEL.windMax),
-        ...MODEL.lengths.map((value) => f(value)),
+        f(MODEL.horizonMaxMin / 60),
         f(MODEL.members),
-        f(MODEL.stepSeconds),
         f(MODEL.undoSeconds),
         f(MODEL.historyRuns),
         `${f(MODEL.examplePercent)}%`,
@@ -314,7 +332,11 @@ describe('numbers', () => {
         `${f(KRESNA.fittedCpuSeconds)} s`,
         f(KRESNA.fittedJaccard, 2),
         `${f(KRESNA.areaUncertaintyPercent)}%`,
-        f(MODEL.stepSeconds),
+        f(CALIBRATION.windMin),
+        f(CALIBRATION.windMax),
+        f(CALIBRATION.windHeight),
+        `${f(CALIBRATION.slopeMax)}°`,
+        f(CALIBRATION.cutoff),
         ...TESTS.rows.map(({ count }) => f(count)),
         f(TESTS.engineCpu),
         f(TESTS.engineGpu),
@@ -425,6 +447,37 @@ describe('numbers', () => {
     });
   }
 
+  for (const language of ['en', 'bg'] as const) {
+    it(`method: what the speed is calibrated for, in order, with the report link (${language})`, async () => {
+      await act(async () => {
+        await i18n.changeLanguage(language);
+      });
+      const f = (value: number): string => new Intl.NumberFormat(language).format(value);
+      render(<Method />);
+      const text = (screen.getByTestId('method-time-text').textContent ?? '').replace(
+        /[\u00a0\u202f]/g,
+        ' ',
+      );
+      let from = 0;
+      for (const value of [
+        f(CALIBRATION.windMin),
+        f(CALIBRATION.windMax),
+        f(CALIBRATION.windHeight),
+        `${f(CALIBRATION.slopeMax)}°`,
+      ]) {
+        const at = text.indexOf(value, from);
+        expect(at, `"${value}" missing or out of order`).toBeGreaterThan(-1);
+        from = at + value.length;
+      }
+      expect(text).toContain('≈');
+      const report = screen.getByRole('link', {
+        name: language === 'en' ? 'Calibration report' : 'Доклад за калибрирането',
+      });
+      expect(report).toHaveAttribute('href', CALIBRATION_REPORT);
+      expect(screen.getByText(i18n.t('method.time.downhill'))).toBeInTheDocument();
+    });
+  }
+
   it('cites files that exist', () => {
     for (const path of Object.values(SOURCES)) expect(() => read(path)).not.toThrow();
     expect(sourceUrl('report')).toBe(
@@ -485,7 +538,7 @@ describe('the pages', () => {
     expect(screen.getByText(/It is not a forecast\./)).toBeInTheDocument();
     expect(screen.getByText(/It is not an official tool\./)).toBeInTheDocument();
     expect(screen.getByText(/from 0 to 30\./)).toBeInTheDocument();
-    expect(screen.getByText(/100, 400 or 1,000 steps/)).toBeInTheDocument();
+    expect(screen.getByText(/hours and minutes, up to 12 hours/)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'What has been checked, and how' })).toHaveAttribute(
       'href',
       '/method',
@@ -497,7 +550,7 @@ describe('the pages', () => {
       'Как да използвате картата',
     );
     expect(screen.getByText(/То не е прогноза\./)).toBeInTheDocument();
-    expect(screen.getByText(/всеки симулиран пожар: 100, 400 или 1000./)).toBeInTheDocument();
+    expect(screen.getByText(/в часове и минути, до 12 часа/)).toBeInTheDocument();
   });
 
   it('how it works: the model, the toy ensemble and the parts of the system', async () => {
@@ -536,7 +589,7 @@ describe('the pages', () => {
       SOURCES.benchmarks,
       SOURCES.report,
       SOURCES.validation,
-      SOURCES.plausibility,
+      SOURCES.realTime,
       SOURCES.testing,
       SOURCES.spreadModel,
     ]);

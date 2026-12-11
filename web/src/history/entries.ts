@@ -40,6 +40,9 @@ export function parseEntry(value: unknown): HistoryEntry | null {
     item?.worker,
   ].map(orNull);
   const wallMs = item?.wallMs ?? null;
+  // Entries stored before ADR-0029 have steps and no minutes.
+  const steps = item?.steps ?? null;
+  const minutes = item?.minutes ?? null;
   if (
     typeof item !== 'object' ||
     item === null ||
@@ -49,14 +52,16 @@ export function parseEntry(value: unknown): HistoryEntry | null {
     !kind(point?.lon, 'number') ||
     !kind(item.speed, 'number') ||
     !kind(item.direction, 'number') ||
-    !kind(item.steps, 'number') ||
+    (steps !== null && !kind(steps, 'number')) ||
+    (minutes !== null && !kind(minutes, 'number')) ||
+    (steps === null && minutes === null) ||
     [startedAt, finishedAt, device, worker].includes(undefined) ||
     (wallMs !== null && !kind(wallMs, 'number'))
   )
     return null;
-  const { id, landscape, speed, direction, steps } = item;
+  const { id, landscape, speed, direction } = item;
   return {
-    ...{ id, landscape, speed, direction, steps, wallMs },
+    ...{ id, landscape, speed, direction, steps, minutes, wallMs },
     point: { lat: point?.lat as number, lon: point?.lon as number },
     ...{ startedAt, finishedAt, device, worker },
   } as HistoryEntry;

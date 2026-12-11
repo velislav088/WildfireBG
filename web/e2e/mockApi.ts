@@ -5,7 +5,7 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import type { Page, Route } from '@playwright/test';
-import type { Landscape, Point, RunRequest, Stats, Worker } from '../src/api/types';
+import type { Landscape, Point, RunRequest, RunTime, Stats, Worker } from '../src/api/types';
 
 /**
  * The live cluster as a juror saw it on 3 December 2026 (T-094): the processor's median comes from
@@ -94,6 +94,21 @@ export const landscape: Landscape = {
   cell_size_m: 30,
   origin: { lat: 41.9766, lon: 24.586 },
   bounds: { south: 41.959352, west: 24.586, north: 41.9766, east: 24.6092 },
+  time_step_s: 6,
+};
+
+/**
+ * The time fields of a finished run (ADR-0029, items 10 and 11): a calibrated run, a run made
+ * before ADR-0029 (served with the approximate 12 s grass scale), a run whose step length is not
+ * valid (no time fields), and a calibrated run outside the calibrated domain.
+ */
+export type TimeCase = 'calibrated' | 'old' | 'none' | 'outside';
+const TIME_FIELDS: Record<TimeCase, RunTime> = {
+  calibrated: { time_step_s: 6, time_basis: 'calibrated-0.4', outside_calibrated_domain: false },
+  // docs/api.md: an old run is served outside the calibrated domain, as schema 1 models are.
+  old: { time_step_s: 12, time_basis: 'approximate-grass-12s', outside_calibrated_domain: true },
+  none: {},
+  outside: { time_step_s: 6, time_basis: 'calibrated-0.4', outside_calibrated_domain: true },
 };
 
 // A 1x1 transparent PNG for OpenStreetMap tiles, so the tests never depend on the tile server.
@@ -113,6 +128,11 @@ export interface MockOptions {
   submitError?: string;
   /** Serve a result without `arrival_time_url`, as an older engine would (ADR-0024). */
   noArrival?: boolean;
+  /** The time fields of every finished run; calibrated by default. */
+  time?: TimeCase;
+  /** Serve `request` with this `max_steps` instead of what was sent, as for a run sent in steps
+   *  (every run made before ADR-0029). */
+  echoSteps?: number;
 }
 
 export interface MockApi {
@@ -132,6 +152,7 @@ function error(route: Route, status: number, code: string): Promise<void> {
 export async function mockApi(page: Page, options: MockOptions = {}): Promise<MockApi> {
   const mock: MockApi = { submitted: [], states: [] };
   const runs = new Map<string, { request: RunRequest; polls: number }>();
+  const time = TIME_FIELDS[options.time ?? 'calibrated'];
 
   await page.route(/^https:\/\/[a-c]\.tile\.openstreetmap\.org\//, (route) =>
     route.fulfill({ status: 200, contentType: 'image/png', body: tile }),
@@ -204,17 +225,20 @@ export async function mockApi(page: Page, options: MockOptions = {}): Promise<Mo
         const state = run.polls > 1 ? 'succeeded' : 'running';
         mock.states.push(state);
         const now = new Date().toISOString();
+        const served: RunRequest = options.echoSteps
+          ? { ...run.request, horizon_min: undefined, max_steps: options.echoSteps }
+          : run.request;
         return json(route, 200, {
           id,
           state,
           seed: 42,
-          request: run.request,
+          request: served,
           created_at: now,
           started_at: now,
           finished_at: state === 'succeeded' ? now : null,
           error: null,
           worker: 'Demo CPU',
-          ...(state === 'succeeded' ? { device: 'cpu' } : {}),
+          ...(state === 'succeeded' ? { device: 'cpu', ...time } : {}),
           queue_wait_ms: 0,
           run_duration_ms: state === 'succeeded' ? 0 : null,
           total_duration_ms: state === 'succeeded' ? 0 : null,
@@ -230,6 +254,7 @@ export async function mockApi(page: Page, options: MockOptions = {}): Promise<Mo
           burn_probability_url: `/v1/runs/${id}/burn_probability.tif`,
           manifest_url: `/v1/runs/${id}/manifest`,
           ...(options.noArrival ? {} : { arrival_time_url: `/v1/runs/${id}/arrival_time.tif` }),
+          ...time,
         });
       }
       if (suffix === '/arrival_time.tif') {

@@ -20,6 +20,13 @@ const grid: Result['grid'] = {
   },
 };
 
+// The demo's time scale: the calibrated step of a 30 m grid (ADR-0029, item 1).
+const STEP_S = 6;
+const BASIS = 'calibrated-0.4';
+/** The calibrated domain's wind, as the API flags it (ADR-0029, item 4). */
+const outside = (request: RunRequest): boolean =>
+  request.wind.speed_ms < 2 || request.wind.speed_ms > 12;
+
 export class MockApi implements Api {
   private runs = new Map<string, { run: Run; polls: number }>();
 
@@ -29,6 +36,7 @@ export class MockApi implements Api {
         id: 'synthetic-01',
         name: 'Synthetic hills',
         ...grid,
+        time_step_s: STEP_S,
       },
     ];
   }
@@ -60,11 +68,19 @@ export class MockApi implements Api {
     const entry = this.runs.get(id);
     if (!entry) throw new ApiError('run_not_found');
     entry.polls += 1;
+    const done = entry.polls > 1;
     entry.run = {
       ...entry.run,
-      state: entry.polls > 1 ? 'succeeded' : 'running',
+      state: done ? 'succeeded' : 'running',
       started_at: entry.run.created_at,
-      finished_at: entry.polls > 1 ? new Date().toISOString() : null,
+      finished_at: done ? new Date().toISOString() : null,
+      ...(done
+        ? {
+            time_step_s: STEP_S,
+            time_basis: BASIS,
+            outside_calibrated_domain: outside(entry.run.request),
+          }
+        : {}),
     };
     return entry.run;
   }
@@ -78,6 +94,9 @@ export class MockApi implements Api {
       burn_probability_url: '/mock/burn_probability.tif',
       manifest_url: '/mock/manifest',
       arrival_time_url: '/mock/arrival_time.tif',
+      time_step_s: STEP_S,
+      time_basis: BASIS,
+      outside_calibrated_domain: outside(entry.run.request),
     };
   }
 

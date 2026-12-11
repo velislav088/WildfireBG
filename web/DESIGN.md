@@ -318,14 +318,24 @@ opacity slider (T-021 order updated).
 ### Wind compass, arrow and current wind (T-035)
 
 The compass is a 112 px dial on `--field` with a `--field-border` edge and a needle in `--action`;
-ticks and letters are `--ink-3` and `--ink-2`. The eight presets reuse the simulation-length
+ticks and letters are `--ink-3` and `--ink-2`. The eight presets reuse the former simulation-length
 options (a 44 px target, `--action` when chosen), four to a row, so they fit 360 px. The button is
 the quiet button, full width. The map arrow is `--ink` with a `--marker-ring` halo so it reads on
 any tile, and it is not ember: it is not a fire. It starts 18 px from the ignition point, outside
 the marker, and takes no pointer events. Everything is loaded on demand, in its own text file
 (`wind.json`). The compass is on the first screen, so `npm run check:budget` now counts its chunk (`FIRST_SCREEN_LAZY`); the wind work adds about 3.5 KiB gzip to the map's first screen (`WindControls` 3.1, the arrow in the map chunk about 0.4). Tab order in the wind step: speed,
 direction, the compass, the first preset (one stop for the group), the Open-Meteo link, then the
-length group (the button joins when there is an ignition point).
+hours and minutes of the simulated time (the button joins when there is an ignition point).
+
+### Simulated time (ADR-0029, WIL-154)
+
+The three length options (T-048) are replaced by two number fields, hours and minutes, in the
+two-column grid of the wind fields, under a legend "Simulated time". Below them a field note gives
+the steps on the chosen landscape, from its `time_step_s`, and says when a run needs a graphics
+card. A result shows the time next to each step with "≈", and a `.notice` under it names the basis
+and links the calibration report. A run outside the calibrated domain gets `.time-caution`: a
+`--fill` note with a `--rule` edge and `--ink` text, above the time control. It is neither red nor
+ember, because the run did not fail and is not fire.
 
 ### Reading pages: guide, how it works, method (T-067)
 

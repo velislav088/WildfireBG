@@ -5,7 +5,8 @@ import { useTranslation } from 'react-i18next';
 import i18n from '../i18n';
 import en from '../i18n/locales/en/method.json';
 import bg from '../i18n/locales/bg/method.json';
-import { DEFINITIONS, EQUIVALENCE, KRESNA, MODEL, SPEED, TESTS } from './facts';
+import { CALIBRATION_REPORT } from '../map/moment';
+import { CALIBRATION, DEFINITIONS, EQUIVALENCE, KRESNA, MODEL, SPEED, TESTS } from './facts';
 import { Cite, useNumber } from './format';
 
 i18n.addResourceBundle('en', 'translation', en, true, true);
@@ -234,8 +235,23 @@ export default function Method(): JSX.Element {
       <section className="home-section" aria-labelledby="method-time">
         <div className="learn-prose">
           <h2 id="method-time">{t('method.time.title')}</h2>
-          <p>{t('method.time.text', { seconds: number(MODEL.stepSeconds) })}</p>
-          <Cite source="plausibility" />
+          <p data-testid="method-time-text">
+            {t('method.time.text', {
+              windMin: number(CALIBRATION.windMin),
+              windMax: number(CALIBRATION.windMax),
+              height: number(CALIBRATION.windHeight),
+              slope: number(CALIBRATION.slopeMax),
+            })}
+          </p>
+          <p>{t('method.time.downhill')}</p>
+          <p>{t('method.time.fast', { cutoff: number(CALIBRATION.cutoff) })}</p>
+          <p>{t('method.time.outside')}</p>
+          <p>
+            <a className="learn-more" href={CALIBRATION_REPORT} rel="noreferrer">
+              {t('method.time.report')}
+            </a>
+          </p>
+          <Cite source="realTime" />
         </div>
       </section>
 

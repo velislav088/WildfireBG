@@ -15,7 +15,10 @@ export interface HistoryEntry {
   point: Point;
   speed: number;
   direction: number;
-  steps: number;
+  /** `max_steps` as sent, or null for a run sent with `horizon_min` (ADR-0029). */
+  steps: number | null;
+  /** `horizon_min` as sent, or null for a run sent in steps. */
+  minutes: number | null;
   startedAt: string | null;
   finishedAt: string | null;
   /** `cpu`, `cuda:<name>`, or null when the API did not say. */
@@ -39,7 +42,8 @@ export function entryFromRun(run: RunView, wallMs: number | null): HistoryEntry 
     point: request.ignition,
     speed: request.wind.speed_ms,
     direction: request.wind.toward_deg,
-    steps: request.max_steps,
+    steps: request.max_steps ?? null,
+    minutes: request.horizon_min ?? null,
     startedAt: run.started_at ?? null,
     finishedAt: run.finished_at ?? null,
     device: run.device ?? null,
