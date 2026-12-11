@@ -20,13 +20,32 @@ export interface Landscape {
   origin: Point;
   /** Display envelope from the API. Absent in older responses: the app then computes it. */
   bounds?: GeoBounds;
+  /** Seconds one step of a run on this landscape stands for (ADR-0029, item 10). */
+  time_step_s?: number;
+}
+/**
+ * The time scale of a finished run (ADR-0029, items 10 and 11). All three are absent for a run
+ * whose step length is not valid: the app then shows steps only.
+ */
+export interface RunTime {
+  time_step_s?: number;
+  /** For example `calibrated-0.4`; `approximate-…` for a run made before ADR-0029, whose
+   *  step length the API sends as well. */
+  time_basis?: string;
+  outside_calibrated_domain?: boolean;
 }
 export interface RunRequest {
   landscape_id: string;
   ignition: Point;
   wind: { speed_ms: number; toward_deg: number };
   ensemble_size: number;
-  max_steps: number;
+  /** Exactly one of `max_steps` and `horizon_min` (ADR-0029, item 10). The app sends `horizon_min`;
+   *  `request` in GET /v1/runs/{id} holds what was sent. */
+  max_steps?: number;
+  /** Simulated minutes, 1 to 720. */
+  horizon_min?: number;
+  /** Optional deadlines in minutes for burn probability by horizon (ADR-0029, item 9). */
+  horizons_min?: number[];
 }
 export type RunState = 'queued' | 'running' | 'succeeded' | 'failed' | 'expired';
 export interface Submission {
@@ -35,7 +54,7 @@ export interface Submission {
   seed: number;
   links: { self: string };
 }
-export interface Run {
+export interface Run extends RunTime {
   id: string;
   state: RunState;
   seed: number;
@@ -49,13 +68,15 @@ export interface Run {
   worker?: string | null;
   error: { code: string; message: string; details: Record<string, unknown> } | null;
 }
-export interface Result {
+export interface Result extends RunTime {
   id: string;
   grid: { rows: number; cols: number; cell_size_m: number; origin: Point; bounds?: GeoBounds };
   burn_probability_url: string;
   manifest_url: string;
   /** Present only when the run stored an arrival-time raster (ADR-0024); absent, not null, otherwise. */
   arrival_time_url?: string;
+  /** One entry per requested horizon; empty for a run without horizons (ADR-0029, item 9). */
+  horizons?: { minutes: number; file: string; url: string }[];
 }
 /** One publicly named worker (GET /v1/workers, ADR-0025). Never carries hosts or addresses. */
 export interface Worker {

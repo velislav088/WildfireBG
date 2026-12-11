@@ -3,9 +3,15 @@
 // into view, and on a phone the map comes first with the sheet below it.
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import en from '../src/i18n/locales/en/common.json' with { type: 'json' };
-import bg from '../src/i18n/locales/bg/common.json' with { type: 'json' };
+import enCommon from '../src/i18n/locales/en/common.json' with { type: 'json' };
+import bgCommon from '../src/i18n/locales/bg/common.json' with { type: 'json' };
+import enTime from '../src/i18n/locales/en/time.json' with { type: 'json' };
+import bgTime from '../src/i18n/locales/bg/time.json' with { type: 'json' };
 import { mockApi } from './mockApi';
+
+// The time control's text loads with it (time.json), apart from the first screen's (common.json).
+const en = { ...enCommon, ...enTime };
+const bg = { ...bgCommon, ...bgTime };
 
 async function runToResult(page: Page, locale: typeof en): Promise<void> {
   await page.goto('/map');

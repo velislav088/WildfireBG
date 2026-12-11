@@ -77,8 +77,12 @@
       "verdict": "This is a poor match, not a validation. One fire is one sample, no wind record was available, the real ignition point is not known, and the observed area itself is uncertain by about {{percent}}%. No parameter of the model was changed to improve the score."
     },
     "time": {
-      "title": "How long is a step?",
-      "text": "The model's step has no fixed length in time. A comparison with a published grassland model found plausible speeds at moderate and strong wind if a step lasts about {{seconds}} s, but too fast a spread in calm air. Shrub and forest could not be checked. The app uses this scale and calls it approximate."
+      "title": "How fast the model spreads",
+      "text": "Each run states how long one of its steps lasts, and the app shows its times as approximate (≈). The model's speed is calibrated against published fire-spread models for one very dry day, with uniform fuel and a steady wind: for wind of {{windMin}} to {{windMax}} m/s measured {{height}} m above the ground, and for uphill slopes up to {{slope}}°.",
+      "downhill": "Spread downhill is not calibrated.",
+      "fast": "Very fast grass fires, above about {{cutoff}} m/min, are beyond the calibration. The model under-predicts them, for example grass running up a slope in strong wind.",
+      "outside": "The app marks a run as outside the calibrated range only for its wind and its grid. Slopes steeper than {{slope}}° and grass fires faster than about {{cutoff}} m/min are not marked per run. The share of burnable cells steeper than {{slope}}° is {{kresna}}% on Kresna Gorge and {{synthetic}}% on Synthetic hills. Runs made before the calibration use the earlier approximate grass-fire scale and say so.",
+      "report": "Calibration report"
     },
     "tests": {
       "title": "Automatic tests",
@@ -101,7 +105,7 @@
       "provisional": "The model's numbers are provisional, chosen for a readable demonstration, and not fitted to real fires.",
       "notValidated": "It is not validated: the one comparison with a real fire matched poorly.",
       "weather": "No weather over time: one steady wind per run, typed in or filled once from a forecast with \"Use the current wind here\"; no wind shaped by the terrain, one moisture value for the whole map.",
-      "time": "A step is not a measured unit of time; the minutes shown are an estimate.",
+      "time": "Times are approximate (≈). The speed is calibrated for one very dry day, uniform fuel and a steady wind only, and spread downhill is not calibrated.",
       "physics": "No embers jumping ahead of the fire and no crown fire.",
       "fuel": "The fuel of each cell comes from a land-cover table that is an assumption, and on the real tile the fuel map is coarser than the cells.",
       "threshold": "Small changes to the numbers can switch a fire from dying out to filling the map. Results are scenarios, not forecasts."

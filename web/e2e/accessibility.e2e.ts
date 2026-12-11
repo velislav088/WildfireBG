@@ -1,11 +1,17 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import en from '../src/i18n/locales/en/common.json' with { type: 'json' };
-import bg from '../src/i18n/locales/bg/common.json' with { type: 'json' };
+import enCommon from '../src/i18n/locales/en/common.json' with { type: 'json' };
+import bgCommon from '../src/i18n/locales/bg/common.json' with { type: 'json' };
+import enTime from '../src/i18n/locales/en/time.json' with { type: 'json' };
+import bgTime from '../src/i18n/locales/bg/time.json' with { type: 'json' };
 import enWind from '../src/i18n/locales/en/wind.json' with { type: 'json' };
 import bgWind from '../src/i18n/locales/bg/wind.json' with { type: 'json' };
 import { mockApi } from './mockApi';
+
+// The time control's text loads with it (time.json), apart from the first screen's (common.json).
+const en = { ...enCommon, ...enTime };
+const bg = { ...bgCommon, ...bgTime };
 
 async function audit(page: Page): Promise<void> {
   const results = await new AxeBuilder({ page }).analyze();
@@ -45,8 +51,9 @@ for (const [language, locale, wind] of [
         // The current-wind button is disabled without an ignition point; the attribution link is a stop.
         page.getByRole('link', { name: 'Open-Meteo.com' }),
         page.getByRole('link', { name: 'CC BY 4.0' }),
-        // The simulation length group is one tab stop: the checked radio (T-048).
-        page.getByRole('radio', { name: new RegExp(locale.controls.lengthStandard) }),
+        // The simulated time: hours, then minutes (ADR-0029).
+        page.getByLabel(locale.controls.hours, { exact: true }),
+        page.getByLabel(locale.controls.minutes, { exact: true }),
         page.getByRole('application', { name: locale.map.label }),
       ]) {
         await page.keyboard.press('Tab');

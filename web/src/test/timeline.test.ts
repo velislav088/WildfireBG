@@ -4,7 +4,7 @@ import { join, resolve } from 'node:path';
 import i18n from 'i18next';
 import { afterEach, describe, expect, it } from 'vitest';
 import '../i18n';
-import { TIME_STEP_S, formatMoment } from '../map/moment';
+import { formatDuration, formatMoment } from '../map/moment';
 import { applyFrame } from '../map/frame';
 import { addedRecently, areaAt, buildTimeline, chartPath } from '../map/timeline';
 
@@ -92,60 +92,60 @@ describe('timeline', () => {
   });
 });
 
-describe('formatMoment (ADR-0023, point 6)', () => {
+describe('formatMoment (ADR-0029, item 12)', () => {
   afterEach(async () => {
     await i18n.changeLanguage('en');
   });
 
-  it('shows the step, and an approximate time next to it', async () => {
+  it('works the time out from the run\'s own step length, always with "≈"', async () => {
     await i18n.changeLanguage('en');
-    expect(formatMoment(120, 400)).toBe('step 120 of 400, ≈ 24 min');
-    expect(formatMoment(4, 400)).toBe('step 4 of 400, < 1 min');
-    expect(formatMoment(0, 400)).toBe('step 0 of 400, < 1 min');
+    // The calibrated 6 s step on a 30 m grid.
+    expect(formatMoment(120, 600, 6)).toBe('step 120 of 600, ≈ 12 min');
+    // An old run, served with the approximate 12 s grass scale.
+    expect(formatMoment(120, 400, 12)).toBe('step 120 of 400, ≈ 24 min');
+    expect(formatMoment(4, 400, 6)).toBe('step 4 of 400, ≈ < 1 min');
+    expect(formatMoment(0, 400, 6)).toBe('step 0 of 400, ≈ < 1 min');
   });
 
-  it('switches to hours on the rounded minutes, so 449 steps is shown in hours', async () => {
+  it('shows steps only when the run has no step length: nothing guesses a time', async () => {
     await i18n.changeLanguage('en');
-    expect(formatMoment(447, 1000)).toBe('step 447 of 1,000, ≈ 89 min');
-    expect(formatMoment(449, 1000)).toContain('h');
-    expect(formatMoment(450, 1000)).toBe('step 450 of 1,000, ≈ 1.5 h');
+    expect(formatMoment(120, 400, null)).toBe('step 120 of 400');
+    expect(formatMoment(120, 400, null)).not.toMatch(/min|h\b|≈/);
+  });
+
+  it('shows hours and minutes from one hour up', async () => {
+    await i18n.changeLanguage('en');
+    expect(formatMoment(590, 7200, 6)).toBe('step 590 of 7,200, ≈ 59 min');
+    expect(formatMoment(600, 7200, 6)).toBe('step 600 of 7,200, ≈ 1 h');
+    expect(formatMoment(1250, 7200, 6)).toBe('step 1,250 of 7,200, ≈ 2 h 5 min');
+    expect(formatMoment(7200, 7200, 6)).toBe('step 7,200 of 7,200, ≈ 12 h');
   });
 
   it('rounds a fractional step half up and works the time from the exact step', async () => {
     await i18n.changeLanguage('en');
-    expect(formatMoment(2.5, 100)).toBe('step 3 of 100, < 1 min');
-    expect(formatMoment(5.4, 100)).toBe('step 5 of 100, ≈ 1 min');
+    expect(formatMoment(2.5, 100, 12)).toBe('step 3 of 100, ≈ < 1 min');
+    expect(formatMoment(5.4, 100, 12)).toBe('step 5 of 100, ≈ 1 min');
   });
 
-  it('uses the decimal comma in Bulgarian', async () => {
+  it('formats a duration in Bulgarian', async () => {
     await i18n.changeLanguage('bg');
-    expect(formatMoment(450, 1000)).toContain('1,5 ч');
-    expect(formatMoment(120, 400)).toContain('мин');
+    expect(formatMoment(1250, 7200, 6)).toBe('стъпка 1250 от 7200, ≈ 2 ч 5 мин');
+    expect(formatDuration(45 * 60)).toBe('≈ 45 мин');
+    expect(formatMoment(120, 400, null)).toBe('стъпка 120 от 400');
   });
 });
 
-describe('the time scale has one home', () => {
-  it('equals time_step_s of the model configuration', () => {
-    const yaml = readFileSync(resolve(__dirname, '../../../config/spread_model.yaml'), 'utf8');
-    const match = /^time_step_s:\s*(\d+)/m.exec(yaml);
-    expect(match).not.toBeNull();
-    expect(TIME_STEP_S).toBe(Number(match![1]));
-  });
-
-  it('is mentioned by no other module of the app', () => {
+describe('no fixed time scale (ADR-0029, item 12)', () => {
+  it('no module of the app holds a step length of its own', () => {
     const root = resolve(__dirname, '..');
     const offenders: string[] = [];
     const walk = (directory: string): void => {
       for (const name of readdirSync(directory)) {
         const path = join(directory, name);
         if (statSync(path).isDirectory()) walk(path);
-        else if (
-          /\.(ts|tsx)$/.test(name) &&
-          !path.endsWith(join('map', 'moment.ts')) &&
-          !path.includes(join('src', 'test'))
-        ) {
-          if (/TIME_STEP_S|time_step_s|timeStepS/.test(readFileSync(path, 'utf8')))
-            offenders.push(path);
+        else if (/\.(ts|tsx)$/.test(name) && !path.includes(join('src', 'test'))) {
+          const text = readFileSync(path, 'utf8');
+          if (/TIME_STEP_S|stepSeconds|approximate-grass/.test(text)) offenders.push(path);
         }
       }
     };

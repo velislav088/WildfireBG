@@ -2,9 +2,15 @@
 // Watching the fire grow (T-053): the time control, the animated overlay and the growth chart.
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import en from '../src/i18n/locales/en/common.json' with { type: 'json' };
-import bg from '../src/i18n/locales/bg/common.json' with { type: 'json' };
+import enCommon from '../src/i18n/locales/en/common.json' with { type: 'json' };
+import bgCommon from '../src/i18n/locales/bg/common.json' with { type: 'json' };
+import enTime from '../src/i18n/locales/en/time.json' with { type: 'json' };
+import bgTime from '../src/i18n/locales/bg/time.json' with { type: 'json' };
 import { mockApi } from './mockApi';
+
+// The time control's text loads with it (time.json), apart from the first screen's (common.json).
+const en = { ...enCommon, ...enTime };
+const bg = { ...bgCommon, ...bgTime };
 
 async function runToResult(page: Page, locale: typeof en): Promise<void> {
   await page.goto('/map');
@@ -131,6 +137,58 @@ test.describe('time control', () => {
   });
 });
 
+// A run's own time scale (ADR-0029, items 11 and 12).
+test.describe('time scale of a run', () => {
+  test.use({ locale: 'en', viewport: { width: 1280, height: 800 } });
+  const moment = (page: Page) => page.locator('.time-moment');
+
+  test('a calibrated run: hours and minutes from its 6 s step, with the report link', async ({
+    page,
+  }) => {
+    await mockApi(page);
+    await runToResult(page, en);
+    const slider = page.getByRole('slider', { name: en.time.slider });
+    await expect(slider).toHaveAttribute('max', '600');
+    await slider.fill('250');
+    await expect(moment(page)).toHaveText('step 250 of 600, ≈ 25 min');
+    await expect(page.locator('.summary')).toContainText('≈ 1 h');
+    await expect(page.getByRole('link', { name: en.time.basis.link })).toHaveAttribute(
+      'href',
+      /\/docs\/model\/calibration\.md$/,
+    );
+    await expect(page.locator('.time-caution')).toHaveCount(0);
+  });
+
+  test('an old run: the approximate 12 s grass scale, said in words', async ({ page }) => {
+    await mockApi(page, { time: 'old', echoSteps: 400 });
+    await runToResult(page, en);
+    const slider = page.getByRole('slider', { name: en.time.slider });
+    await expect(slider).toHaveAttribute('max', '400');
+    await slider.fill('120');
+    await expect(moment(page)).toHaveText('step 120 of 400, ≈ 24 min');
+    await expect(page.locator('.time-basis')).toContainText('12 s per step');
+    await expect(page.getByRole('link', { name: en.time.basis.link })).toBeVisible();
+  });
+
+  test('a run without time fields: steps only, nothing guesses a time', async ({ page }) => {
+    await mockApi(page, { time: 'none', echoSteps: 400 });
+    await runToResult(page, en);
+    const slider = page.getByRole('slider', { name: en.time.slider });
+    await slider.fill('120');
+    await expect(moment(page)).toHaveText('step 120 of 400');
+    await expect(page.locator('.result')).not.toContainText('≈');
+    await expect(page.getByText(en.time.basis.none)).toBeVisible();
+  });
+
+  test('a run outside the calibrated domain shows a visible caution', async ({ page }) => {
+    await mockApi(page, { time: 'outside' });
+    await runToResult(page, en);
+    const note = page.getByRole('note', { name: en.time.outsideTitle });
+    await expect(note).toBeVisible();
+    await expect(note).toContainText('2 to 12 m/s');
+  });
+});
+
 test.describe('reduced motion', () => {
   test.use({ locale: 'en', viewport: { width: 1280, height: 800 }, reducedMotion: 'reduce' });
 
@@ -160,10 +218,12 @@ for (const [language, locale] of [
         test.use({ locale: language, viewport, colorScheme });
 
         test('passes axe and does not overflow', async ({ page }) => {
-          await mockApi(page);
+          // Outside the calibrated domain, so the caution is checked as well.
+          await mockApi(page, { time: 'outside' });
           await runToResult(page, locale);
           await expect(page.getByRole('slider', { name: locale.time.slider })).toBeVisible();
           await page.getByRole('slider', { name: locale.time.slider }).fill('5');
+          await expect(page.locator('.time-caution')).toBeVisible();
           const results = await new AxeBuilder({ page }).analyze();
           expect(results.violations).toEqual([]);
           const overflow = await page.evaluate(

@@ -15,6 +15,8 @@ export const SOURCES = {
   spreadModel: 'docs/model/spread-model.md',
   testing: 'docs/testing.md',
   architecture: 'docs/architecture.md',
+  realTime: 'docs/decisions/ADR-0029-real-time-and-wind-series.md',
+  calibration: 'docs/model/calibration.md',
 } as const;
 export type Source = keyof typeof SOURCES;
 
@@ -22,7 +24,7 @@ export function sourceUrl(source: Source): string {
   return `${REPOSITORY}/blob/main/${SOURCES[source]}`;
 }
 
-/** The model and the app (report sections 2 and 5; the lengths and wind range are the app's). */
+/** The model and the app (report sections 2 and 5; the wind range is the app's). */
 export const MODEL = {
   cellMetres: 30,
   gridCells: 512,
@@ -33,16 +35,32 @@ export const MODEL = {
   grassWind: 0.21,
   grassWindSpeed: 6,
   members: 500,
-  stepSeconds: 12,
   windMin: 0,
   windMax: 30,
-  lengths: [100, 400, 1000],
+  /** The longest simulated time the run form offers: MAX_HORIZON_MIN of src/map/duration.ts. */
+  horizonMaxMin: 720,
   undoSeconds: 8,
   historyRuns: 5,
   /** The report's example of a burn probability: 350 of 500 members is 0.70. */
   exampleBurned: 350,
   exampleOf: 500,
   examplePercent: 70,
+} as const;
+
+/**
+ * What the model's speed is calibrated for (ADR-0029, items 1, 3 and 4): wind measured at 10 m, from
+ * 2 to 12 m/s, uphill slopes up to 20°, and the speed cutoff of 240 m/min.
+ */
+export const CALIBRATION = {
+  windHeight: 10,
+  windMin: 2,
+  windMax: 12,
+  slopeMax: 20,
+  cutoff: 240,
+  /** Share of burnable cells steeper than slopeMax, per landscape (calibration.md). Not flagged
+   *  per run. */
+  steepKresnaPercent: 46,
+  steepSyntheticPercent: 0,
 } as const;
 
 /**

@@ -11,7 +11,7 @@ const request: RunRequest = {
   ignition: { lat: 42.7, lon: 25.5 },
   wind: { speed_ms: 6, toward_deg: 225 },
   ensemble_size: 500,
-  max_steps: 400,
+  horizon_min: 60,
 };
 
 afterEach(() => {
