@@ -130,6 +130,30 @@ def test_auto_does_not_mask_other_engine_errors(
     assert "engine_cpu_fallback" not in caplog.text
 
 
+@pytest.mark.parametrize("policy", ["auto", "cuda"])
+def test_a_long_run_never_falls_back_to_the_cpu(
+    setup: Any, payload: Any, caplog: Any, policy: str
+) -> None:
+    # ADR-0029 item 13: a GPU worker takes a run over 1,000 steps, and it stays on the GPU.
+    setup[1].settings.engine_device = policy
+    metadata, path = finish(
+        setup, payload | {"max_steps": 1001}, device_stub(setup[1], policy, "no_device")
+    )
+    assert metadata["state"] == "failed"
+    assert metadata["error"]["code"] == "engine_error"
+    assert json.loads((path.parent / "devices.json").read_text()) == ["cuda"]
+    assert "engine_cpu_fallback" not in caplog.text
+
+
+def test_auto_still_falls_back_for_a_run_of_1000_steps(setup: Any, payload: Any) -> None:
+    setup[1].settings.engine_device = "auto"
+    metadata, path = finish(
+        setup, payload | {"max_steps": 1000}, device_stub(setup[1], "auto", "no_device")
+    )
+    assert metadata["state"] == "succeeded"
+    assert json.loads((path.parent / "devices.json").read_text()) == ["cuda", "cpu"]
+
+
 def test_auto_validation_failure_does_not_retry(setup: Any, payload: Any) -> None:
     metadata, path = finish(
         setup, payload, device_stub(setup[1], "auto", "no_device", failure_exit=2)

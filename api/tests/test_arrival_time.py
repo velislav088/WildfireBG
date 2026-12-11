@@ -121,8 +121,10 @@ def test_an_arrival_file_larger_than_the_limit_fails_the_run(setup: Any, payload
     service.settings.max_output_bytes = 4096  # the required outputs of the fixture are far smaller
     original = engine.run
 
-    def oversized_arrival(request: Any, landscape_dir: Any, out_dir: Any) -> Any:
-        result = original(request, landscape_dir, out_dir)
+    def oversized_arrival(
+        request: Any, landscape_dir: Any, out_dir: Any, max_steps: Any = None
+    ) -> Any:
+        result = original(request, landscape_dir, out_dir, max_steps)
         with (out_dir / "arrival_time_mean.tif").open("ab") as handle:
             handle.write(b"\0" * 5000)
         return result

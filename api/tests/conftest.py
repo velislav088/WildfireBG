@@ -107,7 +107,9 @@ class FakeEngine:
         self.timeout = timeout
         self.available = True
         self.arrival = False  # also write arrival_time_mean.tif, as an engine with ADR-0021 does
+        self.manifest_extra: dict = {}  # more manifest fields, such as ADR-0029's time fields
         self.requests = []
+        self.max_steps = []  # the operator cap (--max-steps) of each run
 
     def healthy(self) -> Any:
         return self.available
@@ -115,8 +117,9 @@ class FakeEngine:
     def version(self) -> str | None:
         return "0.1.0" if self.available else None
 
-    def run(self, request: Any, landscape_dir: Any, out_dir: Any) -> Any:
+    def run(self, request: Any, landscape_dir: Any, out_dir: Any, max_steps: Any = None) -> Any:
         self.requests.append(request)
+        self.max_steps.append(max_steps)
         if self.timeout:
             raise TimeoutError("fake timeout")
         if self.exit_code:
@@ -134,15 +137,17 @@ class FakeEngine:
             arrival_profile = profile | {"nodata": -1.0}  # as the engine writes it
             with rasterio.open(out_dir / "arrival_time_mean.tif", "w", **arrival_profile) as dst:
                 dst.write(steps, 1)
-        (out_dir / "run_manifest.json").write_text(
-            json.dumps(
-                {
-                    "schema_version": 1,
-                    "engine_version": "0.1.0",
-                    "request": request,
-                }
-            )
-        )
+        # One file per horizon and the manifest's horizons list, as the engine writes them.
+        horizons = []
+        for minutes in request.get("horizons_min", []):
+            name = f"burn_probability_{minutes}min.tif"
+            with rasterio.open(out_dir / name, "w", **profile) as dst:
+                dst.write(np.full(src_shape, 0.25, dtype="float32"), 1)
+            horizons.append({"minutes": minutes, "file": name})
+        manifest = {"schema_version": 1, "engine_version": "0.1.0", "request": request}
+        if horizons:
+            manifest["horizons"] = horizons
+        (out_dir / "run_manifest.json").write_text(json.dumps(manifest | self.manifest_extra))
         return EngineResult(exit_code=0)
 
 

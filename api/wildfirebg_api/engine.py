@@ -9,6 +9,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Protocol
 
+from .run_time import CPU_MAX_STEPS
+
 
 @dataclass(frozen=True)
 class EngineResult:
@@ -20,7 +22,9 @@ class Engine(Protocol):
 
     def version(self) -> str | None: ...
 
-    def run(self, request: dict, landscape_dir: Path, out_dir: Path) -> EngineResult: ...
+    def run(
+        self, request: dict, landscape_dir: Path, out_dir: Path, max_steps: int | None = None
+    ) -> EngineResult: ...
 
 
 class SubprocessEngine:
@@ -82,7 +86,10 @@ class SubprocessEngine:
         except (OSError, ValueError, AttributeError, subprocess.TimeoutExpired):
             return None
 
-    def run(self, request: dict, landscape_dir: Path, out_dir: Path) -> EngineResult:
+    def run(
+        self, request: dict, landscape_dir: Path, out_dir: Path, max_steps: int | None = None
+    ) -> EngineResult:
+        """Run the engine once. ``max_steps``: the operator cap, ``--max-steps`` (ADR-0029)."""
         out = out_dir.resolve()
         # Request/log are siblings of the empty engine output directory, under
         # the generated run id. Writing either inside --out would violate v1.
@@ -100,8 +107,13 @@ class SubprocessEngine:
             "--out",
             str(out),
         ]
+        if max_steps is not None:
+            command += ["--max-steps", str(int(max_steps))]
         logger = logging.getLogger(__name__)
         devices = ("cuda", "cpu") if self.device == "auto" else (self.device,)
+        if self.device == "auto" and request.get("max_steps", 0) > CPU_MAX_STEPS:
+            # A long run never falls back to the CPU (ADR-0029 item 13): it fails instead.
+            devices = ("cuda",)
         deadline = time.monotonic() + self.timeout_s
         try:
             with (out.parent / f"{out.name}.engine.log").open("wb") as stderr:
@@ -123,7 +135,7 @@ class SubprocessEngine:
                     stderr.write(result.stdout)
                     stderr.flush()
                     if (
-                        self.device == "auto"
+                        len(devices) > 1
                         and device == "cuda"
                         and result.returncode == 5
                         and self.cuda_unavailable(result.stdout)
