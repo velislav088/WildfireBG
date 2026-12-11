@@ -39,9 +39,16 @@ Changing this contract needs an ADR and maintainer approval.
   stores horizon outputs). A run over 1,000 steps starts only on a worker that declared `cuda`
   or `auto`, and a run with request `schema_version: 2` or `horizons_min` only on one that
   declared `time-1`. Workers on code from before this change declare neither: they keep
-  ordinary short runs, and their claim of such a run is refused (`WF002`). Until they are
-  updated, a refused run at the head of their queue blocks them; update all workers with this
-  release.
+  ordinary short runs, and their claim of such a run is refused (`WF002`). Both fences check
+  every entry into `running`, whatever state the run comes from.
+- **Rollout order for this release.** Update every worker first: the homelab GPU worker, the
+  laptop site worker and the CPU worker service, each with its engine. Update the API last.
+  Why: only the new API creates runs over 1,000 steps or with horizons. An older worker always
+  claims the oldest run of its model, so if such a run reached it, the database would refuse
+  the claim, and the worker would try the same run again and again and take no other run until
+  an updated worker took that one. With every worker updated before the API, no such run exists
+  while an older worker still runs. Do not roll a worker back past this release while the API
+  stays on it.
 - A run still `queued` after `WILDFIRE_QUEUED_DEADLINE_S` (default 1,800 seconds, counted
   from when it was last queued) becomes `failed`, with error code `service_unavailable`
   and the message "No worker could take this run", as soon as the API looks at it again:
