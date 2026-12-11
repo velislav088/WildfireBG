@@ -3,7 +3,9 @@ from datetime import datetime
 from enum import StrEnum
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
+
+from .run_time import ENGINE_MAX_STEPS, MAX_HORIZON_MIN, MAX_HORIZONS
 
 
 class ErrorCode(StrEnum):
@@ -62,8 +64,27 @@ class RunRequest(StrictModel):
     ignition: Ignition
     wind: Wind
     ensemble_size: Annotated[int, Field(strict=True, ge=1, le=2000)]
-    max_steps: Annotated[int, Field(strict=True, ge=1, le=1000)]
+    # Exactly one of max_steps and horizon_min (ADR-0029 item 10). The step cap depends on the
+    # landscape's step, so the service checks it; the schema keeps the engine's maximum.
+    max_steps: Annotated[int, Field(strict=True, ge=1, le=ENGINE_MAX_STEPS)] | None = None
+    horizon_min: Annotated[int, Field(strict=True, ge=1, le=MAX_HORIZON_MIN)] | None = None
+    horizons_min: (
+        Annotated[
+            list[Annotated[int, Field(strict=True, ge=1)]],
+            Field(min_length=1, max_length=MAX_HORIZONS),
+        ]
+        | None
+    ) = None
     seed: Annotated[int, Field(strict=True, ge=0, lt=2**64)] | None = None
+
+    @model_validator(mode="after")
+    def _one_length(self) -> "RunRequest":
+        if (self.max_steps is None) == (self.horizon_min is None):
+            raise ValueError("Send exactly one of max_steps and horizon_min")
+        horizons = self.horizons_min or []
+        if any(later <= earlier for earlier, later in zip(horizons, horizons[1:])):
+            raise ValueError("horizons_min must be strictly increasing")
+        return self
 
 
 RunState = Literal["queued", "running", "succeeded", "failed", "expired"]
@@ -95,6 +116,10 @@ class RunMetadata(BaseModel):
     queue_wait_ms: float | None = Field(default=None, ge=0)
     run_duration_ms: float | None = Field(default=None, ge=0)
     total_duration_ms: float | None = Field(default=None, ge=0)
+    # Only for a succeeded run, from its stored manifest (ADR-0029 items 10 and 11).
+    time_step_s: float | None = Field(default=None, gt=0)
+    time_basis: str | None = None
+    outside_calibrated_domain: bool | None = None
 
 
 class PublicWorker(BaseModel):
@@ -143,6 +168,8 @@ class LandscapeInfo(BaseModel):
     # grid.origin (ADR-0014).
     origin: Ignition
     bounds: Bounds = Field(json_schema_extra={"readOnly": True})
+    # Seconds per step of a run on this landscape under the API's model (ADR-0029 item 10).
+    time_step_s: float | None = Field(default=None, gt=0)
 
 
 class LandscapesResponse(BaseModel):
@@ -161,6 +188,14 @@ class Grid(BaseModel):
 ARRIVAL_TIME_FILE = "arrival_time_mean.tif"
 
 
+class HorizonFile(BaseModel):
+    """One requested horizon's burn probability file (ADR-0029 item 9)."""
+
+    minutes: int
+    file: str
+    url: str
+
+
 class RunResult(BaseModel):
     id: str
     grid: Grid
@@ -168,6 +203,12 @@ class RunResult(BaseModel):
     manifest_url: str
     # Optional (ADR-0024): present only when the run stored an arrival-time raster.
     arrival_time_url: str | None = None
+    # ADR-0029 items 10 and 11: from the stored manifest, absent when it gives no valid step.
+    time_step_s: float | None = Field(default=None, gt=0)
+    time_basis: str | None = None
+    outside_calibrated_domain: bool | None = None
+    # Every horizon the request asked for, in its order; empty without horizons.
+    horizons: list[HorizonFile] = Field(default_factory=list)
 
 
 class Health(BaseModel):

@@ -82,8 +82,11 @@ def create_app(
     @app.exception_handler(RequestValidationError)
     async def validation_error(request: Request, exc: RequestValidationError) -> JSONResponse:
         limited = any(
-            e["type"] == "less_than_equal"
-            and e["loc"][-1] in ("ensemble_size", "max_steps", "speed_ms")
+            (
+                e["type"] == "less_than_equal"
+                and e["loc"][-1] in ("ensemble_size", "max_steps", "horizon_min", "speed_ms")
+            )
+            or (e["type"] == "too_long" and e["loc"][-1] == "horizons_min")
             for e in exc.errors()
         )
         return await domain_error(
@@ -124,7 +127,7 @@ def create_app(
 
     @app.get("/v1/landscapes", response_model=LandscapesResponse)
     def landscapes() -> LandscapesResponse:
-        return LandscapesResponse(items=[item.info for item in service.landscapes.all()])
+        return LandscapesResponse(items=service.landscape_infos())
 
     @app.get("/v1/workers", response_model=WorkersResponse)
     def workers() -> WorkersResponse:
@@ -173,6 +176,14 @@ def create_app(
         return Response(
             content=service.optional_file(id, ARRIVAL_TIME_FILE), media_type="image/tiff"
         )
+
+    @app.get(
+        "/v1/runs/{id}/outputs/burn_probability_{minutes}min.tif",
+        response_class=Response,
+        responses={200: {"content": {"image/tiff": {}}}},
+    )
+    def horizon(id: str, minutes: str) -> Response:
+        return Response(content=service.horizon(id, minutes), media_type="image/tiff")
 
     @app.get(
         "/v1/runs/{id}/manifest",

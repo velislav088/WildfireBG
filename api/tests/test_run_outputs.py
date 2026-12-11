@@ -145,8 +145,10 @@ def test_missing_engine_output_fails_the_run(setup: Any, payload: Any) -> None:
     run_id = client.post("/v1/runs", json=payload).json()["id"]
     original = engine.run
 
-    def without_manifest(request: Any, landscape_dir: Any, out_dir: Any) -> Any:
-        result = original(request, landscape_dir, out_dir)
+    def without_manifest(
+        request: Any, landscape_dir: Any, out_dir: Any, max_steps: Any = None
+    ) -> Any:
+        result = original(request, landscape_dir, out_dir, max_steps)
         (out_dir / "run_manifest.json").unlink()
         return result
 

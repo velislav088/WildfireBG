@@ -84,7 +84,7 @@ def two_roots(tmp_path: Any, queue: Any) -> Any:
     repository_root = tmp_path / "repository"
     kresna_fixture(repository_root)
     config = tmp_path / "model.yaml"
-    config.write_text("model_version: 0.1-provisional\n")
+    config.write_text("schema_version: 1\nmodel_version: 0.1-provisional\ntime_step_s: 12\n")
     settings = Settings(
         database_url=queue.database_url,
         landscapes_dir=synthetic_root,
@@ -120,6 +120,7 @@ def test_extra_root_lists_kresna_next_to_synthetic(two_roots: Any) -> None:
         "cell_size_m": 30.0,
         "origin": pytest.approx({"lat": lat, "lon": lon}),
         "bounds": pytest.approx(expected_bounds(32634, KRESNA_LEFT, KRESNA_TOP, 120)),
+        "time_step_s": 12.0,
     }
     # The origin of the listing and of a run result are the same point.
     assert 41.7 < lat < 41.9 and 23.0 < lon < 23.1
