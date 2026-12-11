@@ -171,10 +171,12 @@ def test_real_cpu_engine_http_lifecycle(queue: Any, tmp_path: Path) -> None:
     with TestClient(app) as client:
         version = json.loads(subprocess.check_output([str(settings.engine_bin), "--version"]))
         assert client.get("/v1/health").json()["engine_version"] == version["engine_version"]
+        # The worker reports its model before the submission, as a deployed one does (ADR-0029).
+        worker = Worker(queue, engine, service.landscapes, settings)
         submitted = client.post("/v1/runs", json=body)
         assert submitted.status_code == 202, submitted.text
         run = submitted.json()
-        assert Worker(queue, engine, service.landscapes, settings).once()
+        assert worker.once()
         metadata = client.get(run["links"]["self"]).json()
         assert metadata["state"] == "succeeded", metadata
         result = client.get(run["links"]["self"] + "/result").json()
@@ -183,4 +185,26 @@ def test_real_cpu_engine_http_lifecycle(queue: Any, tmp_path: Path) -> None:
         with MemoryFile(response.content) as memory, memory.open() as raster:
             assert raster.shape == (64, 64)
             assert raster.dtypes == ("float32",)
+            assert raster.read(1)[32, 32] == 1
+
+        # Real time (ADR-0029): horizon_min and horizons_min through the real engine.
+        timed = {key: value for key, value in body.items() if key != "max_steps"}
+        step = service.time_step_s(service.landscapes.get("landscape_small").info.cell_size_m)
+        minutes = max(1, int(20 * step // 60))
+        timed |= {"horizon_min": minutes, "horizons_min": [minutes]}
+        submitted = client.post("/v1/runs", json=timed)
+        assert submitted.status_code == 202, submitted.text
+        assert worker.once()
+        run_id = submitted.json()["id"]
+        assert client.get(f"/v1/runs/{run_id}").json()["state"] == "succeeded"
+        result = client.get(f"/v1/runs/{run_id}/result").json()
+        assert result["time_step_s"] == step
+        assert result["time_basis"] == "approximate-grass-12s"
+        assert result["outside_calibrated_domain"] is True
+        [horizon] = result["horizons"]
+        assert horizon["minutes"] == minutes
+        response = client.get(horizon["url"])
+        assert response.status_code == 200
+        with MemoryFile(response.content) as memory, memory.open() as raster:
+            assert raster.shape == (64, 64)
             assert raster.read(1)[32, 32] == 1
