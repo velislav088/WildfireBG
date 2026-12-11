@@ -186,6 +186,25 @@ def test_under_a_schema_1_config_the_step_is_the_configs(
         error(client.post("/v1/runs", json=body | {"max_steps": 3601}), "limit_exceeded")
 
 
+def test_the_model_and_its_step_come_from_one_config_read(
+    tmp_path: Path, queue: Any, payload: Any
+) -> None:
+    # The listing reads the config first; a later change to the file must not pair the old
+    # step with the new model (or the reverse) in a submission. Both change at the next start.
+    client, service = timed_app(
+        tmp_path, queue, "schema_version: 1\nmodel_version: m1\ntime_step_s: 12\n"
+    )
+    body = {key: value for key, value in payload.items() if key != "max_steps"}
+    with client:
+        assert client.get("/v1/landscapes").json()["items"][0]["time_step_s"] == 12
+        service.settings.engine_config.write_text(SCHEMA_2_CONFIG, encoding="utf-8")
+        response = client.post("/v1/runs", json=body | {"horizon_min": 180})
+        row = service.queue.get(response.json()["id"])
+        assert row["model_version"] == "m1"
+        assert row["engine_request"]["max_steps"] == 900
+        assert client.get("/v1/landscapes").json()["items"][0]["time_step_s"] == 12
+
+
 def test_a_config_without_a_time_basis_refuses_runs(
     tmp_path: Path, queue: Any, payload: Any
 ) -> None:

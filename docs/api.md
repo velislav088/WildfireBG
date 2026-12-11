@@ -34,6 +34,14 @@ Changing this contract needs an ADR and maintainer approval.
   `cuda` or `auto` (ADR-0029 item 13). Without one, `POST /v1/runs` returns the same `503`.
   CPU workers never claim such a run, and under `auto` it runs on CUDA only, without the CPU
   fallback.
+- The database enforces this, as it enforces the model (migration 0008). In its claim a worker
+  declares its device and the feature level `time-1` (it passes the step cap to the engine and
+  stores horizon outputs). A run over 1,000 steps starts only on a worker that declared `cuda`
+  or `auto`, and a run with request `schema_version: 2` or `horizons_min` only on one that
+  declared `time-1`. Workers on code from before this change declare neither: they keep
+  ordinary short runs, and their claim of such a run is refused (`WF002`). Until they are
+  updated, a refused run at the head of their queue blocks them; update all workers with this
+  release.
 - A run still `queued` after `WILDFIRE_QUEUED_DEADLINE_S` (default 1,800 seconds, counted
   from when it was last queued) becomes `failed`, with error code `service_unavailable`
   and the message "No worker could take this run", as soon as the API looks at it again:

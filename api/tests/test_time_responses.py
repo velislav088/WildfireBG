@@ -99,6 +99,8 @@ def test_the_result_lists_and_the_api_serves_the_requested_horizons(timed: Any) 
         "burn_probability_015min.tif",
         "burn_probability_xmin.tif",
         "burn_probability_0min.tif",
+        # Too long for int() in Python 3.12: still a plain 404, never a 500.
+        "burn_probability_" + "9" * 4301 + "min.tif",
     ):
         missing = client.get(f"{base}/{name}")
         assert missing.status_code == 404, name

@@ -13,10 +13,10 @@ from uuid import uuid4
 from .cluster import HEARTBEAT_INTERVAL_S
 from .engine import Engine, SubprocessEngine
 from .landscapes import Landscapes
-from .model_version import read_model_version, snapshot_engine_config
+from .model_version import read_model_config, snapshot_engine_config
 from .models import ARRIVAL_TIME_FILE, ApiError, ErrorCode
-from .queue import GPU_DEVICES, Queue
-from .run_time import horizon_file, max_run_steps, read_time_basis
+from .queue import Queue
+from .run_time import horizon_file, max_run_steps
 from .settings import Settings
 
 logger = logging.getLogger(__name__)
@@ -119,10 +119,11 @@ class Worker:
         self.landscapes = landscapes
         self.settings = settings
         self.instance_id = uuid4().hex
-        # Fails at start, before any claim, when the config names no model (ADR-0029).
-        self.model_version = read_model_version(settings.engine_config)
-        # The step length of the same config: it sets each run's step cap (ADR-0029 item 13).
-        self.time_basis = read_time_basis(settings.engine_config)
+        # Fails at start, before any claim, when the config names no model or no step (ADR-0029).
+        # One read gives both; the step sets each run's step cap (item 13).
+        model = read_model_config(settings.engine_config)
+        self.model_version = model.model_version
+        self.time_basis = model.time_basis
         self._last_retention_sweep: float | None = None
         self._servable: list[str] = []
         self._servable_at: float | None = None
@@ -282,7 +283,7 @@ class Worker:
             landscapes=self.servable_landscapes(),
             instance_id=self.instance_id,
             model_version=self.model_version,
-            gpu=self.settings.engine_device in GPU_DEVICES,
+            device=self.settings.engine_device,
         )
         if run is None:
             return False

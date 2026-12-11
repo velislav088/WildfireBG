@@ -8,7 +8,7 @@ from datetime import datetime
 from .cluster import CACHE_SECONDS
 from .engine import Engine
 from .landscapes import Landscapes
-from .model_version import read_model_version
+from .model_version import ModelConfig, read_model_config
 from .models import (
     ARRIVAL_TIME_FILE,
     ClusterStats,
@@ -31,7 +31,6 @@ from .run_time import (
     horizon_file,
     manifest_time,
     max_run_steps,
-    read_time_basis,
     steps_for_minutes,
     within_run,
 )
@@ -46,28 +45,28 @@ class Service:
         self.landscapes = Landscapes(settings.landscapes_dir, settings.extra_landscapes_dirs)
         self._cluster_cache: dict[str, tuple[float, dict]] = {}
         self._cluster_lock = threading.Lock()
-        self._model_version: str | None = None
-        self._time_basis: TimeBasis | None = None
+        self._model: ModelConfig | None = None
+
+    @property
+    def model(self) -> ModelConfig:
+        """The model and its step, from one read of the engine config, kept until the process
+        restarts (ADR-0029). A run is pinned to this model and converted with this step."""
+        if self._model is None:
+            try:
+                self._model = read_model_config(self.settings.engine_config)
+            except (OSError, ValueError) as exc:
+                raise DomainError(ErrorCode.service_unavailable, 503) from exc
+        return self._model
 
     @property
     def model_version(self) -> str:
-        """The model this API accepts runs for, read once from the engine config (ADR-0029)."""
-        if self._model_version is None:
-            try:
-                self._model_version = read_model_version(self.settings.engine_config)
-            except (OSError, ValueError) as exc:
-                raise DomainError(ErrorCode.service_unavailable, 503) from exc
-        return self._model_version
+        """The model this API accepts runs for (ADR-0029)."""
+        return self.model.model_version
 
     @property
     def time_basis(self) -> TimeBasis:
-        """The step length of the API's engine config, read once like the model (ADR-0029)."""
-        if self._time_basis is None:
-            try:
-                self._time_basis = read_time_basis(self.settings.engine_config)
-            except (OSError, ValueError) as exc:
-                raise DomainError(ErrorCode.service_unavailable, 503) from exc
-        return self._time_basis
+        """The step length of the same model."""
+        return self.model.time_basis
 
     def time_step_s(self, cell_size_m: float) -> float:
         """Seconds per step on a landscape of this cell size, as the engine will compute it."""
@@ -264,12 +263,11 @@ class Service:
         than the engine's (``015``); ``service_unavailable`` if a requested file is not stored.
         """
         run = self.ready(run_id)
-        asked = run["request"].get("horizons_min", [])
-        if not (minutes.isascii() and minutes.isdigit() and str(int(minutes)) == minutes):
+        # Compared as text with the requested minutes, so no client string is ever parsed.
+        asked = {str(value): value for value in run["request"].get("horizons_min", [])}
+        if minutes not in asked:
             raise DomainError(ErrorCode.run_not_found, 404)
-        if int(minutes) not in asked:
-            raise DomainError(ErrorCode.run_not_found, 404)
-        return self.file(run_id, horizon_file(int(minutes)))
+        return self.file(run_id, horizon_file(asked[minutes]))
 
     def file(self, run_id: str, filename: str) -> bytes:
         """Return a stored output of a succeeded run, looked up by run id and a fixed name."""

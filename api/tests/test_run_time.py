@@ -89,6 +89,8 @@ def test_a_config_without_a_valid_time_basis_is_refused(tmp_path: Path, text: st
         (1, 6.0, 10),
         (1, 7.0, 9),
         (100, 6.0, 1000),
+        (180, 5.999999999, 1801),
+        (720, 7.2, 6000),
     ],
 )
 def test_minutes_become_steps_rounded_up(minutes: int, step: float, steps: int) -> None:

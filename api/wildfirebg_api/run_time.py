@@ -58,8 +58,13 @@ def read_time_basis(config: Path) -> TimeBasis:
     Schema 1 has a fixed ``time_step_s``; schema 2 has ``step_s_per_m``. Only the file name goes
     into the message: deployment paths stay out of logs.
     """
-    data = yaml.safe_load(Path(config).read_text(encoding="utf-8"))
-    name = Path(config).name
+    return time_basis_from(
+        yaml.safe_load(Path(config).read_text(encoding="utf-8")), Path(config).name
+    )
+
+
+def time_basis_from(data: object, name: str) -> TimeBasis:
+    """The step length of a parsed config; ``name`` is the file name for the message."""
     if not isinstance(data, dict):
         raise ValueError(f"time basis missing in {name}")
     schema = data.get("schema_version")
@@ -71,8 +76,8 @@ def read_time_basis(config: Path) -> TimeBasis:
 
 
 def steps_for_minutes(minutes: int, time_step_s: float) -> int:
-    """``ceil(minutes × 60 / time_step_s)``, ignoring rounding noise of the step's last digit."""
-    return max(1, math.ceil(minutes * 60 / time_step_s * (1 - RELATIVE_MARGIN)))
+    """Exactly ``ceil(minutes × 60 / time_step_s)`` (ADR-0029 item 10)."""
+    return math.ceil(minutes * 60 / time_step_s)
 
 
 def max_run_steps(time_step_s: float) -> int:

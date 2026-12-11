@@ -27,6 +27,9 @@ ADMISSION_LOCK_SQL = "SELECT pg_advisory_xact_lock(77, 1)"
 # Engine device settings that count as GPU workers (ADR-0029 item 13). Under auto, a long run
 # tries CUDA only.
 GPU_DEVICES = ("cuda", "auto")
+# The feature level a worker declares in its claim: it stores horizon outputs and passes the
+# step cap to the engine. Migration 0008 starts a run that needs it only for such a worker.
+WORKER_FEATURES = "time-1"
 
 
 class Queue:
@@ -174,7 +177,7 @@ class Queue:
         landscapes: list[str] | None = None,
         instance_id: str | None = None,
         model_version: str | None = None,
-        gpu: bool = False,
+        device: str | None = None,
     ) -> dict | None:
         """Claim the oldest queued run this worker may take, or return None.
 
@@ -184,9 +187,12 @@ class Queue:
         and records the worker (ADR-0019). ``model_version``: the worker's model. Only runs
         pinned to it are taken; the version is declared to the database, whose trigger refuses
         any other start (ADR-0029). None takes only unpinned runs, as code before the fence did.
-        ``gpu``: False skips runs over ``CPU_MAX_STEPS`` steps, so a long run never lands on a CPU
-        worker; they wait for a GPU worker (ADR-0029 item 13).
+        ``device``: the worker's engine device setting. Unless it is in ``GPU_DEVICES``, runs over
+        ``CPU_MAX_STEPS`` steps are skipped and wait for a GPU worker (ADR-0029 item 13). The
+        device and ``WORKER_FEATURES`` are declared to the database too, whose trigger refuses a
+        run that needs what a worker did not declare (migration 0008).
         """
+        gpu = device in GPU_DEVICES
         with self.connect() as conn:
             if model_version is not None:
                 # Transaction-local: the declaration ends with this claim's transaction.
@@ -194,6 +200,11 @@ class Queue:
                     "SELECT set_config('wildfire.worker_model_version', %s, true)",
                     (model_version,),
                 )
+            conn.execute(
+                "SELECT set_config('wildfire.worker_device', %s, true),"
+                " set_config('wildfire.worker_features', %s, true)",
+                (device or "", WORKER_FEATURES),
+            )
             registration = conn.execute(
                 """SELECT public_name FROM worker_registry WHERE instance_id = %s
                 AND last_seen_at > clock_timestamp() - interval '45 seconds' FOR SHARE""",
