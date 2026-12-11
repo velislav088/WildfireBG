@@ -245,13 +245,20 @@ export default function Method(): JSX.Element {
           </p>
           <p>{t('method.time.downhill')}</p>
           <p>{t('method.time.fast', { cutoff: number(CALIBRATION.cutoff) })}</p>
-          <p>{t('method.time.outside')}</p>
+          <p data-testid="method-time-outside">
+            {t('method.time.outside', {
+              slope: number(CALIBRATION.slopeMax),
+              cutoff: number(CALIBRATION.cutoff),
+              kresna: number(CALIBRATION.steepKresnaPercent),
+              synthetic: number(CALIBRATION.steepSyntheticPercent),
+            })}
+          </p>
           <p>
             <a className="learn-more" href={CALIBRATION_REPORT} rel="noreferrer">
               {t('method.time.report')}
             </a>
           </p>
-          <Cite source="realTime" />
+          <Cite source={['realTime', 'calibration']} />
         </div>
       </section>
 

@@ -20,23 +20,36 @@ export const CALIBRATION_REPORT =
  */
 export interface TimeScale {
   stepS: number;
-  basis: string;
+  /** Null when the API left `time_basis` out: the basis is then unknown. */
+  basis: string | null;
   outside: boolean;
 }
 
-/** The run's time scale, or null when its time fields are absent or the step is not valid. */
+/** Whether the run is flagged outside the calibrated domain; read on its own (docs/api.md). */
+export function outsideDomain(source: RunTime | null | undefined): boolean {
+  return source?.outside_calibrated_domain === true;
+}
+
+/**
+ * The run's time scale, or null when its step length is absent or not valid. docs/api.md leaves
+ * out each invalid field on its own, so each is read on its own: a missing basis keeps the step.
+ */
 export function timeScale(source: RunTime | null | undefined): TimeScale | null {
   const stepS = source?.time_step_s;
   const basis = source?.time_basis;
   if (typeof stepS !== 'number' || !Number.isFinite(stepS) || stepS <= 0) return null;
-  if (typeof basis !== 'string' || basis === '') return null;
-  return { stepS, basis, outside: source?.outside_calibrated_domain === true };
+  return {
+    stepS,
+    basis: typeof basis === 'string' && basis !== '' ? basis : null,
+    outside: outsideDomain(source),
+  };
 }
 
-/** `calibrated-…` (ADR-0029), `approximate-…` (a run made before it), or a basis the app does not know. */
-export function basisKind(basis: string): 'calibrated' | 'approximate' | 'other' {
-  if (basis.startsWith('calibrated')) return 'calibrated';
-  if (basis.startsWith('approximate')) return 'approximate';
+/** `calibrated-…` (ADR-0029), `approximate-…` (a run made before it), or a basis the app does
+ *  not know or was not given. */
+export function basisKind(basis: string | null): 'calibrated' | 'approximate' | 'other' {
+  if (basis?.startsWith('calibrated')) return 'calibrated';
+  if (basis?.startsWith('approximate')) return 'approximate';
   return 'other';
 }
 

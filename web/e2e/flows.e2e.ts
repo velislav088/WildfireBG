@@ -97,6 +97,14 @@ for (const [language, locale] of [
       await page.getByLabel(locale.controls.minutes, { exact: true }).fill('1');
       await chooseIgnition(page);
       await expect(page.locator('.duration .validation')).toBeVisible();
+      // Each field is valid alone; together they exceed the cap, and both say so.
+      const message = locale.controls.invalidDuration.split('{{')[0].trim();
+      for (const label of [locale.controls.hours, locale.controls.minutes]) {
+        const field = page.getByLabel(label, { exact: true });
+        await expect(field).toHaveAttribute('aria-invalid', 'true');
+        await expect(field).toHaveAccessibleDescription(new RegExp(message));
+      }
+      await expect(page.locator('#duration-note')).toHaveAttribute('aria-live', 'polite');
       await expect(runButton(page)).toBeDisabled();
       expect(api.submitted).toHaveLength(0);
     });

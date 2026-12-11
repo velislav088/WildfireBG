@@ -51,6 +51,22 @@ describe('simulated time', () => {
     expect(request).not.toHaveProperty('max_steps');
   });
 
+  it('marks both fields invalid and announces why, for 12 h 1 min', async () => {
+    render(<App api={new MockApi()} />);
+    await screen.findByRole('button', { name: 'Run simulation' });
+    fireEvent.change(hoursField(), { target: { value: String(MAX_HORIZON_MIN / 60) } });
+    fireEvent.change(minutesField(), { target: { value: '1' } });
+    for (const field of [hoursField(), minutesField()]) {
+      expect(field).toHaveAttribute('aria-invalid', 'true');
+      expect(field).toHaveAccessibleDescription(/from 1 minute to 12 hours/);
+    }
+    expect(
+      screen.getByText(/from 1 minute to 12 hours/).closest('[aria-live="polite"]'),
+    ).not.toBeNull();
+    fireEvent.change(minutesField(), { target: { value: '0' } });
+    expect(hoursField()).not.toHaveAttribute('aria-invalid', 'true');
+  });
+
   it('refuses zero and more than the cap, and then cannot run', async () => {
     render(<App api={new MockApi()} />);
     await screen.findByRole('button', { name: 'Run simulation' });

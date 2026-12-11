@@ -16,6 +16,7 @@ export const SOURCES = {
   testing: 'docs/testing.md',
   architecture: 'docs/architecture.md',
   realTime: 'docs/decisions/ADR-0029-real-time-and-wind-series.md',
+  calibration: 'docs/model/calibration.md',
 } as const;
 export type Source = keyof typeof SOURCES;
 
@@ -56,6 +57,10 @@ export const CALIBRATION = {
   windMax: 12,
   slopeMax: 20,
   cutoff: 240,
+  /** Share of burnable cells steeper than slopeMax, per landscape (calibration.md). Not flagged
+   *  per run. */
+  steepKresnaPercent: 46,
+  steepSyntheticPercent: 0,
 } as const;
 
 /**

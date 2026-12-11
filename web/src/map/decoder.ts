@@ -22,6 +22,8 @@ export interface DecodedRaster {
   time?: TimeScale | null;
   /** The run's length in steps, or null when it cannot be known. */
   steps?: number | null;
+  /** The run is flagged outside the calibrated domain, with or without a time scale. */
+  outside?: boolean;
 }
 const MAX_RASTER_PIXELS = 2048 * 2048;
 

@@ -174,6 +174,7 @@ describe('numbers', () => {
       ['calibrated slope', read(SOURCES.realTime), `10° and ${CALIBRATION.slopeMax}° uphill`],
       ['cutoff', read(SOURCES.realTime), `0.8 cells per step, ${CALIBRATION.cutoff} m/min`],
       ['downhill', read(SOURCES.realTime), 'downhill spread is not calibrated'],
+      ['steep kresna', read(SOURCES.calibration), `| ${CALIBRATION.steepKresnaPercent} % |`],
     ];
     // The test table is a dated snapshot of docs/testing.md (T-095). readiness.md quotes the same
     // snapshot, every row, in one sentence; the report keeps its own, earlier table.
@@ -222,6 +223,15 @@ describe('numbers', () => {
       `MAX_HORIZON_MIN = ${MODEL.horizonMaxMin};`,
     ]);
     expect(MODEL.horizonMaxMin).toBe(MAX_HORIZON_MIN);
+    // The steep shares, each on its landscape's row of calibration.md.
+    const rows = read(SOURCES.calibration).split('\n');
+    for (const [landscape, percent] of [
+      ['kresna', CALIBRATION.steepKresnaPercent],
+      ['synthetic-01', CALIBRATION.steepSyntheticPercent],
+    ] as const) {
+      const row = rows.find((line) => line.startsWith(`| ${landscape} |`));
+      expect(row, `${landscape} row`).toMatch(new RegExp(`\\| ${percent} % \\|$`));
+    }
     for (const [name, text, needle] of cases) {
       expect(text, `${name}: "${needle}" is not in its source`).toContain(needle);
     }
@@ -337,6 +347,8 @@ describe('numbers', () => {
         f(CALIBRATION.windHeight),
         `${f(CALIBRATION.slopeMax)}°`,
         f(CALIBRATION.cutoff),
+        `${f(CALIBRATION.steepKresnaPercent)}%`,
+        `${f(CALIBRATION.steepSyntheticPercent)}%`,
         ...TESTS.rows.map(({ count }) => f(count)),
         f(TESTS.engineCpu),
         f(TESTS.engineGpu),
@@ -590,6 +602,7 @@ describe('the pages', () => {
       SOURCES.report,
       SOURCES.validation,
       SOURCES.realTime,
+      SOURCES.calibration,
       SOURCES.testing,
       SOURCES.spreadModel,
     ]);

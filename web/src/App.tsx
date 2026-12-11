@@ -293,13 +293,15 @@ export default function App({ api, mock = false }: Props): JSX.Element {
             .result(runId, controller.signal)
             .then(async (found) => {
               // The run's own time scale (ADR-0029, item 12); none if its fields are missing.
-              const { timeScale, runSteps } = await loadMoment();
+              const { timeScale, runSteps, outsideDomain } = await loadMoment();
               const scale = timeScale(found) ?? timeScale(value);
+              const outside = outsideDomain(found) || outsideDomain(value);
               const maxSteps = runSteps(value.request, scale);
               const bytes = await api.probability(found, controller.signal);
               const { decodeProbability, decodeArrival, makeFrames } = await loadDecoder();
               const decoded = await decodeProbability(bytes, found.grid, controller.signal);
               decoded.time = scale;
+              decoded.outside = outside;
               decoded.steps = maxSteps;
               // An older engine has no arrival-time raster (ADR-0024). If it is missing or cannot
               // be read, the result is still the static map, as before. So is a run whose length
@@ -736,26 +738,32 @@ export default function App({ api, mock = false }: Props): JSX.Element {
                                 max={max}
                                 step="1"
                                 value={value}
+                                aria-invalid={horizon === null}
+                                aria-describedby="duration-note"
                                 onChange={(event) => set(event.target.value)}
                               />
                             </div>
                           ))}
                         </div>
-                        {horizon === null ? (
-                          <p className="validation">
-                            {t('controls.invalidDuration', {
-                              max: number(MAX_HORIZON_MIN / 60),
-                            })}
-                          </p>
-                        ) : (
-                          horizonSteps !== null && (
-                            <p className="field-note">
-                              {t('controls.durationSteps', { steps: number(horizonSteps) })}
-                              {horizonSteps > LONG_RUN_STEPS &&
-                                ` ${t('controls.durationLongNote')}`}
+                        {/* Both fields are described by this note, and a change is announced: each
+                            field can be valid alone while the two together exceed the cap. */}
+                        <div id="duration-note" aria-live="polite">
+                          {horizon === null ? (
+                            <p className="validation">
+                              {t('controls.invalidDuration', {
+                                max: number(MAX_HORIZON_MIN / 60),
+                              })}
                             </p>
-                          )
-                        )}
+                          ) : (
+                            horizonSteps !== null && (
+                              <p className="field-note">
+                                {t('controls.durationSteps', { steps: number(horizonSteps) })}
+                                {horizonSteps > LONG_RUN_STEPS &&
+                                  ` ${t('controls.durationLongNote')}`}
+                              </p>
+                            )
+                          )}
+                        </div>
                       </fieldset>
                     </div>
                   </li>
@@ -843,7 +851,7 @@ export default function App({ api, mock = false }: Props): JSX.Element {
                     </>
                   )}
                   <Suspense fallback={null}>
-                    <ResultTime part="caution" scale={raster.time} />
+                    <ResultTime part="caution" outside={raster.outside} />
                   </Suspense>
                   {raster.frames && (
                     <Suspense fallback={null}>

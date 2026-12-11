@@ -103,8 +103,8 @@ describe('formatMoment (ADR-0029, item 12)', () => {
     expect(formatMoment(120, 600, 6)).toBe('step 120 of 600, ≈ 12 min');
     // An old run, served with the approximate 12 s grass scale.
     expect(formatMoment(120, 400, 12)).toBe('step 120 of 400, ≈ 24 min');
-    expect(formatMoment(4, 400, 6)).toBe('step 4 of 400, < 1 min');
-    expect(formatMoment(0, 400, 6)).toBe('step 0 of 400, < 1 min');
+    expect(formatMoment(4, 400, 6)).toBe('step 4 of 400, ≈ < 1 min');
+    expect(formatMoment(0, 400, 6)).toBe('step 0 of 400, ≈ < 1 min');
   });
 
   it('shows steps only when the run has no step length: nothing guesses a time', async () => {
@@ -123,7 +123,7 @@ describe('formatMoment (ADR-0029, item 12)', () => {
 
   it('rounds a fractional step half up and works the time from the exact step', async () => {
     await i18n.changeLanguage('en');
-    expect(formatMoment(2.5, 100, 12)).toBe('step 3 of 100, < 1 min');
+    expect(formatMoment(2.5, 100, 12)).toBe('step 3 of 100, ≈ < 1 min');
     expect(formatMoment(5.4, 100, 12)).toBe('step 5 of 100, ≈ 1 min');
   });
 

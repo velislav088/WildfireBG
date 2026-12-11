@@ -172,6 +172,23 @@ describe('the times of a result', () => {
     ).toBeInTheDocument();
   });
 
+  it('a run without a basis: the step and the caution stay, the basis is unknown', async () => {
+    await showResult(new TimeApi({ time_step_s: 6, outside_calibrated_domain: true }));
+    expect(summary('Simulated time')).toBe('≈ 1 h');
+    expect(await screen.findByRole('slider', { name: 'Moment in the run' })).toHaveAttribute(
+      'max',
+      '600',
+    );
+    expect(screen.getByRole('note', { name: 'Outside the calibrated range' })).toBeInTheDocument();
+    expect(screen.getByText(/basis of this step length is not known/)).toBeInTheDocument();
+  });
+
+  it('a run with only the flag: steps unknown, but the caution stays', async () => {
+    await showResult(new TimeApi({ outside_calibrated_domain: true }, 400));
+    expect(summary('Simulated time')).toBeNull();
+    expect(screen.getByRole('note', { name: 'Outside the calibrated range' })).toBeInTheDocument();
+  });
+
   it('says it in Bulgarian', async () => {
     await i18n.changeLanguage('bg');
     await showResult(

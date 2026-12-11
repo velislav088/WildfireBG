@@ -81,7 +81,7 @@
       "text": "Each run states how long one of its steps lasts, and the app shows its times as approximate (≈). The model's speed is calibrated against published fire-spread models for one very dry day, with uniform fuel and a steady wind: for wind of {{windMin}} to {{windMax}} m/s measured {{height}} m above the ground, and for uphill slopes up to {{slope}}°.",
       "downhill": "Spread downhill is not calibrated.",
       "fast": "Very fast grass fires, above about {{cutoff}} m/min, are beyond the calibration. The model under-predicts them, for example grass running up a slope in strong wind.",
-      "outside": "A run outside the calibrated range is marked in the app, and its times are less reliable. Runs made before the calibration use the earlier approximate grass-fire scale and say so.",
+      "outside": "The app marks a run as outside the calibrated range only for its wind and its grid. Slopes steeper than {{slope}}° and grass fires faster than about {{cutoff}} m/min are not marked per run. The share of burnable cells steeper than {{slope}}° is {{kresna}}% on Kresna Gorge and {{synthetic}}% on Synthetic hills. Runs made before the calibration use the earlier approximate grass-fire scale and say so.",
       "report": "Calibration report"
     },
     "tests": {

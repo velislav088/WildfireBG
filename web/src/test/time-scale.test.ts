@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // A run's time scale (ADR-0029, items 10 to 12): read from the API's fields, never assumed.
 import { describe, expect, it } from 'vitest';
-import { basisKind, runSteps, timeScale } from '../map/moment';
+import { basisKind, outsideDomain, runSteps, timeScale } from '../map/moment';
 import { DEFAULT_HORIZON_MIN, MAX_HORIZON_MIN, parseDuration, stepsFor } from '../map/duration';
 
 describe('timeScale', () => {
@@ -36,13 +36,26 @@ describe('timeScale', () => {
     expect(timeScale(undefined)).toBeNull();
     for (const bad of [0, -6, Number.NaN, Number.POSITIVE_INFINITY, '6'])
       expect(timeScale({ time_step_s: bad as number, time_basis: 'calibrated-0.4' })).toBeNull();
-    expect(timeScale({ time_step_s: 6 })).toBeNull();
+  });
+
+  it('reads each field on its own: a missing basis keeps the step and the flag', () => {
+    // docs/api.md: a field the manifest has in an invalid form is left out, alone.
+    expect(timeScale({ time_step_s: 6, outside_calibrated_domain: true })).toEqual({
+      stepS: 6,
+      basis: null,
+      outside: true,
+    });
+    expect(timeScale({ time_step_s: 6, time_basis: '' })?.basis).toBeNull();
+    expect(outsideDomain({ outside_calibrated_domain: true })).toBe(true);
+    expect(outsideDomain({ time_step_s: 6 })).toBe(false);
+    expect(outsideDomain(null)).toBe(false);
   });
 
   it('names the kind of basis', () => {
     expect(basisKind('calibrated-0.4')).toBe('calibrated');
     expect(basisKind('approximate-grass-12s')).toBe('approximate');
     expect(basisKind('something-else')).toBe('other');
+    expect(basisKind(null)).toBe('other');
   });
 });
 

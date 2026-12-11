@@ -24,9 +24,9 @@ function TimeRow({
   );
 }
 
-function TimeCaution({ scale }: { scale: TimeScale | null }): JSX.Element | null {
+function TimeCaution({ outside }: { outside: boolean }): JSX.Element | null {
   const { t } = useTranslation();
-  if (!scale?.outside) return null;
+  if (!outside) return null;
   return (
     <div className="time-caution" role="note" aria-labelledby="time-caution-title">
       <p id="time-caution-title" className="time-caution-title">
@@ -58,12 +58,14 @@ export default function ResultTime({
   part,
   scale = null,
   steps = null,
+  outside = false,
 }: {
   part: 'row' | 'caution' | 'basis';
   scale?: TimeScale | null;
   steps?: number | null;
+  outside?: boolean;
 }): JSX.Element | null {
   if (part === 'row') return <TimeRow scale={scale} steps={steps} />;
-  if (part === 'caution') return <TimeCaution scale={scale} />;
+  if (part === 'caution') return <TimeCaution outside={outside} />;
   return <TimeBasis scale={scale} />;
 }
