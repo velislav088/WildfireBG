@@ -167,3 +167,21 @@ def test_a_worker_declares_its_configured_device(tmp_path: Path, queue: Any) -> 
     with queue.connect() as conn:
         rows = conn.execute("SELECT device FROM worker_models").fetchall()
     assert rows == [{"device": "cuda"}]
+
+
+@pytest.mark.parametrize("detour", ["failed", "succeeded", "expired"])
+def test_no_detour_into_running_passes_either_fence(queue: Any, detour: str) -> None:
+    # A worker role may update runs; a run moved out of queued first must still meet both fences
+    # when it enters running.
+    long_run = submit(queue, LONG)
+    other_model = submit(queue, SHORT, model_version="m0")
+    with queue.connect() as conn:
+        conn.execute(
+            f"UPDATE runs SET state = '{detour}' WHERE id IN (%s, %s)", (long_run, other_model)
+        )
+    for run_id, sqlstate in ((long_run, "WF002"), (other_model, "WF001")):
+        with queue.connect() as conn, pytest.raises(psycopg.Error) as refused:
+            conn.execute("SELECT set_config('wildfire.worker_model_version', 'm1', true)")
+            conn.execute("UPDATE runs SET state = 'running' WHERE id = %s", (run_id,))
+        assert refused.value.sqlstate == sqlstate
+        assert queue.get(run_id)["state"] == detour

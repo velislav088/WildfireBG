@@ -35,9 +35,19 @@ BEGIN
 END;
 $fence$;
 
+-- Both fences fire on every entry into running, not only from queued: a role that may update runs
+-- could otherwise move a run to failed and then to running. This also closes that gap in the model
+-- fence of migration 0007, whose trigger is redefined here (its function is unchanged).
 DROP TRIGGER IF EXISTS runs_capability_fence ON runs;
 CREATE TRIGGER runs_capability_fence
     BEFORE UPDATE ON runs
     FOR EACH ROW
-    WHEN (OLD.state = 'queued' AND NEW.state = 'running')
+    WHEN (OLD.state IS DISTINCT FROM 'running' AND NEW.state = 'running')
     EXECUTE FUNCTION runs_capability_fence();
+
+DROP TRIGGER IF EXISTS runs_claim_fence ON runs;
+CREATE TRIGGER runs_claim_fence
+    BEFORE UPDATE ON runs
+    FOR EACH ROW
+    WHEN (OLD.state IS DISTINCT FROM 'running' AND NEW.state = 'running')
+    EXECUTE FUNCTION runs_claim_fence();
