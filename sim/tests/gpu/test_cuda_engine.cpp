@@ -492,3 +492,36 @@ TEST_F(Cuda, CalibratedConfigMatchesCpu) {
     check_equivalence("synthetic-01 calibrated 0.4", calibrated, l, 256, 256);
 }
 
+
+TEST_F(Cuda, ExhaustedCellsLeaveTheList) {
+    // As ExhaustedCells.LeaveTheListOnceNoNeighbourCanIgnite on the CPU: every cell ignites at
+    // once and would burn for 900 steps; once nothing is left to ignite, the run ends.
+    const ModelConfig certain = parse_config(R"(
+schema_version: 1
+model_version: "test"
+time_step_s: 60
+neighborhood: moore8
+max_ignition_probability: 1.0
+wind_coefficient: 0.0
+slope_coefficient: 0.0
+fuel_moisture_fraction: 1.0
+fuel_classes:
+  0: { name: non_burnable, base_ignition: 0.0, burn_steps: 0 }
+  1: { name: always, base_ignition: 1.0, burn_steps: 900 }
+)");
+    Landscape l;
+    l.rows = 9;
+    l.cols = 9;
+    l.cell_size_m = 30.0;
+    l.elevation.assign(81, 100.0);
+    l.fuel.assign(81, 1);
+    Request r;
+    r.ignition_row = 4;
+    r.ignition_col = 4;
+    r.max_steps = 1000;
+    r.ensemble_size = 3;
+    r.seed = 1;
+    const EnsembleResult result = run_ensemble_cuda(certain, l, r);
+    EXPECT_LT(result.steps_run, 20);
+    EXPECT_EQ(result.burn_counts, std::vector<std::uint32_t>(81, 3u));
+}

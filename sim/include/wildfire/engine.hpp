@@ -24,6 +24,9 @@ struct EnsembleResult {
     int members_completed = 0;
     std::string device = "cpu";  // "cpu" or "cuda:<device name>", written to run_manifest.json
     int batches = 1;             // member batches the engine used (CUDA batches by device memory)
+    // The last step at which any member still had a burning cell to visit. Not written anywhere;
+    // tests use it to check that exhausted cells leave the list.
+    int steps_run = 0;
 };
 
 // Order in which burning cells are visited within a step. The result must not depend on it

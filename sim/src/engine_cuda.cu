@@ -139,10 +139,8 @@ __global__ void step_kernel(int step, int rows, int cols, std::uint64_t cell_cou
     }
     member_state[c] = left;
 
-    // 2. Still burning next step.
-    next[base + static_cast<std::uint64_t>(atomicAdd(&next_count[m], 1))] = c;
-
-    // 3. Spread attempts.
+    // 2. Spread attempts. `live`: an unburned burnable neighbour remains.
+    bool live = false;
     const std::uint64_t member_seed = derive_seed(request_seed, first_member + static_cast<std::uint64_t>(m));
     const int row = c / cols;
     const int col = c % cols;
@@ -154,6 +152,7 @@ __global__ void step_kernel(int step, int rows, int cols, std::uint64_t cell_cou
         const std::int32_t j = nr * cols + nc;
         if (member_state[j] != 0u) continue;  // not unburned
         const std::uint8_t fuel_j = fuel[j];
+        if (c_base_times_moisture[fuel_j] > 0.0) live = true;
         const double tan_s = slope_tan(elevation_i, elevation[j], c_distance[n]);
         const double p =
             ignition_probability(c_base_times_moisture[fuel_j], 1.0, c_wind[fuel_j * kNeighbourCount + n],
@@ -168,6 +167,16 @@ __global__ void step_kernel(int step, int rows, int cols, std::uint64_t cell_cou
                 next[base + static_cast<std::uint64_t>(atomicAdd(&next_count[m], 1))] = j;
             }
         }
+    }
+
+    // 3. Still burning next step, unless no neighbour can ever ignite: neighbours only go from
+    // unburned to burning to burned, and p > 0 for every burnable target. Such a cell counts as
+    // burned now. It takes no draws, so the result is the same (a neighbour claimed by another
+    // thread during this step only delays the drop by one step).
+    if (live) {
+        next[base + static_cast<std::uint64_t>(atomicAdd(&next_count[m], 1))] = c;
+    } else {
+        member_state[c] = kBurnedState;
     }
 }
 
@@ -339,6 +348,7 @@ EnsembleResult run_ensemble_cuda_with(const ModelConfig& config, const Landscape
         for (int t = 1; t <= request.max_steps; ++t) {
             const std::int32_t widest = *std::max_element(host_counts.begin(), host_counts.end());
             if (widest == 0) break;  // every member of the batch has burnt out
+            result.steps_run = std::max(result.steps_run, t);
             while (entry + 1 < pre.wind.size() && pre.wind_first_step[entry + 1] <= t) ++entry;
             load_wind_entry(entry);
             check(cudaMemset(next_count, 0, static_cast<std::size_t>(batch) * sizeof(std::int32_t)),

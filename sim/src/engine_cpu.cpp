@@ -35,6 +35,7 @@ struct MemberState {
     std::vector<std::int64_t> burning;  // sorted cell indices
     std::vector<std::int64_t> next_burning;
     std::vector<std::int64_t> ignited;  // marked this step
+    std::vector<std::uint8_t> live;     // per entry of burning: has an unburned burnable neighbour
     std::vector<std::int64_t> touched;  // every cell that ever burned in this member
 
     explicit MemberState(std::size_t cells) : status(cells, kUnburned), countdown(cells, 0) {}
@@ -49,8 +50,9 @@ struct MemberState {
     }
 };
 
-// Runs member `member`; afterwards state.touched lists every cell that burned.
-void run_member(const ModelConfig& c, const Landscape& l, const Request& r, const Precomputed& pre,
+// Runs member `member`; afterwards state.touched lists every cell that burned. Returns the last
+// step at which the member still had burning cells to visit.
+int run_member(const ModelConfig& c, const Landscape& l, const Request& r, const Precomputed& pre,
                 std::uint64_t member, MemberState& s, VisitOrder order,
                 std::vector<std::uint64_t>* arrival_sums = nullptr,
                 std::vector<std::vector<std::uint32_t>>* horizon_counts = nullptr) {
@@ -74,7 +76,9 @@ void run_member(const ModelConfig& c, const Landscape& l, const Request& r, cons
     std::size_t entry = 0;
     const WindTable* wind = &pre.wind[0];
 
+    int last_step = 0;
     for (int t = 1; t <= r.max_steps && !s.burning.empty(); ++t) {
+        last_step = t;
         while (entry + 1 < pre.wind.size() && pre.wind_first_step[entry + 1] <= t) wind = &pre.wind[++entry];
 
         // 1. Countdown. Keeps the list sorted.
@@ -92,8 +96,10 @@ void run_member(const ModelConfig& c, const Landscape& l, const Request& r, cons
         // 2. Spread attempts. The visit order does not affect the draws (ADR-0013).
         s.ignited.clear();
         const std::size_t burning_count = s.burning.size();
+        s.live.assign(burning_count, 0);
         for (std::size_t b = 0; b < burning_count; ++b) {
-            const std::int64_t idx = s.burning[order == VisitOrder::kRowMajor ? b : burning_count - 1 - b];
+            const std::size_t entry_b = order == VisitOrder::kRowMajor ? b : burning_count - 1 - b;
+            const std::int64_t idx = s.burning[entry_b];
             const int row = static_cast<int>(idx / cols);
             const int col = static_cast<int>(idx % cols);
             const double elevation_i = l.elevation[static_cast<std::size_t>(idx)];
@@ -104,8 +110,9 @@ void run_member(const ModelConfig& c, const Landscape& l, const Request& r, cons
                 const std::int64_t j = static_cast<std::int64_t>(nr) * cols + nc;
                 const auto ju = static_cast<std::size_t>(j);
                 if (s.status[ju] != kUnburned) continue;
-                const double tan_s = slope_tan(elevation_i, l.elevation[ju], pre.distance[n]);
                 const std::uint8_t fuel_j = l.fuel[ju];
+                if (pre.base_times_moisture[fuel_j] > 0.0) s.live[entry_b] = 1;
+                const double tan_s = slope_tan(elevation_i, l.elevation[ju], pre.distance[n]);
                 const double p = ignition_probability(pre.base_times_moisture[fuel_j], 1.0, wind->factor[fuel_j][n],
                                                       slope_factor(pre.slope_coefficient[fuel_j], tan_s),
                                                       c.max_ignition_probability);
@@ -115,6 +122,20 @@ void run_member(const ModelConfig& c, const Landscape& l, const Request& r, cons
                 if (counter_uniform(member_seed, counter) < p) s.ignited.push_back(j);
             }
         }
+
+        // A burning cell with no unburned burnable neighbour can never ignite anything again:
+        // neighbours only go from unburned to burning to burned, and p > 0 for every burnable
+        // target (W and S are exponentials). It leaves the list now and counts as burned. It
+        // takes no draws, so the result is the same; the run only does less work.
+        std::size_t kept = 0;
+        for (std::size_t b = 0; b < burning_count; ++b) {
+            if (s.live[b]) {
+                s.burning[kept++] = s.burning[b];
+            } else {
+                s.status[static_cast<std::size_t>(s.burning[b])] = kBurned;
+            }
+        }
+        s.burning.resize(kept);
 
         // 3. Apply ignitions at the end of the step.
         if (!s.ignited.empty()) {
@@ -138,6 +159,7 @@ void run_member(const ModelConfig& c, const Landscape& l, const Request& r, cons
             s.burning.swap(s.next_burning);
         }
     }
+    return last_step;
 }
 
 }  // namespace
@@ -162,8 +184,9 @@ EnsembleResult run_ensemble_cpu(const ModelConfig& config, const Landscape& land
     MemberState state(cells);
     for (int k = 0; k < request.ensemble_size; ++k) {
         state.reset();
-        run_member(config, landscape, request, pre, static_cast<std::uint64_t>(k), state,
-                   VisitOrder::kRowMajor, &result.arrival_step_sums, &result.horizon_counts);
+        const int last_step = run_member(config, landscape, request, pre, static_cast<std::uint64_t>(k), state,
+                                         VisitOrder::kRowMajor, &result.arrival_step_sums, &result.horizon_counts);
+        result.steps_run = std::max(result.steps_run, last_step);
         for (std::int64_t idx : state.touched) ++result.burn_counts[static_cast<std::size_t>(idx)];
         ++result.members_completed;
     }
