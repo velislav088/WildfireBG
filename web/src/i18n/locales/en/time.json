@@ -1,0 +1,29 @@
+{
+  "time": {
+    "lessThanMinute": "< 1 min",
+    "minutes": "≈ {{value}} min",
+    "hours": "≈ {{value}} h",
+    "hoursMinutes": "≈ {{hours}} h {{minutes}} min",
+    "moment": "step {{step}} of {{max}}, {{approximate}}",
+    "momentSteps": "step {{step}} of {{max}}",
+    "title": "Spread over time",
+    "typical": "Typical arrival over many simulations, not a forecast of one fire.",
+    "play": "Play",
+    "pause": "Pause",
+    "replay": "Play again",
+    "slider": "Moment in the run",
+    "burnedSoFar": "Expected burned area so far",
+    "addedRecent": "Added in the last tenth of the run",
+    "hectares": "{{value}} ha",
+    "chart": "Burned area over the run: {{start}} at the start, {{middle}} halfway, {{end}} at the end.",
+    "basis": {
+      "calibrated": "Times are approximate. A step of this run is {{seconds}} s. The speed is calibrated against published fire-spread models for one very dry day, uniform fuel and a steady wind.",
+      "approximate": "Times are approximate. This run was made before the calibration and uses the earlier grass-fire scale of {{seconds}} s per step, good to about a factor of two. It was never checked for forest.",
+      "other": "Times are approximate. A step of this run is {{seconds}} s.",
+      "none": "This run has no valid step length, so it is shown in steps only.",
+      "link": "Calibration report"
+    },
+    "outsideTitle": "Outside the calibrated range",
+    "outside": "The speed is calibrated for 10 m wind of 2 to 12 m/s, uphill slopes up to 20° and one very dry day. This run lies outside that range, so its times are less reliable."
+  }
+}
