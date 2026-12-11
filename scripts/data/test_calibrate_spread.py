@@ -201,7 +201,7 @@ class RunnerPieceTests(unittest.TestCase):
 
     def test_a_failed_class_is_reported_as_failed(self):
         row = {"code": 2, "cell_m": 30.0, "wind_ms": 6.0, "slope_deg": 0.0, "target_m_per_min": 3.0,
-               "model_m_per_min": 6.0, "error": 1.0, "counted": True, "extinction_share": 0.1}
+               "model_m_per_min": 6.0, "error": 1.0, "counted": True, "unreached_share": 0.1}
         results = {"verdicts": c.class_verdicts([row]), "fits": {2: {"burn_steps": 400, "floor": 200, "base": 0.001,
                                                                      "wc": 0.2, "sc": 8.0, "on_bound": ["slope_coefficient on its upper bound 8"]}},
                    "points": [row], "steep": [], "unfitted": [4]}
@@ -212,19 +212,19 @@ class RunnerPieceTests(unittest.TestCase):
 
     def test_the_report_lists_downhill_speeds_as_information(self):
         row = {"code": 1, "cell_m": 30.0, "wind_ms": 6.0, "slope_deg": 0.0, "target_m_per_min": 125.0,
-               "model_m_per_min": 110.0, "error": 0.12, "counted": True, "extinction_share": 0.0}
+               "model_m_per_min": 110.0, "error": 0.12, "counted": True, "unreached_share": 0.0}
         results = {"verdicts": c.class_verdicts([row]), "fits": {1: {"burn_steps": 36, "floor": 9, "base": 0.017,
                                                                      "wc": 0.33, "sc": 5.7, "on_bound": []}},
                    "points": [row], "steep": [], "unfitted": [],
                    "downhill": [{"code": 1, "wind_ms": 6.0, "slope_deg": -10.0, "model_m_per_min": 55.0,
-                                 "flat_m_per_min": 110.0, "extinction_share": 0.25}]}
+                                 "flat_m_per_min": 110.0, "unreached_share": 0.25}]}
         text = c.report_markdown(results)
         self.assertIn("## Downhill (reported, not counted)", text)
         self.assertIn("| grass | 6 | -10 | 55.00 | 110.00 | 0.50 | 25 % |", text)
 
     def test_a_boundary_crossed_too_fast_to_time_is_not_reported_as_not_crossed(self):
         row = {"code": 1, "cell_m": 30.0, "wind_ms": 6.0, "slope_deg": 0.0, "target_m_per_min": 125.0,
-               "model_m_per_min": 110.0, "error": 0.12, "counted": True, "extinction_share": 0.0}
+               "model_m_per_min": 110.0, "error": 0.12, "counted": True, "unreached_share": 0.0}
         base = {"verdicts": c.class_verdicts([row]), "fits": {1: {"burn_steps": 36, "floor": 9, "base": 0.017,
                                                                   "wc": 0.33, "sc": 5.7, "on_bound": []}},
                 "points": [row], "steep": [], "unfitted": []}
@@ -236,6 +236,51 @@ class RunnerPieceTests(unittest.TestCase):
         stalled = {**fast, "fronts": [1, 2, 3, 4, 5, 6], "crossing_share": 0.0}
         text = c.report_markdown({**base, "boundaries": [stalled]})
         self.assertIn("| forest | grass | 0 % | median front did not cross | 118.45 |", text)
+
+    def test_the_cache_key_changes_with_the_engine_and_the_landscape(self):
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as tmp:
+            t = Path(tmp)
+            engine = t / "engine"
+            engine.write_bytes(b"one build")
+            land = c.write_probe_landscape(t / "land", 1, 0.0, 30.0)
+            key = c.Prober(str(engine), "cpu", t / "work").cache_key("config", {"seed": 1}, land)
+            self.assertEqual(key, c.Prober(str(engine), "cpu", t / "work").cache_key("config", {"seed": 1}, land))
+            engine.write_bytes(b"another build")
+            rebuilt = c.Prober(str(engine), "cpu", t / "work").cache_key("config", {"seed": 1}, land)
+            self.assertNotEqual(key, rebuilt)
+            (land / "fuel.tif").write_bytes(b"other fuel")
+            relandscaped = c.Prober(str(engine), "cpu", t / "work").cache_key("config", {"seed": 1}, land)
+            self.assertNotEqual(rebuilt, relandscaped)
+
+    def test_the_reach_statistic_is_not_called_extinction(self):
+        row = {"code": 1, "cell_m": 30.0, "wind_ms": 6.0, "slope_deg": 0.0, "target_m_per_min": 125.0,
+               "model_m_per_min": 110.0, "error": 0.12, "counted": True, "unreached_share": 0.0}
+        text = c.report_markdown({"verdicts": c.class_verdicts([row]),
+                                  "fits": {1: {"burn_steps": 36, "floor": 9, "base": 0.017, "wc": 0.33, "sc": 5.7,
+                                               "on_bound": []}},
+                                  "points": [row], "steep": [], "unfitted": []})
+        self.assertNotIn("died out", text)
+        self.assertIn("not a member extinction fraction", text)
+
+    def test_the_limitations_name_the_conditions_and_the_thin_slope_points(self):
+        def point(slope, wind, counted=True, cell=30.0):
+            return {"code": 1, "cell_m": cell, "wind_ms": wind, "slope_deg": slope, "target_m_per_min": 125.0,
+                    "model_m_per_min": 110.0, "error": 0.12, "counted": counted, "unreached_share": 0.0,
+                    **({} if counted else {"why_not": "above the cutoff"})}
+
+        rows = [point(0.0, 6.0), point(10.0, 2.0), point(10.0, 4.0), point(20.0, 2.0), point(20.0, 12.0, False),
+                point(10.0, 6.0, cell=60.0)]
+        text = c.report_markdown({"verdicts": c.class_verdicts(rows),
+                                  "fits": {1: {"burn_steps": 36, "floor": 9, "base": 0.017, "wc": 0.33, "sc": 5.7,
+                                               "on_bound": []}},
+                                  "points": rows, "steep": [], "unfitted": []})
+        limits = text.split("## Limitations", 1)[1]
+        self.assertIn("uniform fuel, uniform slope and a steady wind", limits)
+        self.assertIn("reference stand", limits)
+        self.assertIn("The grass slope coefficient rests on 3 counted upslope points on the 30 m grid: 10° at 2 m/s, "
+                      "10° at 4 m/s, 20° at 2 m/s.", limits)
 
     def test_boundary_landscape_splits_the_fuel_past_the_boundary(self):
         import tempfile

@@ -29,9 +29,10 @@ Every class passes the bound on every grid run (30 m and 60 m). The config is
 - **Statistic:** the median head-fire front, the farthest cell within 3 rows of the wind axis with
   burn probability at least 0.5, on a 61 × 161 probe grid of one class. Its speed is the least-squares
   slope over the last four of six horizons before the edge. 200 members.
-- **Not reached:** the share of members whose fire had not reached the cell 3 cells downwind of the
-  ignition (90 m on the 30 m grid, 180 m on the 60 m grid) by the end of the run. Almost all of them
-  died out; a fire that slow is not distinguishable from a dead one within the run.
+- **Not reached:** the share of members whose fire never burned the cell 3 cells downwind of the
+  ignition (90 m on the 30 m grid, 180 m on the 60 m grid). It is not a member extinction fraction:
+  the engine reports no per-member extinction, a fire can pass beside that cell, and a fire that
+  burned it can still die later. It shows how often a fire fails to get going.
 - **Fit:** for each `burn_steps` on the ladder (1, 2, 4, 8, 16 times the floor, the time the front
   takes to cross a cell at the slowest counted flat target), a table of speeds over `base_ignition`
   and `k = wind_coefficient × V + slope_coefficient × tan(slope)` is measured with the engine (seed
@@ -283,6 +284,13 @@ burnable cells steeper than that.
 
 ## Limitations
 
+- The speeds hold for uniform fuel, uniform slope and a steady wind, the conditions of the probes.
+  Mixed fuel is only looked at across the boundaries above; a turning wind is not checked here.
+- The forest target uses a fixed reference stand (15 m, cover 50 %, crown ratio 0.4) to turn the
+  10 m wind into a mid-flame wind. Under an open stand the real mid-flame wind is stronger, so the
+  target, and the model fitted to it, under-predict forest spread there.
+- The grass slope coefficient rests on 3 counted upslope points on the 30 m grid: 10° at 2 m/s, 10° at 4 m/s, 20° at 2 m/s.
+  The other upslope points are not counted (see the table of points).
 - One dry day (D1L1) only. Other moisture is not represented.
 - Surface fire only. Crown fire is not modelled, so large forest fires are under-predicted.
 - Spread above 240 m/min (grass running upslope in strong wind) is above the cutoff and under-predicted.
