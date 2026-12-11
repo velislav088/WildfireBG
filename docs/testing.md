@@ -11,7 +11,7 @@ skip when a dependency, device, fixture or opt-in setting is missing.
 | Engine unit, CPU (GoogleTest) | 82 | Checks spread, input validation, raster I/O, CLI behavior and determinism. Runs in CI job **Engine**. |
 | Engine unit, GPU (GoogleTest) | 10 | Checks CUDA device reporting, determinism, batching, memory and arrival recording. Runs in **GPU tests** on the self-hosted runner. |
 | CPU-versus-GPU equivalence (GoogleTest) | 7 | Compares burn probabilities and arrival outputs across seeds and landscapes. Part of the 17 GPU GoogleTest definitions in **GPU tests**. |
-| API (pytest) | 251 | Checks the HTTP contract, input limits, queue rules, worker behavior and outputs. Runs in **API**. |
+| API (pytest) | 255 | Checks the HTTP contract, input limits, queue rules, worker behavior and outputs. Runs in **API**. |
 | Deployment (`deploy/test_*.py`) | 34 | Checks deployment configuration, security headers, container privileges, backup/restore and worker installation. Runs in **Deployment**, which also builds images and checks a real CPU stack, its response headers and its body limit. |
 | Launchers and scripts (`scripts/**/test_*.py`) | 235 | Checks launcher lifecycle in **API**, data processing in **Engine**, and CI guards and this generator in **Repository checks**. The guard also runs in **GPU tests**. |
 | Web unit (Vitest) | 185 | Checks UI behavior, translations, API client behavior and raster handling. Runs in **Web**. |
