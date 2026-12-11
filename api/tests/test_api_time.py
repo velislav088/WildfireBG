@@ -233,3 +233,51 @@ def test_a_horizon_min_request_is_replayed_even_when_its_landscape_is_offline(
     assert client.post("/v1/runs", json=nulls, headers=headers).json()["id"] == first.json()["id"]
     changed = client.post("/v1/runs", json=request | {"horizon_min": 181}, headers=headers)
     assert changed.status_code == 409
+
+
+def test_a_submission_uses_one_model_snapshot_while_another_load_races(
+    tmp_path: Path, queue: Any, payload: Any, monkeypatch: Any
+) -> None:
+    import threading
+
+    from wildfirebg_api import service as service_module
+    from wildfirebg_api.model_version import ModelConfig
+    from wildfirebg_api.run_time import TimeBasis
+
+    client, service = timed_app(tmp_path, queue)
+    body = {key: value for key, value in payload.items() if key != "max_steps"}
+    old = ModelConfig("m1", TimeBasis(1, 12.0, None))
+    new = ModelConfig("m2", TimeBasis(2, None, 0.2))
+    entered, release = threading.Event(), threading.Event()
+    calls = []
+
+    def reader(config: Path) -> ModelConfig:
+        calls.append(config)
+        if len(calls) == 1:
+            # The first load (the listing) is slow and reads the file after it changed.
+            entered.set()
+            release.wait(2)
+            return new
+        return old
+
+    monkeypatch.setattr(service_module, "read_model_config", reader)
+    real_fail_stale = service.queue.fail_stale_queued
+
+    def between_conversion_and_pinning(deadline_s: float) -> int:
+        release.set()
+        listing.join(5)
+        return real_fail_stale(deadline_s)
+
+    service.queue.fail_stale_queued = between_conversion_and_pinning
+    with client:
+        listing = threading.Thread(target=lambda: service.model)
+        listing.start()
+        assert entered.wait(5)
+        response = client.post("/v1/runs", json=body | {"horizon_min": 180})
+        listing.join(5)
+    row = service.queue.get(response.json()["id"])
+    # Whichever load wins, the duration and the pin come from the same model.
+    assert (row["model_version"], row["engine_request"]["max_steps"]) in (
+        ("m1", 900),
+        ("m2", 1800),
+    )

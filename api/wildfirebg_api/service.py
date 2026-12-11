@@ -46,17 +46,20 @@ class Service:
         self._cluster_cache: dict[str, tuple[float, dict]] = {}
         self._cluster_lock = threading.Lock()
         self._model: ModelConfig | None = None
+        self._model_lock = threading.Lock()
 
     @property
     def model(self) -> ModelConfig:
         """The model and its step, from one read of the engine config, kept until the process
         restarts (ADR-0029). A run is pinned to this model and converted with this step."""
-        if self._model is None:
-            try:
-                self._model = read_model_config(self.settings.engine_config)
-            except (OSError, ValueError) as exc:
-                raise DomainError(ErrorCode.service_unavailable, 503) from exc
-        return self._model
+        with self._model_lock:
+            # Loaded once under the lock: a second load can never replace the first.
+            if self._model is None:
+                try:
+                    self._model = read_model_config(self.settings.engine_config)
+                except (OSError, ValueError) as exc:
+                    raise DomainError(ErrorCode.service_unavailable, 503) from exc
+            return self._model
 
     @property
     def model_version(self) -> str:
@@ -113,8 +116,10 @@ class Service:
         landscape = self.landscapes.get(request.landscape_id)
         if max(landscape.info.rows, landscape.info.cols) > self.settings.max_grid_cells:
             raise DomainError(ErrorCode.limit_exceeded, 422)
+        # One snapshot of the model for the conversion, the cap and the pin (ADR-0029).
+        model = self.model
         # Simulated time (ADR-0029 item 10): horizon_min becomes steps of this landscape's step.
-        time_step_s = self.time_step_s(landscape.info.cell_size_m)
+        time_step_s = model.time_basis.step_s(landscape.info.cell_size_m)
         steps = (
             request.max_steps
             if request.horizon_min is None
@@ -130,7 +135,7 @@ class Service:
         self.queue.fail_stale_queued(self.settings.queued_deadline_s)
         # A run over CPU_MAX_STEPS steps also needs a live GPU worker (ADR-0029 item 13).
         if self.settings.require_capable_worker and not self.queue.capable_worker_seen(
-            self.model_version, request.landscape_id, gpu=steps > CPU_MAX_STEPS
+            model.model_version, request.landscape_id, gpu=steps > CPU_MAX_STEPS
         ):
             raise DomainError(
                 ErrorCode.service_unavailable,
@@ -157,7 +162,7 @@ class Service:
             self.settings.rate_limit_per_hour,
             idempotency_key,
             max_queued=self.settings.max_queued_runs,
-            model_version=self.model_version,
+            model_version=model.model_version,
         )
         return self._submission(row)
 
