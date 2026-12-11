@@ -33,6 +33,7 @@ def test_lifecycle_files_and_server_seed(setup: Any, payload: Any) -> None:
         "rows": 4,
         "cols": 4,
         "cell_size_m": 30.0,
+        "time_step_s": 12.0,
     }
     response = client.post("/v1/runs", json=payload)
     assert response.status_code == 202
