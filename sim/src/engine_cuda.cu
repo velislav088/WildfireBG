@@ -25,6 +25,11 @@
 // j in a step, the outcome is the same: ignition is a union of independent tests. The result is
 // therefore independent of thread scheduling, and the list order does not matter.
 //
+// Wind series (ADR-0029, item 15): the host builds one wind factor table per entry. With more than one
+// entry, all tables are uploaded once; at an entry's first step, and when a batch starts again from
+// step 1, the host copies that entry's table into constant memory (device to device) between two step
+// launches. A wind object, or a series of one entry, never copies a table after the first upload.
+//
 // After a batch, a reduction kernel adds, per cell, the number of members in which the cell's
 // state is non-zero (it burned), and for each horizon the members in which it ignited by the
 // horizon's last step (ADR-0029). Integer adds, so results do not depend on thread order.
@@ -52,10 +57,10 @@ constexpr int kMaxGridY = 65535;
 constexpr double kUsableMemoryFraction = 0.8;
 
 __constant__ double c_base_times_moisture[256];
-__constant__ double c_wind[256 * kNeighbourCount];  // [fuel class][neighbour], as Precomputed::wind
+__constant__ double c_wind[256 * kNeighbourCount];  // [fuel class][neighbour], the current WindTable
 __constant__ double c_distance[kNeighbourCount];
 __constant__ std::uint32_t c_burn_steps[256];
-__constant__ double c_slope_coefficient;
+__constant__ double c_slope_coefficient[256];  // per target fuel class, as Precomputed::slope_coefficient
 __constant__ double c_max_ignition_probability;
 __constant__ std::uint32_t c_horizon_steps[kMaxHorizons];
 __constant__ int c_horizon_count;
@@ -152,7 +157,7 @@ __global__ void step_kernel(int step, int rows, int cols, std::uint64_t cell_cou
         const double tan_s = slope_tan(elevation_i, elevation[j], c_distance[n]);
         const double p =
             ignition_probability(c_base_times_moisture[fuel_j], 1.0, c_wind[fuel_j * kNeighbourCount + n],
-                                 slope_factor(c_slope_coefficient, tan_s), c_max_ignition_probability);
+                                 slope_factor(c_slope_coefficient[fuel_j], tan_s), c_max_ignition_probability);
         if (p <= 0.0) continue;  // cannot ignite: no draw needed
         const std::uint64_t counter =
             draw_counter(static_cast<std::uint64_t>(step), cell_count, static_cast<std::uint64_t>(c), n);
@@ -239,11 +244,25 @@ EnsembleResult run_ensemble_cuda_with(const ModelConfig& config, const Landscape
     }
     check(cudaMemcpyToSymbol(c_base_times_moisture, pre.base_times_moisture, sizeof(pre.base_times_moisture)),
           "copy base ignition table");
-    check(cudaMemcpyToSymbol(c_wind, pre.wind, sizeof(pre.wind)), "copy wind table");
+    check(cudaMemcpyToSymbol(c_wind, pre.wind[0].factor, sizeof(WindTable)), "copy wind table");
+    // Every table of a wind series, uploaded once.
+    DeviceBuffer<WindTable> wind_tables;
+    if (pre.wind.size() > 1) {
+        wind_tables = DeviceBuffer<WindTable>(pre.wind.size());
+        check(cudaMemcpy(wind_tables.get(), pre.wind.data(), wind_tables.bytes(), cudaMemcpyHostToDevice),
+              "copy wind series tables");
+    }
+    std::size_t loaded_entry = 0;  // the entry whose table c_wind holds
+    const auto load_wind_entry = [&](std::size_t entry) {
+        if (entry == loaded_entry) return;
+        check(cudaMemcpyToSymbol(c_wind, wind_tables.get() + entry, sizeof(WindTable), 0, cudaMemcpyDeviceToDevice),
+              "switch wind table");
+        loaded_entry = entry;
+    };
     check(cudaMemcpyToSymbol(c_distance, pre.distance, sizeof(pre.distance)), "copy distance table");
     check(cudaMemcpyToSymbol(c_burn_steps, burn_steps, sizeof(burn_steps)), "copy burn steps table");
-    check(cudaMemcpyToSymbol(c_slope_coefficient, &config.slope_coefficient, sizeof(double)),
-          "copy slope coefficient");
+    check(cudaMemcpyToSymbol(c_slope_coefficient, pre.slope_coefficient, sizeof(pre.slope_coefficient)),
+          "copy slope coefficient table");
     check(cudaMemcpyToSymbol(c_max_ignition_probability, &config.max_ignition_probability, sizeof(double)),
           "copy max ignition probability");
     if (request.horizon_steps.size() > kMaxHorizons) fail(ExitCode::kInternalError, "cuda: too many horizons");
@@ -314,10 +333,14 @@ EnsembleResult run_ensemble_cuda_with(const ModelConfig& config, const Landscape
         std::int32_t* current_count = count_a.get();
         std::int32_t* next_count = count_b.get();
         host_counts.assign(static_cast<std::size_t>(batch), 1);
+        std::size_t entry = 0;  // each batch starts again from step 1, so from the first entry
+        load_wind_entry(entry);
 
         for (int t = 1; t <= request.max_steps; ++t) {
             const std::int32_t widest = *std::max_element(host_counts.begin(), host_counts.end());
             if (widest == 0) break;  // every member of the batch has burnt out
+            while (entry + 1 < pre.wind.size() && pre.wind_first_step[entry + 1] <= t) ++entry;
+            load_wind_entry(entry);
             check(cudaMemset(next_count, 0, static_cast<std::size_t>(batch) * sizeof(std::int32_t)),
                   "clear list counts");
             const dim3 grid(blocks_for(static_cast<std::uint64_t>(widest)), static_cast<unsigned int>(batch));

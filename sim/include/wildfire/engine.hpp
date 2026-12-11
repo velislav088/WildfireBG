@@ -48,6 +48,10 @@ std::vector<float> burn_probability(const EnsembleResult& result, int ensemble_s
 // The last step t >= 0 with t * time_step_s <= minutes * 60 (ADR-0029, horizons).
 int horizon_step_limit(int minutes, double time_step_s);
 
+// The first step t >= 1 at which a wind series entry from `from_min` applies: the smallest t with
+// from_min * 60 <= (t - 1) * time_step_s (ADR-0029, item 15).
+int wind_entry_first_step(int from_min, double time_step_s);
+
 // Conditional mean ignition step; -1 for cells that burned in no member.
 std::vector<float> arrival_time_mean(const EnsembleResult& result);
 

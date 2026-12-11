@@ -77,17 +77,16 @@ time_basis: calibrated-test
 step_s_per_m: )") + std::to_string(step_s_per_m) + R"(
 neighborhood: moore8
 max_ignition_probability: 0.95
-slope_coefficient: 1.5
 fuel_moisture_fraction: 1.0
 calibrated_domain:
   wind_speed_ms: { min: 2, max: 12 }
   cell_sizes_m: [30, 60]
 fuel_classes:
-  0: { name: non_burnable, base_ignition: 0.0, burn_steps: 0, wind_coefficient: 0.0 }
-  1: { name: grass, base_ignition: 0.3, burn_steps: 3, wind_coefficient: 0.07 }
-  2: { name: shrub, base_ignition: 0.2, burn_steps: 5, wind_coefficient: 0.05 }
-  3: { name: forest, base_ignition: 0.1, burn_steps: 8, wind_coefficient: 0.03 }
-  4: { name: cropland_low, base_ignition: 0.1, burn_steps: 2, wind_coefficient: 0.07 }
+  0: { name: non_burnable, base_ignition: 0.0, burn_steps: 0, wind_coefficient: 0.0, slope_coefficient: 0.0 }
+  1: { name: grass, base_ignition: 0.3, burn_steps: 3, wind_coefficient: 0.07, slope_coefficient: 1.5 }
+  2: { name: shrub, base_ignition: 0.2, burn_steps: 5, wind_coefficient: 0.05, slope_coefficient: 1.1 }
+  3: { name: forest, base_ignition: 0.1, burn_steps: 8, wind_coefficient: 0.03, slope_coefficient: 1.9 }
+  4: { name: cropland_low, base_ignition: 0.1, burn_steps: 2, wind_coefficient: 0.07, slope_coefficient: 1.4 }
 )");
         request_["schema_version"] = 2;
     }
@@ -380,3 +379,108 @@ TEST_F(Cli, MissingHorizonCountsIsExit5BeforeWritingOutputs) {
     EXPECT_TRUE(fs::is_empty(out_));
 }
 
+
+// ---- Wind series (ADR-0029, items 14 and 15) -------------------------------------------------
+
+TEST_F(Cli, OneEntryWindSeriesGivesIdenticalRasters) {
+    use_schema_two();
+    request_["horizons_min"] = json::array({2});
+    ASSERT_EQ(run(), 0) << stdout_ << stderr_;
+    const std::vector<std::string> files = {"burn_probability.tif", "arrival_time_mean.tif",
+                                            "burn_probability_2min.tif"};
+    std::vector<std::string> wind_bytes;
+    for (const auto& name : files) wind_bytes.push_back(support::read_file(out_ / name));
+
+    fs::remove_all(out_);
+    fs::create_directories(out_);
+    request_.erase("wind");
+    request_["wind_series"] = json::parse(R"([{ "from_min": 0, "speed_ms": 6.0, "toward_deg": 225.0 }])");
+    ASSERT_EQ(run(), 0) << stdout_ << stderr_;
+    for (std::size_t i = 0; i < files.size(); ++i) {
+        EXPECT_EQ(support::read_file(out_ / files[i]), wind_bytes[i]) << files[i];
+    }
+    // The manifest differs only because it echoes the request.
+    const json m = json::parse(support::read_file(out_ / "run_manifest.json"));
+    EXPECT_EQ(m["request"], request_);
+    EXPECT_FALSE(m["request"].contains("wind"));
+}
+
+TEST_F(Cli, WindSeriesSwitchesAtTheEntryStep) {
+    // A 1 x 21 strip lit at column 10; 45 s steps (1.5 s per metre, 30 m cells). Spread goes only
+    // straight downwind, with certainty. East until minute 2, which lies inside step 3 (90 s to
+    // 135 s), so step 4 is the first that blows west: column 9 ignites at step 4.
+    support::LandscapeSpec strip;
+    strip.rows = 1;
+    strip.cols = 21;
+    fs::remove_all(landscape_);
+    support::write_landscape(landscape_, strip);
+    config_ = root_ / "downwind.yaml";
+    support::write_text(config_, R"(schema_version: 2
+model_version: "test-0.4"
+time_basis: calibrated-test
+step_s_per_m: 1.5
+neighborhood: moore8
+max_ignition_probability: 1.0
+fuel_moisture_fraction: 1.0
+calibrated_domain:
+  wind_speed_ms: { min: 2, max: 12 }
+  cell_sizes_m: [30]
+fuel_classes:
+  1: { name: downwind_only, base_ignition: 1e-200, burn_steps: 1000, wind_coefficient: 20.0, slope_coefficient: 0.0 }
+)");
+    request_ = json::parse(R"({
+      "schema_version": 2,
+      "ignition": { "row": 0, "col": 10 },
+      "wind_series": [
+        { "from_min": 0, "speed_ms": 30.0, "toward_deg": 90.0 },
+        { "from_min": 2, "speed_ms": 30.0, "toward_deg": 270.0 }
+      ],
+      "ensemble": { "size": 1, "seed": 1 },
+      "max_steps": 6
+    })");
+    ASSERT_EQ(run(), 0) << stdout_ << stderr_;
+    const std::vector<float> expected = {-1, -1, -1, -1, -1, -1, -1, 6, 5, 4, 0, 1, 2, 3, -1, -1, -1, -1, -1, -1, -1};
+    EXPECT_EQ(raster("arrival_time_mean.tif"), expected);
+    EXPECT_EQ(json::parse(support::read_file(out_ / "run_manifest.json"))["outside_calibrated_domain"], true);
+}
+
+TEST_F(Cli, WindSeriesPastTheRunIsExitTwo) {
+    use_schema_two();  // 100 steps of 6 s: 10 minutes
+    request_.erase("wind");
+    request_["wind_series"] = json::parse(R"([{ "from_min": 0, "speed_ms": 6.0, "toward_deg": 225.0 },
+                                              { "from_min": 9, "speed_ms": 6.0, "toward_deg": 45.0 }])");
+    ASSERT_EQ(run(), 0) << stdout_ << stderr_;
+    fs::remove_all(out_);
+    fs::create_directories(out_);
+    request_["wind_series"][1]["from_min"] = 10;  // equal to the run's length (6 s exactly): not before its end
+    EXPECT_EQ(run(), 2);
+    EXPECT_EQ(summary()["error"], "invalid_request");
+    fs::remove_all(out_);
+    fs::create_directories(out_);
+    use_schema_two(0.200001);  // a step just over 6 s: the run is just over 10 minutes, so minute 10 is
+    ASSERT_EQ(run(), 0) << stdout_ << stderr_;  // before its end (ADR-0029, item 14: strictly less)
+    fs::remove_all(out_);
+    fs::create_directories(out_);
+    use_schema_two();
+    EXPECT_EQ(run(), 2);
+    EXPECT_EQ(summary()["error"], "invalid_request");
+    EXPECT_NE(summary()["message"].get<std::string>().find("wind_series"), std::string::npos);
+    EXPECT_TRUE(fs::is_empty(out_));
+}
+
+TEST_F(Cli, WindSeriesSetsTheDomainFlag) {
+    use_schema_two();  // calibrated wind 2 to 12 m/s, 30 m cells
+    request_.erase("wind");
+    request_["wind_series"] = json::parse(R"([{ "from_min": 0, "speed_ms": 2.0, "toward_deg": 225.0 },
+                                              { "from_min": 3, "speed_ms": 12.0, "toward_deg": 45.0 }])");
+    ASSERT_EQ(run(), 0) << stdout_ << stderr_;
+    EXPECT_EQ(json::parse(support::read_file(out_ / "run_manifest.json"))["outside_calibrated_domain"], false);
+    for (const double speed : {1.0, 13.0}) {
+        fs::remove_all(out_);
+        fs::create_directories(out_);
+        request_["wind_series"][1]["speed_ms"] = speed;  // one entry outside the range
+        ASSERT_EQ(run(), 0) << stdout_ << stderr_;
+        EXPECT_EQ(json::parse(support::read_file(out_ / "run_manifest.json"))["outside_calibrated_domain"], true)
+            << speed;
+    }
+}

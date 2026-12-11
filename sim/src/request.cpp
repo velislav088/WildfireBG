@@ -54,6 +54,33 @@ std::int64_t integer(const json& obj, const char* key, const std::string& path) 
     return v.get<std::int64_t>();
 }
 
+// Wind series shape: 1 to kMaxWindEntries entries, the first from minute 0, strictly increasing
+// minutes, and speed and direction under the rules of `wind`. The run's length is checked by the
+// CLI, once the step is known.
+std::vector<WindEntry> wind_series(const json& series) {
+    if (!series.is_array() || series.empty() || series.size() > kMaxWindEntries) {
+        invalid("'wind_series' must be a list of 1 to " + std::to_string(kMaxWindEntries) + " entries");
+    }
+    std::vector<WindEntry> entries;
+    for (std::size_t k = 0; k < series.size(); ++k) {
+        const std::string path = "wind_series[" + std::to_string(k) + "].";
+        const json& item = series[k];
+        only_keys(item, {"from_min", "speed_ms", "toward_deg"}, path);
+        const std::int64_t minutes = integer(item, "from_min", path);
+        if (minutes < 0 || minutes > INT32_MAX) invalid("'" + path + "from_min' must be at least 0");
+        if (k == 0 && minutes != 0) invalid("'wind_series[0].from_min' must be 0");
+        if (k > 0 && minutes <= entries.back().from_min) {
+            invalid("'wind_series' from_min values must be strictly increasing");
+        }
+        WindEntry e;
+        e.from_min = static_cast<int>(minutes);
+        e.speed_ms = number(item, "speed_ms", path, 0.0, 30.0);
+        e.toward_deg = number(item, "toward_deg", path, 0.0, 360.0);
+        entries.push_back(e);
+    }
+    return entries;
+}
+
 }  // namespace
 
 Request parse_request(const std::string& json_text, const Limits& limits) {
@@ -74,7 +101,8 @@ Request parse_request(const std::string& json_text, const Limits& limits) {
     if (r.schema_version == 1) {
         only_keys(root, {"schema_version", "ignition", "wind", "ensemble", "max_steps"}, "");
     } else {
-        only_keys(root, {"schema_version", "ignition", "wind", "ensemble", "max_steps", "horizons_min"}, "");
+        only_keys(root, {"schema_version", "ignition", "wind", "wind_series", "ensemble", "max_steps", "horizons_min"},
+                  "");
     }
 
     const json& ignition = object_field(root, "ignition", "");
@@ -87,10 +115,16 @@ Request parse_request(const std::string& json_text, const Limits& limits) {
     r.ignition_row = static_cast<int>(row);
     r.ignition_col = static_cast<int>(col);
 
-    const json& wind = object_field(root, "wind", "");
-    only_keys(wind, {"speed_ms", "toward_deg"}, "wind.");
-    r.wind_speed_ms = number(wind, "speed_ms", "wind.", 0.0, 30.0);
-    r.wind_toward_deg = number(wind, "toward_deg", "wind.", 0.0, 360.0);
+    // Exactly one of `wind` and `wind_series` (schema 2 only; ADR-0029, item 14).
+    if (auto it = root.find("wind_series"); it != root.end()) {
+        if (root.contains("wind")) invalid("give either 'wind' or 'wind_series', not both");
+        r.wind_series = wind_series(*it);
+    } else {
+        const json& wind = object_field(root, "wind", "");
+        only_keys(wind, {"speed_ms", "toward_deg"}, "wind.");
+        r.wind_speed_ms = number(wind, "speed_ms", "wind.", 0.0, 30.0);
+        r.wind_toward_deg = number(wind, "toward_deg", "wind.", 0.0, 360.0);
+    }
 
     const json& ensemble = object_field(root, "ensemble", "");
     only_keys(ensemble, {"size", "seed"}, "ensemble.");

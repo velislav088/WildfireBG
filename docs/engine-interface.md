@@ -119,8 +119,8 @@ byte-identical rasters.
 
 ### Config schema 2
 
-`schema_version: 2` replaces `time_step_s` with `step_s_per_m`, moves `wind_coefficient` into each
-fuel class, and adds `time_basis` and `calibrated_domain`:
+`schema_version: 2` replaces `time_step_s` with `step_s_per_m`, moves `wind_coefficient` and
+`slope_coefficient` into each fuel class, and adds `time_basis` and `calibrated_domain`:
 
 ```yaml
 schema_version: 2
@@ -129,17 +129,18 @@ time_basis: calibrated-0.4
 step_s_per_m: 0.2              # a run's step is step_s_per_m * cell_size_m seconds
 neighborhood: moore8
 max_ignition_probability: 0.95
-slope_coefficient: 1.5
 fuel_moisture_fraction: 1.0
 calibrated_domain:
   wind_speed_ms: { min: 2, max: 12 }
   cell_sizes_m: [30, 60]
 fuel_classes:
-  1: { name: grass, base_ignition: 0.45, burn_steps: 3, wind_coefficient: 0.11 }
+  1: { name: grass, base_ignition: 0.45, burn_steps: 3, wind_coefficient: 0.11, slope_coefficient: 1.5 }
 ```
 
 The values above illustrate the shape; the calibrated ones come with model `0.4-calibrated`. A top-level
-`wind_coefficient` or `time_step_s` in schema 2 is an unknown key (exit 2).
+`wind_coefficient`, `slope_coefficient` or `time_step_s` in schema 2 is an unknown key (exit 2).
+The slope coefficient moved into each class with amendment 2 of ADR-0029 (December 2026), before
+any schema 2 config was deployed.
 
 ### Request schema 2
 
@@ -149,9 +150,38 @@ The values above illustrate the shape; the calibrated ones come with model `0.4-
 |-------|------|-------|
 | `max_steps` | integer | 1 to 50,000 (schema maximum, exit 2 above it); the operator cap `--max-steps` (default 1,000) still applies (exit 4) |
 | `horizons_min` | array of integers, optional | 1 to 6 values, each at least 1, strictly increasing, and each within the run: `minutes × 60 ≤ max_steps × time_step_s` (exit 2 otherwise) |
+| `wind_series` | array of objects | Wind that changes over time, instead of `wind`; see "Wind series" below |
 
 A version 1 request with `max_steps` above 1,000 is exit 2 when the operator cap allows it, and exit
 4 as before when it does not.
+
+#### Wind series
+
+The request accepts either `wind`, as today, or `wind_series`, never both (ADR-0029, items 14 and 15):
+
+```json
+"wind_series": [
+  { "from_min": 0,   "speed_ms": 6.0, "toward_deg": 225.0 },
+  { "from_min": 120, "speed_ms": 9.0, "toward_deg": 90.0 }
+]
+```
+
+| Field | Type | Rules |
+|-------|------|-------|
+| `wind_series` | array | 1 to 168 entries, which is hourly for a week |
+| `wind_series[].from_min` | integer | Minutes after ignition. The first entry has `from_min` 0, the values strictly increase, and every value is less than the run's length in minutes: `from_min × 60 < max_steps × time_step_s` |
+| `wind_series[].speed_ms` | number | As `wind.speed_ms`: 0 to 30 m/s |
+| `wind_series[].toward_deg` | number | As `wind.toward_deg`: 0 to 360 |
+
+- Each entry holds until the next one. At step `t`, the entry that applies is the last one whose
+  `from_min × 60 ≤ (t − 1) × time_step_s`. So a step uses the wind at its start, and an entry that
+  starts inside a step applies from the next step.
+- Both `wind` and `wind_series`, neither of them, a malformed series, or an entry at or after the
+  run's end is exit 2. In a version 1 request, `wind_series` is an unknown field (exit 2). The check
+  against the run's length uses the run's `time_step_s`, so it happens after the landscape loads.
+- A series with one entry gives the same `burn_probability.tif`, `arrival_time_mean.tif` and horizon
+  rasters, byte for byte on the same device, as the same `wind` object. The manifest differs, because
+  it echoes the request.
 
 ### Outputs and manifest
 
@@ -165,7 +195,7 @@ A version 1 request with `max_steps` above 1,000 is exit 2 when the operator cap
   | `model_version` | The config's model version |
   | `time_step_s` | Seconds per step for this run: `time_step_s` of a schema 1 config, `step_s_per_m × cell_size_m` for schema 2 |
   | `time_basis` | What the time is based on: `approximate-grass-12s` for schema 1 (ADR-0023), the config's `time_basis` for schema 2 |
-  | `outside_calibrated_domain` | `true` when the wind is outside `calibrated_domain.wind_speed_ms` or the cell size is not in `cell_sizes_m`; always `true` for schema 1 |
+  | `outside_calibrated_domain` | `true` when the wind, or any entry of its wind series, is outside `calibrated_domain.wind_speed_ms`, or the cell size is not in `cell_sizes_m`; always `true` for schema 1 |
   | `horizons` | Only when horizons were requested: `[{"minutes": 180, "file": "burn_probability_180min.tif"}, ...]` |
 
   `outputs` lists every file written, horizon files included. The manifest's `schema_version` stays 1:
