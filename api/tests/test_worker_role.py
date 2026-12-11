@@ -77,7 +77,9 @@ class HeartbeatProbe(FakeEngine):
         self.run_id = run_id
         self.renewed = False
 
-    def run(self, request: dict, landscape_dir: Path, out_dir: Path) -> EngineResult:
+    def run(
+        self, request: dict, landscape_dir: Path, out_dir: Path, max_steps: int | None = None
+    ) -> EngineResult:
         initial_lease = self.queue.get(self.run_id)["lease_until"]
         deadline = time.monotonic() + 5
         while time.monotonic() < deadline:
@@ -85,7 +87,7 @@ class HeartbeatProbe(FakeEngine):
                 self.renewed = True
                 break
             time.sleep(0.05)
-        return super().run(request, landscape_dir, out_dir)
+        return super().run(request, landscape_dir, out_dir, max_steps)
 
 
 def test_worker_role_processes_and_expires_runs(
@@ -93,7 +95,9 @@ def test_worker_role_processes_and_expires_runs(
 ) -> None:
     owner, worker_queue = worker_database
     config = tmp_path / "model.yaml"
-    config.write_text("model_version: 0.1-provisional\n", encoding="utf-8")
+    config.write_text(
+        "schema_version: 1\nmodel_version: 0.1-provisional\ntime_step_s: 12\n", encoding="utf-8"
+    )
     landscapes = tmp_path / "landscapes"
     make_tile(
         landscapes / "synthetic-01",

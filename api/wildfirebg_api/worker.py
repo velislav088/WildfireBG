@@ -13,9 +13,10 @@ from uuid import uuid4
 from .cluster import HEARTBEAT_INTERVAL_S
 from .engine import Engine, SubprocessEngine
 from .landscapes import Landscapes
-from .model_version import read_model_version, snapshot_engine_config
+from .model_version import read_model_config, snapshot_engine_config
 from .models import ARRIVAL_TIME_FILE, ApiError, ErrorCode
 from .queue import Queue
+from .run_time import horizon_file, max_run_steps
 from .settings import Settings
 
 logger = logging.getLogger(__name__)
@@ -118,8 +119,11 @@ class Worker:
         self.landscapes = landscapes
         self.settings = settings
         self.instance_id = uuid4().hex
-        # Fails at start, before any claim, when the config names no model (ADR-0029).
-        self.model_version = read_model_version(settings.engine_config)
+        # Fails at start, before any claim, when the config names no model or no step (ADR-0029).
+        # One read gives both; the step sets each run's step cap (item 13).
+        model = read_model_config(settings.engine_config)
+        self.model_version = model.model_version
+        self.time_basis = model.time_basis
         self._last_retention_sweep: float | None = None
         self._servable: list[str] = []
         self._servable_at: float | None = None
@@ -129,7 +133,12 @@ class Worker:
 
     def announce(self) -> None:
         try:
-            self.queue.report_model(self.instance_id, self.model_version, list(self._servable))
+            self.queue.report_model(
+                self.instance_id,
+                self.model_version,
+                list(self._servable),
+                device=self.settings.engine_device,
+            )
         except Exception:
             logger.warning(json.dumps({"event": "worker_model_report_failed"}))
         if not self.settings.worker_public_name:
@@ -173,21 +182,60 @@ class Worker:
                 logger.warning(json.dumps({"event": "no_servable_landscape"}))
         return self._servable
 
-    def read_outputs(self, out: Path) -> tuple[dict[str, bytes] | None, ApiError | None]:
-        """Read the allowlisted engine outputs, or say why the run must fail."""
+    def read_outputs(
+        self, out: Path, horizons: list[int] | None = None
+    ) -> tuple[dict[str, bytes] | None, ApiError | None]:
+        """Read the allowlisted engine outputs, or say why the run must fail.
+
+        ``horizons``: the minutes the request asked for. Their files are read as the manifest's
+        ``horizons`` names them, and each one is required (ADR-0029 item 9).
+        """
+        missing = ApiError(code=ErrorCode.engine_error, message="Engine output missing")
         outputs = {}
         for name in (*OUTPUT_NAMES, *OPTIONAL_OUTPUT_NAMES):
-            path = out / name
-            if not path.is_file():
+            if not (out / name).is_file():
                 if name in OPTIONAL_OUTPUT_NAMES:
                     continue
-                return None, ApiError(code=ErrorCode.engine_error, message="Engine output missing")
-            if path.stat().st_size > self.settings.max_output_bytes:
-                return None, ApiError(
-                    code=ErrorCode.engine_error, message="Engine output too large"
-                )
-            outputs[name] = path.read_bytes()
+                return None, missing
+            error = self._read(out, name, outputs)
+            if error:
+                return None, error
+        if horizons:
+            if not self.manifest_names_horizons(outputs["run_manifest.json"], horizons):
+                return None, missing
+            for minutes in horizons:
+                if not (out / horizon_file(minutes)).is_file():
+                    return None, missing
+                error = self._read(out, horizon_file(minutes), outputs)
+                if error:
+                    return None, error
         return outputs, None
+
+    def _read(self, out: Path, name: str, outputs: dict[str, bytes]) -> ApiError | None:
+        path = out / name
+        if path.stat().st_size > self.settings.max_output_bytes:
+            return ApiError(code=ErrorCode.engine_error, message="Engine output too large")
+        outputs[name] = path.read_bytes()
+        return None
+
+    @staticmethod
+    def manifest_names_horizons(manifest: bytes, horizons: list[int]) -> bool:
+        """True when the manifest's ``horizons`` names every requested horizon with the engine's
+        file name. Other entries are ignored: a file name is never taken from the manifest."""
+        try:
+            listed = json.loads(manifest).get("horizons")
+        except (ValueError, AttributeError):
+            return False
+        if not isinstance(listed, list):
+            return False
+        named = {
+            entry["minutes"]
+            for entry in listed
+            if isinstance(entry, dict)
+            and type(entry.get("minutes")) is int
+            and entry.get("file") == horizon_file(entry["minutes"])
+        }
+        return set(horizons) <= named
 
     def finish_with_retry(
         self,
@@ -235,6 +283,7 @@ class Worker:
             landscapes=self.servable_landscapes(),
             instance_id=self.instance_id,
             model_version=self.model_version,
+            device=self.settings.engine_device,
         )
         if run is None:
             return False
@@ -245,14 +294,20 @@ class Worker:
             try:
                 landscape = self.landscapes.get(run["request"]["landscape_id"])
                 out.mkdir(parents=True)
-                result = self.engine.run(run["engine_request"], landscape.directory, out)
+                # The engine's operator cap equals the API's cap for this run's step (ADR-0029).
+                cap = max_run_steps(self.time_basis.step_s(landscape.info.cell_size_m))
+                result = self.engine.run(
+                    run["engine_request"], landscape.directory, out, max_steps=cap
+                )
                 if result.exit_code:
                     code = {4: ErrorCode.limit_exceeded}.get(
                         result.exit_code, ErrorCode.engine_error
                     )
                     error = ApiError(code=code, message="Engine run failed")
                 else:
-                    outputs, error = self.read_outputs(out)
+                    outputs, error = self.read_outputs(
+                        out, run["engine_request"].get("horizons_min")
+                    )
             except Exception:
                 # Never include request bodies, seeds, command lines or credentials in logs.
                 error = ApiError(code=ErrorCode.engine_error, message="Engine run failed")

@@ -16,10 +16,10 @@ def test_public_heartbeat_continues_during_blocking_engine_call(
     original = engine.run
     entered, release = threading.Event(), threading.Event()
 
-    def blocking(request: Any, landscape_dir: Any, out_dir: Any) -> Any:
+    def blocking(request: Any, landscape_dir: Any, out_dir: Any, max_steps: Any = None) -> Any:
         entered.set()
         assert release.wait(5)
-        result = original(request, landscape_dir, out_dir)
+        result = original(request, landscape_dir, out_dir, max_steps)
         path = out_dir / "run_manifest.json"
         data = json.loads(path.read_text())
         path.write_text(
