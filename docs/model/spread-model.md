@@ -17,6 +17,8 @@ FARSITE, and not an operational forecast. The report must say so.
   - `fuel[r][c]`: integer class code from `fuel_classes`.
 - **Ignition cell** `(r0, c0)`.
 - **Wind:** speed `V` (m/s), and direction `φ` (degrees clockwise from north, the direction the wind blows toward).
+  With a wind series (request schema 2, ADR-0029), `V` and `φ` at step `t` are those of the last entry
+  whose `from_min × 60 ≤ (t − 1) × time_step_s`; everything else in the step rule is unchanged.
 - **Ensemble:** size `N`, seed `S`, step limit `T`.
 
 ## Cell states
@@ -46,7 +48,8 @@ Consequences of this order:
 - A step has no calibrated duration. `time_step_s` in `config/spread_model.yaml` (12 since model
   0.3-provisional, ADR-0023) is an approximate scale: the median step that one published grass-fire
   model implies at wind of 3 to 12 m/s, good to about a factor of two. `sim/src/config.cpp` reads and
-  validates it (it must be > 0), but no formula uses it, and the probabilities are not fitted to
+  validates it (it must be > 0), but no spread formula uses it (a `wind_series` uses it only to find the
+  step at which each entry starts), and the probabilities are not fitted to
   observed spread rates. The web app may show an approximate time, always with "≈" and next to the
   step; the engine and the API stay in steps. It is not checked for shrub or forest, and for the
   Kresna demo it is far too short (`plausibility.md`, ADR-0023).
@@ -54,7 +57,9 @@ Consequences of this order:
   run's step is then `time_step_s = step_s_per_m × cell_size_m`, so a front that moves one cell
   per step has the same speed in metres per minute on any grid. The engine writes the run's
   `time_step_s`, the config's `time_basis` and `outside_calibrated_domain` into
-  `run_manifest.json`. No formula reads the step: it only converts steps to time. The calibrated
+  `run_manifest.json`. For a request with one constant `wind`, no formula reads the step: it only
+  converts steps to time. With a `wind_series`, the step decides at which step each entry starts,
+  so a different step can change the rasters. The calibrated
   schema 2 values come with model `0.4-calibrated` (A1, `calibration.md`); until then the
   repository config stays schema 1.
 
@@ -170,7 +175,8 @@ unvalidated.
 - Fuel moisture is one constant, not per cell or per time.
 - A step is not a calibrated unit of time (see "Step rule"). `time_step_s` (12 s, ADR-0023) is a rough
   display scale from one grass model, not a calibration.
-- No terrain-driven wind, no spotting, no crown fire, no weather time series.
+- No terrain-driven wind, no spotting, no crown fire. Wind may change over time (a wind series), but
+  it is the same in every cell. Fuel moisture has no time series.
 - Land cover is mapped to fuel classes by a simple table. The mapping is itself uncertain.
 - Parameters are not calibrated. Changing them changes the results. The config file is the
   single place to change them.
