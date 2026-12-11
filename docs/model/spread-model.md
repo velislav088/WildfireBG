@@ -64,7 +64,7 @@ Consequences of this order:
 p_ij = clamp( base[fuel(j)] × f_moisture × W(θ_ij) × S(s_ij), 0, max_ignition_probability )
 
 W(θ)   = exp( wind_coefficient[fuel(j)] × V × cos(θ) )
-S(s)   = exp( slope_coefficient × tan(s) )
+S(s)   = exp( slope_coefficient[fuel(j)] × tan(s) )
 θ_ij   = angle between wind "toward" direction φ and the vector from i to j
 s_ij   = atan( (elevation[j] − elevation[i]) / distance_ij )   (radians)
 distance_ij = cell_size_m for orthogonal neighbours, cell_size_m × √2 for diagonal
@@ -79,6 +79,11 @@ Notes:
   floor and open grass respond differently to the same 10 m wind. A schema 1 config has one
   coefficient, used for every class. Tested by `Ensemble.WindCoefficientIsThatOfTheTargetClass` and
   `Ensemble.SchemaTwoWithEqualCoefficientsMatchesSchemaOne`.
+- The slope coefficient is the target class's too (config schema 2, ADR-0029 amendment 2): the
+  published models give grass a slope effect that grows with steepness at any wind, and shrub,
+  forest and cropland one that matters mostly in light wind, so one value cannot fit all classes.
+  A schema 1 config has one coefficient, used for every class. Tested by
+  `Ensemble.SlopeCoefficientIsThatOfTheTargetClass`.
 - `cos(θ)` is computed with the unit vector from `i` to `j` and the unit vector toward `φ`.
   Calm air (`V = 0`) makes `W = 1`.
 - `tan(s)` is bounded: slopes steeper than 60° are treated as 60° to avoid division blow-up.

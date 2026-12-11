@@ -103,12 +103,13 @@ ModelConfig parse_config(const std::string& yaml_text) {
             c.time_step_s = number(root, "time_step_s");
             if (c.time_step_s <= 0.0) invalid("time_step_s must be > 0");
             c.wind_coefficient = number(root, "wind_coefficient");
+            c.slope_coefficient = number(root, "slope_coefficient");
             // ADR-0023's approximate scale; ADR-0029 keeps it for configs before calibration.
             c.time_basis = "approximate-grass-12s";
         } else {
             only_keys(root,
                       {"schema_version", "model_version", "time_basis", "step_s_per_m", "neighborhood",
-                       "max_ignition_probability", "slope_coefficient", "calibrated_domain",
+                       "max_ignition_probability", "calibrated_domain",
                        "fuel_classes", "fuel_moisture_fraction"},
                       "top level");
             c.step_s_per_m = number(root, "step_s_per_m");
@@ -123,7 +124,6 @@ ModelConfig parse_config(const std::string& yaml_text) {
         if (c.max_ignition_probability <= 0.0 || c.max_ignition_probability > 1.0) {
             invalid("max_ignition_probability must be in (0, 1]");
         }
-        c.slope_coefficient = number(root, "slope_coefficient");
         c.fuel_moisture_fraction = number(root, "fuel_moisture_fraction");
         if (c.fuel_moisture_fraction < 0.0 || c.fuel_moisture_fraction > 1.0) {
             invalid("fuel_moisture_fraction must be in [0, 1]");
@@ -141,7 +141,8 @@ ModelConfig parse_config(const std::string& yaml_text) {
             if (schema == 1) {
                 only_keys(kv.second, {"name", "base_ignition", "burn_steps"}, where);
             } else {
-                only_keys(kv.second, {"name", "base_ignition", "burn_steps", "wind_coefficient"}, where);
+                only_keys(kv.second, {"name", "base_ignition", "burn_steps", "wind_coefficient", "slope_coefficient"},
+                          where);
             }
             FuelClass& f = c.fuel_classes[static_cast<std::size_t>(code)];
             if (f.defined) invalid(where + " is defined twice");
@@ -153,6 +154,7 @@ ModelConfig parse_config(const std::string& yaml_text) {
             if (steps < 0 || steps > 100000) invalid(where + ": burn_steps must be in [0, 100000]");
             f.burn_steps = static_cast<int>(steps);
             f.wind_coefficient = schema == 1 ? c.wind_coefficient : number(kv.second, "wind_coefficient");
+            f.slope_coefficient = schema == 1 ? c.slope_coefficient : number(kv.second, "slope_coefficient");
             if (f.base_ignition > 0.0 && f.burn_steps == 0) {
                 invalid(where + ": a class that can ignite must burn for at least one step");
             }

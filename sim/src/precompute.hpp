@@ -21,6 +21,9 @@ struct Precomputed {
     double wind[256][kNeighbourCount];
     double distance[kNeighbourCount];  // metres per neighbour direction
     double base_times_moisture[256];   // base[fuel] * f_moisture
+    // Slope coefficient per target fuel class (ADR-0029, amendment 2); schema 1 gives every class
+    // the same value.
+    double slope_coefficient[256];
 };
 
 inline Precomputed precompute(const ModelConfig& c, const Landscape& l, const Request& r) {
@@ -31,6 +34,7 @@ inline Precomputed precompute(const ModelConfig& c, const Landscape& l, const Re
     for (int code = 0; code < 256; ++code) {
         const FuelClass& f = c.fuel_classes[static_cast<std::size_t>(code)];
         p.base_times_moisture[code] = f.defined ? f.base_ignition * c.fuel_moisture_fraction : 0.0;
+        p.slope_coefficient[code] = f.defined ? f.slope_coefficient : 0.0;
         for (int n = 0; n < kNeighbourCount; ++n) {
             p.wind[code][n] = f.defined ? wind_factor(f.wind_coefficient, r.wind_speed_ms,
                                                       wind_cos_theta(r.wind_toward_deg, n))

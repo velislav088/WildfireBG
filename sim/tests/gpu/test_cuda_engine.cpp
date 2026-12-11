@@ -291,8 +291,8 @@ TEST_F(Cuda, ScenarioKresnaTile) {
 TEST_F(Cuda, ArrivalRecordsFirstClaimAndCutoffExactly) {
     auto config = config_;
     config.max_ignition_probability = 1.0;
-    config.wind_coefficient = 0.0;
-    config.slope_coefficient = 0.0;
+    config.fuel_classes[1].wind_coefficient = 0.0;
+    config.fuel_classes[1].slope_coefficient = 0.0;
     config.fuel_moisture_fraction = 1.0;
     config.fuel_classes[1].base_ignition = 1.0;
     config.fuel_classes[1].burn_steps = 100;
@@ -363,26 +363,33 @@ TEST_F(Cuda, HorizonsDoNotDependOnBatchSize) {
 }
 
 TEST_F(Cuda, SchemaTwoMatchesCpu) {
-    // A wind coefficient per fuel class (ADR-0029): the device reads the same per-class table.
+    // A wind and a slope coefficient per fuel class (ADR-0029): the device reads the same tables.
     const ModelConfig two = parse_config(R"(schema_version: 2
 model_version: "test-0.4"
 time_basis: calibrated-test
 step_s_per_m: 0.2
 neighborhood: moore8
 max_ignition_probability: 0.95
-slope_coefficient: 1.5
 fuel_moisture_fraction: 0.30
 calibrated_domain:
   wind_speed_ms: { min: 2, max: 12 }
   cell_sizes_m: [30, 60]
 fuel_classes:
-  0: { name: non_burnable, base_ignition: 0.0, burn_steps: 0, wind_coefficient: 0.0 }
-  1: { name: grass, base_ignition: 0.45, burn_steps: 3, wind_coefficient: 0.12 }
-  2: { name: shrub, base_ignition: 0.30, burn_steps: 5, wind_coefficient: 0.08 }
-  3: { name: forest, base_ignition: 0.20, burn_steps: 8, wind_coefficient: 0.03 }
-  4: { name: cropland_low, base_ignition: 0.15, burn_steps: 2, wind_coefficient: 0.10 }
+  0: { name: non_burnable, base_ignition: 0.0, burn_steps: 0, wind_coefficient: 0.0, slope_coefficient: 0.0 }
+  1: { name: grass, base_ignition: 0.45, burn_steps: 3, wind_coefficient: 0.12, slope_coefficient: 5.7 }
+  2: { name: shrub, base_ignition: 0.30, burn_steps: 5, wind_coefficient: 0.08, slope_coefficient: 1.1 }
+  3: { name: forest, base_ignition: 0.20, burn_steps: 8, wind_coefficient: 0.03, slope_coefficient: 1.9 }
+  4: { name: cropland_low, base_ignition: 0.15, burn_steps: 2, wind_coefficient: 0.10, slope_coefficient: 1.4 }
 )");
     const Landscape l = load_landscape(WILDFIRE_SYNTHETIC_01_DIR, two, true);
     check_equivalence("synthetic-01 schema 2", two, l, 256, 256);
+}
+
+TEST_F(Cuda, CalibratedConfigMatchesCpu) {
+    // Model 0.4-calibrated (ADR-0029, A1): burn windows of thousands of steps and a slope coefficient
+    // per class. The ignition at (256, 256) is grass, so the fire spreads within the 500 steps.
+    const ModelConfig calibrated = parse_config(support::read_file(WILDFIRE_REPO_CONFIG_04));
+    const Landscape l = load_landscape(WILDFIRE_SYNTHETIC_01_DIR, calibrated, true);
+    check_equivalence("synthetic-01 calibrated 0.4", calibrated, l, 256, 256);
 }
 

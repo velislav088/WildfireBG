@@ -119,8 +119,8 @@ byte-identical rasters.
 
 ### Config schema 2
 
-`schema_version: 2` replaces `time_step_s` with `step_s_per_m`, moves `wind_coefficient` into each
-fuel class, and adds `time_basis` and `calibrated_domain`:
+`schema_version: 2` replaces `time_step_s` with `step_s_per_m`, moves `wind_coefficient` and
+`slope_coefficient` into each fuel class, and adds `time_basis` and `calibrated_domain`:
 
 ```yaml
 schema_version: 2
@@ -129,17 +129,18 @@ time_basis: calibrated-0.4
 step_s_per_m: 0.2              # a run's step is step_s_per_m * cell_size_m seconds
 neighborhood: moore8
 max_ignition_probability: 0.95
-slope_coefficient: 1.5
 fuel_moisture_fraction: 1.0
 calibrated_domain:
   wind_speed_ms: { min: 2, max: 12 }
   cell_sizes_m: [30, 60]
 fuel_classes:
-  1: { name: grass, base_ignition: 0.45, burn_steps: 3, wind_coefficient: 0.11 }
+  1: { name: grass, base_ignition: 0.45, burn_steps: 3, wind_coefficient: 0.11, slope_coefficient: 1.5 }
 ```
 
 The values above illustrate the shape; the calibrated ones come with model `0.4-calibrated`. A top-level
-`wind_coefficient` or `time_step_s` in schema 2 is an unknown key (exit 2).
+`wind_coefficient`, `slope_coefficient` or `time_step_s` in schema 2 is an unknown key (exit 2).
+The slope coefficient moved into each class with amendment 2 of ADR-0029 (December 2026), before
+any schema 2 config was deployed.
 
 ### Request schema 2
 

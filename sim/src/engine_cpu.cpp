@@ -98,7 +98,7 @@ void run_member(const ModelConfig& c, const Landscape& l, const Request& r, cons
                 const double tan_s = slope_tan(elevation_i, l.elevation[ju], pre.distance[n]);
                 const std::uint8_t fuel_j = l.fuel[ju];
                 const double p = ignition_probability(pre.base_times_moisture[fuel_j], 1.0, pre.wind[fuel_j][n],
-                                                      slope_factor(c.slope_coefficient, tan_s),
+                                                      slope_factor(pre.slope_coefficient[fuel_j], tan_s),
                                                       c.max_ignition_probability);
                 if (p <= 0.0) continue;  // cannot ignite: no draw needed
                 const std::uint64_t counter = draw_counter(static_cast<std::uint64_t>(t), cell_count,
