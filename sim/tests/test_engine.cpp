@@ -408,3 +408,150 @@ TEST(Horizon, NoHorizonsNoCounts) {
     EXPECT_TRUE(res.horizon_counts.empty());
 }
 
+
+// ---- Wind series (ADR-0029, items 14 and 15) -------------------------------------------------
+
+TEST(WindSeries, FirstStepOfAnEntry) {
+    // At step t the entry applies when from_min * 60 <= (t - 1) * time_step_s.
+    EXPECT_EQ(wind_entry_first_step(0, 6.0), 1);
+    EXPECT_EQ(wind_entry_first_step(0, 1e9), 1);
+    EXPECT_EQ(wind_entry_first_step(1, 6.0), 11);    // starts on a step boundary: (11 - 1) * 6 = 60
+    EXPECT_EQ(wind_entry_first_step(3, 45.0), 5);    // on a boundary: 4 * 45 = 180
+    EXPECT_EQ(wind_entry_first_step(2, 45.0), 4);    // inside step 3 (90 s to 135 s): from step 4
+    EXPECT_EQ(wind_entry_first_step(1, 7.0), 10);    // 8 * 7 = 56 < 60 <= 9 * 7 = 63
+    EXPECT_EQ(wind_entry_first_step(1, 150.0), 2);   // two entries can start in the same step
+    EXPECT_EQ(wind_entry_first_step(2, 150.0), 2);
+    EXPECT_EQ(wind_entry_first_step(120, 6.0), 1201);
+    // 0.2 * 30.000000000000004 is a hair above 6 s: the first step is the smallest with the
+    // inequality true in double, whatever the rounding of the quotient.
+    const double dt = 0.2 * 30.000000000000004;
+    const int first = wind_entry_first_step(60, dt);
+    EXPECT_GE(static_cast<double>(first - 1) * dt, 3600.0);
+    EXPECT_LT(static_cast<double>(first - 2) * dt, 3600.0);
+}
+
+namespace {
+
+// Spread only straight downwind, with certainty: base 1e-200 times exp(20 * 30) caps at p = 1
+// downwind, while across and upwind p is 1e-200 or 0. Cells burn for the whole run.
+ModelConfig downwind_only_config(double time_step_s) {
+    return parse_config(R"(
+schema_version: 1
+model_version: "test"
+time_step_s: )" + std::to_string(time_step_s) + R"(
+neighborhood: moore8
+max_ignition_probability: 1.0
+wind_coefficient: 20.0
+slope_coefficient: 0.0
+fuel_moisture_fraction: 1.0
+fuel_classes:
+  1: { name: downwind_only, base_ignition: 1e-200, burn_steps: 1000 }
+)");
+}
+
+WindEntry entry(int from_min, double speed_ms, double toward_deg) {
+    WindEntry e;
+    e.from_min = from_min;
+    e.speed_ms = speed_ms;
+    e.toward_deg = toward_deg;
+    return e;
+}
+
+void set_series(Request& r, std::vector<WindEntry> series, double time_step_s) {
+    r.wind_series = std::move(series);
+    r.wind_series_steps.clear();
+    for (const WindEntry& e : r.wind_series) {
+        r.wind_series_steps.push_back(wind_entry_first_step(e.from_min, time_step_s));
+    }
+}
+
+// Arrival step per cell of a one-member run on a 1 x 21 strip lit at column 10; -1 if unburned.
+std::vector<long long> strip_arrivals(const ModelConfig& c, const Request& r) {
+    const EnsembleResult res = run_ensemble_cpu(c, flat(1, 21), r);
+    std::vector<long long> arrival(21, -1);
+    for (std::size_t i = 0; i < 21; ++i) {
+        if (res.burn_counts[i] != 0) arrival[i] = static_cast<long long>(res.arrival_step_sums[i]);
+    }
+    return arrival;
+}
+
+// Expected arrivals when the wind blows east until step `switch_step` and west from it.
+std::vector<long long> east_then_west(int switch_step, int max_steps) {
+    std::vector<long long> arrival(21, -1);
+    arrival[10] = 0;
+    for (int k = 1; k < switch_step && 10 + k < 21; ++k) arrival[static_cast<std::size_t>(10 + k)] = k;
+    for (int k = 1; switch_step + k - 1 <= max_steps && 10 - k >= 0; ++k) {
+        arrival[static_cast<std::size_t>(10 - k)] = switch_step + k - 1;
+    }
+    return arrival;
+}
+
+}  // namespace
+
+TEST(WindSeries, ChangesDirectionAtTheEntryBoundary) {
+    const ModelConfig c = downwind_only_config(45.0);
+    Request r = request(0, 10, 9);
+    // From minute 3 = 180 s = 4 steps of 45 s: an entry that starts on a step boundary. Steps 1 to 4
+    // blow east, step 5 is the first that blows west.
+    set_series(r, {entry(0, 30.0, 90.0), entry(3, 30.0, 270.0)}, 45.0);
+    EXPECT_EQ(strip_arrivals(c, r), east_then_west(5, 9));
+    // From minute 2 = 120 s, inside step 3 (90 s to 135 s). Step 3 still blows east; step 4 is the
+    // first that blows west.
+    set_series(r, {entry(0, 30.0, 90.0), entry(2, 30.0, 270.0)}, 45.0);
+    EXPECT_EQ(strip_arrivals(c, r), east_then_west(4, 9));
+}
+
+TEST(WindSeries, LastEntryWinsWhenTwoStartInTheSameStep) {
+    // 150 s steps: the entries from minutes 1 and 2 both start at step 2. The later one (west)
+    // applies; the earlier one (north) would light nothing on a strip and delay the west front.
+    const ModelConfig c = downwind_only_config(150.0);
+    Request r = request(0, 10, 4);
+    set_series(r, {entry(0, 30.0, 90.0), entry(1, 30.0, 0.0), entry(2, 30.0, 270.0)}, 150.0);
+    EXPECT_EQ(strip_arrivals(c, r), east_then_west(2, 4));
+}
+
+namespace {
+
+Landscape hilly(int size) {
+    const support::LandscapeSpec spec = support::synthetic_landscape(size, size);
+    Landscape l = flat(size, size, spec.fuel);
+    for (std::size_t i = 0; i < l.elevation.size(); ++i) l.elevation[i] = spec.elevation[i];
+    const auto mid = static_cast<std::size_t>(size / 2);
+    l.fuel[mid * static_cast<std::size_t>(size) + mid] = 1;
+    return l;
+}
+
+}  // namespace
+
+TEST(WindSeries, OneEntryMatchesWind) {
+    const ModelConfig c = parse_config(support::read_file(WILDFIRE_REPO_CONFIG));
+    const Landscape l = hilly(64);
+    Request wind = request(32, 32, 200, 50, 5);
+    wind.wind_speed_ms = 6.0;
+    wind.wind_toward_deg = 45.0;
+    wind.horizon_steps = {50, 200};
+    Request series = request(32, 32, 200, 50, 5);
+    series.horizon_steps = {50, 200};
+    set_series(series, {entry(0, 6.0, 45.0)}, 12.0);
+    const EnsembleResult a = run_ensemble_cpu(c, l, wind);
+    const EnsembleResult b = run_ensemble_cpu(c, l, series);
+    EXPECT_EQ(a.burn_counts, b.burn_counts);
+    EXPECT_EQ(a.arrival_step_sums, b.arrival_step_sums);
+    EXPECT_EQ(a.horizon_counts, b.horizon_counts);
+}
+
+TEST(WindSeries, TwoEntriesDifferFromEitherWind) {
+    // East for the first 10 minutes (50 steps of 12 s), then west: a result of its own.
+    const ModelConfig c = parse_config(support::read_file(WILDFIRE_REPO_CONFIG));
+    const Landscape l = hilly(64);
+    Request series = request(32, 32, 200, 50, 5);
+    set_series(series, {entry(0, 8.0, 90.0), entry(10, 8.0, 270.0)}, 12.0);
+    ASSERT_EQ(series.wind_series_steps, (std::vector<int>{1, 51}));
+    const EnsembleResult s = run_ensemble_cpu(c, l, series);
+    for (const double toward : {90.0, 270.0}) {
+        Request wind = request(32, 32, 200, 50, 5);
+        wind.wind_speed_ms = 8.0;
+        wind.wind_toward_deg = toward;
+        EXPECT_NE(run_ensemble_cpu(c, l, wind).burn_counts, s.burn_counts) << toward;
+    }
+}

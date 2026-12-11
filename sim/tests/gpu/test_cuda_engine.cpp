@@ -385,6 +385,105 @@ fuel_classes:
     check_equivalence("synthetic-01 schema 2", two, l, 256, 256);
 }
 
+
+// ---- Wind series (ADR-0029, items 14 and 15) -------------------------------------------------
+
+namespace {
+
+WindEntry wind_entry(int from_min, double speed_ms, double toward_deg) {
+    WindEntry e;
+    e.from_min = from_min;
+    e.speed_ms = speed_ms;
+    e.toward_deg = toward_deg;
+    return e;
+}
+
+// The series of a request, with the first step of each entry as the CLI fills it.
+void set_series(Request& r, std::vector<WindEntry> series, double time_step_s) {
+    r.wind_series = std::move(series);
+    r.wind_series_steps.clear();
+    for (const WindEntry& e : r.wind_series) {
+        r.wind_series_steps.push_back(wind_entry_first_step(e.from_min, time_step_s));
+    }
+}
+
+// Three entries with direction changes; with the 12 s steps of the repository config they start at
+// steps 1, 101 and 251.
+std::vector<WindEntry> turning_series() {
+    return {wind_entry(0, 6.0, 45.0), wind_entry(20, 9.0, 135.0), wind_entry(50, 4.0, 270.0)};
+}
+
+}  // namespace
+
+TEST_F(Cuda, OneEntryWindSeriesGivesIdenticalRasters) {
+    // The same rasters, byte for byte on the device, as the same wind object; only the manifest's
+    // request echo differs.
+    const std::string fixtures = WILDFIRE_FIXTURES_DIR;
+    const fs::path root = support::make_temp_dir("cuda-series");
+    nlohmann::json request = nlohmann::json::parse(support::read_file(fixtures + "/request_small.json"));
+    request["schema_version"] = 2;
+    request["horizons_min"] = nlohmann::json::array({30, 60});
+    const nlohmann::json wind = request["wind"];
+    std::vector<std::string> bytes[2];
+    const std::vector<std::string> files = {"burn_probability.tif", "arrival_time_mean.tif",
+                                            "burn_probability_30min.tif", "burn_probability_60min.tif"};
+    for (int k = 0; k < 2; ++k) {
+        if (k == 1) {
+            request.erase("wind");
+            request["wind_series"] = nlohmann::json::array(
+                {{{"from_min", 0}, {"speed_ms", wind["speed_ms"]}, {"toward_deg", wind["toward_deg"]}}});
+        }
+        const fs::path out = root / ("out-" + std::to_string(k));
+        fs::create_directories(out);
+        support::write_text(root / "request.json", request.dump());
+        std::ostringstream o, e;
+        ASSERT_EQ(run_cli({"run", "--config", WILDFIRE_REPO_CONFIG, "--request", (root / "request.json").string(),
+                           "--landscape", fixtures + "/landscape_small", "--out", out.string(), "--device", "cuda"},
+                          o, e),
+                  0)
+            << o.str() << e.str();
+        for (const auto& name : files) bytes[k].push_back(support::read_file(out / name));
+    }
+    for (std::size_t i = 0; i < files.size(); ++i) EXPECT_EQ(bytes[0][i], bytes[1][i]) << files[i];
+    std::error_code ec;
+    fs::remove_all(root, ec);
+}
+
+TEST_F(Cuda, ScenarioWindSeriesDirectionChange) {
+    const Landscape l = load_landscape(WILDFIRE_SYNTHETIC_01_DIR, config_, true);
+    Comparison worst;
+    for (const std::uint64_t seed : {11ULL, 22ULL, 33ULL}) {
+        Request r = make_request(256, 256, 0.0, seed, 500);
+        set_series(r, turning_series(), config_.time_step_s);
+        ASSERT_EQ(r.wind_series_steps, (std::vector<int>{1, 101, 251}));
+        const Comparison cmp = compare(config_, l, r);
+        worst.max_diff = std::max(worst.max_diff, cmp.max_diff);
+        worst.differing_cells = std::max(worst.differing_cells, cmp.differing_cells);
+        worst.burned_cells = std::max(worst.burned_cells, cmp.burned_cells);
+        EXPECT_GT(cmp.burned_cells, 100) << "seed " << seed << ": fire did not spread";
+    }
+    std::printf(
+        "[scenario] wind series: max |p_cpu - p_gpu| = %.6f over seeds 11 22 33, cells differing = %d, burned = %d\n",
+        worst.max_diff, worst.differing_cells, worst.burned_cells);
+    EXPECT_LE(worst.max_diff, kTolerance);
+}
+
+TEST_F(Cuda, WindSeriesDoesNotDependOnBatchSize) {
+    // Each batch starts again from step 1, so from the first entry's table.
+    const Landscape l =
+        load_landscape(std::string(WILDFIRE_FIXTURES_DIR) + "/landscape_small", config_, true);
+    Request r = make_request(32, 32, 0.0, 5, 100);
+    set_series(r, turning_series(), config_.time_step_s);
+    r.horizon_steps = {50, 200};
+    CudaOptions small;
+    small.max_batch_members = 7;
+    const EnsembleResult batched = run_ensemble_cuda_with(config_, l, r, small);
+    EXPECT_EQ(batched.batches, 15);
+    const EnsembleResult unbatched = run_ensemble_cuda(config_, l, r);
+    EXPECT_EQ(batched.burn_counts, unbatched.burn_counts);
+    EXPECT_EQ(batched.arrival_step_sums, unbatched.arrival_step_sums);
+    EXPECT_EQ(batched.horizon_counts, unbatched.horizon_counts);
+}
 TEST_F(Cuda, CalibratedConfigMatchesCpu) {
     // Model 0.4-calibrated (ADR-0029, A1): burn windows of thousands of steps and a slope coefficient
     // per class. The ignition at (256, 256) is grass, so the fire spreads within the 500 steps.

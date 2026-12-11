@@ -8,6 +8,9 @@
 //   3. marked cells start burning at the end of the step with countdown burn_steps[fuel(j)]
 //   4. stop when nothing burns or after max_steps steps
 //
+// A wind series (ADR-0029, item 15) changes only the wind factor table: each step uses the table of
+// the last entry that has started, switched at the entry's first step.
+//
 // Because each draw is a pure function of the test's identity, the order in which burning cells
 // are visited does not change the result. Tests with p_ij = 0 (non-burnable targets) are skipped:
 // their draw could never ignite anything. Only burning cells are visited each step.
@@ -67,7 +70,13 @@ void run_member(const ModelConfig& c, const Landscape& l, const Request& r, cons
         for (auto& counts : *horizon_counts) ++counts[static_cast<std::size_t>(start)];
     }
 
+    // The wind table of the current series entry: the last one whose first step is at most t.
+    std::size_t entry = 0;
+    const WindTable* wind = &pre.wind[0];
+
     for (int t = 1; t <= r.max_steps && !s.burning.empty(); ++t) {
+        while (entry + 1 < pre.wind.size() && pre.wind_first_step[entry + 1] <= t) wind = &pre.wind[++entry];
+
         // 1. Countdown. Keeps the list sorted.
         s.next_burning.clear();
         for (std::int64_t idx : s.burning) {
@@ -97,7 +106,7 @@ void run_member(const ModelConfig& c, const Landscape& l, const Request& r, cons
                 if (s.status[ju] != kUnburned) continue;
                 const double tan_s = slope_tan(elevation_i, l.elevation[ju], pre.distance[n]);
                 const std::uint8_t fuel_j = l.fuel[ju];
-                const double p = ignition_probability(pre.base_times_moisture[fuel_j], 1.0, pre.wind[fuel_j][n],
+                const double p = ignition_probability(pre.base_times_moisture[fuel_j], 1.0, wind->factor[fuel_j][n],
                                                       slope_factor(pre.slope_coefficient[fuel_j], tan_s),
                                                       c.max_ignition_probability);
                 if (p <= 0.0) continue;  // cannot ignite: no draw needed
@@ -180,6 +189,16 @@ int horizon_step_limit(int minutes, double time_step_s) {
     while (t > 0.0 && t * time_step_s > limit) t -= 1.0;
     while ((t + 1.0) * time_step_s <= limit) t += 1.0;
     return t >= static_cast<double>(INT_MAX) ? INT_MAX : static_cast<int>(t);
+}
+
+int wind_entry_first_step(int from_min, double time_step_s) {
+    // k = t - 1 is the smallest k >= 0 with k * dt >= limit. Start from the quotient, then step until
+    // (k - 1) * dt < limit <= k * dt holds exactly in double.
+    const double limit = static_cast<double>(from_min) * 60.0;
+    double k = std::ceil(limit / time_step_s);
+    while (k > 0.0 && (k - 1.0) * time_step_s >= limit) k -= 1.0;
+    while (k * time_step_s < limit) k += 1.0;
+    return k + 1.0 >= static_cast<double>(INT_MAX) ? INT_MAX : static_cast<int>(k) + 1;
 }
 
 std::vector<float> arrival_time_mean(const EnsembleResult& result) {

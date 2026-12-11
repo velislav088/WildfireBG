@@ -323,3 +323,90 @@ TEST(Request, StepLimitsBySchema) {
     v1["max_steps"] = 1000;
     EXPECT_EQ(request_code(v1, long_runs()), ExitCode::kSuccess);
 }
+
+namespace {
+
+// Request schema 2 with a wind series instead of a wind object (ADR-0029, item 14).
+json series_request() {
+    json j = schema_two_request();
+    j.erase("wind");
+    j["wind_series"] = json::parse(R"([
+      { "from_min": 0, "speed_ms": 6.0, "toward_deg": 225.0 },
+      { "from_min": 120, "speed_ms": 9.0, "toward_deg": 90.0 }
+    ])");
+    return j;
+}
+
+json series_entry(int from_min) { return {{"from_min", from_min}, {"speed_ms", 6.0}, {"toward_deg", 90.0}}; }
+
+}  // namespace
+
+TEST(Request, WindSeriesParses) {
+    const Request r = parse_request(series_request().dump(), long_runs());
+    ASSERT_EQ(r.wind_series.size(), 2u);
+    EXPECT_EQ(r.wind_series[0].from_min, 0);
+    EXPECT_DOUBLE_EQ(r.wind_series[0].speed_ms, 6.0);
+    EXPECT_DOUBLE_EQ(r.wind_series[0].toward_deg, 225.0);
+    EXPECT_EQ(r.wind_series[1].from_min, 120);
+    EXPECT_DOUBLE_EQ(r.wind_series[1].speed_ms, 9.0);
+    EXPECT_DOUBLE_EQ(r.wind_series[1].toward_deg, 90.0);
+    EXPECT_TRUE(r.wind_series_steps.empty());  // the CLI fills them once the step is known
+    EXPECT_EQ(r.echo, series_request());
+    // A request with a wind object has no series.
+    EXPECT_TRUE(parse_request(schema_two_request().dump(), long_runs()).wind_series.empty());
+    // Boundary values of an entry, and the most entries the engine accepts.
+    json j = series_request();
+    j["wind_series"] = json::array();
+    for (int k = 0; k < static_cast<int>(kMaxWindEntries); ++k) j["wind_series"].push_back(series_entry(60 * k));
+    j["wind_series"][0]["speed_ms"] = 0;
+    j["wind_series"][1]["speed_ms"] = 30;
+    j["wind_series"][2]["toward_deg"] = 0;
+    j["wind_series"][3]["toward_deg"] = 360;
+    EXPECT_EQ(parse_request(j.dump(), long_runs()).wind_series.size(), kMaxWindEntries);
+}
+
+TEST(Request, WindSeriesShapeErrorsAreExitTwo) {
+    json too_many = json::array();
+    for (int k = 0; k <= static_cast<int>(kMaxWindEntries); ++k) too_many.push_back(series_entry(k));
+    for (const json& series : std::vector<json>{
+             json::array(), too_many, json::array({series_entry(1)}),
+             json::array({series_entry(0), series_entry(0)}),
+             json::array({series_entry(0), series_entry(60), series_entry(30)}),
+             json::array({series_entry(-1), series_entry(0)}), json(nullptr), json("0"), json::object(),
+             json::array({series_entry(0), 5}), json::array({json::array({0, 6.0, 90.0})})}) {
+        json j = series_request();
+        j["wind_series"] = series;
+        EXPECT_EQ(request_code(j, long_runs()), ExitCode::kInvalidRequest) << series;
+    }
+    for (auto [path, value] : std::vector<std::pair<const char*, json>>{
+             {"/wind_series/1/from_min", 120.0}, {"/wind_series/1/from_min", 1.5},
+             {"/wind_series/1/from_min", "120"}, {"/wind_series/0/from_min", 0.0},
+             {"/wind_series/1/speed_ms", -0.1}, {"/wind_series/1/speed_ms", 30.01},
+             {"/wind_series/1/speed_ms", "9"}, {"/wind_series/1/toward_deg", -1},
+             {"/wind_series/1/toward_deg", 360.5}, {"/wind_series/1/from_deg", 90}}) {
+        json j = series_request();
+        j[json::json_pointer(path)] = value;
+        EXPECT_EQ(request_code(j, long_runs()), ExitCode::kInvalidRequest) << path << "=" << value;
+    }
+    for (const char* path : {"/wind_series/1/from_min", "/wind_series/1/speed_ms", "/wind_series/1/toward_deg"}) {
+        json j = series_request();
+        const json::json_pointer p(path);
+        j[p.parent_pointer()].erase(p.back());
+        EXPECT_EQ(request_code(j, long_runs()), ExitCode::kInvalidRequest) << path;
+    }
+}
+
+TEST(Request, WindAndWindSeriesAreExclusive) {
+    json both = series_request();
+    both["wind"] = valid_request()["wind"];
+    EXPECT_EQ(request_code(both, long_runs()), ExitCode::kInvalidRequest);
+    json neither = series_request();
+    neither.erase("wind_series");
+    EXPECT_EQ(request_code(neither, long_runs()), ExitCode::kInvalidRequest);
+    // Schema 1 does not know wind_series, with or without wind.
+    json v1 = valid_request();
+    v1["wind_series"] = json::array({series_entry(0)});
+    EXPECT_EQ(request_code(v1), ExitCode::kInvalidRequest);
+    v1.erase("wind");
+    EXPECT_EQ(request_code(v1), ExitCode::kInvalidRequest);
+}
