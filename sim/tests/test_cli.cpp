@@ -452,7 +452,16 @@ TEST_F(Cli, WindSeriesPastTheRunIsExitTwo) {
     ASSERT_EQ(run(), 0) << stdout_ << stderr_;
     fs::remove_all(out_);
     fs::create_directories(out_);
-    request_["wind_series"][1]["from_min"] = 10;  // equal to the run's length: not before its end
+    request_["wind_series"][1]["from_min"] = 10;  // equal to the run's length (6 s exactly): not before its end
+    EXPECT_EQ(run(), 2);
+    EXPECT_EQ(summary()["error"], "invalid_request");
+    fs::remove_all(out_);
+    fs::create_directories(out_);
+    use_schema_two(0.200001);  // a step just over 6 s: the run is just over 10 minutes, so minute 10 is
+    ASSERT_EQ(run(), 0) << stdout_ << stderr_;  // before its end (ADR-0029, item 14: strictly less)
+    fs::remove_all(out_);
+    fs::create_directories(out_);
+    use_schema_two();
     EXPECT_EQ(run(), 2);
     EXPECT_EQ(summary()["error"], "invalid_request");
     EXPECT_NE(summary()["message"].get<std::string>().find("wind_series"), std::string::npos);

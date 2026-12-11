@@ -181,11 +181,10 @@ int run(const std::vector<std::string>& args, std::ostream& out, std::ostream& e
         }
         request.horizon_steps.push_back(horizon_step_limit(minutes, time_step_s));
     }
-    // Wind series (ADR-0029, items 14 and 15): every entry starts before the end of the run, and
-    // the engine needs the first step of each. The margin keeps an entry at the run's length out
-    // despite rounding.
+    // Wind series (ADR-0029, items 14 and 15): every entry starts before the end of the run (strictly
+    // less than its length, as the ADR says), and the engine needs the first step of each.
     for (const WindEntry& entry : request.wind_series) {
-        if (static_cast<double>(entry.from_min) * 60.0 >= run_s * (1.0 - 1e-9)) {
+        if (static_cast<double>(entry.from_min) * 60.0 >= run_s) {
             fail(ExitCode::kInvalidRequest, "request: wind_series entry from " + std::to_string(entry.from_min) +
                                                 " min is not before the end of the run");
         }
