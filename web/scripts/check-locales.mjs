@@ -18,7 +18,7 @@ function leaves(value, path = '', result = new Map()) {
 try {
   // common.json is the first screen's text; the other files are a page's or a part's, loaded with it
   // (learn, guide, how and method are the reading pages of T-067, kresna the fourth of T-088; notFound is the page for an
-  // unknown address, T-095).
+  // unknown address, T-095; time is the basis of a result's times, ADR-0029).
   const load = (language) => {
     const merged = new Map();
     for (const file of [
@@ -27,6 +27,7 @@ try {
       'cluster',
       'history',
       'wind',
+      'time',
       'learn',
       'guide',
       'how',

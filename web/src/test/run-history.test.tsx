@@ -30,7 +30,8 @@ const entry = (over: Partial<HistoryEntry> = {}): HistoryEntry => ({
   point: { lat: 42.74, lon: 25.46 },
   speed: 6,
   direction: 225,
-  steps: 400,
+  steps: null,
+  minutes: 60,
   startedAt: '2026-12-02T10:14:59.600Z',
   finishedAt: '2026-12-02T10:15:00Z',
   device: 'cpu',
@@ -88,6 +89,8 @@ describe('run history helpers', () => {
       { ...good, point: { lat: '1', lon: 2 } },
       { ...good, speed: Number.NaN },
       { ...good, steps: '400' },
+      { ...good, minutes: '60' },
+      { ...good, steps: null, minutes: null },
       { ...good, device: { name: 'cpu' } },
       { ...good, worker: 5 },
       { ...good, finishedAt: {} },
@@ -95,6 +98,12 @@ describe('run history helpers', () => {
       { ...good, wallMs: 'slow' },
     ])
       expect(parseEntry(bad)).toBeNull();
+  });
+
+  it('reads an entry stored before ADR-0029, with steps and no minutes', () => {
+    const old: Record<string, unknown> = { ...entry(), steps: 400 };
+    delete old.minutes;
+    expect(parseEntry(old)).toEqual({ ...entry(), steps: 400, minutes: null });
   });
 
   it('makes an entry only from a finished run with its request', () => {

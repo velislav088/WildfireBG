@@ -170,7 +170,7 @@ def fence_app(tmp_path: Path, queue: Any) -> Any:
     fuel = np.ones((4, 4), dtype="uint8")
     make_tile(landscapes / "synthetic-01", "Synthetic hills", "EPSG:32635", 350000, 4740000, fuel)
     config = tmp_path / "model.yaml"
-    config.write_text("model_version: m1\n", encoding="utf-8")
+    config.write_text("schema_version: 1\nmodel_version: m1\ntime_step_s: 12\n", encoding="utf-8")
     settings = Settings(
         database_url=queue.database_url,
         landscapes_dir=landscapes,

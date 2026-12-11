@@ -10,6 +10,13 @@ import OverlayControls from './map/OverlayControls';
 import { gridBounds, insideBounds, type Bounds } from './map/bounds';
 import { canUse3d, RELIEF_LANDSCAPES } from './three/cells';
 import type { DecodedRaster } from './map/decoder';
+import {
+  DEFAULT_HORIZON_MIN,
+  LONG_RUN_STEPS,
+  MAX_HORIZON_MIN,
+  parseDuration,
+  stepsFor,
+} from './map/duration';
 import CommandMenu, { type Command } from './ui/CommandMenu';
 import { Link, navigate } from './router';
 import LanguageSelect from './ui/LanguageSelect';
@@ -32,14 +39,6 @@ interface Props {
 
 // Every run simulates this many fires (docs/api.md limits).
 const ENSEMBLE_SIZE = 500;
-// The only simulation lengths the app offers (T-048): a closed set inside the API limit of 1000
-// steps. A step has only a rough duration (ADR-0023); formatMoment is the one place that shows it.
-const LENGTHS = [
-  { id: 'Short', steps: 100 },
-  { id: 'Standard', steps: 400 },
-  { id: 'Long', steps: 1000 },
-] as const;
-const DEFAULT_STEPS = 400;
 const PHONE = '(max-width: 760px)';
 // A downward swipe longer than this on the sheet's handle hides the sheet.
 const SWIPE_PX = 72;
@@ -48,7 +47,6 @@ interface Submitted {
   landscape: string;
   speed: number;
   direction: number;
-  steps: number;
 }
 
 /** Everything a result consists of, kept so that clearing or replacing it can be undone. */
@@ -64,6 +62,9 @@ interface Snapshot {
 const loadDecoder = () => import('./map/decoder');
 // So is the time control: it is drawn only for a result that has an arrival-time raster.
 const TimeControl = lazy(() => import('./map/TimeControl'));
+// What the times of a result rest on (ADR-0029): with the first result, as is the time scale code.
+const loadMoment = () => import('./map/moment');
+const ResultTime = lazy(() => import('./map/ResultTime'));
 // The wind compass and the current-wind button are loaded on demand too (T-035).
 const WindControls = lazy(() => import('./map/WindControls'));
 // The result line and the list of recent runs load with the first result (T-037).
@@ -99,7 +100,9 @@ export default function App({ api, mock = false }: Props): JSX.Element {
   const [reliefOn, setReliefOn] = useState(canUse3d);
   const [speed, setSpeed] = useState('6');
   const [direction, setDirection] = useState('225');
-  const [simSteps, setSimSteps] = useState<number>(DEFAULT_STEPS);
+  // The simulated time, in hours and minutes, sent as `horizon_min` (ADR-0029, item 10).
+  const [hours, setHours] = useState(String(Math.floor(DEFAULT_HORIZON_MIN / 60)));
+  const [minutes, setMinutes] = useState(String(DEFAULT_HORIZON_MIN % 60));
   const [run, setRun] = useState<RunView | null>(null);
   const [submitted, setSubmitted] = useState<Submitted | null>(null);
   const [raster, setRaster] = useState<DecodedRaster | null>(null);
@@ -257,14 +260,16 @@ export default function App({ api, mock = false }: Props): JSX.Element {
       setPoint(entry.point);
       setSpeed(String(entry.speed));
       setDirection(String(entry.direction));
-      if (LENGTHS.some((length) => length.steps === entry.steps)) setSimSteps(entry.steps);
+      if (entry.minutes !== null) {
+        setHours(String(Math.floor(entry.minutes / 60)));
+        setMinutes(String(entry.minutes % 60));
+      }
       setRaster(null);
       setErrorCode(null);
       setSubmitted({
         landscape: entry.landscape,
         speed: entry.speed,
         direction: entry.direction,
-        steps: entry.steps,
       });
       setRun({ id: entry.id, state: 'succeeded' });
     });
@@ -284,16 +289,24 @@ export default function App({ api, mock = false }: Props): JSX.Element {
       (value) => {
         setRun(value);
         if (value.state === 'succeeded') {
-          const maxSteps = value.request.max_steps;
           void api
             .result(runId, controller.signal)
             .then(async (found) => {
+              // The run's own time scale (ADR-0029, item 12); none if its fields are missing.
+              const { timeScale, runSteps, outsideDomain } = await loadMoment();
+              const scale = timeScale(found) ?? timeScale(value);
+              const outside = outsideDomain(found) || outsideDomain(value);
+              const maxSteps = runSteps(value.request, scale);
               const bytes = await api.probability(found, controller.signal);
               const { decodeProbability, decodeArrival, makeFrames } = await loadDecoder();
               const decoded = await decodeProbability(bytes, found.grid, controller.signal);
+              decoded.time = scale;
+              decoded.outside = outside;
+              decoded.steps = maxSteps;
               // An older engine has no arrival-time raster (ADR-0024). If it is missing or cannot
-              // be read, the result is still the static map, as before.
-              if (found.arrival_time_url) {
+              // be read, the result is still the static map, as before. So is a run whose length
+              // in steps cannot be known.
+              if (found.arrival_time_url && maxSteps !== null) {
                 try {
                   const arrival = await decodeArrival(
                     await api.arrival(found, controller.signal),
@@ -365,8 +378,18 @@ export default function App({ api, mock = false }: Props): JSX.Element {
     Number.isFinite(Number(direction)) &&
     Number(direction) >= 0 &&
     Number(direction) <= 360;
+  const horizon = parseDuration(hours, minutes);
+  // Steps are shown only where the form needs them, from the landscape's own step length.
+  const landscapeStep = item?.time_step_s;
+  const horizonSteps =
+    horizon !== null &&
+    typeof landscapeStep === 'number' &&
+    Number.isFinite(landscapeStep) &&
+    landscapeStep > 0
+      ? stepsFor(horizon, landscapeStep)
+      : null;
   const busy = submitting || (run !== null && !isTerminal(run.state));
-  const canRun = Boolean(point && landscape && validWind && !busy);
+  const canRun = Boolean(point && landscape && validWind && horizon !== null && !busy);
   const pending = busy || (run?.state === 'succeeded' && !raster && !errorCode);
   const number = (value: number): string =>
     new Intl.NumberFormat(i18n.resolvedLanguage, { maximumFractionDigits: 5 }).format(value);
@@ -379,7 +402,7 @@ export default function App({ api, mock = false }: Props): JSX.Element {
 
   async function submit(event?: React.FormEvent): Promise<void> {
     event?.preventDefault();
-    if (!point || !landscape || !validWind || busy) return;
+    if (!point || !landscape || !validWind || horizon === null || busy) return;
     if (raster) offerUndo(t('undo.replaced'));
     submission.current?.abort();
     const controller = new AbortController();
@@ -393,7 +416,6 @@ export default function App({ api, mock = false }: Props): JSX.Element {
       landscape,
       speed: Number(speed),
       direction: Number(direction),
-      steps: simSteps,
     });
     try {
       const value = await api.submit(
@@ -402,7 +424,7 @@ export default function App({ api, mock = false }: Props): JSX.Element {
           ignition: point,
           wind: { speed_ms: Number(speed), toward_deg: Number(direction) },
           ensemble_size: ENSEMBLE_SIZE,
-          max_steps: simSteps,
+          horizon_min: horizon,
         },
         controller.signal,
       );
@@ -470,16 +492,13 @@ export default function App({ api, mock = false }: Props): JSX.Element {
       disabled: busy,
       run: () => focusField('direction'),
     },
-    ...LENGTHS.map((length) => ({
-      id: `length-${length.id}`,
-      group: t('commands.length'),
-      label: t('commands.lengthTo', {
-        name: t(`controls.length${length.id}`),
-        steps: number(length.steps),
-      }),
-      disabled: busy || simSteps === length.steps,
-      run: () => setSimSteps(length.steps),
-    })),
+    {
+      id: 'duration',
+      group: t('commands.run'),
+      label: t('commands.duration'),
+      disabled: busy,
+      run: () => focusField('hours'),
+    },
     {
       id: 'run',
       group: t('commands.run'),
@@ -518,7 +537,7 @@ export default function App({ api, mock = false }: Props): JSX.Element {
     })),
   ];
 
-  const steps = [Boolean(landscape), point !== null, validWind];
+  const steps = [Boolean(landscape), point !== null, validWind && horizon !== null];
   const stepClass = (index: number): string =>
     `step${steps[index] ? ' is-done' : ''}${steps.slice(0, index).every(Boolean) && !steps[index] ? ' is-current' : ''}`;
 
@@ -700,30 +719,51 @@ export default function App({ api, mock = false }: Props): JSX.Element {
                         />
                       </Suspense>
                       {!validWind && <p className="validation">{t('controls.invalidWind')}</p>}
-                      <fieldset className="length" disabled={busy}>
-                        <legend>{t('controls.length')}</legend>
-                        <div className="length-options">
-                          {LENGTHS.map((length) => (
-                            <label key={length.id} className="length-option">
+                      <fieldset className="duration" disabled={busy}>
+                        <legend>{t('controls.duration')}</legend>
+                        <div className="wind-fields">
+                          {(
+                            [
+                              ['hours', hours, setHours, MAX_HORIZON_MIN / 60],
+                              ['minutes', minutes, setMinutes, 59],
+                            ] as const
+                          ).map(([id, value, set, max]) => (
+                            <div className="field" key={id}>
+                              <label htmlFor={id}>{t(`controls.${id}`)}</label>
                               <input
-                                type="radio"
-                                name="length"
-                                value={length.steps}
-                                checked={simSteps === length.steps}
-                                onChange={() => setSimSteps(length.steps)}
+                                id={id}
+                                type="number"
+                                inputMode="numeric"
+                                min="0"
+                                max={max}
+                                step="1"
+                                value={value}
+                                aria-invalid={horizon === null}
+                                aria-describedby="duration-note"
+                                onChange={(event) => set(event.target.value)}
                               />
-                              <span className="length-name">
-                                {t(`controls.length${length.id}`)}
-                              </span>
-                              <span className="length-steps">
-                                {t('controls.lengthSteps', { value: number(length.steps) })}
-                              </span>
-                            </label>
+                            </div>
                           ))}
                         </div>
-                        {simSteps === LENGTHS[2].steps && (
-                          <p className="field-note">{t('controls.lengthLongNote')}</p>
-                        )}
+                        {/* Both fields are described by this note, and a change is announced: each
+                            field can be valid alone while the two together exceed the cap. */}
+                        <div id="duration-note" aria-live="polite">
+                          {horizon === null ? (
+                            <p className="validation">
+                              {t('controls.invalidDuration', {
+                                max: number(MAX_HORIZON_MIN / 60),
+                              })}
+                            </p>
+                          ) : (
+                            horizonSteps !== null && (
+                              <p className="field-note">
+                                {t('controls.durationSteps', { steps: number(horizonSteps) })}
+                                {horizonSteps > LONG_RUN_STEPS &&
+                                  ` ${t('controls.durationLongNote')}`}
+                              </p>
+                            )
+                          )}
+                        </div>
                       </fieldset>
                     </div>
                   </li>
@@ -798,13 +838,21 @@ export default function App({ api, mock = false }: Props): JSX.Element {
                           <dt>{t('summary.members')}</dt>
                           <dd>{number(ENSEMBLE_SIZE)}</dd>
                         </div>
-                        <div>
-                          <dt>{t('summary.steps')}</dt>
-                          <dd>{number(submitted.steps)}</dd>
-                        </div>
+                        <Suspense fallback={null}>
+                          <ResultTime part="row" scale={raster.time} steps={raster.steps} />
+                        </Suspense>
+                        {typeof raster.steps === 'number' && (
+                          <div>
+                            <dt>{t('summary.steps')}</dt>
+                            <dd>{number(raster.steps)}</dd>
+                          </div>
+                        )}
                       </dl>
                     </>
                   )}
+                  <Suspense fallback={null}>
+                    <ResultTime part="caution" outside={raster.outside} />
+                  </Suspense>
                   {raster.frames && (
                     <Suspense fallback={null}>
                       {/* Keyed to the result's own store, so a result restored by Undo gets a
@@ -813,10 +861,15 @@ export default function App({ api, mock = false }: Props): JSX.Element {
                         key={run?.id ?? 'result'}
                         timeline={raster.frames.timeline}
                         store={raster.frames.store}
+                        stepS={raster.time?.stepS ?? null}
                       />
                     </Suspense>
                   )}
                   <OverlayControls opacity={opacity} onOpacity={setOpacity} />
+                  {/* After the controls, so that the report link does not come between them. */}
+                  <Suspense fallback={null}>
+                    <ResultTime part="basis" scale={raster.time} />
+                  </Suspense>
                   {run && entries.some((entry) => entry.id === run.id) && (
                     <Suspense fallback={null}>
                       <RunLine

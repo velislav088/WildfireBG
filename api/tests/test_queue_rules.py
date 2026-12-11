@@ -523,9 +523,9 @@ class SlowEngine(FakeEngine):
         super().__init__()
         self.seconds = seconds
 
-    def run(self, request: Any, landscape_dir: Any, out_dir: Any) -> Any:
+    def run(self, request: Any, landscape_dir: Any, out_dir: Any, max_steps: Any = None) -> Any:
         time.sleep(self.seconds)
-        return super().run(request, landscape_dir, out_dir)
+        return super().run(request, landscape_dir, out_dir, max_steps)
 
 
 class LeaseProbe(FakeEngine):
@@ -536,14 +536,14 @@ class LeaseProbe(FakeEngine):
         self.queue = queue
         self.remaining: float | None = None
 
-    def run(self, request: Any, landscape_dir: Any, out_dir: Any) -> Any:
+    def run(self, request: Any, landscape_dir: Any, out_dir: Any, max_steps: Any = None) -> Any:
         with self.queue.connect() as conn:
             found = conn.execute(
                 "SELECT EXTRACT(EPOCH FROM lease_until - CURRENT_TIMESTAMP) AS left"
                 " FROM runs WHERE state = 'running'"
             ).fetchone()
         self.remaining = float(found["left"])
-        return super().run(request, landscape_dir, out_dir)
+        return super().run(request, landscape_dir, out_dir, max_steps)
 
 
 def test_the_worker_renews_its_lease_while_the_engine_runs(setup: Any, payload: Any) -> None:

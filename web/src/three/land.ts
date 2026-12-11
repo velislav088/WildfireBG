@@ -20,7 +20,8 @@ export interface LandMeta {
   elevation: { min: number; max: number };
   ignition: { row: number; col: number };
   wind: { speed_ms: number; toward_deg: number };
-  demo: { seed: number; size: number; max_steps: number };
+  /** `time_step_s` only if the bake states the demo run's step length (ADR-0029). */
+  demo: { seed: number; size: number; max_steps: number; time_step_s?: number };
   scar: { area_ha: number; rings: Ring[] };
 }
 

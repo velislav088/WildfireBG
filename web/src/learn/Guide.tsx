@@ -151,11 +151,8 @@ export default function Guide(): JSX.Element {
   const values = {
     windMin: number(MODEL.windMin),
     windMax: number(MODEL.windMax),
-    short: number(MODEL.lengths[0]),
-    standard: number(MODEL.lengths[1]),
-    long: number(MODEL.lengths[2]),
+    maxHours: number(MODEL.horizonMaxMin / 60),
     members: number(MODEL.members),
-    seconds: number(MODEL.stepSeconds),
     undo: number(MODEL.undoSeconds),
     history: number(MODEL.historyRuns),
     percent: number(MODEL.examplePercent),

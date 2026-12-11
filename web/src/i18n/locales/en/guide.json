@@ -28,7 +28,7 @@
       },
       "run": {
         "title": "Run the simulation",
-        "text": "Short, Standard and Long let each simulated fire last {{short}}, {{standard}} or {{long}} steps. Press \"Run simulation\" or Ctrl+Enter.",
+        "text": "Set the simulated time in hours and minutes, up to {{maxHours}} hours. Next to it you see how many steps of the model that is on the chosen landscape. Press \"Run simulation\" or Ctrl+Enter.",
         "more": "The run waits in a queue until a machine is free, then {{members}} simulated fires are computed. A bar shows that it is in progress."
       },
       "read": {
@@ -39,7 +39,7 @@
       "time": {
         "title": "Watch it spread",
         "text": "Press Play, or drag the slider, to see the spread step by step. Two readouts give the expected burned area so far and the area added in the last tenth of the run.",
-        "more": "The time shown next to each step is a rough estimate (about {{seconds}} seconds per step for grass), good to about a factor of two. It has not been checked for forest."
+        "more": "The time next to each step comes from the run's own step length, and it is approximate (≈). The speed is calibrated for one very dry day; the method page says what else it assumes. A run without a step length is shown in steps only."
       },
       "history": {
         "title": "Go back to an earlier run",
@@ -58,7 +58,7 @@
       },
       "steps": {
         "term": "Steps and time",
-        "text": "The model moves in steps. A step is not a measured span of time; the minutes shown are an estimate, good to about a factor of two."
+        "text": "The model moves in steps. Each run states how long one of its steps lasts, and the app turns steps into an approximate time (≈). A run that does not state it is shown in steps only."
       },
       "area": {
         "term": "Expected burned area (ha)",

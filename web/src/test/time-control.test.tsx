@@ -42,7 +42,8 @@ describe('the time control', () => {
     await i18n.changeLanguage('en');
   });
 
-  function setup() {
+  /** A 40-step run; 12 s per step unless said otherwise (an old run's approximate scale). */
+  function setup(stepS: number | null = 12) {
     const timeline = buildTimeline(
       Float32Array.from([1, 0.5, 0.5, 0]),
       Float32Array.from([0, 10, 20, -1]),
@@ -50,7 +51,7 @@ describe('the time control', () => {
       0.09,
     );
     const store = createStepStore(40);
-    render(<TimeControl timeline={timeline} store={store} />);
+    render(<TimeControl timeline={timeline} store={store} stepS={stepS} />);
     return store;
   }
 
@@ -104,8 +105,16 @@ describe('the time control', () => {
     expect(live).toHaveLength(1);
   });
 
-  it('states the basis of the time scale in the interface language', async () => {
-    setup();
-    expect(screen.getByText(/rough estimate from one grass-fire model/)).toBeInTheDocument();
+  it("works the time out from the run's own step length", () => {
+    setup(6);
+    fireEvent.change(screen.getByRole('slider'), { target: { value: '20' } });
+    expect(document.querySelector('.time-moment')).toHaveTextContent('step 20 of 40, ≈ 2 min');
+  });
+
+  it('shows steps only for a run without a step length', () => {
+    setup(null);
+    fireEvent.change(screen.getByRole('slider'), { target: { value: '20' } });
+    expect(document.querySelector('.time-moment')).toHaveTextContent(/^step 20 of 40$/);
+    expect(screen.getByRole('slider')).toHaveAttribute('aria-valuetext', 'step 20 of 40');
   });
 });

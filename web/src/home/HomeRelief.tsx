@@ -54,7 +54,8 @@ export default function HomeRelief({
     }
   };
 
-  const moment = formatMoment(step, max);
+  // The baked demo states no step length, so it is shown in steps only (ADR-0029, item 11).
+  const moment = formatMoment(step, max, land?.meta.demo.time_step_s ?? null);
   const area = land ? hectares(cells, land.meta.cell_size_m) : 0;
   const live = mode === '3d' || mode === 'flat';
 

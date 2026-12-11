@@ -3,10 +3,13 @@
 
 import hashlib
 import os
+from dataclasses import dataclass
 from pathlib import Path
 from uuid import uuid4
 
 import yaml
+
+from .run_time import TimeBasis, time_basis_from
 
 
 def read_model_version(config: Path) -> str:
@@ -14,11 +17,32 @@ def read_model_version(config: Path) -> str:
 
     Only the file name goes into the message: deployment paths stay out of logs.
     """
-    data = yaml.safe_load(Path(config).read_text(encoding="utf-8"))
+    return model_version_from(
+        yaml.safe_load(Path(config).read_text(encoding="utf-8")), Path(config).name
+    )
+
+
+def model_version_from(data: object, name: str) -> str:
     value = data.get("model_version") if isinstance(data, dict) else None
     if not isinstance(value, str) or not value.strip():
-        raise ValueError(f"model_version missing in {Path(config).name}")
+        raise ValueError(f"model_version missing in {name}")
     return value.strip()
+
+
+@dataclass(frozen=True)
+class ModelConfig:
+    """What the API and a worker take from one engine config: the model and its step."""
+
+    model_version: str
+    time_basis: TimeBasis
+
+
+def read_model_config(config: Path) -> ModelConfig:
+    """Read the model version and the time basis from one read of the config, or raise
+    ``ValueError``. One read keeps the two from different versions of the file (ADR-0029)."""
+    data = yaml.safe_load(Path(config).read_text(encoding="utf-8"))
+    name = Path(config).name
+    return ModelConfig(model_version_from(data, name), time_basis_from(data, name))
 
 
 def snapshot_engine_config(config: Path, directory: Path) -> Path:

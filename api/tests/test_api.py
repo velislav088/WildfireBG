@@ -33,6 +33,7 @@ def test_lifecycle_files_and_server_seed(setup: Any, payload: Any) -> None:
         "rows": 4,
         "cols": 4,
         "cell_size_m": 30.0,
+        "time_step_s": 12.0,
     }
     response = client.post("/v1/runs", json=payload)
     assert response.status_code == 202
@@ -69,7 +70,7 @@ def test_lifecycle_files_and_server_seed(setup: Any, payload: Any) -> None:
 
 
 @pytest.mark.parametrize(
-    "field,value", [("ensemble_size", 2001), ("max_steps", 1001), ("wind.speed_ms", 30.01)]
+    "field,value", [("ensemble_size", 2001), ("max_steps", 3601), ("wind.speed_ms", 30.01)]
 )
 def test_limits(setup: Any, payload: Any, field: Any, value: Any) -> None:
     client, _, _ = setup

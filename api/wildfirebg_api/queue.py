@@ -12,6 +12,7 @@ from psycopg.types.json import Jsonb
 
 from .cluster import Cluster, manifest_summary
 from .models import ApiError, DomainError, ErrorCode
+from .run_time import CPU_MAX_STEPS
 
 logger = logging.getLogger(__name__)
 
@@ -23,6 +24,12 @@ QUEUE_FULL_RETRY_AFTER_S = 60
 # The advisory lock that serialises the queue-cap check of all clients. PostgreSQL keeps locks with
 # two integer keys apart from the one-key (bigint) locks taken per client and per idempotency key.
 ADMISSION_LOCK_SQL = "SELECT pg_advisory_xact_lock(77, 1)"
+# Engine device settings that count as GPU workers (ADR-0029 item 13). Under auto, a long run
+# tries CUDA only.
+GPU_DEVICES = ("cuda", "auto")
+# The feature level a worker declares in its claim: it stores horizon outputs and passes the
+# step cap to the engine. Migration 0008 starts a run that needs it only for such a worker.
+WORKER_FEATURES = "time-1"
 
 
 class Queue:
@@ -45,6 +52,7 @@ class Queue:
                 "0005_cluster_telemetry.sql",
                 "0006_queued_at.sql",
                 "0007_model_fence.sql",
+                "0008_worker_device.sql",
             ):
                 conn.execute(files("wildfirebg_api.migrations").joinpath(name).read_text())
             self.cluster.backfill(conn)
@@ -169,6 +177,7 @@ class Queue:
         landscapes: list[str] | None = None,
         instance_id: str | None = None,
         model_version: str | None = None,
+        device: str | None = None,
     ) -> dict | None:
         """Claim the oldest queued run this worker may take, or return None.
 
@@ -178,7 +187,12 @@ class Queue:
         and records the worker (ADR-0019). ``model_version``: the worker's model. Only runs
         pinned to it are taken; the version is declared to the database, whose trigger refuses
         any other start (ADR-0029). None takes only unpinned runs, as code before the fence did.
+        ``device``: the worker's engine device setting. Unless it is in ``GPU_DEVICES``, runs over
+        ``CPU_MAX_STEPS`` steps are skipped and wait for a GPU worker (ADR-0029 item 13). The
+        device and ``WORKER_FEATURES`` are declared to the database too, whose trigger refuses a
+        run that needs what a worker did not declare (migration 0008).
         """
+        gpu = device in GPU_DEVICES
         with self.connect() as conn:
             if model_version is not None:
                 # Transaction-local: the declaration ends with this claim's transaction.
@@ -186,6 +200,11 @@ class Queue:
                     "SELECT set_config('wildfire.worker_model_version', %s, true)",
                     (model_version,),
                 )
+            conn.execute(
+                "SELECT set_config('wildfire.worker_device', %s, true),"
+                " set_config('wildfire.worker_features', %s, true)",
+                (device or "", WORKER_FEATURES),
+            )
             registration = conn.execute(
                 """SELECT public_name FROM worker_registry WHERE instance_id = %s
                 AND last_seen_at > clock_timestamp() - interval '45 seconds' FOR SHARE""",
@@ -200,6 +219,7 @@ class Queue:
                     AND queued_at <= CURRENT_TIMESTAMP - %s * interval '1 second'
                     AND (%s::text[] IS NULL OR request->>'landscape_id' = ANY(%s::text[]))
                     AND model_version IS NOT DISTINCT FROM %s
+                    AND (%s OR coalesce((engine_request->>'max_steps')::bigint, 0) <= %s)
                     ORDER BY created_at, id FOR UPDATE SKIP LOCKED LIMIT 1)
                 RETURNING *""",
                 (
@@ -212,25 +232,32 @@ class Queue:
                     landscapes,
                     landscapes,
                     model_version,
+                    gpu,
+                    CPU_MAX_STEPS,
                 ),
             ).fetchone()
 
     def report_model(
-        self, instance_id: str, model_version: str, landscapes: list[str] | None = None
+        self,
+        instance_id: str,
+        model_version: str,
+        landscapes: list[str] | None = None,
+        device: str | None = None,
     ) -> None:
         """Record that this worker process is alive, computes ``model_version`` and can serve
-        ``landscapes`` (None: any) (ADR-0029).
+        ``landscapes`` (None: any) on its configured engine ``device`` (ADR-0029).
 
         Every worker reports, with or without a public name. Reports older than a day are
         deleted on the way, so the table holds only recent processes.
         """
         with self.connect() as conn:
             conn.execute(
-                """INSERT INTO worker_models (instance_id, model_version, landscapes, last_seen_at)
-                VALUES (%s, %s, %s, clock_timestamp()) ON CONFLICT (instance_id) DO UPDATE
+                """INSERT INTO worker_models
+                (instance_id, model_version, landscapes, device, last_seen_at)
+                VALUES (%s, %s, %s, %s, clock_timestamp()) ON CONFLICT (instance_id) DO UPDATE
                 SET model_version = EXCLUDED.model_version, landscapes = EXCLUDED.landscapes,
-                last_seen_at = EXCLUDED.last_seen_at""",
-                (instance_id, model_version, landscapes),
+                device = EXCLUDED.device, last_seen_at = EXCLUDED.last_seen_at""",
+                (instance_id, model_version, landscapes, device),
             )
             conn.execute(
                 "DELETE FROM worker_models"
@@ -238,17 +265,23 @@ class Queue:
             )
 
     def capable_worker_seen(
-        self, model_version: str, landscape_id: str | None = None, within_s: float = 45
+        self,
+        model_version: str,
+        landscape_id: str | None = None,
+        within_s: float = 45,
+        gpu: bool = False,
     ) -> bool:
         """True when a worker of ``model_version`` that serves ``landscape_id`` (None: any
-        landscape) reported within the last ``within_s`` seconds."""
+        landscape) reported within the last ``within_s`` seconds. ``gpu``: it must also run on a
+        GPU, as a run over ``CPU_MAX_STEPS`` steps needs (ADR-0029 item 13)."""
         with self.connect() as conn:
             return (
                 conn.execute(
                     """SELECT 1 FROM worker_models WHERE model_version = %s
                     AND (%s::text IS NULL OR landscapes IS NULL OR %s::text = ANY(landscapes))
-                    AND last_seen_at > clock_timestamp() - %s * interval '1 second' LIMIT 1""",
-                    (model_version, landscape_id, landscape_id, within_s),
+                    AND last_seen_at > clock_timestamp() - %s * interval '1 second'
+                    AND (NOT %s OR device = ANY(%s)) LIMIT 1""",
+                    (model_version, landscape_id, landscape_id, within_s, gpu, list(GPU_DEVICES)),
                 ).fetchone()
                 is not None
             )
