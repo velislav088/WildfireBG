@@ -658,7 +658,7 @@ def report_markdown(results: dict) -> str:
     else:
         grids = sorted({f"{r['cell_m']:g} m" for r in results["points"]}, key=lambda g: float(g.split()[0]))
         lines += [f"Every class passes the bound on every grid run ({' and '.join(grids)}). The config is",
-                  "`config/spread_model-0.4.yaml`.", ""]
+                  "`config/spread_model.yaml`.", ""]
     header = ("| Class | Reference model | `burn_steps` | `base_ignition` | `wind_coefficient` | `slope_coefficient` "
               "| 30 m median / max | 60 m median / max | Pass |")
     lines += [header, "|---|---|---|---|---|---|---|---|---|"]
@@ -810,7 +810,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--work", required=True)
     ap.add_argument("--landscape", action="append", default=[])
     ap.add_argument("--classes", default="1,2,3,4")
-    ap.add_argument("--out-config", default="config/spread_model-0.4.yaml")
+    ap.add_argument("--out-config", default="config/spread_model.yaml")
     ap.add_argument("--out-doc", default="docs/model/calibration.md")
     ap.add_argument("--out-json", default="docs/model/calibration-results.json")
     ap.add_argument("--quick", action="store_true", help="reduced sweep for testing the script")
