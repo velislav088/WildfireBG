@@ -40,7 +40,7 @@ Reproduce (about 2.5 minutes with 8 jobs on the maintainer's laptop):
 
 ```
 python scripts/data/make_synthetic_landscape.py --seed 7 --size 512 --out data/synthetic/synthetic-01
-python sim/bench/sensitivity.py --engine <path to wildfire-sim> --jobs 8
+python sim/bench/sensitivity.py --config config/spread_model-0.3.yaml --engine <path to wildfire-sim> --jobs 8
 ```
 
 ## Results
