@@ -5,8 +5,10 @@ The ignition cell, the wind direction, the wind speed and the number of steps ar
 the combination whose thresholded burn probability overlaps the observed burned area best. The
 data are looked at first and the settings are chosen to fit them, so a good score here says only
 how well the model *can* reproduce the scar when it is helped; it does not show that the model
-predicts fires (docs/model/validation.md, Part 3). The model and config/spread_model.yaml are not
-changed.
+predicts fires (docs/model/validation.md, Part 3). The model and its config are not changed.
+
+The fit is a record of model 0.3-provisional, so the default config is config/spread_model-0.3.yaml.
+Its step range (100 to 1000 steps) assumes that model's 12 s step.
 
 Two stages, both seeded:
 
@@ -152,7 +154,7 @@ def spread(values: list[float]) -> dict:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--engine", required=True)
-    parser.add_argument("--config", default="config/spread_model.yaml")
+    parser.add_argument("--config", default="config/spread_model-0.3.yaml")
     parser.add_argument("--landscape", default="data/landscapes/kresna")
     parser.add_argument("--observed", default="data/landscapes/kresna/observed_burned_2017.tif")
     parser.add_argument("--out", required=True)
