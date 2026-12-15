@@ -1,5 +1,9 @@
 # Sensitivity of the spread model
 
+> **Model 0.3-provisional.** This page records model 0.3-provisional, now kept in
+> `config/spread_model-0.3.yaml`; rerun it with that file. The live model is 0.4-calibrated
+> (`config/spread_model.yaml`, [`calibration.md`](calibration.md)).
+
 Task T-029 (Linear WIL-59). How much the burned area changes when one parameter in
 `config/spread_model.yaml` changes and the others stay fixed. **No parameter value was changed:** each
 variant ran from a temporary copy of the config.

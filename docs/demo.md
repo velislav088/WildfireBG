@@ -86,7 +86,9 @@ In the app, choose the **Simulation length** under the wind fields: Short (100 s
 (400 steps, the default) or Long (1000 steps). Run the same ignition and wind three times, once for
 each length, and compare how far the overlay reaches. The summary under the result shows the steps
 used. Lengths are counted in steps. A step has no calibrated duration; from T-053 the app also shows an
-approximate time next to the step (12 s per step, ADR-0023), never alone and never as a forecast. Long takes noticeably longer on the CPU (about 50 s), so run it
+approximate time next to the step (6 s per step on 30 m cells with model 0.4-calibrated; 12 s under
+0.3-provisional, ADR-0023), never alone and never as a forecast. Long takes much longer on the CPU (up
+to about 215 s with model 0.4), so run it
 on a GPU worker during the demo or show it from a screenshot.
 
 The same runs can be made against the API (`max_steps` 100, 400 or 1000):
