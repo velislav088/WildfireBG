@@ -19,8 +19,8 @@ burnable cells of the central 256 x 256 window.
 Swept parameters:
   fuel_moisture_fraction   multiplies every base_ignition, so it is the same as scaling all base
                            probabilities together
-  wind_coefficient
-  slope_coefficient
+  wind_coefficient         in schema 2 (per fuel class), every class's coefficient together
+  slope_coefficient        likewise
   burn_steps               all burnable classes, rounded to whole steps, at least 1
   base_ignition:<class>    one burnable class at a time, others unchanged (CSV only)
 
@@ -61,7 +61,10 @@ MARKERS = ["circle", "square", "triangle", "diamond"]
 
 def variant(base: dict, parameter: str, factor: float) -> dict:
     c = copy.deepcopy(base)
-    if parameter in ("fuel_moisture_fraction", "wind_coefficient", "slope_coefficient"):
+    if parameter in ("wind_coefficient", "slope_coefficient") and base["schema_version"] == 2:
+        for fc in c["fuel_classes"].values():
+            fc[parameter] = fc[parameter] * factor
+    elif parameter in ("fuel_moisture_fraction", "wind_coefficient", "slope_coefficient"):
         c[parameter] = base[parameter] * factor
     elif parameter == "burn_steps":
         for fc in c["fuel_classes"].values():
