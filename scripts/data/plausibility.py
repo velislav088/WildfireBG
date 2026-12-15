@@ -12,7 +12,8 @@ within three rows of the wind axis, whose burn probability is at least 0.5. The 
 nothing from the config but the file path, and changes nothing.
 
 A step has no calibrated duration (docs/model/spread-model.md). Metres per step are therefore not a
-speed. The script reports (a) the speed under the configured `time_step_s` and (b) the step duration
+speed. The script reports (a) the speed under the configured step duration (`time_step_s` in schema 1,
+`step_s_per_m` x 30 m in schema 2) and (b) the step duration
 each published rate would imply: if one duration does not fit all wind speeds, the model's speeds are
 not those of the published model.
 
@@ -95,6 +96,11 @@ def front_cells(engine: str, config: str, landscape: Path, wind: float, steps: i
     return int(hit.max()) + 1 if hit.size else None
 
 
+def step_s(config: dict) -> float:
+    """The duration of one step on the 30 m grid, as the engine computes it for the manifest."""
+    return config["step_s_per_m"] * CELL_M if config["schema_version"] == 2 else config["time_step_s"]
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--engine", required=True)
@@ -103,7 +109,7 @@ def main() -> int:
     args = parser.parse_args()
     args.engine = str(Path(args.engine).resolve())
     args.config = str(Path(args.config).resolve())
-    time_step_s = yaml.safe_load(Path(args.config).read_text())["time_step_s"]
+    time_step_s = step_s(yaml.safe_load(Path(args.config).read_text()))
     results = []
     with tempfile.TemporaryDirectory() as tmp:
         root = Path(tmp)

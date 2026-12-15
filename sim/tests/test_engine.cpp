@@ -110,7 +110,7 @@ TEST(StepRule, NonBurnableTargetNeverIgnites) {
 }
 
 TEST(Ensemble, IgnitionCellHasProbabilityOneAndRangeIsValid) {
-    const ModelConfig c = parse_config(support::read_file(WILDFIRE_REPO_CONFIG));
+    const ModelConfig c = parse_config(support::read_file(WILDFIRE_REPO_CONFIG_03));
     Landscape l = flat(32, 32);
     Request r = request(16, 16, 200, 50, 42);
     r.wind_speed_ms = 10.0;
@@ -183,7 +183,7 @@ fuel_classes:
 TEST(Ensemble, MembersAreIndependentOfEnsembleSize) {
     // Member k's stream depends only on (seed, k): the first 10 members of a 20-member run
     // burn the same cells as a 10-member run.
-    const ModelConfig c = parse_config(support::read_file(WILDFIRE_REPO_CONFIG));
+    const ModelConfig c = parse_config(support::read_file(WILDFIRE_REPO_CONFIG_03));
     const Landscape l = flat(24, 24);
     for (std::uint64_t k = 0; k < 10; ++k) {
         std::vector<std::uint8_t> a(24 * 24, 0), b(24 * 24, 0);
@@ -196,7 +196,7 @@ TEST(Ensemble, MembersAreIndependentOfEnsembleSize) {
 TEST(Ensemble, VisitOrderDoesNotChangeTheResult) {
     // ADR-0013: each draw depends only on (seed, member, step, source cell, neighbour), so
     // visiting burning cells in reverse order burns exactly the same cells.
-    const ModelConfig c = parse_config(support::read_file(WILDFIRE_REPO_CONFIG));
+    const ModelConfig c = parse_config(support::read_file(WILDFIRE_REPO_CONFIG_03));
     const support::LandscapeSpec spec = support::synthetic_landscape(96, 96);
     Landscape l = flat(96, 96, spec.fuel);
     for (std::size_t i = 0; i < l.elevation.size(); ++i) l.elevation[i] = spec.elevation[i];
@@ -259,9 +259,9 @@ TEST(Arrival, StochasticTwoCellConditionalMean) {
 
 namespace {
 
-// The repository config (0.3-provisional) written as schema 2: the same values, with its single
-// wind and slope coefficients in every class.
-const char* kRepoConfigAsSchemaTwo = R"(schema_version: 2
+// The 0.3-provisional config (config/spread_model-0.3.yaml) written as schema 2: the same values,
+// with its single wind and slope coefficients in every class.
+const char* kProvisionalConfigAsSchemaTwo = R"(schema_version: 2
 model_version: "test"
 time_basis: test
 step_s_per_m: 0.4
@@ -283,8 +283,8 @@ fuel_classes:
 
 TEST(Ensemble, SchemaTwoWithEqualCoefficientsMatchesSchemaOne) {
     // A wrong index into the per-class wind or slope table would change these counts.
-    const ModelConfig one = parse_config(support::read_file(WILDFIRE_REPO_CONFIG));
-    const ModelConfig two = parse_config(kRepoConfigAsSchemaTwo);
+    const ModelConfig one = parse_config(support::read_file(WILDFIRE_REPO_CONFIG_03));
+    const ModelConfig two = parse_config(kProvisionalConfigAsSchemaTwo);
     const support::LandscapeSpec spec = support::synthetic_landscape(96, 96);
     Landscape l = flat(96, 96, spec.fuel);
     for (std::size_t i = 0; i < l.elevation.size(); ++i) l.elevation[i] = spec.elevation[i];
@@ -384,7 +384,7 @@ TEST(Horizon, CertainSpreadCountsByStep) {
 
 TEST(Horizon, RunLengthEqualsBurnProbability) {
     // A horizon that covers every step counts every cell that burned, the ignition cell included.
-    const ModelConfig c = parse_config(support::read_file(WILDFIRE_REPO_CONFIG));
+    const ModelConfig c = parse_config(support::read_file(WILDFIRE_REPO_CONFIG_03));
     const support::LandscapeSpec spec = support::synthetic_landscape(64, 64);
     Landscape l = flat(64, 64, spec.fuel);
     for (std::size_t i = 0; i < l.elevation.size(); ++i) l.elevation[i] = spec.elevation[i];
@@ -535,7 +535,7 @@ Landscape hilly(int size) {
 }  // namespace
 
 TEST(WindSeries, OneEntryMatchesWind) {
-    const ModelConfig c = parse_config(support::read_file(WILDFIRE_REPO_CONFIG));
+    const ModelConfig c = parse_config(support::read_file(WILDFIRE_REPO_CONFIG_03));
     const Landscape l = hilly(64);
     Request wind = request(32, 32, 200, 50, 5);
     wind.wind_speed_ms = 6.0;
@@ -553,7 +553,7 @@ TEST(WindSeries, OneEntryMatchesWind) {
 
 TEST(WindSeries, TwoEntriesDifferFromEitherWind) {
     // East for the first 10 minutes (50 steps of 12 s), then west: a result of its own.
-    const ModelConfig c = parse_config(support::read_file(WILDFIRE_REPO_CONFIG));
+    const ModelConfig c = parse_config(support::read_file(WILDFIRE_REPO_CONFIG_03));
     const Landscape l = hilly(64);
     Request series = request(32, 32, 200, 50, 5);
     set_series(series, {entry(0, 8.0, 90.0), entry(10, 8.0, 270.0)}, 12.0);

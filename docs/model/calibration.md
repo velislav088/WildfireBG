@@ -6,7 +6,7 @@ by hand: rerun the script. The data is in `calibration-results.json`.
 ## Result
 
 Every class passes the bound on every grid run (30 m and 60 m). The config is
-`config/spread_model-0.4.yaml`.
+`config/spread_model.yaml`.
 
 | Class | Reference model | `burn_steps` | `base_ignition` | `wind_coefficient` | `slope_coefficient` | 30 m median / max | 60 m median / max | Pass |
 |---|---|---|---|---|---|---|---|---|

@@ -1,5 +1,9 @@
 # Plausibility check: simulated rate of spread against a published model (T-040)
 
+> **Model 0.3-provisional.** This page records model 0.3-provisional, now kept in
+> `config/spread_model-0.3.yaml`; rerun it with that file. The live model is 0.4-calibrated
+> (`config/spread_model.yaml`, [`calibration.md`](calibration.md)).
+
 Linear WIL-71. A rough answer to "is the model's speed of spread realistic?", not a validation. No
 parameter was changed. The numbers are in [`plausibility-results.json`](plausibility-results.json) and are
 reproduced with `scripts/data/plausibility.py` (command at the end).
@@ -98,7 +102,7 @@ any wind speed, as its low base probability and two-step burn suggest.
 ```
 cmake -S sim -B sim/build -DCMAKE_BUILD_TYPE=Release && cmake --build sim/build --config Release
 python scripts/data/plausibility.py --engine sim/build/Release/wildfire-sim.exe \
-    --config config/spread_model.yaml --out docs/model/plausibility-results.json
+    --config config/spread_model-0.3.yaml --out docs/model/plausibility-results.json
 ```
 
 32 engine runs (4 fuels × 4 wind speeds × 2 step counts). The original run took about three minutes

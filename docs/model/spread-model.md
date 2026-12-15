@@ -1,8 +1,10 @@
-# Spread model specification (model 0.3-provisional)
+# Spread model specification
 
-Status: **provisional and uncalibrated.** The parameters are in
-`config/spread_model.yaml`. This document specifies the model exactly so the CPU and CUDA
-engines implement the same thing and so judges can read it.
+Status: model **0.4-calibrated** (config schema 2), with its parameters in `config/spread_model.yaml`
+and its calibration in [`calibration.md`](calibration.md). Model 0.3-provisional (schema 1, provisional
+and uncalibrated) is kept in `config/spread_model-0.3.yaml` for the engine tests and the records made
+with it. This document specifies the model exactly so the CPU and CUDA engines implement the same
+thing and so judges can read it.
 
 ## Scope
 
@@ -45,8 +47,8 @@ Consequences of this order:
   in *b* − 1 steps. A class with `burn_steps` = 1 would burn out without spreading. The ignition
   cell follows the same rule. Tested by `StepRule.CountdownRunsBeforeSpread` in
   `sim/tests/test_engine.cpp`.
-- A step has no calibrated duration. `time_step_s` in `config/spread_model.yaml` (12 since model
-  0.3-provisional, ADR-0023) is an approximate scale: the median step that one published grass-fire
+- In a schema 1 config a step has no calibrated duration. `time_step_s` in
+  `config/spread_model-0.3.yaml` (12 since model 0.3-provisional, ADR-0023) is an approximate scale: the median step that one published grass-fire
   model implies at wind of 3 to 12 m/s, good to about a factor of two. `sim/src/config.cpp` reads and
   validates it (it must be > 0), but no spread formula uses it (a `wind_series` uses it only to find the
   step at which each entry starts), and the probabilities are not fitted to
@@ -60,8 +62,8 @@ Consequences of this order:
   `run_manifest.json`. For a request with one constant `wind`, no formula reads the step: it only
   converts steps to time. With a `wind_series`, the step decides at which step each entry starts,
   so a different step can change the rasters. The calibrated
-  schema 2 values come with model `0.4-calibrated` (A1, `calibration.md`); until then the
-  repository config stays schema 1.
+  schema 2 values are model `0.4-calibrated` (A1, `calibration.md`), the repository config since
+  15 December 2026.
 
 ## Ignition probability
 
@@ -173,14 +175,17 @@ unvalidated.
 ## Known limitations
 
 - Fuel moisture is one constant, not per cell or per time.
-- A step is not a calibrated unit of time (see "Step rule"). `time_step_s` (12 s, ADR-0023) is a rough
-  display scale from one grass model, not a calibration.
+- In schema 1 a step is not a calibrated unit of time (see "Step rule"). `time_step_s` (12 s, ADR-0023)
+  is a rough display scale from one grass model, not a calibration. In schema 2 the step holds only
+  inside the calibrated domain (wind 2 to 12 m/s, cells of 30 m and 60 m); outside it the manifest
+  says `outside_calibrated_domain: true`.
 - No terrain-driven wind, no spotting, no crown fire. Wind may change over time (a wind series), but
   it is the same in every cell. Fuel moisture has no time series.
 - Land cover is mapped to fuel classes by a simple table. The mapping is itself uncertain.
-- Parameters are not calibrated. Changing them changes the results. The config file is the
+- The 0.4 parameters are fitted to published spread-rate models (`calibration.md`), not to observed
+  fires. Changing them changes the results. The config file is the
   single place to change them.
-- The model has a sharp threshold. With the other parameters fixed, a fire on a uniform grass
+- Model 0.3-provisional has a sharp threshold. With the other parameters fixed, a fire on a uniform grass
   field dies out when `fuel_moisture_fraction` is about 0.2 or less and fills the whole 15 km
   grid when it is about 0.4 or more. Between 0.25 and 0.35 the footprint at 400 steps grows
   from under 1 km² to about 100 km². This is typical of spread models built on random
@@ -193,6 +198,7 @@ unvalidated.
 |---------------|--------|--------|
 | 0.1-provisional | Initial values. `fuel_moisture_fraction` 0.10. | Placeholders so the engine could run. |
 | 0.2-provisional | `fuel_moisture_fraction` 0.10 to 0.30. No other value changed. | The 0.10 value was a mistake: it was meant as a moisture content but acts as a multiplier, so it cut every ignition probability by 90 percent. Grass ignited at about 0.045 per neighbour per step and fires died within a few cells. |
+| 0.4-calibrated | Config schema 2: `step_s_per_m` 0.2, `fuel_moisture_fraction` 1.0, and per class a fitted `base_ignition`, `burn_steps`, `wind_coefficient` and `slope_coefficient`. | ADR-0029 A1: fitted to published spread rates per fuel class on 30 m and 60 m grids (`calibration.md`). |
 | 0.3-provisional | `time_step_s` 60 to 12. No other value changed; no formula reads it, so no result changes (both rasters of the reference run are byte-identical; `config_sha256` and the model version change in `run_manifest.json`). | ADR-0023: the median step that the grass model of Cheney et al. (1998) implies at wind of 3 to 12 m/s (`plausibility.md`). The old 60 s was four to six times off against it. |
 
 How 0.30 was chosen (8 November 2026, CPU engine, 512 × 512 synthetic landscape, 30 m cells,
