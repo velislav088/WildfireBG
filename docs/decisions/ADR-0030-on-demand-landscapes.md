@@ -112,7 +112,8 @@ would change every Kresna result and its pinned tests for that bias, so they are
   table does not map stops preparation.
 - **A build never opens a URL.** It reads only the pinned local sources.
 - **Limits:** an attempt is killed after 120 s; a build queued over 600 s fails with
-  `service_unavailable`. Build time is not measured; the implementing PR measures it on the
+  `service_unavailable`. The deadline holds exactly: an expired build is never claimed, and a
+  status read reports it failed, whatever a periodic sweep has done. Build time is not measured; the implementing PR measures it on the
   homelab and sets these values from it.
 - **Success is one transaction:** rasters, manifest and state `ready`, under one lease token.
 
@@ -216,8 +217,10 @@ ready in time fails under the existing queued deadline.
 - **Sources:** downloading per build puts the network in every click's path.
 - **Grid:** a square centred on the click shares nothing; tiles without overlap let a click land
   on an edge.
-- **Coordinates:** one national system (EPSG:7801 or 3035) removes the grid-north error but adds a
-  second kind of landscape next to Kresna's UTM.
+- **Coordinates:** one national system (EPSG:7801 or 3035) removes the UTM zone seam but not the
+  grid-north error: meridian convergence at Kresna is about -1.6° in EPSG:7801 and +9.3° in
+  EPSG:3035, against +1.4° in UTM 34N (computed with PROJ). It also adds a second kind of landscape
+  next to Kresna's UTM.
 - **Storage:** a shared directory does not reach the GPU worker or the laptop without a new sync;
   object storage adds a service and a credential (ADR-0019).
 - **Build every tile ahead (ADR-0027):** nothing works until the whole country is built, and a

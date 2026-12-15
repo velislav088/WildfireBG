@@ -47,7 +47,10 @@ the behaviour the ADR fixes does not.
   queue insert and checks `ready`. Eviction takes the exclusive lock and checks for no `queued` or
   `running` run. Run replays (ADR-0017) keep precedence over every landscape check.
 - Retention sweep (every 600 s): forget `landscapes.client_address` after
-  `WILDFIRE_CLIENT_ADDRESS_RETENTION_HOURS`, and fail stale queued builds.
+  `WILDFIRE_CLIENT_ADDRESS_RETENTION_HOURS`, and mark stale queued builds failed (housekeeping
+  only). The 600 s deadline itself is enforced where it matters: the builder's claim query excludes
+  builds queued more than 600 s ago, and `POST /v1/landscapes` and its status read answer such a
+  row as failed. A build queued just after a sweep therefore cannot wait 1,200 s or be claimed late.
 
 ## 3. Builder and workers
 
@@ -85,10 +88,13 @@ the behaviour the ADR fixes does not.
   `data/manifest.json`; a row in `docs/data/sources.md` and a line in `ATTRIBUTION.md`.
 - `scripts/data/select_prebuilt_areas.py`:
   1. Record the EFFIS Data License and FIRMS terms in `docs/data/sources.md` first.
-  2. For each tile with its centre in Bulgaria, sum the EFFIS burnt area in its square, 2012 to
-     2025, and count VIIRS S-NPP standard-quality detections on cells whose land cover maps to
-     grass, shrub or forest (cropland detections are mostly stubble burning; the project's rule).
-  3. Rank by burnt area, ties by detections. Take tiles greedily, skipping any whose centre is
+  2. For each tile with its centre in Bulgaria, count VIIRS S-NPP standard-quality detections on
+     cells whose land cover maps to grass, shrub or forest (cropland detections are mostly stubble
+     burning; the project's rule). Only if step 1 found that the EFFIS licence permits this use,
+     also sum the EFFIS burnt area in the tile's square, 2012 to 2025.
+  3. Rank by burnt area, ties by detections. **FIRMS-only fallback:** if the EFFIS licence does not
+     permit the use, EFFIS is not downloaded or read at all; rank by detections alone, ties by
+     tile id, and `docs/data/prebuilt-areas.md` says the ranking is FIRMS only. Take tiles greedily, skipping any whose centre is
      within 15.36 km of one taken or of Kresna's centre, until 8.
   4. Write `docs/data/prebuilt-areas.md` (id, name, centre, area, detections, years, source
      SHA-256 values). The accepted list goes in `data/landscapes/prebuilt.json`; checksums are
