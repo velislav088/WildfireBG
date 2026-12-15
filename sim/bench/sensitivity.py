@@ -18,7 +18,9 @@ burnable cells of the central 256 x 256 window.
 
 Swept parameters:
   fuel_moisture_fraction   multiplies every base_ignition, so it is the same as scaling all base
-                           probabilities together
+                           probabilities together. The engine accepts it only in [0, 1]; a variant
+                           above 1 (the live config has 1.0) scales every base_ignition by the factor
+                           instead, which gives the engine the same products
   wind_coefficient         in schema 2 (per fuel class), every class's coefficient together
   slope_coefficient        likewise
   burn_steps               all burnable classes, rounded to whole steps, at least 1
@@ -64,6 +66,10 @@ def variant(base: dict, parameter: str, factor: float) -> dict:
     if parameter in ("wind_coefficient", "slope_coefficient") and base["schema_version"] == 2:
         for fc in c["fuel_classes"].values():
             fc[parameter] = fc[parameter] * factor
+    elif parameter == "fuel_moisture_fraction" and base[parameter] * factor > 1.0:
+        # The engine only reads base_ignition x fuel_moisture_fraction (sim/src/precompute.hpp).
+        for fc in c["fuel_classes"].values():
+            fc["base_ignition"] = fc["base_ignition"] * factor
     elif parameter in ("fuel_moisture_fraction", "wind_coefficient", "slope_coefficient"):
         c[parameter] = base[parameter] * factor
     elif parameter == "burn_steps":
@@ -269,13 +275,19 @@ def main() -> None:
 
 
 def variant_value(base: dict, param: str, factor: float):
+    sig = lambda v: float(f"{v:.4g}")  # significant figures: schema 2 probabilities are as small as 1e-4
+    if param == "fuel_moisture_fraction":
+        return sig(base[param] * factor)  # the effective multiplier, also when applied to base_ignition
     c = variant(base, param, factor)
+    burnable = [fc for fc in c["fuel_classes"].values() if fc["base_ignition"] > 0]
     if param == "burn_steps":
-        return {fc["name"]: fc["burn_steps"] for fc in c["fuel_classes"].values() if fc["base_ignition"] > 0}
+        return {fc["name"]: fc["burn_steps"] for fc in burnable}
     if param.startswith("base_ignition:"):
         name = param.split(":", 1)[1]
-        return next(round(fc["base_ignition"], 4) for fc in c["fuel_classes"].values() if fc["name"] == name)
-    return round(c[param], 4)
+        return next(sig(fc["base_ignition"]) for fc in burnable if fc["name"] == name)
+    if c["schema_version"] == 2:
+        return {fc["name"]: sig(fc[param]) for fc in burnable}
+    return sig(c[param])
 
 
 if __name__ == "__main__":
