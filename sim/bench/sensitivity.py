@@ -6,7 +6,8 @@
       [--out-csv docs/model/sensitivity.csv] [--out-svg docs/model/sensitivity.svg] [--jobs 8]
 
 Each swept parameter is multiplied by a factor from 0.5 to 1.5 while every other value stays as in
-config/spread_model.yaml. The config file in the repository is never written: each variant goes to a
+the config given with --config (default config/spread_model-0.3.yaml, the model of the committed
+results). The config file in the repository is never written: each variant goes to a
 temporary copy. For each variant and each of five fixed ignition cells, the CPU reference engine runs
 an ensemble, and the script records the mean burned area per member:
 
@@ -218,7 +219,9 @@ def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--engine", help="path to the wildfire-sim executable (not needed with --figure-only)")
     ap.add_argument("--landscape", default=str(REPO / "data/synthetic/synthetic-01"))
-    ap.add_argument("--config", default=str(REPO / "config/spread_model.yaml"))
+    # The default outputs are the committed record of model 0.3 (docs/model/sensitivity.md), so the
+    # default config is 0.3 too. A sweep of the live model names its own --config and outputs.
+    ap.add_argument("--config", default=str(REPO / "config/spread_model-0.3.yaml"))
     ap.add_argument("--out-csv", default=str(REPO / "docs/model/sensitivity.csv"))
     ap.add_argument("--out-svg", default=str(REPO / "docs/model/sensitivity.svg"))
     ap.add_argument("--jobs", type=int, default=8)
