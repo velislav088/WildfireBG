@@ -37,7 +37,7 @@ class Cuda : public ::testing::Test {
    protected:
     void SetUp() override {
         if (!cuda_device_available(&device_)) GTEST_SKIP() << "no CUDA device";
-        config_ = parse_config(support::read_file(WILDFIRE_REPO_CONFIG));
+        config_ = parse_config(support::read_file(WILDFIRE_REPO_CONFIG_03));
     }
     std::string device_;
     ModelConfig config_;
@@ -194,7 +194,7 @@ TEST_F(Cuda, CliRunWritesCudaDeviceToTheManifest) {
     std::ostringstream o, e;
     const std::string fixtures = WILDFIRE_FIXTURES_DIR;
     const int code =
-        run_cli({"run", "--config", WILDFIRE_REPO_CONFIG, "--request", fixtures + "/request_small.json",
+        run_cli({"run", "--config", WILDFIRE_REPO_CONFIG_03, "--request", fixtures + "/request_small.json",
                  "--landscape", fixtures + "/landscape_small", "--out", out.string(), "--device", "cuda"},
                 o, e);
     ASSERT_EQ(code, 0) << o.str() << e.str();
@@ -437,7 +437,7 @@ TEST_F(Cuda, OneEntryWindSeriesGivesIdenticalRasters) {
         fs::create_directories(out);
         support::write_text(root / "request.json", request.dump());
         std::ostringstream o, e;
-        ASSERT_EQ(run_cli({"run", "--config", WILDFIRE_REPO_CONFIG, "--request", (root / "request.json").string(),
+        ASSERT_EQ(run_cli({"run", "--config", WILDFIRE_REPO_CONFIG_03, "--request", (root / "request.json").string(),
                            "--landscape", fixtures + "/landscape_small", "--out", out.string(), "--device", "cuda"},
                           o, e),
                   0)

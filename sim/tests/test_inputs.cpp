@@ -38,7 +38,7 @@ ExitCode request_code(const json& j, const Limits& limits = Limits{}) {
     }
 }
 
-std::string repo_config() { return support::read_file(WILDFIRE_REPO_CONFIG); }
+std::string provisional_config() { return support::read_file(WILDFIRE_REPO_CONFIG_03); }
 
 // Config schema 2 (ADR-0029): step per metre of cell, a wind coefficient per class, a domain.
 const char* kSchemaTwo = R"(schema_version: 2
@@ -171,8 +171,8 @@ TEST(Request, NotJsonIsInvalid) {
     }
 }
 
-TEST(Config, RepositoryConfigLoads) {
-    const ModelConfig c = parse_config(repo_config());
+TEST(Config, ProvisionalConfigLoads) {
+    const ModelConfig c = parse_config(provisional_config());
     EXPECT_EQ(c.model_version, "0.3-provisional");
     EXPECT_DOUBLE_EQ(c.max_ignition_probability, 0.95);
     EXPECT_DOUBLE_EQ(c.wind_coefficient, 0.07);
@@ -203,7 +203,7 @@ TEST(Config, CalibratedConfigLoads) {
 }
 
 TEST(Config, InvalidConfigsAreExitTwo) {
-    const std::string base = repo_config();
+    const std::string base = provisional_config();
     EXPECT_EQ(config_code(replace(base, "schema_version: 1", "schema_version: 3")), ExitCode::kInvalidRequest);
     EXPECT_EQ(config_code(replace(base, "neighborhood: moore8", "neighborhood: vonneumann")), ExitCode::kInvalidRequest);
     EXPECT_EQ(config_code(replace(base, "max_ignition_probability: 0.95", "max_ignition_probability: 1.5")), ExitCode::kInvalidRequest);
@@ -238,7 +238,7 @@ TEST(Config, SchemaTwoLoads) {
 }
 
 TEST(Config, SchemaOneFillsTheNewFields) {
-    const ModelConfig c = parse_config(repo_config());
+    const ModelConfig c = parse_config(provisional_config());
     EXPECT_EQ(c.schema_version, 1);
     for (int code : {0, 1, 2, 3, 4}) {
         EXPECT_DOUBLE_EQ(c.fuel_classes[code].wind_coefficient, 0.07) << code;

@@ -28,7 +28,7 @@ std::string run_once(const fs::path& root, const std::string& name, std::uint64_
     support::write_text(root / (name + ".json"), request.dump());
     std::ostringstream o, e;
     const int code =
-        run_cli({"run", "--config", WILDFIRE_REPO_CONFIG, "--request", (root / (name + ".json")).string(),
+        run_cli({"run", "--config", WILDFIRE_REPO_CONFIG_03, "--request", (root / (name + ".json")).string(),
                  "--landscape", (root / "landscape").string(), "--out", out.string()},
                 o, e);
     EXPECT_EQ(code, 0) << o.str() << e.str();
