@@ -529,6 +529,8 @@ def start(repository: Path) -> None:
                 "VITE_API_BASE_URL": api_url,
             }
         )
+        # A CPU run of the 1,000-step cap takes about 215 s (docs/runbook.md); .env may override.
+        env.setdefault("WILDFIRE_ENGINE_TIMEOUT_S", "240")
         run([str(python), "-m", "wildfirebg_api.queue"], "migrate")
         spawn(
             [

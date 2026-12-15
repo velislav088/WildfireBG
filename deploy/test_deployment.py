@@ -183,6 +183,10 @@ class SecurityConfigurationTests(unittest.TestCase):
         ):
             self.assertIn(line, self.compose)
 
+    def test_cpu_worker_timeout_covers_the_cpu_step_cap(self) -> None:
+        # 1,000 steps at 30 m/s take about 215 s on the CPU (docs/runbook.md).
+        self.assertIn("WILDFIRE_ENGINE_TIMEOUT_S: 240", self.compose)
+
 
 class DeploymentTests(unittest.TestCase):
     def test_api_proxy_routes_public_documentation(self) -> None:
