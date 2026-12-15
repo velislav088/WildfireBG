@@ -199,8 +199,9 @@ def test_real_cpu_engine_http_lifecycle(queue: Any, tmp_path: Path) -> None:
         assert client.get(f"/v1/runs/{run_id}").json()["state"] == "succeeded"
         result = client.get(f"/v1/runs/{run_id}/result").json()
         assert result["time_step_s"] == step
-        assert result["time_basis"] == "approximate-grass-12s"
-        assert result["outside_calibrated_domain"] is True
+        # The live model is 0.4-calibrated; 6 m/s on 30 m cells is inside its calibrated domain.
+        assert result["time_basis"] == "calibrated-0.4"
+        assert result["outside_calibrated_domain"] is False
         [horizon] = result["horizons"]
         assert horizon["minutes"] == minutes
         response = client.get(horizon["url"])
