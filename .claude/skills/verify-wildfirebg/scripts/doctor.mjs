@@ -42,14 +42,31 @@ process.exitCode = state && results.every(Boolean) ? 0 : 1;
 async function doctor(state) {
   check("state file", true, `web ${state.web_url}, api ${state.api_url}`);
 
-  for (const [label, record] of Object.entries(state.processes ?? {})) {
-    let alive = false;
-    try {
-      process.kill(record.pid, 0);
-      alive = true;
-    } catch {}
-    check(`process ${label}`, alive, `pid ${record.pid}`);
+  // The launcher's own status: every recorded process alive AND the same process (pid plus
+  // creation time), so a reused port or pid from another checkout does not pass.
+  const python = join(
+    repo,
+    process.platform === "win32"
+      ? "api/.venv/Scripts/python.exe"
+      : "api/.venv/bin/python",
+  );
+  let status = "";
+  let owned = false;
+  try {
+    status = execFileSync(
+      python,
+      [join(repo, "scripts/dev/local_stack.py"), "status"],
+      { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] },
+    ).trim();
+    owned = true;
+  } catch (error) {
+    status = String(error.stderr ?? error.message).trim();
   }
+  check(
+    `launcher status: all ${Object.keys(state.processes ?? {}).length} processes ours`,
+    owned,
+    status,
+  );
 
   try {
     const { status, body } = await getJson(`${state.api_url}/v1/health`);

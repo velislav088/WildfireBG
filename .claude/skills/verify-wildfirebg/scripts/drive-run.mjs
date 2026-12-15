@@ -43,12 +43,15 @@ const state = JSON.parse(
   readFileSync(join(repo, "runs/local-demo/state.json"), "utf8"),
 );
 const { web_url: web, api_url: api } = state;
-const locale = JSON.parse(
-  readFileSync(
-    join(repo, `web/src/i18n/locales/${args.locale}/common.json`),
-    "utf8",
-  ),
-);
+const readLocale = (name) =>
+  JSON.parse(
+    readFileSync(
+      join(repo, `web/src/i18n/locales/${args.locale}/${name}.json`),
+      "utf8",
+    ),
+  );
+const locale = readLocale("common");
+const timeLocale = readLocale("time").time;
 const stamp = new Date().toISOString().replace(/[:.]/g, "-");
 const out = resolve(
   repo,
@@ -69,23 +72,27 @@ const fail = (message) => {
 };
 
 const browser = await chromium.launch({ headless: !args.headed });
-const page = await browser.newPage({
-  locale: args.locale,
-  viewport: { width: 1280, height: 800 },
-});
-page.on("response", (r) => {
-  if (r.url().startsWith(api)) {
-    summary.requests.push({
-      method: r.request().method(),
-      url: r.url(),
-      status: r.status(),
-    });
-  }
-});
 const consoleErrors = [];
-page.on("console", (m) => m.type() === "error" && consoleErrors.push(m.text()));
+let page;
 
 try {
+  page = await browser.newPage({
+    locale: args.locale,
+    viewport: { width: 1280, height: 800 },
+  });
+  page.on("response", (r) => {
+    if (r.url().startsWith(api)) {
+      summary.requests.push({
+        method: r.request().method(),
+        url: r.url(),
+        status: r.status(),
+      });
+    }
+  });
+  page.on(
+    "console",
+    (m) => m.type() === "error" && consoleErrors.push(m.text()),
+  );
   await page.goto(`${web}/map`);
   const landscape = page.getByLabel(locale.controls.landscape);
   await landscape.waitFor();
@@ -126,16 +133,18 @@ try {
       .getByText(ignitionPrefix, { exact: false })
       .first()
       .textContent();
-    const posted = page.waitForResponse(
-      (r) => r.url() === `${api}/v1/runs` && r.request().method() === "POST",
-    );
-    await page.getByRole("button", { name: locale.controls.run }).click();
-    const response = await posted;
+    // Wait and click together, so a click that never lands cannot leave the wait unhandled.
+    const [response] = await Promise.all([
+      page.waitForResponse(
+        (r) => r.url() === `${api}/v1/runs` && r.request().method() === "POST",
+      ),
+      page.getByRole("button", { name: locale.controls.run }).click(),
+    ]);
     const body = await response.json();
     step("submitted", {
       ignition: ignition?.trim(),
       status: response.status(),
-      code: body.code,
+      code: body.error?.code,
     });
     if (response.ok()) {
       run = body;
@@ -159,10 +168,74 @@ try {
   step("result shown", { run: run.id });
   await page.screenshot({ path: join(out, "03-result.png") });
 
+  // The result's controls act on the picture: opacity reaches the image, and the time
+  // slider takes the fire back to its first step and returns to the full result.
+  const image = page.locator(".probability-image");
+  await page.getByRole("slider", { name: locale.overlay.opacity }).fill("0.25");
+  if ((await image.evaluate((el) => getComputedStyle(el).opacity)) !== "0.25") {
+    fail("the opacity slider did not change the overlay");
+  }
+  const slider = page.getByRole("slider", { name: timeLocale.slider });
+  const last = await slider.getAttribute("max");
+  // The overlay is a canvas: count its painted pixels, as web/e2e/time.e2e.ts does.
+  const painted = () =>
+    image.evaluate((canvas) => {
+      const { data } = canvas
+        .getContext("2d")
+        .getImageData(0, 0, canvas.width, canvas.height);
+      let count = 0;
+      for (let i = 3; i < data.length; i += 4) if (data[i] > 0) count++;
+      return count;
+    });
+  const settle = async (want) => {
+    const deadline = Date.now() + 10_000;
+    let value = await painted();
+    while (!want(value) && Date.now() < deadline) {
+      await page.waitForTimeout(200);
+      value = await painted();
+    }
+    return value;
+  };
+  const full = await painted();
+  await slider.fill("1");
+  const early = await settle((n) => n < full);
+  await page.screenshot({ path: join(out, "04-step-1.png") });
+  await slider.fill(last);
+  const back = await settle((n) => n === full);
+  if (!(full > 0 && early < full && back === full)) {
+    fail(
+      `time slider: painted ${full} at the end, ${early} at step 1, ${back} back`,
+    );
+  }
+  step("result controls", {
+    opacity: "0.25",
+    steps: Number(last),
+    painted: { full, step1: early },
+  });
+
   // Side effects: the API's record and the files the worker wrote.
   const record = await (await fetch(`${api}/v1/runs/${run.id}`)).json();
   writeFileSync(join(out, "run.json"), JSON.stringify(record, null, 2));
   if (record.state !== "succeeded") fail(`API reports state ${record.state}`);
+  // The stored request must be what the form was given, not a default.
+  const sent = record.request;
+  const expected = {
+    landscape_id: "synthetic-01",
+    speed_ms: Number(args.speed),
+    toward_deg: Number(args.toward),
+    horizon_min: Number(args.hours) * 60,
+  };
+  const stored = {
+    landscape_id: sent.landscape_id,
+    speed_ms: sent.wind?.speed_ms,
+    toward_deg: sent.wind?.toward_deg,
+    horizon_min: sent.horizon_min,
+  };
+  if (JSON.stringify(stored) !== JSON.stringify(expected)) {
+    fail(
+      `stored request ${JSON.stringify(stored)} is not the form's ${JSON.stringify(expected)}`,
+    );
+  }
   // Outputs live in PostgreSQL (ADR-0019); the run folder keeps only the engine log and request.
   const tif = await fetch(`${api}/v1/runs/${run.id}/burn_probability.tif`);
   const bytes = Buffer.from(await tif.arrayBuffer());
@@ -194,7 +267,7 @@ try {
   writeFileSync(join(out, "summary.json"), JSON.stringify(summary, null, 2));
   console.log(`PASS: run ${run.id}\nEvidence: ${out}`);
 } catch (error) {
-  await page.screenshot({ path: join(out, "failure.png") }).catch(() => {});
+  await page?.screenshot({ path: join(out, "failure.png") }).catch(() => {});
   summary.ok = false;
   summary.error = error instanceof Error ? error.message : String(error);
   summary.consoleErrors = consoleErrors;

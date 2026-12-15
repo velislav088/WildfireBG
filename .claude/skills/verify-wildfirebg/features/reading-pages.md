@@ -2,7 +2,8 @@
 
 Besides the map, the app has a home page and reading pages: a guide to the map, how the model
 works, method and validation, and the 2017 Kresna Gorge fire shown in 3D relief. Every page
-fits a 360 px phone, has a skip link, and links to the others without a full reload.
+fits a 360 px phone and links to the others without a full reload. The reading pages have a
+skip link from their shared frame; the home page and the not-found page do not.
 
 ## Sub-features
 

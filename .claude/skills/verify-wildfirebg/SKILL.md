@@ -82,11 +82,11 @@ Run it first, and whenever anything looks off. It is read-only.
 node .claude/skills/verify-wildfirebg/scripts/doctor.mjs
 ```
 
-It checks the state file, that each recorded process is alive, `/v1/health`
-(`status` and `database` ok), that the API's engine version matches the built binary,
-that `synthetic-01` is served, and that the web app answers. Exit 0 means it is worth
-driving. The launcher's own check is `demo.ps1 status`: it verifies process creation
-times and health.
+It checks the state file, then runs the launcher's own `status` check: every recorded
+process is alive and is the same process (PID and creation time), so a port or PID reused
+by another checkout after `stop -KeepData` does not pass. Then `/v1/health` (`status` and
+`database` ok), that the API's engine version matches the built binary, that
+`synthetic-01` is served, and that the web app answers. Exit 0 means it is worth driving.
 
 ## Drive
 
@@ -129,11 +129,13 @@ Each run writes to `runs/verify-evidence/<timestamp>-<journey>/`. `runs/` is ign
 git, and `demo.ps1 stop` removes only `runs/local-demo/`, so evidence survives cleanup.
 `drive-run.mjs` writes:
 
-- `01-map.png`, `02-submitted.png`, `03-result.png` (or `failure.png`): the action and
-  the resulting state.
+- `01-map.png`, `02-submitted.png`, `03-result.png`, `04-step-1.png` (or `failure.png`):
+  the action, the result, and the time slider at its first step.
 - `summary.json`: the steps, every API request with its status, browser console errors,
   and `ok`.
-- `run.json`: `GET /v1/runs/{id}` (state, request, device, durations).
+- `run.json`: `GET /v1/runs/{id}` (state, request, device, durations). The stored
+  request must equal what the form was given (landscape, wind speed and direction,
+  `horizon_min`), or the run fails.
 - `burn_probability.tif`: fetched from the API and checked as a real TIFF.
   Run outputs live in PostgreSQL (ADR-0019). The `runs/local-demo/outputs/<id>/`
   folder holds only the engine log and request.
@@ -145,8 +147,9 @@ Proof standards:
 - Capture the action and the resulting state, not only the last screen.
 - Check side effects next to what is visible: the API record, the stored raster, and
   the request the page actually sent (`summary.json` requests, `run.json` request).
-- No mocks. The only external system is the OpenStreetMap tile server, and the map
-  needs internet for base tiles. Simulations do not.
+- No mocks. Two external services are reached: the OpenStreetMap tile server for base
+  tiles, and `api.open-meteo.com` when the user presses "Use the current wind here".
+  Simulations need neither; `drive-run.mjs` types the wind instead.
 - A worktree is deleted with its evidence. Copy the folder out before you remove the
   worktree, and name its path in the PR or checkpoint.
 
