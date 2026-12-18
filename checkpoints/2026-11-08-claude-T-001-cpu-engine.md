@@ -78,8 +78,8 @@
 
 ## Notes for the next session
 
-- Work happens in the worktree `C:/Users/Gigabyte/Projects/WildfireBG-claude`. The main checkout
-  `C:/Users/Gigabyte/Projects/WildfireBG` belongs to Codex's branch; do not switch it.
+- Work happens in the worktree `$HOME/Projects/WildfireBG-claude`. The main checkout
+  `$HOME/Projects/WildfireBG` belongs to Codex's branch; do not switch it.
 - CMake 4.4.4 and Ninja were installed with winget (user scope). MSVC needs `vcvars64.bat`
   ("C:\Program Files\Microsoft Visual Studio\18\Community\VC\Auxiliary\Build\vcvars64.bat") before
   cmake in a plain shell.

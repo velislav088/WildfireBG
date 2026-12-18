@@ -71,7 +71,7 @@
 
 ## Notes for the next session
 
-- Worktree: `C:/Users/Gigabyte/Projects/WildfireBG-claude`. Do not switch the main checkout
+- Worktree: `$HOME/Projects/WildfireBG-claude`. Do not switch the main checkout
   (Codex's branch).
 - A Python with numpy and rasterio exists only in a scratch venv from this session. Python 3.14 is
   the system interpreter. Install numpy (Python 3.12+) to run the generator.

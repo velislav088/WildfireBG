@@ -61,7 +61,7 @@
 
 ## Notes for the next session
 
-- Checkout: C:/Users/Gigabyte/Projects/WildfireBG.
+- Checkout: $HOME/Projects/WildfireBG.
 - Use REST `gh api repos/velislav088/WildfireBG/pulls` for PR creation and REST for
   merges. GitHub CLI network commands need the approved execution permission.
 - T-006 is gated by T-001 and T-004; no real-engine overlay has been verified.

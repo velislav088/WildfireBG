@@ -243,3 +243,11 @@ and comment on the other.
   "the maintainer" in prose, and `<user>@homelab` or `$WILDFIRE_HOMELAB_SSH` in commands. CI runs
   `scripts/ci/check_private_data.py` on every pull request (WIL-149). The same applies to Linear
   issues and GitHub comments, which are public or synced.
+- Use `$HOME` in local paths. Keep street addresses, signatures, declarations, EXIF data that
+  identifies people, and generated PDF, DOCX and PPTX files out of Git. Check the visible text
+  in screenshots and slide previews as well as their metadata before publishing them.
+- Build the private NOIT submission outside the repository. Export the public sources with
+  `git archive HEAD`, then add the completed Appendix 1 PDF and signed declarations from a
+  separate private folder. Use `WILDFIRE_DOC_CONTACTS` to point the document builders at a local
+  contacts file. Check both participants' required fields in the finished PDF. Only the private
+  archive uploaded to edusoft may include those documents. Never upload it as a CI artifact.

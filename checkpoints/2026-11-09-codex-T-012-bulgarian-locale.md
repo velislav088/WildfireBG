@@ -9,7 +9,7 @@
 ## Done this session
 
 - Restored the takeover context from main at 1c9ccc7. No existing T-012 branch or PR.
-  Created `C:/Users/Gigabyte/Projects/WildfireBG-t012`; left other worktrees untouched.
+  Created `$HOME/Projects/WildfireBG-t012`; left other worktrees untouched.
 - WIL-37 set to In Progress, then In Review when #59 opened. Created its missing brief
   from the exact Linear requirements.
 - Added all 58 Bulgarian leaf keys, including the 10 stable API errors, known landscape

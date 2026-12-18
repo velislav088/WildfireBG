@@ -72,7 +72,7 @@
   This is artificial data at an arbitrary geographical location.
 - API development helper PID 33784 uses isolated PostgreSQL on 127.0.0.1:52307
   under api/.venv/prototype-postgres. Worker/API production code is used by the helper.
-- Web server is in C:/Users/Gigabyte/Projects/WildfireBG-web, with ignored .env.local
+- Web server is in $HOME/Projects/WildfireBG-web, with ignored .env.local
   selecting the real API. Runtime files and screenshots stay under ignored API .venv.
 - Normal reproducible API/worker commands and environment settings: api/README.md
   and api/.env.example. No runtime outputs or executables were committed.

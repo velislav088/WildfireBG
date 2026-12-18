@@ -70,6 +70,6 @@
 
 ## Notes for the next session
 
-- Worktree `C:/Users/Gigabyte/Projects/WildfireBG-claude`. CUDA build tree `sim/build-cuda`
+- Worktree `$HOME/Projects/WildfireBG-claude`. CUDA build tree `sim/build-cuda`
   (ignored). Configure with `-DPython3_EXECUTABLE=<python with numpy>`.
 - MSVC needs `vcvars64.bat` before cmake. On Windows, write files from Python with `encoding="utf-8"`.

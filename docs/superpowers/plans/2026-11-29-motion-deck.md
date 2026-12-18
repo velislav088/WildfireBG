@@ -115,7 +115,7 @@ All JavaScript files are classic scripts that attach to one global, `Deck` (`Dec
 - CLI: `python scripts/docs/bake_deck_data.py --engine <exe> --cuda-engine <exe> --landscape data/landscapes/kresna --out dist-docs/deck-data`
 
 - [ ] **Step 1: Set up.** Copy `elevation.tif` and `fuel.tif` from
-  `C:\Users\Gigabyte\Projects\WildfireBG-M07-demo\data\landscapes\kresna\` into
+  `$HOME\Projects\WildfireBG-M07-demo\data\landscapes\kresna\` into
   `data/landscapes/kresna/` (their SHA-256 match the tracked manifest). Create `.venv` and
   `pip install -r scripts/docs/requirements.txt`. Build a CUDA engine:
   `cmake -S sim -B sim/build-cuda -DWILDFIRE_ENABLE_CUDA=ON -DWILDFIRE_BUILD_TESTS=OFF` then

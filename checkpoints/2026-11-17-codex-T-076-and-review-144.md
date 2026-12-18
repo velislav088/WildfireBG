@@ -82,8 +82,8 @@
 
 ## Notes for the next session
 
-- T-076 worktree: `C:/Users/Gigabyte/Projects/WildfireBG-t076`.
-- Detached review worktree: `C:/Users/Gigabyte/Projects/wf-review-144`.
+- T-076 worktree: `$HOME/Projects/WildfireBG-t076`.
+- Detached review worktree: `$HOME/Projects/wf-review-144`.
 - The review worktree has ignored build/PDF artifacts and a junction to T-058's
   web dependencies used only for PDF generation. Do not recursively remove the
   dependency junction's target. No product source changed in that checkout.
