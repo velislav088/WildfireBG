@@ -55,7 +55,7 @@
 
 ## Notes for the next session
 
-- Worktree: `C:/Users/Gigabyte/Projects/WildfireBG-t021`; `npm.cmd`/`npx.cmd` avoid PowerShell script policy.
+- Worktree: `$HOME/Projects/WildfireBG-t021`; `npm.cmd`/`npx.cmd` avoid PowerShell script policy.
 - Browser suite uses port 4173 with HTTP mock responses and blank OpenStreetMap tiles. No real API/GPU/database is needed.
 - `role=application` is retained for the existing Leaflet keyboard interaction; map instructions explain navigation and Tab exits normally.
 

@@ -37,7 +37,7 @@
   required for unit tests. `ruff check scripts/dev` passes.
 - `bash -n scripts/dev/demo.sh` passes using Git Bash. Full Linux-stack execution
   was not verified; Linux shell/runner tests also run in the existing API CI job.
-- AC 1: cloned the branch into `C:/Users/Gigabyte/Projects/WildfireBG clean demo`,
+- AC 1: cloned the branch into `$HOME/Projects/WildfireBG clean demo`,
   including spaces in its path. Followed only the runbook: new venv, API dev
   dependencies, npm ci and CPU CMake build. With documented PG_BIN/alternate ports,
   `demo.ps1 start` started all four services and the browser loaded the application.

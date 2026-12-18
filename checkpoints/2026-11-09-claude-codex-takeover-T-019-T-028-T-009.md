@@ -70,7 +70,7 @@
 - Self-hosted runners (WIL-30) need runner v2.327.1 or later for the Node 24 actions now in use.
 - Codex's superseded local branch `feat/T-019-engine-device` and its untracked files
   (`api/T-019-PLAN.md`, a checkpoint, the moved T-017 brief) remain in
-  `C:/Users/Gigabyte/Projects/WildfireBG`, untouched. They can be deleted.
+  `$HOME/Projects/WildfireBG`, untouched. They can be deleted.
 
 ## Proposals outside scope
 
@@ -104,7 +104,7 @@ Done in Linear:
 
 - CUDA engine on Windows: `vcvars64.bat`, then `cmake -G Ninja ... -DWILDFIRE_ENABLE_CUDA=ON`. The
   Visual Studio 18 generator cannot enable CUDA. The worktree
-  `C:/Users/Gigabyte/Projects/WildfireBG-ci63` has both builds, `sim/build` (CPU) and
+  `$HOME/Projects/WildfireBG-ci63` has both builds, `sim/build` (CPU) and
   `sim/build-cuda`, plus the Kresna tile. Its `.env` is back to ports only; all stacks are stopped.
 - To get a fresh Dependabot rebase, comment `@dependabot rebase`. It ignored the comment on #6, so
   `gh pr update-branch --rebase` was used there.

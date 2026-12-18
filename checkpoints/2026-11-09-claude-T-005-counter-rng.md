@@ -57,4 +57,4 @@
 
 ## Notes for the next session
 
-- Worktree `C:/Users/Gigabyte/Projects/WildfireBG-claude`. MSVC needs `vcvars64.bat` before cmake.
+- Worktree `$HOME/Projects/WildfireBG-claude`. MSVC needs `vcvars64.bat` before cmake.

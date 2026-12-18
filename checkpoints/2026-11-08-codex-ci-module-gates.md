@@ -50,4 +50,4 @@
 ## Notes for the next session
 
 - Main API work stays in the separate WildfireBG checkout. CI repair worktree is
-  C:/Users/Gigabyte/Projects/WildfireBG-ci.
+  $HOME/Projects/WildfireBG-ci.

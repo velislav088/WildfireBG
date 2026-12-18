@@ -59,7 +59,7 @@
 ## Blockers and open questions
 
 - CUDA from the app: not possible on main. The adapter ignores `WILDFIRE_ENGINE_DEVICE` (WIL-29,
-  Codex, In Progress with uncommitted work in `C:/Users/Gigabyte/Projects/WildfireBG`, untouched)
+  Codex, In Progress with uncommitted work in `$HOME/Projects/WildfireBG`, untouched)
   and the runbook builds a CPU-only engine.
 - Old main runs queued under the previous workflow (42533848622, 42533737389, 42533218106,
   42532599897 and earlier) were left alone; GitHub drops them, or cancel them by hand.
@@ -97,8 +97,8 @@ Done directly in Linear (MCP connected):
 
 ## Notes for the next session
 
-- Worktree `C:/Users/Gigabyte/Projects/WildfireBG-ci63` has its own `api/.venv` (Python 3.14),
-  built engine and Kresna tile; clone `C:/Users/Gigabyte/Projects/WildfireBG-M07-demo` is the clean
+- Worktree `$HOME/Projects/WildfireBG-ci63` has its own `api/.venv` (Python 3.14),
+  built engine and Kresna tile; clone `$HOME/Projects/WildfireBG-M07-demo` is the clean
   runbook clone with its `.env`. Both stacks are stopped. The prototype on ports 8000/5173 belongs to
   other checkouts and was not touched.
 - Avoid naming maintainer issues in PR bodies: the GitHub integration moves them on merge.

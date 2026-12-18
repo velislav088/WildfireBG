@@ -38,7 +38,7 @@
 - `python scripts/docs/build_docx.py` builds the file (python-docx in `Projects/wf-docs-venv`, outside the
   repository; PyMuPDF is there too, for rendering pages).
 - No phone number or e-mail address is in the repository: `git grep` finds none. The real contacts are in
-  `C:\Users\Gigabyte\Projects\wildfirebg-contacts.local.json`, outside every worktree. They came from the
+  `$HOME\Projects\wildfirebg-contacts.local.json`, outside every worktree. They came from the
   maintainer's comment on WIL-119.
 - #144 on `main` (`e985b95`): all six jobs passed, including the GPU job on the laptop runner (run 44036240300).
 

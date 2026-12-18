@@ -25,7 +25,7 @@
 ## Tests and checks
 
 - API suite: 255 passed, 3 skipped before the role-test addition; the queue and worker-role files (41 tests) pass after it. ruff check and format clean.
-- Postgres 16 test binaries from `C:\Users\Gigabyte\tools\pg16x` (the `api/.venv` of the main checkout was empty).
+- Postgres 16 test binaries from `$HOME\tools\pg16x` (the `api/.venv` of the main checkout was empty).
 
 ## Blockers and open questions
 

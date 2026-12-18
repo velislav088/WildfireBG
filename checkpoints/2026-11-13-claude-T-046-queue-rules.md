@@ -110,7 +110,7 @@ T-045 was reviewed and merged by Codex before this started (#127), so this branc
 - To run the API tests from this worktree with the shared venv: `pip install -e api --no-deps
   --no-build-isolation` points the editable install at the worktree (the migrations are found
   through the package). It was repointed to `WildfireBG-t046` in this session.
-- `PG_BIN=C:/Users/Gigabyte/Projects/WildfireBG/api/.venv/postgres/pgsql/bin`, `--basetemp` in the
+- `PG_BIN=$HOME/Projects/WildfireBG/api/.venv/postgres/pgsql/bin`, `--basetemp` in the
   scratchpad.
 - The worktree has junctions for `api/.venv` and `web/node_modules`, and an ignored `.env`. Remove
   the worktree after the merge.

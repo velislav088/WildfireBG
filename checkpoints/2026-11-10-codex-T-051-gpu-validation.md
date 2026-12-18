@@ -31,7 +31,7 @@
 - Largest allowed 2048 x 2048 / 2000-member GPU run completes in **23 batches** with arrivals.
   Historical pre-arrival observation was 18; free memory affects this count.
 - Recovered only ignored Kresna elevation/fuel TIFFs from
-  `C:/Users/Gigabyte/Projects/WildfireBG-claude/data/landscapes/kresna`, verifying each against
+  `$HOME/Projects/WildfireBG-claude/data/landscapes/kresna`, verifying each against
   the tracked manifest before copying. Neither manifest nor tracked input changed.
 
 ## Decisions made or changed
@@ -48,14 +48,14 @@ Environment: Gigabyte A16, Ryzen 7 260 (single-threaded CPU reference), Windows 
 10.0.26300; NVIDIA RTX 5050 Laptop GPU, 8151 MiB, driver 621.14; CUDA toolkit 13.5.37;
 MSVC 19.51.36260.0 Release `/fp:precise`; CUDA `--fmad=false`, `sm_75` and `sm_120`.
 
-Commands from `C:/Users/Gigabyte/Projects/WildfireBG-pr-review`:
+Commands from `$HOME/Projects/WildfireBG-pr-review`:
 
 ```powershell
 ctest --test-dir sim/build-arrival-cuda --output-on-failure -V -j 1
 git archive --format=zip --output=sim/build-arrival-cuda/T051-old-source.zip 7ece3efbb9d972b700efd7e9b6c2b2bc70fe2a97
 Expand-Archive -LiteralPath sim/build-arrival-cuda/T051-old-source.zip -DestinationPath sim/build-arrival-old-source
 # Inside the VS x64 developer environment:
-cmake -S sim/build-arrival-old-source/sim -B sim/build-arrival-before-cuda -G Ninja -DCMAKE_BUILD_TYPE=Release -DWILDFIRE_ENABLE_CUDA=ON -DPython3_EXECUTABLE=C:/Users/Gigabyte/Projects/WildfireBG/api/.venv/Scripts/python.exe -DFETCHCONTENT_SOURCE_DIR_NLOHMANN_JSON=C:/Users/Gigabyte/Projects/WildfireBG-pr-review/sim/build-arrival-before/_deps/nlohmann_json-src -DFETCHCONTENT_SOURCE_DIR_YAML_CPP=C:/Users/Gigabyte/Projects/WildfireBG-pr-review/sim/build-arrival-before/_deps/yaml_cpp-src -DFETCHCONTENT_SOURCE_DIR_GOOGLETEST=C:/Users/Gigabyte/Projects/WildfireBG-pr-review/sim/build-arrival-before/_deps/googletest-src
+cmake -S sim/build-arrival-old-source/sim -B sim/build-arrival-before-cuda -G Ninja -DCMAKE_BUILD_TYPE=Release -DWILDFIRE_ENABLE_CUDA=ON -DPython3_EXECUTABLE=$HOME/Projects/WildfireBG/api/.venv/Scripts/python.exe -DFETCHCONTENT_SOURCE_DIR_NLOHMANN_JSON=$HOME/Projects/WildfireBG-pr-review/sim/build-arrival-before/_deps/nlohmann_json-src -DFETCHCONTENT_SOURCE_DIR_YAML_CPP=$HOME/Projects/WildfireBG-pr-review/sim/build-arrival-before/_deps/yaml_cpp-src -DFETCHCONTENT_SOURCE_DIR_GOOGLETEST=$HOME/Projects/WildfireBG-pr-review/sim/build-arrival-before/_deps/googletest-src
 cmake --build sim/build-arrival-before-cuda --parallel 8
 python sim/tests/compare_probability_baseline.py --old-engine sim/build-arrival-before-cuda/wildfire-sim.exe --new-engine sim/build-arrival-cuda/wildfire-sim.exe --device cuda
 python scripts/data/make_synthetic_landscape.py --seed 7 --size 512 --out sim/build-arrival-before-cuda/tests/synthetic-01
@@ -64,7 +64,7 @@ python sim/bench/run_benchmarks.py --build sim/build-arrival-cuda --out sim/buil
 git diff --check
 ```
 
-Python was `C:/Users/Gigabyte/Projects/WildfireBG/api/.venv/Scripts/python.exe`, with numpy
+Python was `$HOME/Projects/WildfireBG/api/.venv/Scripts/python.exe`, with numpy
 2.5.4 / rasterio 1.5.2. VS developer environment:
 `C:/Program Files/Microsoft Visual Studio/18/Community/Common7/Tools/VsDevCmd.bat -arch=x64`.
 The benchmark commands above were executed through the ignored `T051-log-bench.py` wrapper,
