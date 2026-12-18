@@ -33,6 +33,11 @@ describe('decoding', () => {
       [-1, 0, 40, 123.45].map((v) => Math.fround(v)),
     );
   });
+
+  it('reads a baked scale: 3 hours of 6 s steps fit at scale 10', () => {
+    expect(Array.from(decodeArrival(Uint16Array.from([0, 18001]), 10))).toEqual([-1, 1800]);
+    expect(Array.from(decodeArrival(Uint16Array.from([40001])))).toEqual([400]);
+  });
 });
 
 describe('the replay', () => {

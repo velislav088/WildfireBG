@@ -60,13 +60,18 @@ def encode_u8(a: np.ndarray) -> Image.Image:
     return Image.fromarray(np.clip(np.rint(a), 0, 255).astype(np.uint8))
 
 
-def bake(deck: Path, out: Path) -> dict:
+def bake(deck: Path, out: Path, arrival_scale: int = 100) -> dict:
     src = json.loads((deck / "meta.json").read_text(encoding="utf-8"))
     if (src["rows"], src["cols"]) != (SOURCE, SOURCE):
         raise SystemExit(f"expected a {SOURCE} x {SOURCE} grid, got {src['rows']} x {src['cols']}")
     elevation = reduce_mean(_read(deck / "elevation.f32", "<f4"))
     fuel = _read(deck / "fuel.u8", "u1")[::FACTOR, ::FACTOR]
     size = src["demo"]["size"]
+    # Arrival is stored as steps * scale + 1 in 16 bits: refuse a run that would wrap.
+    if src["demo"]["max_steps"] * arrival_scale + 1 > 65535:
+        raise SystemExit(
+            f"{src['demo']['max_steps']} steps at scale {arrival_scale} do not fit in 16 bits; use a smaller arrival_scale"
+        )
     probability = reduce_mean(_read(deck / "demo_counts.u16", "<u2")) / size
     arrival = reduce_arrival(_read(deck / "demo_arrival.f32", "<f4"))
 
@@ -78,7 +83,7 @@ def bake(deck: Path, out: Path) -> dict:
     # that burned at least once is never stored below 1.
     p8 = np.where(probability > 0, np.maximum(1, np.rint(probability * 255)), 0)
     encode_u8(p8).save(out / "probability.png", optimize=True)
-    encode_u16(np.where(arrival < 0, 0, arrival * 100 + 1)).save(out / "arrival.png", optimize=True)
+    encode_u16(np.where(arrival < 0, 0, arrival * arrival_scale + 1)).save(out / "arrival.png", optimize=True)
 
     scale = 1 / FACTOR
     meta = {
@@ -89,12 +94,16 @@ def bake(deck: Path, out: Path) -> dict:
         "bounds_utm": src["bounds_utm"],
         "crs": "EPSG:32634",
         "elevation": {"min": round(low, 1), "max": round(high, 1)},
-        "arrival": {"unit": "steps", "encoding": "value = steps * 100 + 1, 0 = never"},
+        "arrival": {
+            "unit": "steps",
+            "scale": arrival_scale,
+            "encoding": f"value = steps * {arrival_scale} + 1, 0 = never",
+        },
         "ignition": {k: v * scale for k, v in src["ignition"].items()},
         "wind": src["wind"],
         "demo": src["demo"],
-        "time_step_s": src["time_step_s"],
-        "model": src["model"],
+        # A schema 2 source states its step in demo.time_step_s and has no schema 1 model block.
+        **{k: src[k] for k in ("time_step_s", "model") if k in src},
         "fuel": src["fuel"],
         "burned_ha": {
             "p50": round(float((probability >= 0.5).sum()) * (src["cell_size_m"] * FACTOR) ** 2 / 1e4),
