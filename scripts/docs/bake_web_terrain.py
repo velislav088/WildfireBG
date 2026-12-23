@@ -1,6 +1,9 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Bake the 3D terrain of the web pages (T-088) from the deck's engine data.
 
+This file writes the 0.3 back-test run of /kresna. The home page's 0.4 demo has its own script,
+scripts/docs/bake_home_demo.py, which calls bake() with a smaller arrival scale.
+
 The web app has no elevation endpoint (docs/api.md, contract v1), so the 3D views read small static
 files baked here from the motion deck's data (scripts/docs/bake_deck_data.py: the Kresna tile and
 the demo run, row 247, column 262, 6 m/s toward 225 degrees, seed 42, 500 members, 400 steps). The
@@ -9,7 +12,7 @@ the demo run, row 247, column 262, 6 m/s toward 225 degrees, seed 42, 500 member
     height.png       16-bit (red high byte, green low byte), the mean elevation, scaled to meta.elevation [min, max]
     fuel.png         8-bit grey, the fuel class of the cell's top-left source cell
     probability.png  8-bit grey, the mean burn probability, 0..255 for 0..1
-    arrival.png      16-bit (red high byte, green low byte), the earliest mean arrival in steps times 100, 0 for never
+    arrival.png      16-bit (red high byte, green low byte), the earliest mean arrival in steps times the scale in meta.json (100 here), 0 for never
     meta.json        bounds, elevation range, ignition, wind, demo run, model, fuel, scar rings
 
     python scripts/docs/bake_web_terrain.py --deck-data dist-docs/deck-data \
@@ -87,7 +90,7 @@ def bake(deck: Path, out: Path, arrival_scale: int = 100) -> dict:
 
     scale = 1 / FACTOR
     meta = {
-        "source": "scripts/docs/bake_web_terrain.py from scripts/docs/bake_deck_data.py",
+        "source": src.get("source", "scripts/docs/bake_web_terrain.py from scripts/docs/bake_deck_data.py"),
         "rows": SIZE,
         "cols": SIZE,
         "cell_size_m": src["cell_size_m"] * FACTOR,

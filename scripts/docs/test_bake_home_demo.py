@@ -1,0 +1,96 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""Tests for bake_home_demo.py (WIL-199): the home page's demo run on the calibrated model."""
+
+import inspect
+import re
+import sys
+from pathlib import Path
+
+import numpy as np
+import pytest
+import yaml
+
+pytest.importorskip("PIL.Image")
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import bake_deck_data as deck  # noqa: E402
+import bake_home_demo as home  # noqa: E402
+
+ROOT = Path(__file__).resolve().parents[2]
+KRESNA = ROOT / "data/landscapes/kresna"
+ENGINE = ROOT / "sim/build/Release/wildfire-sim.exe"
+LIVE = yaml.safe_load((ROOT / "config/spread_model.yaml").read_text(encoding="utf-8"))
+
+needs_tile = pytest.mark.skipif(not (KRESNA / "fuel.tif").exists(), reason="Kresna tile absent")
+needs_engine = pytest.mark.skipif(not ENGINE.exists(), reason="CPU engine absent")
+
+
+def test_demo_request_is_schema2_1800_steps():
+    request = home.demo_request(30.0, LIVE)
+    assert request["schema_version"] == 2
+    assert request["max_steps"] == 1800
+    assert request["ignition"] == {"row": 110, "col": 305}
+    assert request["wind"] == {"speed_ms": 6.0, "toward_deg": 225.0}
+
+
+def test_demo_request_follows_the_cell_size():
+    assert home.demo_request(60.0, LIVE)["max_steps"] == 900
+
+
+@needs_tile
+def test_ignition_is_grass():
+    import rasterio
+
+    with rasterio.open(KRESNA / "fuel.tif") as f:
+        fuel = f.read(1)
+    assert fuel[home.DEMO["ignition"]["row"], home.DEMO["ignition"]["col"]] == 1
+
+
+def test_ramp_matches_web():
+    source = (ROOT / "web/src/map/colorRamp.ts").read_text(encoding="utf-8")
+    block = re.search(r"const stops = \[(.*?)\] as const", source, re.S).group(1)
+    stops = [tuple(int(v) for v in m) for m in re.findall(r"\[(\d+), (\d+), (\d+)\]", block)]
+    assert len(stops) == 5
+    assert [tuple(s) for s in home.RAMP] == stops
+
+
+def test_colours_follow_the_ramp_and_leave_unburnt_cells_clear():
+    rgba = home.colour(np.array([[0.0, 0.25, 0.125, 1.0]]))
+    assert rgba[0, 0, 3] == 0
+    assert rgba[0, 1].tolist() == [59, 82, 139, 255]
+    assert rgba[0, 2].tolist() == [64, 42, 112, 255]
+    assert rgba[0, 3].tolist() == [253, 231, 37, 255]
+
+
+@pytest.mark.parametrize("burned", [
+    {"p50": 19, "any": 400},      # a few cells: nothing to look at
+    {"p50": 2001, "any": 9000},   # the whole tile
+    {"p50": 300, "any": 300},     # no spread between members
+])
+def test_area_gate_refuses_a_misleading_demo(burned):
+    with pytest.raises(SystemExit, match=str(burned["p50"])):
+        home.require_area(burned)
+
+
+def test_area_gate_accepts_a_usable_demo():
+    home.require_area({"p50": 20, "any": 21})
+    home.require_area({"p50": 2000, "any": 4000})
+
+
+def test_bake_deck_data_default_config_is_0_3():
+    # The deck stays a record of model 0.3: threading a config through must not change its default.
+    assert deck.CONFIG.name == "spread_model-0.3.yaml"
+    for f in (deck._engine, deck.run_ensemble):
+        assert inspect.signature(f).parameters["config"].default == deck.CONFIG
+        assert inspect.signature(f).parameters["cli_max_steps"].default is None
+
+
+@needs_tile
+@needs_engine
+def test_the_live_engine_accepts_the_demo_request(tmp_path):
+    request = home.demo_request(30.0, LIVE)
+    counts, info = deck.run_ensemble(ENGINE, KRESNA, request, 42, 2, tmp_path,
+                                     config=home.CONFIG, cli_max_steps=request["max_steps"])
+    assert counts[110, 305] == 2  # the ignition burns in every member
+    assert info["time_step_s"] == 6
+    assert info["model_version"] == "0.4-calibrated"

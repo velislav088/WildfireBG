@@ -105,13 +105,16 @@ def _summary(stdout: str) -> dict:
     return {}
 
 
-def _engine(exe: Path, landscape: Path, request: dict, work: Path, device: str = "cpu") -> tuple:
+def _engine(exe: Path, landscape: Path, request: dict, work: Path, device: str = "cpu",
+            config: Path = CONFIG, cli_max_steps: int | None = None) -> tuple:
     run = Path(tempfile.mkdtemp(dir=work))
     (run / "request.json").write_text(json.dumps({"schema_version": 1, **request}), encoding="utf-8")
     out = run / "out"
     out.mkdir()
-    cmd = [str(exe), "run", "--config", str(CONFIG), "--request", str(run / "request.json"),
+    cmd = [str(exe), "run", "--config", str(config), "--request", str(run / "request.json"),
            "--landscape", str(landscape), "--out", str(out), "--device", device]
+    if cli_max_steps is not None:
+        cmd += ["--max-steps", str(cli_max_steps)]
     done = subprocess.run(cmd, capture_output=True, text=True)
     if done.returncode != 0:
         summary = _summary(done.stdout)
@@ -133,11 +136,12 @@ def run_member(exe: Path, landscape: Path, request: dict, seed: int, k: int, wor
 
 
 def run_ensemble(exe: Path, landscape: Path, request: dict, seed: int, size: int, work: Path,
-                 device: str = "cpu") -> tuple:
+                 device: str = "cpu", config: Path = CONFIG, cli_max_steps: int | None = None) -> tuple:
     req = {**request, "ensemble": {"size": size, "seed": seed}}
-    p, arrival, manifest = _engine(exe, landscape, req, work, device)
+    p, arrival, manifest = _engine(exe, landscape, req, work, device, config, cli_max_steps)
     info = {"arrival": arrival.astype(np.float32), "runtime_ms": manifest.get("runtime_ms"),
-            "device": manifest.get("device")}
+            "device": manifest.get("device"), "time_step_s": manifest.get("time_step_s"),
+            "model_version": manifest.get("model_version")}
     return counts_from_probability(p, size), info
 
 
