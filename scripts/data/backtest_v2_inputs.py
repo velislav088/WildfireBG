@@ -48,7 +48,7 @@ import numpy as np
 
 SCRIPT_VERSION = "1.0.0"
 REPO = Path(__file__).resolve().parents[2]
-BUFFER_M = 1000.0  # [proposed] in docs/model/backtest-v2-plan.md
+BUFFER_M = 1000.0  # docs/model/backtest-v2-plan.md, "Detections of this fire"
 TIME_STEP_S = 6  # step_s_per_m 0.2 x 30 m (ADR-0029 item 1)
 RUN_MIN = 48 * 60
 MAX_STEPS = RUN_MIN * 60 // TIME_STEP_S
