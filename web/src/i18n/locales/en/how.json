@@ -20,7 +20,7 @@
       "factors": {
         "fuel": {
           "name": "Fuel.",
-          "text": "Each fuel class has its own base chance. A cell burns for a set number of steps, more for heavier fuel, and then is burned out."
+          "text": "Each fuel class has its own base chance. A burning cell can set fire to its neighbours for a set number of steps, more for heavier fuel, and then is burned out."
         },
         "moisture": {
           "name": "Moisture.",
@@ -62,8 +62,8 @@
     },
     "cpu": {
       "title": "Why a processor version as well",
-      "text": "A fast parallel program full of random numbers is hard to check on its own. So the model was first written as a simple program for the processor, the reference. The graphics card version has to give the same map, cell for cell, and in every comparison so far it has.",
-      "backup": "The processor version also keeps the site working when no graphics card is online: it is slower, but the answer is the same."
+      "text": "A fast parallel program full of random numbers is hard to check on its own. So the model was first written as a simple program for the processor, the reference. The graphics card version is checked against it. With the earlier model {{model}} the maps were the same, cell for cell. With the calibrated model, a test allows the probability of a cell to differ by at most {{tolerance}}.",
+      "backup": "The processor version also keeps the site working when no graphics card is online: it is slower, but it computes the same model."
     },
     "flow": {
       "title": "From your click to the map",

@@ -9,11 +9,11 @@ import type { Worker } from '../api/types';
 /**
  * The measured like-for-like speed-up of the CUDA engine over one CPU thread on the RTX 5050 laptop
  * GPU: the same simulation on both (report section 4). The same values as `FACTS` in
- * src/home/content.ts; src/test/cluster-format.test.ts checks that they agree. They are copied,
+ * src/home/content.ts, with the model they were measured on; src/test/cluster-format.test.ts checks that they agree. They are copied,
  * not imported: a chunk shared by the home and cluster pages would add its name to the entry
  * script that the map loads (npm run check:budget).
  */
-export const MEASURED_SPEEDUP = { low: 9.8, high: 13.4 } as const;
+export const MEASURED_SPEEDUP = { low: 9.8, high: 13.4, model: '0.3' } as const;
 
 export type DeviceKind = 'cpu' | 'gpu' | 'unknown';
 

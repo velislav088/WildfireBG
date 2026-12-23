@@ -5,8 +5,8 @@
     "seconds": "{{value}} s",
     "summary": {
       "title": "In short",
-      "same": "The graphics card computes exactly the same maps as the simple processor version.",
-      "fast": "It does so {{low}} to {{high}} times faster than one processor thread.",
+      "same": "With the earlier model {{model}}, the graphics card computed exactly the same maps as the simple processor version.",
+      "fast": "It did so {{low}} to {{high}} times faster than one processor thread.",
       "kresna": "Compared with one real fire, the earlier model {{model}} matched poorly. The model is not validated.",
       "tests": "Every change is tested automatically before it is merged."
     },

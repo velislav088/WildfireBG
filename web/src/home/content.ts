@@ -13,6 +13,8 @@ export const FACTS = {
   /** CPU and CUDA runs compared, and the largest difference found (report section 4). */
   equivalenceRuns: 15,
   equivalenceDifference: 0,
+  /** What the CPU and CUDA test of the live model allows (docs/model/calibration.md). */
+  equivalenceTolerance: 0.01,
   /** The model behind the report's speed and Kresna numbers, before the calibration. A name. */
   earlierModel: '0.3',
   /** The comparison with the Kresna fire of 2017 (report section 6). */

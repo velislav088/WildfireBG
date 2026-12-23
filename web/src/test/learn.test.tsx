@@ -661,5 +661,8 @@ describe('which model a page describes (WIL-199)', () => {
   it('says the speed figures on the other pages are of the earlier model', () => {
     render(<HowItWorks />);
     expect(screen.getByText(/One engine benchmark.*model 0\.3/)).toBeInTheDocument();
+    expect(
+      screen.getByText(/With the earlier model 0\.3 the maps were the same.* at most 0\.01/),
+    ).toBeInTheDocument();
   });
 });

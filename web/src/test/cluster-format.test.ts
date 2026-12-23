@@ -11,7 +11,11 @@ import {
 import { FACTS } from '../home/content';
 
 it('quotes the same measured speed-up as the home page', () => {
-  expect(MEASURED_SPEEDUP).toEqual({ low: FACTS.speedupLow, high: FACTS.speedupHigh });
+  expect(MEASURED_SPEEDUP).toEqual({
+    low: FACTS.speedupLow,
+    high: FACTS.speedupHigh,
+    model: FACTS.earlierModel,
+  });
 });
 
 function worker(name: string, device: string | null, median: number | null): Worker {

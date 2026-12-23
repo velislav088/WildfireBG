@@ -93,6 +93,8 @@ export default function Home(): JSX.Element {
             {t('home.gpu.check', {
               runs: format(FACTS.equivalenceRuns),
               difference: format(FACTS.equivalenceDifference),
+              model: FACTS.earlierModel,
+              tolerance: format(FACTS.equivalenceTolerance, 2),
             })}
           </p>
         </section>

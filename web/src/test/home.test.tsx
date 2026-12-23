@@ -170,6 +170,26 @@ describe('the figure: the demo run of the live model (WIL-199)', () => {
     expect(relief.props!.layers.step).toBe(1800);
   });
 
+  it('follows another step length when the bake states one', () => {
+    reduceMotion();
+    show({ ...meta.demo, time_step_s: 4 });
+    expect(formatMoment(1800, 1800, 4)).toContain('≈ 2 h');
+    expect(screen.getByText(formatMoment(1800, 1800, 4))).toBeInTheDocument();
+  });
+
+  it('names the earlier model for the equal maps, and the tolerance of the live one', async () => {
+    render(<Home />);
+    expect(
+      screen.getByText(/in 15 test runs of the earlier model 0\.3 .* at most 0\.01/),
+    ).toBeInTheDocument();
+    await act(async () => {
+      await i18n.changeLanguage('bg');
+    });
+    expect(
+      screen.getByText(/в 15 тестови изпълнения с по-ранния модел 0\.3 .* най-много 0,01/),
+    ).toBeInTheDocument();
+  });
+
   it('shows steps only when the bake states no step length', () => {
     reduceMotion();
     show({ ...meta.demo, time_step_s: undefined });

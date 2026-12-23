@@ -34,7 +34,7 @@
       "title": "Processor and graphics card",
       "caption": "A fair speed comparison needs simulations of the same size on each machine. The server does not yet say how large each machine's simulations were, and a short simulation takes a fraction of the time of a long one, so the times above are not ranked against each other.",
       "notComparable": "Not enough comparable simulations yet",
-      "measured": "Measured with the same simulation on both: on an RTX 5050 laptop GPU the engine ran {{low}} to {{high}} times faster than one CPU thread."
+      "measured": "Measured with the same simulation on both: on an RTX 5050 laptop GPU the engine ran {{low}} to {{high}} times faster than one CPU thread (with the earlier model {{model}})."
     },
     "status": {
       "loading": "Loading the cluster…",
