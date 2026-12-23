@@ -1,0 +1,48 @@
+# Checkpoint: 2026-12-24, claude, the site and documents show model 0.4
+
+- **Agent:** claude
+- **Branch(es):** `feat/WIL-199-site-shows-0.4`
+
+## Done this session
+
+- The home page replays a new 0.4 run: grass at row 148, column 346, 6 m/s toward 225 degrees, 3 hours.
+- The reading pages describe the calibrated model, in English and Bulgarian.
+- The Kresna page, the speed and CPU/GPU results, the deck and the Bulgarian documents are labelled as
+  records of model 0.3.
+- The real-app skill has a new script, `drive-pages.mjs`, and its `--hours 2` example is corrected.
+
+## Decisions made or changed
+
+- The maintainer moved the demo's ignition from row 110, column 305 to row 148, column 346. The first
+  point gave 18 ha at a probability of at least 50 %, under the 20 ha gate, and was the same for four seeds.
+
+## Contracts touched
+
+- None.
+
+## Tests and checks
+
+- 275 web tests, 145 mocked browser tests, the scripts and deck tests pass.
+- Real app, English and Bulgarian: a 1 hour run (600 steps of 6 s, `calibrated-0.4`) and the pages at 360 px.
+
+## Blockers and open questions
+
+- The maintainer approves the Bulgarian sentences before the merge.
+- The 0.4 model has not been compared with the 2017 fire. When the second back-test is published, the home
+  page's sentence "has not yet been tested against the fire" and `/kresna` must change.
+
+## Proposals outside scope
+
+- The speed-up of 9.8 to 13.4 times was measured on model 0.3. It has not been measured on 0.4.
+
+## Next three actions
+
+1. [maintainer] [WIL-199] Approve or correct the Bulgarian sentences in the pull request.
+2. [claude] [WIL-199] Merge, then run the real-app check on the merged commit.
+3. [claude] [WIL-185] Write the ADR for serving a landscape's elevation.
+
+## Notes for the next session
+
+- `python scripts/docs/bake_home_demo.py` rebuilds the demo in a few seconds and stops if its area is
+  outside 20 to 2,000 ha. It needs the Kresna rasters in `data/landscapes/kresna/`.
+- With those rasters present, the local demo also serves the Kresna tile.
