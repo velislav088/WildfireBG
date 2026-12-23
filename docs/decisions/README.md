@@ -37,6 +37,7 @@ Format: Status, Context, Decision, Consequences, Alternatives considered.
 | [0025](ADR-0025-public-cluster-telemetry.md) | Public cluster telemetry | Accepted |
 | [0028](ADR-0028-request-limits-and-client-keying.md) | Request limits, a queue cap and the client key | Accepted |
 | [0029](ADR-0029-real-time-and-wind-series.md) | Real time per step, and wind that changes over time | Accepted, amended twice (11 Dec 2026) |
+| [0030](ADR-0030-on-demand-landscapes.md) | Landscapes on demand anywhere in Bulgaria, with pre-built high-risk areas | Accepted |
 
 ## Numbers and status lines
 
