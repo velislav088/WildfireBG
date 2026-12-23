@@ -1,5 +1,9 @@
 # Kresna Gorge 2017: comparison with the observed burned area (T-011b)
 
+> **Model 0.3-provisional.** This page records model 0.3-provisional, now kept in
+> `config/spread_model-0.3.yaml`; rerun it with that file. The live model is 0.4-calibrated
+> (`config/spread_model.yaml`, [`calibration.md`](calibration.md)).
+
 Linear WIL-45. This page has two parts. **Part 1, the plan,** was committed before any comparison
 run, so the settings cannot be tuned to the result. **Part 2, the results,** is added afterwards.
 
@@ -152,7 +156,7 @@ python scripts/data/make_kresna_perimeter.py --out data/raw/kresna_2017_dnbr.geo
 python scripts/data/rasterize_perimeter.py --perimeter data/raw/kresna_2017_dnbr.geojson \
     --landscape data/landscapes/kresna --out data/landscapes/kresna/observed_burned_2017.tif
 # for each row of the plan: write request.json (ignition row 247, col 262; ensemble 500, seed 42)
-wildfire-sim run --config config/spread_model.yaml --request request.json \
+wildfire-sim run --config config/spread_model-0.3.yaml --request request.json \
     --landscape data/landscapes/kresna --out <empty dir> --device cpu
 python scripts/data/compare_burned_area.py --observed data/landscapes/kresna/observed_burned_2017.tif \
     --run primary=<dir> --run steps100=<dir> ...

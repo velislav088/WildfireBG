@@ -29,7 +29,8 @@ ROOT = Path(__file__).resolve().parents[2]
 CONTACTS = Path(os.environ.get("WILDFIRE_DOC_CONTACTS") or ROOT / "docs/report/bg/contacts.local.json")
 DOCUMENT_SUFFIXES = {".pdf", ".docx", ".pptx"}
 
-PROFILE = re.compile(r"(?i)\b[A-Z]:[/\\]+Users[/\\]+[\w-]+[/\\]+")
+# Windows, Git Bash and WSL forms. A placeholder such as <name> or %USERNAME% does not match.
+PROFILE = re.compile(r"(?i)(?:\b[A-Z]:|(?<![\w.])(?:/mnt)?/[A-Z])[/\\]+Users[/\\]+\w")
 PHONE = re.compile(r"(?<![\d.+])(?:\+359|00359|0)[\s-]?\(?8[789]\)?(?:[\s-]?\d){7}(?!\d|\.\d)")
 TEN_DIGITS = re.compile(r"(?<![\d.])\d{10}(?!\d|\.\d)")
 EMAIL = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}")

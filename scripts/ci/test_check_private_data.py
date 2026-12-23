@@ -29,9 +29,11 @@ class PrivateDataTest(unittest.TestCase):
     def test_sentence_end_and_profile_paths(self):
         self.assertEqual(self.kinds("08" "88123456."), ["phone number"])
         self.assertEqual(self.kinds("7501" "010010."), ["ЕГН-like number"])
-        for path in ("C:/Users/" "fixture/file", "D:\\Users\\" "fixture\\file"):
-            self.assertEqual(self.kinds(path), ["Windows profile path"])
-        self.assertEqual(self.kinds("$HOME/Projects"), [])
+        for path in ("C:/Users/" "fixture/file", "D:\\Users\\" "fixture\\file", "/c/Users/" "fixture/file",
+                     "/mnt/c/Users/" "fixture", "C:\\Users\\" "First Last\\file", "C:\\Users\\" "first.last"):
+            self.assertEqual(self.kinds(path), ["Windows profile path"], path)
+        for path in ("$HOME/Projects", "C:\\Users\\<name>\\file", "C:\\Users\\%USERNAME%", "/api/Users/list"):
+            self.assertEqual(self.kinds(path), [], path)
 
     def test_egn_checksum(self):
         self.assertTrue(check.egn_valid("7501" "010010"))

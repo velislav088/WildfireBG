@@ -97,6 +97,8 @@ services:
       WILDFIRE_WORKER_NAME: host-cpu
       WILDFIRE_WORKER_PUBLIC_NAME: Homelab CPU
       WILDFIRE_WORKER_CLAIM_DELAY_S: 3
+      # A CPU run of the 1,000-step cap at 30 m/s takes about 215 s (docs/runbook.md).
+      WILDFIRE_ENGINE_TIMEOUT_S: 240
       WILDFIRE_LEASE_SECONDS: 45
       WILDFIRE_MAX_ATTEMPTS: 3
     command: [python, -m, wildfirebg_api.worker]

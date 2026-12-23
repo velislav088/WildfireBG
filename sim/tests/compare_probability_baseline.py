@@ -4,6 +4,7 @@
 
 Build the old binary from the accepted contract commit (before engine implementation).
 Never rebuild that tree from the new source. CUDA replay requires a visible device.
+Both binaries run config/spread_model-0.3.yaml: the old one reads only schema 1.
 """
 
 import argparse
@@ -26,7 +27,7 @@ def main():
         for name, engine in (("old", args.old_engine), ("new", args.new_engine)):
             out = Path(root) / name
             out.mkdir()
-            subprocess.run([str(engine.resolve()), "run", "--config", str(repo / "config/spread_model.yaml"),
+            subprocess.run([str(engine.resolve()), "run", "--config", str(repo / "config/spread_model-0.3.yaml"),
                             "--request", str(repo / "sim/tests/fixtures/request_small.json"),
                             "--landscape", str(repo / "sim/tests/fixtures/landscape_small"),
                             "--out", str(out), "--device", args.device], check=True, capture_output=True, timeout=1800)

@@ -10,7 +10,9 @@ only. It:
   2. times the full CLI pipeline with wildfire-bench: 512 x 512 cells, 500 members, 400 steps, median
      of 5 runs, CPU engine (one thread) and CUDA engine, wind 6 and 0 m/s, on the generated
      landscape and on synthetic-01 (when the build tree has it, from the gpu CTest fixture);
-  3. runs the five equivalence scenarios (Cuda.Scenario*) and reports the maximum difference of each;
+  3. runs the equivalence scenarios (Cuda.Scenario*, on model 0.3 in config/spread_model-0.3.yaml)
+     and the live model's equivalence test (Cuda.CalibratedConfigMatchesCpu, synthetic-01, wind 0
+     and 6 m/s), and reports the maximum difference of each;
   4. prints markdown tables (or writes them to --out) in the layout of docs/model/benchmarks.md.
 """
 
@@ -29,6 +31,9 @@ EXE = ".exe" if sys.platform == "win32" else ""
 MEDIAN = re.compile(r"median of \d+: ([0-9.eE+-]+) s")
 SCENARIO = re.compile(r"\[scenario\] (.+?): max \|p_cpu - p_gpu\| = ([0-9.]+) over seeds ([0-9 ]+), "
                       r"cells differing = (\d+), burned = (\d+)")
+EQUIVALENCE = re.compile(r"\[equivalence\] (.+?) wind=(\d+) seed=(\d+): max \|p_cpu - p_gpu\| = ([0-9.]+), "
+                         r"cells differing = (\d+) of (\d+) burned")
+EQUIVALENCE_TESTS = "Cuda.Scenario*:Cuda.CalibratedConfigMatchesCpu"
 
 
 def run(cmd: list[str], timeout: int = 3600) -> str:
@@ -112,9 +117,18 @@ def bench(build: Path, device: str, wind: float, landscape: Path | None, runs: i
 
 def scenarios(build: Path) -> list[tuple[str, str, str, str, str]]:
     exe = build / "tests" / f"wildfire_gpu_tests{EXE}"
-    out = run([str(exe), "--gtest_filter=Cuda.Scenario*"])
-    rows = SCENARIO.findall(out)
-    skipped = dict.fromkeys(re.findall(r"\[  SKIPPED \] (Cuda\.Scenario\w+)", out))  # gtest prints each skip twice
+    out = run([str(exe), f"--gtest_filter={EQUIVALENCE_TESTS}"])
+    rows = [(f"{name} (model 0.3)", diff, seeds, differing, burned)
+            for name, diff, seeds, differing, burned in SCENARIO.findall(out)]
+    # The live model's test prints one line per wind and seed; fold the seeds of each wind into a row.
+    live: dict[str, list[tuple[str, float, int, int]]] = {}
+    for name, wind, seed, diff, differing, burned in EQUIVALENCE.findall(out):
+        live.setdefault(f"{name}, wind {wind} m/s", []).append((seed, float(diff), int(differing), int(burned)))
+    for name, runs in live.items():
+        rows.append((name, f"{max(r[1] for r in runs):.6f}", " ".join(r[0] for r in runs),
+                     str(max(r[2] for r in runs)), str(max(r[3] for r in runs))))
+    # gtest prints each skip twice
+    skipped = dict.fromkeys(re.findall(r"\[  SKIPPED \] (Cuda\.(?:Scenario\w+|CalibratedConfigMatchesCpu))", out))
     return rows + [(name, "skipped", "", "", "") for name in skipped]
 
 

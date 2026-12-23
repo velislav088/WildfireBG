@@ -77,20 +77,21 @@ minutes; the durable record is still the pull request and Linear comments.
 
 ### Model routing
 
-From the maintainer's table of 2 December 2026. The driver picks the model for each subagent or
-Codex run; a task between two rows says which row it used.
+From the maintainer's table of 2 December 2026; Opus and Sonnet moved to 5.6 on 24 December 2026.
+The driver picks the model for each subagent or Codex run; a task between two rows says which row
+it used.
 
 | Task | Model and effort |
 |------|------------------|
-| Plan a feature | Opus 5.5, high |
-| Build a feature | Sonnet 5.5, medium |
-| Frontend UI | Opus 5.5, medium |
-| Auth and payments | Opus 5.5, xhigh |
+| Plan a feature | Opus 5.6, high |
+| Build a feature | Sonnet 5.6, medium |
+| Frontend UI | Opus 5.6, medium |
+| Auth and payments | Opus 5.6, xhigh |
 | Search the codebase | Haiku 5.5 or GPT-6 Luna, low |
 | Renames and boilerplate | Haiku 5.5 or GPT-6 Luna, low |
-| Write tests | Sonnet 5.5 or GPT-6.2 Sol, low |
-| Nasty bug | Opus 5.5, xhigh, only when really stuck |
-| Security audit | Opus 5.5, xhigh |
+| Write tests | Sonnet 5.6 or GPT-6.2 Sol, low |
+| Nasty bug | Opus 5.6, xhigh, only when really stuck |
+| Security audit | Opus 5.6, xhigh |
 | Code review | GPT-6.2 Sol, xhigh (the Codex CLI) |
 
 ### Merging from 9 December 2026

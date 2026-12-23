@@ -657,8 +657,13 @@ def report_markdown(results: dict) -> str:
                   "was written.", ""]
     else:
         grids = sorted({f"{r['cell_m']:g} m" for r in results["points"]}, key=lambda g: float(g.split()[0]))
-        lines += [f"Every class passes the bound on every grid run ({' and '.join(grids)}). The config is",
-                  "`config/spread_model-0.4.yaml`.", ""]
+        if results.get("partial"):
+            names = ", ".join(fire_targets.REFERENCES[int(c)].name for c in sorted(int(c) for c in results["fits"]))
+            lines += [f"Every calibrated class passes the bound on every grid run ({' and '.join(grids)}). This run",
+                      f"calibrated only {names}, so no config was written.", ""]
+        else:
+            lines += [f"Every class passes the bound on every grid run ({' and '.join(grids)}). The config is",
+                      "`config/spread_model.yaml`.", ""]
     header = ("| Class | Reference model | `burn_steps` | `base_ignition` | `wind_coefficient` | `slope_coefficient` "
               "| 30 m median / max | 60 m median / max | Pass |")
     lines += [header, "|---|---|---|---|---|---|---|---|---|"]
@@ -810,7 +815,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--work", required=True)
     ap.add_argument("--landscape", action="append", default=[])
     ap.add_argument("--classes", default="1,2,3,4")
-    ap.add_argument("--out-config", default="config/spread_model-0.4.yaml")
+    ap.add_argument("--out-config", default="config/spread_model.yaml")
     ap.add_argument("--out-doc", default="docs/model/calibration.md")
     ap.add_argument("--out-json", default="docs/model/calibration-results.json")
     ap.add_argument("--quick", action="store_true", help="reduced sweep for testing the script")
@@ -845,8 +850,11 @@ def main(argv: list[str] | None = None) -> int:
             sp = row.pop("speed_after_cells_per_step")
             row["speed_after_m_per_min"] = None if sp is None else round(sp * 60.0 / STEP_S_PER_M, 4)
             boundaries.append(row)
+    # A config without every class would make landscapes holding the others fail to load
+    # (sim/src/landscape.cpp), so only a run over all classes writes one.
+    partial = sorted(codes) != sorted(fire_targets.REFERENCES)
     results = {
-        "quick": a.quick, "members": MEMBERS, "seeds": {"table": TABLE_SEED, "verify": VERIFY_SEED},
+        "quick": a.quick, "partial": partial, "members": MEMBERS, "seeds": {"table": TABLE_SEED, "verify": VERIFY_SEED},
         "objective": f"sum of |log error|^{FIT_POWER}", "unfitted": unfitted, "ladder_log": log,
         "fits": {c: {"burn_steps": f["burn_steps"], "floor": log[c]["floor"], "base": f["base"], "wc": f["wc"],
                      "sc": f["sc"], "on_bound": fit_bounds(f["wc"], f["sc"]),
@@ -858,7 +866,7 @@ def main(argv: list[str] | None = None) -> int:
     ok = not unfitted and all(v["passes"] for v in verdicts.values())
     Path(a.out_json).write_text(json.dumps(results, indent=1, default=str) + "\n", encoding="utf-8", newline="\n")
     Path(a.out_doc).write_text(report_markdown(results), encoding="utf-8", newline="\n")
-    if ok and not a.quick:
+    if ok and not a.quick and not partial:
         Path(a.out_config).write_text(config, encoding="utf-8", newline="\n")
     return 0 if ok else 3
 

@@ -41,9 +41,10 @@ Open the printed web address. Stop with `./scripts/dev/demo.ps1 stop`.
 | Landscape | Kresna Gorge |
 | Ignition | Forest near the tile centre, 41.80225 N, 23.15231 E (fuel class 3) |
 | Wind | 6 m/s toward 225° (the default) |
-| Ensemble | 500 members, 400 steps (the Standard length; Short is 100 and Long 1000) |
+| Ensemble | 500 members, the default simulated time of 1 h (600 steps on this 30 m tile) |
 
-**Expected result (recorded, run `run_735b542547d9461e977e184c955af621`):** a 512 × 512 overlay
+**Expected result (recorded with 400 steps under an earlier model, run
+`run_735b542547d9461e977e184c955af621`):** a 512 × 512 overlay
 renders in about 8.5 s on the CPU and about 4.4 s on the GPU. Probability is highest at the
 ignition and falls off with distance. The east edge of the high-probability area follows the
 Struma valley, where land cover is mostly non-forest. See the "Known limit" note in
@@ -82,36 +83,39 @@ below 30 m/s, the API limit.
 
 **Question it answers:** how far the fire gets in a shorter or longer time.
 
-In the app, choose the **Simulation length** under the wind fields: Short (100 steps), Standard
-(400 steps, the default) or Long (1000 steps). Run the same ignition and wind three times, once for
-each length, and compare how far the overlay reaches. The summary under the result shows the steps
-used. Lengths are counted in steps. A step has no calibrated duration; from T-053 the app also shows an
-approximate time next to the step (12 s per step, ADR-0023), never alone and never as a forecast. Long takes noticeably longer on the CPU (about 50 s), so run it
-on a GPU worker during the demo or show it from a screenshot.
+In the app, set the **Simulated time** under the wind fields, in hours and minutes (ADR-0029). The
+default is 1 h. With model 0.4-calibrated a step lasts 0.2 s per metre of cell, so 6 s on the 30 m
+Kresna tile, and 1 h is 600 steps; the note under the fields gives the step count for the chosen
+time. Run the same ignition and wind three times, for example for 30 min, 1 h and 2 h, and compare
+how far the overlay reaches. The longest run is 12 h (7,200 steps on 30 m cells). A run over 1,000
+steps (more than 100 min on 30 m cells) goes only to a GPU worker, and the app says so under the
+fields. Long runs take much longer on the CPU (about 215 s for 1,000 steps at the strongest wind,
+`docs/runbook.md`), so run them on a GPU worker during the demo or show them from a screenshot.
 
-The same runs can be made against the API (`max_steps` 100, 400 or 1000):
+The same runs can be made against the API, with `horizon_min` (minutes) or `max_steps`:
 
 ```powershell
-# Adjust the port if .env changed it. Replace max_steps to compare 100, 400 and 1000.
+# Adjust the port if .env changed it. Replace horizon_min to compare 30, 60 and 120.
 $body = @{
   landscape_id = 'kresna'
   ignition     = @{ lat = 41.80225; lon = 23.15231 }
   wind         = @{ speed_ms = 6; toward_deg = 225 }
   ensemble_size = 500
-  max_steps    = 100
+  horizon_min  = 60
 } | ConvertTo-Json -Depth 4
 Invoke-RestMethod -Method Post -Uri http://127.0.0.1:8000/v1/runs -ContentType 'application/json' -Body $body
 ```
 
 ### Measured durations
 
-**Expected look (measured, see below):** wind 6 m/s toward 225°, same ignition.
+**Recorded under model 0.2-provisional, not yet remeasured with 0.4-calibrated:** wind 6 m/s toward
+225°, same ignition. The step counts were the app's three lengths then.
 
 | `max_steps` | Expected burned area | Area with p ≥ 0.5 | Engine time (CPU) |
 |---|---|---|---|
 | 100 | 169 ha | 169 ha | 0.6 s |
-| 400 (app default) | 2,942 ha | 3,058 ha | 10.6 s |
-| 1000 (API limit) | 12,279 ha | 13,296 ha | 50.6 s |
+| 400 (then the app default) | 2,942 ha | 3,058 ha | 10.6 s |
+| 1000 (then the API limit) | 12,279 ha | 13,296 ha | 50.6 s |
 
 The 1000-step run covers about half of the 23,593 ha tile and takes about 50 s on the CPU, so
 run it on the GPU during the demo or show it from a screenshot.
@@ -133,15 +137,18 @@ in `docs/demo/README.md` were faster (about 7 s for 400 steps).
 After a run, the sheet shows **Spread over time** above the legend. The slider starts at the end of
 the run, where the picture equals the usual result. Press **Play**: the overlay grows from the
 ignition cell over about ten seconds, whatever the run's length. Drag the slider to stop at a
-moment. The text gives the step and, next to it, an approximate time ("step 120 of 400, ≈ 24 min",
-ADR-0023; the sentence under the chart says how rough it is). Two numbers follow: the expected
-burned area so far, and the area added in the last tenth of the run. The small chart shows the whole
-growth curve.
+moment. The text gives the step and, next to it, an approximate time ("step 120 of 600, ≈ 12 min"
+for the default 1 h on 30 m cells; the sentence under the chart says how rough it is). Two numbers
+follow: the expected burned area so far, and the area added in the last tenth of the run. The small
+chart shows the whole growth curve.
 
-- **Kresna, 6 m/s toward 225°, Standard length (measured on 17 November):** about 2,840 ha at the last
+The two examples below were measured on 17 November under model 0.3-provisional, with runs of
+400 steps of about 12 s; they have not been remeasured with 0.4-calibrated.
+
+- **Kresna, 6 m/s toward 225°, 400 steps (measured on 17 November):** about 2,840 ha at the last
   step, 124 ha at step 100 and 190 ha at step 120. The fire is still growing at step 400, so the curve
   has not flattened: say so, and show that at the last step the picture is the usual result.
-- **Synthetic tile, wind 0, Standard length:** about 1,760 ha, and 231 ha were still added in the last
+- **Synthetic tile, wind 0, 400 steps:** about 1,760 ha, and 231 ha were still added in the last
   tenth of the run, so this one has not flattened either. A curve flattens when the fire has burned out
   or has no burnable land left; the answer to "does it keep growing?" is then the added area falling
   to 0. Within 400 steps these two examples keep growing, because a step is about 12 seconds.
