@@ -57,9 +57,10 @@ ENGINE_VERSION = "0.3.0"
 BUILD_OPTIONS = ("-DCMAKE_BUILD_TYPE=Release", "-DWILDFIRE_ENABLE_CUDA=ON", "-DCMAKE_CUDA_ARCHITECTURES=120",
                  "-DWILDFIRE_BUILD_TESTS=OFF")
 GPU = "cuda:NVIDIA GeForce RTX 5050 Laptop GPU"  # compute capability 12.0, the only target of the build
-# Variables that add compiler flags without being seen in BUILD_OPTIONS.
-FLAG_VARIABLES = ("CXXFLAGS", "CUDAFLAGS", "CUDAARCHS", "LDFLAGS", "CL", "_CL_", "LINK", "_LINK_",
-                  "NVCC_PREPEND_FLAGS", "NVCC_APPEND_FLAGS")
+COMPILERS = {"CXX": "MSVC", "CUDA": "NVIDIA"}
+# Variables that choose another compiler or add flags without being seen in BUILD_OPTIONS; also CMAKE_*.
+BUILD_VARIABLES = ("CC", "CXX", "CUDACXX", "CUDAHOSTCXX", "CFLAGS", "CXXFLAGS", "CUDAFLAGS", "CUDAARCHS", "LDFLAGS",
+                   "CL", "_CL_", "LINK", "_LINK_", "NVCC_PREPEND_FLAGS", "NVCC_APPEND_FLAGS", "NVCC_CCBIN")
 FUEL_LABEL = {"prefire": "2016 fuels, made partly from images after the fire",
               "postfire": "2019 fuels, after the fire"}
 REPLICATE_SEEDS = (43, 44)
@@ -283,23 +284,38 @@ def check_frozen(registration: str) -> None:
 
 
 def toolchain(build: Path) -> dict:
-    """Compiler and toolkit versions and the effective flags, read from CMake's own files."""
+    """Compilers, versions, effective flags and commands, from CMake's own files. Refuses other compilers."""
     cache = dict(re.findall(r"^(\w+):\w+=(.*)$", (build / "CMakeCache.txt").read_text(encoding="utf-8"), re.MULTILINE))
     out = {k: cache.get(k, "") for k in ("CMAKE_BUILD_TYPE", "CMAKE_CXX_FLAGS", "CMAKE_CXX_FLAGS_RELEASE",
                                          "CMAKE_CUDA_FLAGS", "CMAKE_CUDA_FLAGS_RELEASE", "CMAKE_CUDA_ARCHITECTURES")}
-    for language in ("CXX", "CUDA"):
+    for language, expected in COMPILERS.items():
         text = next(build.glob(f"CMakeFiles/*/CMake{language}Compiler.cmake")).read_text(encoding="utf-8")
         for key in ("ID", "VERSION"):
             name = f"CMAKE_{language}_COMPILER_{key}"
             out[name] = re.search(rf'set\({name} "([^"]*)"\)', text).group(1)
+        if out[f"CMAKE_{language}_COMPILER_ID"] != expected:
+            raise BacktestError(f"the {language} compiler is not {expected}")
+        if re.search(rf'set\(CMAKE_{language}_COMPILER_ARG1 "[^"]+"\)', text):
+            raise BacktestError(f"the {language} compiler has extra arguments")
     ninja = (build / "build.ninja").read_text(encoding="utf-8")
     out["compile_flags"] = sorted({f.strip() for f in re.findall(r"^  FLAGS = (.*)$", ninja, re.MULTILINE)})
+    rules = (build / "CMakeFiles/rules.ninja").read_text(encoding="utf-8")
+    commands = re.findall(r"^rule (?:CXX|CUDA)_COMPILER\S*\n(?:  .*\n)*?  command = (.*)$", rules, re.MULTILINE)
+    out["compile_commands"] = sorted({without_home(c) for c in commands})
     return out
+
+
+def without_home(command: str) -> str:
+    """The results are public: a path inside the user's profile is written with ~."""
+    home = Path.home()
+    for text in (str(home), home.as_posix(), str(home).replace("\\", "\\\\")):
+        command = re.sub(re.escape(text), "~", command, flags=re.IGNORECASE)
+    return command
 
 
 def build_command(args: argparse.Namespace) -> None:
     check_frozen(args.registration)
-    present = [v for v in FLAG_VARIABLES if os.environ.get(v)]
+    present = sorted(v for v in os.environ if v.upper() in BUILD_VARIABLES or v.upper().startswith("CMAKE_"))
     if present:
         raise BacktestError(f"unset these variables first, they change the build: {', '.join(present)}")
     target = args.build.resolve()
@@ -511,7 +527,7 @@ def score_state(state: dict[int, np.ndarray], final: np.ndarray, observed: cba.G
             "burned_cells": {f"{t:g}": int((final >= t).sum()) for t in THRESHOLDS},
             "area_ha": {f"{t:g}": round(float((final >= t).sum() * ha), 1) for t in THRESHOLDS},
         },
-        "expected_burned_ha": float(final.sum() * ha),  # not rounded: the repeat must match it too
+        "expected_burned_ha": round(float(final.sum() * ha), 1),  # for display; see burned_member_cells
         "cells_outside_every_footprint": int((burned & ~seen).sum()),
         "area_outside_every_footprint_ha": round(float((burned & ~seen).sum() * ha), 1),
     }
@@ -547,7 +563,7 @@ def score_command(args: argparse.Namespace) -> None:
     results = {}
     for run in runs:
         state, final, _ = loaded[run.name]
-        results[run.name] = {"role": run.role, "ignition": [run.row, run.col], "seed": run.seed,
+        results[run.name] = {"burned_member_cells": int(np.rint(final * MEMBERS).sum()), "role": run.role, "ignition": [run.row, run.col], "seed": run.seed,
                              "members": run.members, "fuels": FUEL_LABEL[run.landscape],
                              **score_state(state, final, observed, passes, static, (run.row, run.col))}
     starts = [loaded[r.name] for r in runs if r.role == "ignition"]
@@ -584,6 +600,14 @@ def score_command(args: argparse.Namespace) -> None:
 SCORED = ("schema_version", "plan", "registration", "pins", "observed_ha", "no_spread_area_ha", "passes", "runs")
 
 
+def registered_scores(document: dict) -> dict:
+    """What the repeat must match: every count. The expected area is a float sum, and only for display."""
+    scores = {k: document[k] for k in SCORED}
+    scores["runs"] = {name: {k: v for k, v in run.items() if k != "expected_burned_ha"}
+                      for name, run in document["runs"].items()}
+    return scores
+
+
 def confirm_command(args: argparse.Namespace) -> None:
     check_frozen(args.registration)
     first, repeat = read_json(args.results), read_json(args.repeat)
@@ -594,7 +618,8 @@ def confirm_command(args: argparse.Namespace) -> None:
         a, b = (d["provenance"][device] for d in (first, repeat))
         if a["set_id"] == b["set_id"] or a["build_id"] == b["build_id"]:
             raise BacktestError("the repeat is not a second set from another build")
-    different = sorted(k for k in SCORED if first[k] != repeat[k])
+    a, b = registered_scores(first), registered_scores(repeat)
+    different = sorted(k for k in SCORED if a[k] != b[k])
     cpu_agrees = first["cpu_check"]["agrees"] and repeat["cpu_check"]["agrees"]
     first["repeat"] = {"identical_scores": not different, "different_fields": different,
                        "cpu_check": repeat["cpu_check"], "provenance": repeat["provenance"]}

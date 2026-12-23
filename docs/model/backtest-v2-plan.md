@@ -36,7 +36,7 @@ where the satellites saw it over the next 48 hours, better than assuming that it
 |---|---|
 | Model | `0.4-calibrated`, `config/spread_model.yaml` as merged in `bdeca14` (PR #222) |
 | Config SHA-256 | `d0ee30f1f8bfcf4f04001619d0e385b133471e3faa60dc0ecc2fdcea0f71273d` |
-| Engine | 0.3.0, built by `backtest_v2.py build` in a new directory, with fixed options, from engine source identical to the registration. The commit, the options and the SHA-256 of the program are recorded, and only that program is started. The compiler and CUDA toolkit versions and the effective flags are recorded too, and variables that add hidden flags are refused |
+| Engine | 0.3.0, built by `backtest_v2.py build` in a new directory, with fixed options, from engine source identical to the registration. The commit, the options and the SHA-256 of the program are recorded, and only that program is started. The compilers must be MSVC and NVIDIA nvcc. Their versions, flags and commands are recorded too, and environment variables that change the compiler or its flags are refused |
 | Device | CUDA on the RTX 5050 Laptop GPU, for both sets. Windows, MSVC, target compute capability 12.0. The primary run is repeated on the CPU reference engine (see "Before a verdict is published") |
 | Time step | 6 s on the 30 m grid |
 
@@ -91,7 +91,7 @@ fuels, except for the one thing named.
 
 Fifteen runs. One more row is computed from the ten ignition runs, **all-ten-starts**: 1 − ∏(1 − p),
 the chance that at least one of ten independent starts burned the cell. It shows how much the
-single start matters. It is reported and not graded.
+single start matters. It is reported and not graded. Its circle is centred on the primary ignition cell.
 
 The engine returns at most six horizons per call and there are twelve overpasses, so each run is two
 calls that differ only in `horizons_min`. Their final rasters must be byte-identical.
@@ -148,7 +148,8 @@ that needs no model:
   p ≥ 0.5.
 
 **Not scored.** Pixels without a detection are not misses: smoke, cloud and weak fire hide a burning
-area. The predicted area outside every footprint is reported in hectares.
+area. The predicted area outside every footprint is reported in hectares: the cells with p ≥ 0.5 at 48
+hours that are in no footprint of this fire, counting the ten time-zero footprints too.
 
 ## Pass and fail
 
@@ -195,8 +196,9 @@ thresholds are not lowered for this.
 1. **CPU against CUDA.** The primary run on the CPU: the largest difference, over all cells of the 12
    overpass rasters and the 48-hour raster, must be at most 5 of the 500 members (0.01).
 2. **Repeat.** All runs, the CPU check and the scoring are done once more from a clean checkout, with a
-   second build of the engine. Every score must be identical, compared as counts of cells and detections,
-   and the CPU check must pass again.
+   second build of the engine. Every score must be identical, compared as counts of cells, detections and
+   burned members, and the CPU check must pass again. Areas in hectares are rounded for display and are
+   not compared. The counts of **all-ten-starts** are compared like the others.
 
 The first scoring writes scores and grades per run, marked provisional. Only the comparison with the repeat
 writes a verdict. If either check fails there is **no verdict**, and the scores of both sets are published
@@ -212,8 +214,9 @@ with the reason.
    results are kept.
 4. `config/spread_model.yaml` does not change because of this result.
 5. The results go into `validation.md` beside v1, whatever they are, and into `backtest-v2-results.json`.
-   The pinned inputs and both complete sets (requests, rasters, manifests, call logs) are archived outside
-   git. `validation.md` gives the SHA-256 of each archive, and the results file gives the SHA-256 of each
+   The pinned inputs and all four output directories (CUDA and CPU, first set and repeat, with requests,
+   rasters, manifests and call logs) are archived outside git and offered for download. `validation.md`
+   gives the link and SHA-256 of each archive, and the results file gives the SHA-256 of each
    set's `complete.json`, which lists the hash of every file.
 6. After a fail, an inconclusive result or no verdict, the wording "in 3 hours" in the app and the
    documents stays cautious. After a pass it may say that the model met a bar set in advance on one fire.
