@@ -14,6 +14,8 @@ export type TerrainMode = 'loading' | '3d' | 'flat' | 'poster';
 
 export interface TerrainProps {
   layers: Layers;
+  /** The bake to draw: a folder of public/terrain/. */
+  land?: string;
   poster?: string;
   /** Shown when the data cannot load and there is no poster. */
   fallback?: string;
@@ -48,6 +50,7 @@ function drawFlat(canvas: HTMLCanvasElement, composer: Composer): void {
 
 export default function Terrain({
   layers,
+  land = 'kresna',
   poster,
   fallback,
   label,
@@ -80,15 +83,15 @@ export default function Terrain({
     let cancelled = false;
     const start = async (): Promise<void> => {
       try {
-        const land = await loadLand();
+        const loaded = await loadLand(land);
         if (cancelled || !host.current) return;
-        composer.current = new Composer(land);
+        composer.current = new Composer(loaded);
         let next: TerrainMode = 'flat';
         if (!flat && canUse3d()) {
           try {
             const { default: TerrainView } = await import('./TerrainView');
             if (cancelled || !host.current) return;
-            view.current = new TerrainView(host.current, land, composer.current, {
+            view.current = new TerrainView(host.current, loaded, composer.current, {
               motion: latest.current.moving,
               onPick: (cell) => latest.current.onPick?.(cell),
             });
@@ -98,7 +101,7 @@ export default function Terrain({
           }
         }
         setMode(next);
-        latest.current.onReady?.(land, next);
+        latest.current.onReady?.(loaded, next);
       } catch {
         if (!cancelled) setMode('poster');
       }
@@ -112,7 +115,7 @@ export default function Terrain({
       composer.current = null;
     };
     // The view is built once per mount; options are read through `latest`.
-  }, [flat]);
+  }, [flat, land]);
 
   // Play and pause.
   useEffect(() => {

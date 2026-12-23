@@ -198,11 +198,16 @@ real sequence), why a graphics card, and how far to trust it. Then four links. I
 and the components of the map (the language select, the theme button, the legend bar). The only new
 tokens are two larger spaces and one larger title size.
 
-- **The figure is a real run:** the Kresna tile, 500 members, wind 6 m/s toward 225°, ignition at
-  row 247, column 262, CPU engine, coloured with the same ramp as the app (`src/assets/home-result.png`,
-  16 KiB). The ember dot is the ignition point, which is what ember is for.
-- **Every number is in the report with the same value.** The numbers live in `src/home/content.ts`;
-  `src/test/home.test.tsx` reads `docs/report/report.md` and fails if one is not there.
+- **The figure is a real run of the live model** (0.4-calibrated, WIL-199): the Kresna tile, 500
+  members, wind 6 m/s toward 225°, 3 hours, ignition on grass at row 148, column 346, CPU engine,
+  coloured with the same ramp as the app. `scripts/docs/bake_home_demo.py` makes the relief
+  (`public/terrain/kresna-demo/`) and the still (`src/assets/home-result.png`, 7 KiB). The ember dot
+  is the ignition point, which is what ember is for.
+- **Every number has a source with the same value.** The numbers live in `src/home/content.ts`;
+  `src/test/home.test.tsx` checks them against `docs/report/report.md`, and the figure's against its
+  `meta.json`.
+- **Records of model 0.3 say so.** The speed, the CPU and GPU comparison and the 2017 fire were
+  measured with model 0.3, before the calibration, and each page that quotes them names that model.
 - **It says what the model got wrong.** The comparison with the 2017 fire is stated as the report
   states it: a poor match, not a validation.
 - **The product name is the locale key `app.title`,** and the page has no other literal of it, so a
@@ -385,7 +390,9 @@ budget of 126 KiB. Screenshots: `docs/demo/screenshots/learn-v1/`.
 - **The data is static, not the API's.** The API serves no elevation (contract v1), so
   `scripts/docs/bake_web_terrain.py` bakes the deck's engine data into `public/terrain/kresna/`
   (182 KiB): 256 × 256 cells of 60 m, the 16-bit values packed as two 8-bit channels because a
-  canvas reads PNGs at 8 bits.
+  canvas reads PNGs at 8 bits. That is the 0.3 run of `/kresna`; the home page's 0.4 run is in
+  `public/terrain/kresna-demo/` (130 KiB, `scripts/docs/bake_home_demo.py`), and `Terrain` picks one by
+  its `land` prop. `kresna-demo` is not a landscape of the map.
 - **Colours.** Ember is the ignition marker; viridis is the probability; `--ink` draws the wind arrow
   and the scar; the diorama's sides are `--rule` and the clear colour is `--paper`, read from the
   tokens at run time and again on a theme change. The fuel tint under the hillshade is a data colour,

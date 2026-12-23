@@ -13,15 +13,23 @@ export const FACTS = {
   /** CPU and CUDA runs compared, and the largest difference found (report section 4). */
   equivalenceRuns: 15,
   equivalenceDifference: 0,
-  /** The hero figure: a real run on the Kresna tile (report section 3, Figure 2). */
-  figureWindSpeed: 6,
-  figureWindToward: 225,
+  /** The model behind the report's speed and Kresna numbers, before the calibration. A name. */
+  earlierModel: '0.3',
   /** The comparison with the Kresna fire of 2017 (report section 6). */
   predictedLowHa: 2700,
   predictedHighHa: 3200,
   observedHa: 2175,
   overlapPrimary: 0,
   overlapBest: 0.11,
+} as const;
+
+/** The hero figure: a run of the live model, with the numbers of its bake
+ *  (public/terrain/kresna-demo/meta.json; src/test/home.test.tsx compares the two). */
+export const DEMO = {
+  members: 500,
+  windSpeed: 6,
+  windToward: 225,
+  hours: 3,
 } as const;
 
 const REPOSITORY = 'https://github.com/velislav088/WildfireBG';

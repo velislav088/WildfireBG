@@ -86,6 +86,7 @@ export default function Home(): JSX.Element {
             {t('home.gpu.speed', {
               low: format(FACTS.speedupLow, 1),
               high: format(FACTS.speedupHigh, 1),
+              model: FACTS.earlierModel,
             })}
           </p>
           <p>
@@ -107,7 +108,7 @@ export default function Home(): JSX.Element {
               best: format(FACTS.overlapBest, 2),
             })}
           </p>
-          <p className="home-verdict">{t('home.trust.verdict')}</p>
+          <p className="home-verdict">{t('home.trust.verdict', { model: FACTS.earlierModel })}</p>
         </section>
 
         <nav className="home-section" aria-labelledby="home-links">

@@ -1,14 +1,28 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { afterEach, expect, it } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import Home from '../home/Home';
 import NotFound from '../home/NotFound';
-import { FACTS, LINKS } from '../home/content';
+import HomeRelief from '../home/HomeRelief';
+import { DEMO, FACTS, LINKS } from '../home/content';
+import { formatMoment } from '../map/moment';
+import { RELIEF_LANDSCAPES } from '../three/cells';
+import type { TerrainProps } from '../three/Terrain';
+import type { Land, LandMeta } from '../three/land';
 import { routeOf, useRoute } from '../router';
 import i18n from '../i18n';
+
+// The relief itself needs a canvas; what is tested here is what the home page asks it for.
+const relief = vi.hoisted(() => ({ props: null as TerrainProps | null }));
+vi.mock('../three/Terrain', () => ({
+  default: (props: TerrainProps) => {
+    relief.props = props;
+    return <div role="img" aria-label={props.label} />;
+  },
+}));
 
 afterEach(async () => {
   window.history.pushState(null, '', '/');
@@ -33,8 +47,7 @@ it('uses only numbers that are in the report, with the same value', () => {
     ['observed', `${plain(FACTS.observedHa)} ha`],
     ['primary overlap', plain(FACTS.overlapPrimary, 2)],
     ['best overlap', plain(FACTS.overlapBest, 2)],
-    ['wind speed', `${plain(FACTS.figureWindSpeed)} m/s`],
-    ['wind direction', `${plain(FACTS.figureWindToward)}°`],
+    ['earlier model', `model ${FACTS.earlierModel}-provisional`],
   ];
   for (const [name, needle] of cases) {
     expect(report, `${name}: "${needle}" is not in docs/report/report.md`).toContain(needle);
@@ -113,4 +126,63 @@ it('changes page without a reload when the link is clicked', async () => {
   await userEvent.click(screen.getByRole('link', { name: 'Open the map' }));
   expect(window.location.pathname).toBe('/map');
   expect(screen.getByText('map', { selector: 'p' })).toBeInTheDocument();
+});
+
+describe('the figure: the demo run of the live model (WIL-199)', () => {
+  const meta = JSON.parse(
+    readFileSync(resolve(__dirname, '../../public/terrain/kresna-demo/meta.json'), 'utf8'),
+  ) as LandMeta;
+  const show = (demo: LandMeta['demo']): void => {
+    render(<HomeRelief format={(value) => plain(value)} />);
+    act(() => relief.props!.onReady!({ meta: { ...meta, demo } } as Land, 'flat'));
+  };
+  const reduceMotion = (): void => {
+    vi.spyOn(window, 'matchMedia').mockReturnValue({ matches: true } as MediaQueryList);
+  };
+  afterEach(() => vi.restoreAllMocks());
+
+  it('states the numbers of the baked run', () => {
+    expect(DEMO).toEqual({
+      members: meta.demo.size,
+      windSpeed: meta.wind.speed_ms,
+      windToward: meta.wind.toward_deg,
+      hours: meta.demo.horizon_min! / 60,
+    });
+    render(<HomeRelief format={(value) => plain(value)} />);
+    expect(
+      screen.getByText(/500 simulated fires, wind 6 m\/s toward 225°, 3 hours\./),
+    ).toBeInTheDocument();
+  });
+
+  it('loads the 0.4 bake, which is not a landscape of the map', () => {
+    render(<HomeRelief format={(value) => plain(value)} />);
+    expect(relief.props!.land).toBe('kresna-demo');
+    expect(RELIEF_LANDSCAPES).toEqual(['kresna']);
+  });
+
+  it('ends at the time the bake states, with its own step length', () => {
+    reduceMotion();
+    show(meta.demo);
+    const moment = formatMoment(1800, 1800, 6);
+    expect(moment).toContain('≈ 3 h');
+    expect(screen.getByText(moment)).toBeInTheDocument();
+    expect(screen.getByRole('slider')).toHaveValue('1800');
+    expect(relief.props!.layers.step).toBe(1800);
+  });
+
+  it('shows steps only when the bake states no step length', () => {
+    reduceMotion();
+    show({ ...meta.demo, time_step_s: undefined });
+    expect(screen.getByText(formatMoment(1800, 1800, null))).toBeInTheDocument();
+    expect(screen.queryByText(/≈/)).not.toBeInTheDocument();
+  });
+
+  it('says the 2017 comparison used the earlier model, in both languages', async () => {
+    render(<Home />);
+    expect(screen.getByText(/The comparison used the earlier model 0\.3/)).toBeInTheDocument();
+    await act(async () => {
+      await i18n.changeLanguage('bg');
+    });
+    expect(screen.getByText(/по-ранния модел 0\.3/)).toBeInTheDocument();
+  });
 });

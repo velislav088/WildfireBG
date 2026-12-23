@@ -31,7 +31,8 @@ export interface LandMeta {
   };
   /** Steps are stored times `scale` (default 100); a longer run needs a smaller scale. */
   arrival?: { scale?: number };
-  scar: { area_ha: number; rings: Ring[] };
+  /** `area_ha` is null in a bake that shows no observed fire. */
+  scar: { area_ha: number | null; rings: Ring[] };
 }
 
 export interface Land {

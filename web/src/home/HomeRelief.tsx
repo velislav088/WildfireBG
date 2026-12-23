@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// The home page's figure (T-088): the Kresna Gorge in relief, with the demo run replayed on it.
+// The home page's figure (T-088): the Kresna Gorge in relief, with the demo run of the live model
+// replayed on it (WIL-199: public/terrain/kresna-demo, baked by scripts/docs/bake_home_demo.py).
 // The still of the same run (home-result.png) is the first paint; the relief replaces it once the
 // baked terrain has loaded. The replay plays once on arrival, unless the visitor asked for reduced
 // motion, and then waits for the play button or the time slider.
@@ -10,7 +11,7 @@ import { legendGradient } from '../map/colorRamp';
 import { formatMoment } from '../map/moment';
 import Terrain, { type TerrainMode } from '../three/Terrain';
 import { hectares, type Land } from '../three/land';
-import { FACTS } from './content';
+import { DEMO } from './content';
 
 const PLAY_MS = 9000;
 
@@ -22,11 +23,12 @@ export default function HomeRelief({
   const { t } = useTranslation();
   const [land, setLand] = useState<Land | null>(null);
   const [mode, setMode] = useState<TerrainMode>('loading');
-  const [step, setStep] = useState(400);
+  // Nothing shows a step before the relief is ready, and the relief then sets it.
+  const [step, setStep] = useState(0);
   const [playing, setPlaying] = useState(false);
   const [cells, setCells] = useState(0);
   const frame = useRef(0);
-  const max = land?.meta.demo.max_steps ?? 400;
+  const max = land?.meta.demo.max_steps ?? 0;
 
   useEffect(() => {
     if (!playing) return;
@@ -48,13 +50,16 @@ export default function HomeRelief({
   const ready = (loaded: Land, how: TerrainMode): void => {
     setLand(loaded);
     setMode(how);
-    if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      setStep(loaded.meta.demo.max_steps);
+    } else {
       setStep(0);
       setPlaying(true);
     }
   };
 
-  // The baked demo states no step length, so it is shown in steps only (ADR-0029, item 11).
+  // The time comes from the bake's own step length; a bake without one shows steps only (ADR-0029,
+  // item 11).
   const moment = formatMoment(step, max, land?.meta.demo.time_step_s ?? null);
   const area = land ? hectares(cells, land.meta.cell_size_m) : 0;
   const live = mode === '3d' || mode === 'flat';
@@ -63,6 +68,7 @@ export default function HomeRelief({
     <figure className="home-figure home-relief">
       <Terrain
         className="home-terrain"
+        land="kresna-demo"
         poster={figure}
         label={t('home.figure.alt')}
         layers={{ step, scar: false, ignition: mode === 'flat' }}
@@ -112,9 +118,10 @@ export default function HomeRelief({
       </div>
       <figcaption>
         {t('home.figure.caption', {
-          members: format(FACTS.members),
-          speed: format(FACTS.figureWindSpeed),
-          direction: format(FACTS.figureWindToward),
+          members: format(DEMO.members),
+          speed: format(DEMO.windSpeed),
+          direction: format(DEMO.windToward),
+          hours: format(DEMO.hours),
         })}{' '}
         {mode === '3d' ? t('home.figure.drag') : null}
       </figcaption>
