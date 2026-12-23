@@ -33,6 +33,8 @@ from __future__ import annotations
 import argparse
 import datetime as dt
 import json
+import os
+import re
 import subprocess
 import sys
 import uuid
@@ -54,6 +56,10 @@ PRIMARY_SEED = 42
 ENGINE_VERSION = "0.3.0"
 BUILD_OPTIONS = ("-DCMAKE_BUILD_TYPE=Release", "-DWILDFIRE_ENABLE_CUDA=ON", "-DCMAKE_CUDA_ARCHITECTURES=120",
                  "-DWILDFIRE_BUILD_TESTS=OFF")
+GPU = "cuda:NVIDIA GeForce RTX 5050 Laptop GPU"  # compute capability 12.0, the only target of the build
+# Variables that add compiler flags without being seen in BUILD_OPTIONS.
+FLAG_VARIABLES = ("CXXFLAGS", "CUDAFLAGS", "CUDAARCHS", "LDFLAGS", "CL", "_CL_", "LINK", "_LINK_",
+                  "NVCC_PREPEND_FLAGS", "NVCC_APPEND_FLAGS")
 FUEL_LABEL = {"prefire": "2016 fuels, made partly from images after the fire",
               "postfire": "2019 fuels, after the fire"}
 REPLICATE_SEEDS = (43, 44)
@@ -276,8 +282,26 @@ def check_frozen(registration: str) -> None:
         raise BacktestError("there are uncommitted or extra files among the protocol files")
 
 
+def toolchain(build: Path) -> dict:
+    """Compiler and toolkit versions and the effective flags, read from CMake's own files."""
+    cache = dict(re.findall(r"^(\w+):\w+=(.*)$", (build / "CMakeCache.txt").read_text(encoding="utf-8"), re.MULTILINE))
+    out = {k: cache.get(k, "") for k in ("CMAKE_BUILD_TYPE", "CMAKE_CXX_FLAGS", "CMAKE_CXX_FLAGS_RELEASE",
+                                         "CMAKE_CUDA_FLAGS", "CMAKE_CUDA_FLAGS_RELEASE", "CMAKE_CUDA_ARCHITECTURES")}
+    for language in ("CXX", "CUDA"):
+        text = next(build.glob(f"CMakeFiles/*/CMake{language}Compiler.cmake")).read_text(encoding="utf-8")
+        for key in ("ID", "VERSION"):
+            name = f"CMAKE_{language}_COMPILER_{key}"
+            out[name] = re.search(rf'set\({name} "([^"]*)"\)', text).group(1)
+    ninja = (build / "build.ninja").read_text(encoding="utf-8")
+    out["compile_flags"] = sorted({f.strip() for f in re.findall(r"^  FLAGS = (.*)$", ninja, re.MULTILINE)})
+    return out
+
+
 def build_command(args: argparse.Namespace) -> None:
     check_frozen(args.registration)
+    present = [v for v in FLAG_VARIABLES if os.environ.get(v)]
+    if present:
+        raise BacktestError(f"unset these variables first, they change the build: {', '.join(present)}")
     target = args.build.resolve()
     if target.exists():
         raise BacktestError(f"{target} exists; the engine is built in a new directory")
@@ -289,6 +313,7 @@ def build_command(args: argparse.Namespace) -> None:
     check_frozen(args.registration)  # the source did not change during the build
     engine = next(p for p in (target / "wildfire-sim.exe", target / "wildfire-sim") if p.is_file())
     record = {"registration": args.registration, "build_id": uuid.uuid4().hex, "options": list(BUILD_OPTIONS),
+              "toolchain": toolchain(target),
               "engine": engine.name, "engine_sha256": bi.sha256_file(engine),
               "engine_commit": git(REPO, "rev-parse", "--short=7", "HEAD").stdout.strip()}
     write_json(target / BUILD_RECORD, record)
@@ -370,7 +395,7 @@ def check_manifest(manifest: dict, run: Run, request: dict, landscape_sha256: st
         "horizons": [{"minutes": m, "file": f"burn_probability_{m}min.tif"} for m in request["horizons_min"]],
     }
     wrong = [k for k, v in expected.items() if manifest.get(k) != v]
-    if device != "cpu" if build["device"] == "cpu" else not device.startswith("cuda:"):
+    if device != ("cpu" if build["device"] == "cpu" else GPU):
         wrong.append("device")
     if wrong:
         raise BacktestError(f"{run.name}: the run is not the pre-registered one ({', '.join(wrong)})")
@@ -420,6 +445,7 @@ def load_set(root: Path, device: str, registration: str, inputs: dict, observed:
     calls = [json.loads(line) for line in (root / CALLS).read_text(encoding="utf-8").splitlines()]
     if calls != expected_calls(runs, pass_minutes(inputs)):
         raise BacktestError(f"{root}: the call log is not the pre-registered list of successful calls")
+    build["complete_sha256"] = bi.sha256_file(root / COMPLETE)  # it lists the SHA-256 of every file of the set
     return build, {r.name: load_run(root, r, inputs, build, observed) for r in runs}
 
 
@@ -473,16 +499,20 @@ def score_state(state: dict[int, np.ndarray], final: np.ndarray, observed: cba.G
             "hits_per_pass": hits,
             "first_three_hours": {"detections": sum(len(passes[i].blocks) for i in early),
                                   "hits": {k: sum(v[i] for i in early) for k, v in hits.items()}},
-            "area_ha_per_pass": [round(float((state[p.minutes] >= HEADLINE).sum() * ha), 1) for p in passes],
+            "burned_cells_per_pass": [int((state[p.minutes] >= HEADLINE).sum()) for p in passes],
         },
         "shape": {
             "jaccard": {k: round(float(v), 4) for k, v in jaccard.items()},
             "cells": {k: {"both": int((v & truth).sum()), "either": int((v | truth).sum())} for k, v in areas.items()},
-            "model_at_other_thresholds": {f"{t:g}": round(float(overlap(final >= t, truth)), 4)
-                                          for t in THRESHOLDS if t != HEADLINE},
+            "model_at_other_thresholds": {
+                f"{t:g}": {"jaccard": round(float(overlap(final >= t, truth)), 4),
+                           "both": int(((final >= t) & truth).sum()), "either": int(((final >= t) | truth).sum())}
+                for t in THRESHOLDS if t != HEADLINE},
+            "burned_cells": {f"{t:g}": int((final >= t).sum()) for t in THRESHOLDS},
             "area_ha": {f"{t:g}": round(float((final >= t).sum() * ha), 1) for t in THRESHOLDS},
         },
-        "expected_burned_ha": round(float(final.astype(np.float64).sum() * ha), 1),
+        "expected_burned_ha": float(final.sum() * ha),  # not rounded: the repeat must match it too
+        "cells_outside_every_footprint": int((burned & ~seen).sum()),
         "area_outside_every_footprint_ha": round(float((burned & ~seen).sum() * ha), 1),
     }
     if graded:

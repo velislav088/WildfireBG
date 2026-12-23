@@ -174,7 +174,7 @@ class LoadRunTest(unittest.TestCase):
             self.manifest(k, {
                 "config_sha256": bt.PINS["config"], "landscape_sha256": INPUTS["landscape"]["manifest_sha256"],
                 "request": request, "ensemble_completed": 500, "model_version": "0.4-calibrated", "time_step_s": 6.0,
-                "engine_commit": "abc1234", "engine_version": "0.3.0", "device": "cuda:test",
+                "engine_commit": "abc1234", "engine_version": "0.3.0", "device": bt.GPU,
                 "horizons": [{"minutes": m, "file": f"burn_probability_{m}min.tif"} for m in request["horizons_min"]]})
 
     def part(self, k: int) -> Path:
@@ -203,7 +203,7 @@ class LoadRunTest(unittest.TestCase):
 
     def test_a_wrong_record_in_either_part_is_refused(self) -> None:
         good = json.loads((self.part(1) / "run_manifest.json").read_text())
-        for change in ({"device": "cpu"}, {"landscape_sha256": bt.PINS["postfire"]}, {"ensemble_completed": 499},
+        for change in ({"device": "cpu"}, {"device": "cuda:NVIDIA GeForce GTX 1660"}, {"landscape_sha256": bt.PINS["postfire"]}, {"ensemble_completed": 499},
                        {"config_sha256": "0"}, {"engine_commit": "fffffff"}, {"time_step_s": 12.0},
                        {"model_version": "0.3-provisional"}, {"engine_version": "0.2.0"}, {"horizons": []},
                        {"request": {**good["request"], "ensemble": {"size": 500, "seed": 43}}}):
@@ -273,6 +273,34 @@ class LoadRunTest(unittest.TestCase):
         (self.root / bt.COMPLETE).unlink()
         with self.assertRaises(OSError):
             self.load_set()
+
+
+class ExactScoreTest(unittest.TestCase):
+    def test_one_cell_changes_the_scores_even_when_the_rounded_index_does_not(self) -> None:
+        observed = cba.Grid(np.ones((200, 200)), rasterio.crs.CRS.from_epsg(32634),
+                            rasterio.transform.from_origin(0, 6000, 30, 30))
+        static = np.zeros((200, 200), dtype=bool)
+        passes = [bt.Pass(60, [bi.Block(0, 1, 0, 1)])]
+
+        def score(threshold: float, burned: bool) -> dict:
+            final = np.zeros((200, 200))
+            final[5, 5] = threshold if burned else 0.0
+            out = bt.score_state({60: np.zeros((200, 200))}, final, observed, passes, static, (100, 100))
+            del out["expected_burned_ha"]
+            return out
+
+        for t in bt.THRESHOLDS:
+            with self.subTest(threshold=t):
+                one, none = score(t, True), score(t, False)
+                self.assertEqual(one["shape"]["jaccard"]["model"], none["shape"]["jaccard"]["model"])
+                self.assertNotEqual(one["shape"], none["shape"])
+
+
+class BuildTest(unittest.TestCase):
+    def test_hidden_compiler_flags_are_refused(self) -> None:
+        with (mock.patch.object(bt, "check_frozen"), mock.patch.dict("os.environ", {"CUDAFLAGS": "--fast"}),
+              self.assertRaisesRegex(bt.BacktestError, "CUDAFLAGS")):
+            bt.build_command(SimpleNamespace(registration="r", build=Path("never-made")))
 
 
 class ConfirmTest(unittest.TestCase):

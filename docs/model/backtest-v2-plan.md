@@ -36,8 +36,8 @@ where the satellites saw it over the next 48 hours, better than assuming that it
 |---|---|
 | Model | `0.4-calibrated`, `config/spread_model.yaml` as merged in `bdeca14` (PR #222) |
 | Config SHA-256 | `d0ee30f1f8bfcf4f04001619d0e385b133471e3faa60dc0ecc2fdcea0f71273d` |
-| Engine | 0.3.0, built by `backtest_v2.py build` in a new directory, with fixed options, from engine source identical to the registration. The commit, the options and the SHA-256 of the program are recorded, and only that program is started |
-| Device | CUDA. The primary run is repeated on the CPU reference engine (see "Before a verdict is published") |
+| Engine | 0.3.0, built by `backtest_v2.py build` in a new directory, with fixed options, from engine source identical to the registration. The commit, the options and the SHA-256 of the program are recorded, and only that program is started. The compiler and CUDA toolkit versions and the effective flags are recorded too, and variables that add hidden flags are refused |
+| Device | CUDA on the RTX 5050 Laptop GPU, for both sets. Windows, MSVC, target compute capability 12.0. The primary run is repeated on the CPU reference engine (see "Before a verdict is published") |
 | Time step | 6 s on the 30 m grid |
 
 The model was calibrated against published spread models ([`calibration.md`](calibration.md)), not
@@ -171,15 +171,14 @@ work as a guide, not from a run:
 
 - **Published scores.** Filippi, Mallet and Nader (2014, doi:10.5194/nhess-14-3077-2014) ran four spread
   models on 80 Corsican fires with automatic inputs and no tuning. For each fire, their Table A1 gives the
-  best Jaccard index of the four models. Their simulations use the
-  observed final area twice, to stop the fire and to set the resolution, which ours does not know. From that table we computed a median of 0.265 and quartiles of
-  0.16 and 0.41 (linear interpolation).
+  best Jaccard index of the four models. Their simulations use the observed final area twice, to stop the
+  fire and to set the resolution, which ours does not know. From that table we computed a median of 0.265
+  and quartiles of 0.16 and 0.41 (linear interpolation).
 - **Shape, pass at 0.30:** above that median, reached by 28 of those 80 fires, and above 0.23, the
   best that our own search found for this fire with the answer known (v1, Part 3).
 - **Shape, fail below 0.15:** about their lower quartile, and close to the best guess of v1 (0.11).
-- **Timing, pass at 0.50:** most of what the satellites saw is covered. For orientation only, the best of
-  their four models predicted 41 % of the places that finally burned. That is a different measure, and
-  touching a footprint with one cell is easier, so our bar is higher.
+- **Timing, pass at 0.50:** at least half of what the satellites saw is covered. This is our own choice. We
+  found no published value of the same measure to compare it with.
 - **Timing, fail below 0.25:** three of every four detections missed.
 - **Margin of 0.10 over "no spread":** ten detections, a visible gain and not one or two pixels. It can still
   come from a single overpass, because neighbouring detections are not independent, so the table per
@@ -196,7 +195,8 @@ thresholds are not lowered for this.
 1. **CPU against CUDA.** The primary run on the CPU: the largest difference, over all cells of the 12
    overpass rasters and the 48-hour raster, must be at most 5 of the 500 members (0.01).
 2. **Repeat.** All runs, the CPU check and the scoring are done once more from a clean checkout, with a
-   second build of the engine. Every score must be identical, and the CPU check must pass again.
+   second build of the engine. Every score must be identical, compared as counts of cells and detections,
+   and the CPU check must pass again.
 
 The first scoring writes scores and grades per run, marked provisional. Only the comparison with the repeat
 writes a verdict. If either check fails there is **no verdict**, and the scores of both sets are published
@@ -204,13 +204,17 @@ with the reason.
 
 ## Rules
 
-1. Every run in the table is reported, including the worst, with the label of its fuels. None is added, dropped or replaced.
+1. Every run in the table is reported, including the worst, with the label of its fuels. None is
+   added, dropped or replaced.
 2. If a call of the engine crashes, or a run does not match its request, the whole set is void and is run
    again in a new directory with the same requests. Every void set is reported with its call log.
 3. A mistake found later is corrected in a dated entry in `validation.md` with the reason, and both
    results are kept.
 4. `config/spread_model.yaml` does not change because of this result.
 5. The results go into `validation.md` beside v1, whatever they are, and into `backtest-v2-results.json`.
+   The pinned inputs and both complete sets (requests, rasters, manifests, call logs) are archived outside
+   git. `validation.md` gives the SHA-256 of each archive, and the results file gives the SHA-256 of each
+   set's `complete.json`, which lists the hash of every file.
 6. After a fail, an inconclusive result or no verdict, the wording "in 3 hours" in the app and the
    documents stays cautious. After a pass it may say that the model met a bar set in advance on one fire.
    One fire is not a validation in either case.
