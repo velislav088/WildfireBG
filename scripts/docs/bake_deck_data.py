@@ -6,6 +6,10 @@ the primary Kresna 2017 run: row 247, column 262, 6 m/s toward 225 degrees, seed
 400 steps), single members of that ensemble, and the report's Kresna CPU/GPU equivalence case.
 Nothing here is committed; the output goes to dist-docs/deck-data/.
 
+The deck shows model 0.3-provisional: its browser copy of the model (docs/presentation/deck/lib/model.js)
+has one wind and one slope coefficient and a fixed step, as schema 1 does. So the bake reads
+config/spread_model-0.3.yaml, not the live config.
+
     python scripts/docs/bake_deck_data.py --engine sim/build/Release/wildfire-sim.exe \
         --cuda-engine sim/build-cuda/wildfire-sim.exe --landscape data/landscapes/kresna \
         --out dist-docs/deck-data
@@ -24,7 +28,7 @@ import yaml
 from rasterio.warp import transform as warp_transform
 
 ROOT = Path(__file__).resolve().parents[2]
-CONFIG = ROOT / "config/spread_model.yaml"
+CONFIG = ROOT / "config/spread_model-0.3.yaml"
 SCAR = ROOT / "docs/data/kresna-2017-observed-scar.geojson"
 GAMMA = 0x9E3779B97F4A7C15
 MASK64 = 2**64 - 1

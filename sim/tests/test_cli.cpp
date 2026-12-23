@@ -51,7 +51,7 @@ class Cli : public ::testing::Test {
         support::write_text(root_ / "request.json", request_.dump());
         std::vector<std::string> args = {"run",
                                          "--config",
-                                         config_.empty() ? std::string(WILDFIRE_REPO_CONFIG) : config_.string(),
+                                         config_.empty() ? std::string(WILDFIRE_REPO_CONFIG_03) : config_.string(),
                                          "--request",
                                          (root_ / "request.json").string(),
                                          "--landscape",

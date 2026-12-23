@@ -109,7 +109,7 @@ scenario D1L1) and the 10 m open wind:
 
 Fits `burn_steps` and, together, `base_ignition`, `wind_coefficient` and `slope_coefficient` per fuel
 class (ADR-0029, Amendments 1 and 2) to `fire_targets.py`. Then it checks the fit with engine runs on 30 m and 60 m grids, and writes
-`config/spread_model-0.4.yaml`, `docs/model/calibration.md` and `docs/model/calibration-results.json`.
+`config/spread_model.yaml`, `docs/model/calibration.md` and `docs/model/calibration-results.json`.
 The method is in `docs/superpowers/plans/2026-12-10-A1-calibration.md` and in the generated page.
 Engine runs are cached in `--work`, so a rerun resumes.
 

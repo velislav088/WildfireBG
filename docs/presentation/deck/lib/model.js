@@ -5,7 +5,7 @@
 (function (root) {
   'use strict';
 
-  const WIND_COEFFICIENT = 0.07; // config/spread_model.yaml
+  const WIND_COEFFICIENT = 0.07; // config/spread_model-0.3.yaml
   const SLOPE_COEFFICIENT = 1.5;
   const MAX_SLOPE_TAN = 1.7320508075688772;
 

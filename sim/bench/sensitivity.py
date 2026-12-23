@@ -6,7 +6,8 @@
       [--out-csv docs/model/sensitivity.csv] [--out-svg docs/model/sensitivity.svg] [--jobs 8]
 
 Each swept parameter is multiplied by a factor from 0.5 to 1.5 while every other value stays as in
-config/spread_model.yaml. The config file in the repository is never written: each variant goes to a
+the config given with --config (default config/spread_model-0.3.yaml, the model of the committed
+results). The config file in the repository is never written: each variant goes to a
 temporary copy. For each variant and each of five fixed ignition cells, the CPU reference engine runs
 an ensemble, and the script records the mean burned area per member:
 
@@ -18,9 +19,11 @@ burnable cells of the central 256 x 256 window.
 
 Swept parameters:
   fuel_moisture_fraction   multiplies every base_ignition, so it is the same as scaling all base
-                           probabilities together
-  wind_coefficient
-  slope_coefficient
+                           probabilities together. The engine accepts it only in [0, 1]; a variant
+                           above 1 (the live config has 1.0) scales every base_ignition by the factor
+                           instead, which gives the engine the same products
+  wind_coefficient         in schema 2 (per fuel class), every class's coefficient together
+  slope_coefficient        likewise
   burn_steps               all burnable classes, rounded to whole steps, at least 1
   base_ignition:<class>    one burnable class at a time, others unchanged (CSV only)
 
@@ -61,7 +64,14 @@ MARKERS = ["circle", "square", "triangle", "diamond"]
 
 def variant(base: dict, parameter: str, factor: float) -> dict:
     c = copy.deepcopy(base)
-    if parameter in ("fuel_moisture_fraction", "wind_coefficient", "slope_coefficient"):
+    if parameter in ("wind_coefficient", "slope_coefficient") and base["schema_version"] == 2:
+        for fc in c["fuel_classes"].values():
+            fc[parameter] = fc[parameter] * factor
+    elif parameter == "fuel_moisture_fraction" and base[parameter] * factor > 1.0:
+        # The engine only reads base_ignition x fuel_moisture_fraction (sim/src/precompute.hpp).
+        for fc in c["fuel_classes"].values():
+            fc["base_ignition"] = fc["base_ignition"] * factor
+    elif parameter in ("fuel_moisture_fraction", "wind_coefficient", "slope_coefficient"):
         c[parameter] = base[parameter] * factor
     elif parameter == "burn_steps":
         for fc in c["fuel_classes"].values():
@@ -209,7 +219,9 @@ def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--engine", help="path to the wildfire-sim executable (not needed with --figure-only)")
     ap.add_argument("--landscape", default=str(REPO / "data/synthetic/synthetic-01"))
-    ap.add_argument("--config", default=str(REPO / "config/spread_model.yaml"))
+    # The default outputs are the committed record of model 0.3 (docs/model/sensitivity.md), so the
+    # default config is 0.3 too. A sweep of the live model names its own --config and outputs.
+    ap.add_argument("--config", default=str(REPO / "config/spread_model-0.3.yaml"))
     ap.add_argument("--out-csv", default=str(REPO / "docs/model/sensitivity.csv"))
     ap.add_argument("--out-svg", default=str(REPO / "docs/model/sensitivity.svg"))
     ap.add_argument("--jobs", type=int, default=8)
@@ -266,13 +278,19 @@ def main() -> None:
 
 
 def variant_value(base: dict, param: str, factor: float):
+    sig = lambda v: float(f"{v:.4g}")  # significant figures: schema 2 probabilities are as small as 1e-4
+    if param == "fuel_moisture_fraction":
+        return sig(base[param] * factor)  # the effective multiplier, also when applied to base_ignition
     c = variant(base, param, factor)
+    burnable = [fc for fc in c["fuel_classes"].values() if fc["base_ignition"] > 0]
     if param == "burn_steps":
-        return {fc["name"]: fc["burn_steps"] for fc in c["fuel_classes"].values() if fc["base_ignition"] > 0}
+        return {fc["name"]: fc["burn_steps"] for fc in burnable}
     if param.startswith("base_ignition:"):
         name = param.split(":", 1)[1]
-        return next(round(fc["base_ignition"], 4) for fc in c["fuel_classes"].values() if fc["name"] == name)
-    return round(c[param], 4)
+        return next(sig(fc["base_ignition"]) for fc in burnable if fc["name"] == name)
+    if c["schema_version"] == 2:
+        return {fc["name"]: sig(fc[param]) for fc in burnable}
+    return sig(c[param])
 
 
 if __name__ == "__main__":

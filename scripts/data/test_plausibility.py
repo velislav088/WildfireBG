@@ -31,6 +31,10 @@ class PlausibilityTests(unittest.TestCase):
         just_above = p.cheney_head_fire_m_per_min(5.001 / 3.6)
         self.assertLess(just_above / just_below, 1.5)  # the model has a step here; it is not huge
 
+    def test_step_duration_for_both_config_schemas(self):
+        self.assertEqual(p.step_s({"schema_version": 1, "time_step_s": 12}), 12)
+        self.assertEqual(p.step_s({"schema_version": 2, "step_s_per_m": 0.2}), 0.2 * 30)
+
 
 if __name__ == "__main__":
     unittest.main()

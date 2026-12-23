@@ -24,7 +24,7 @@ const std::string kFixtures = WILDFIRE_FIXTURES_DIR;
 }
 
 TEST(FixtureLandscape, LoadsWithVerifiedChecksums) {
-    const ModelConfig config = parse_config(support::read_file(WILDFIRE_REPO_CONFIG));
+    const ModelConfig config = parse_config(support::read_file(WILDFIRE_REPO_CONFIG_03));
     const Landscape l = load_landscape(kFixtures + "/landscape_small", config, true);
     EXPECT_EQ(l.rows, 64);
     EXPECT_EQ(l.cols, 64);
@@ -36,7 +36,7 @@ TEST(FixtureLandscape, RunsEndToEndWithFixtureRequest) {
     const fs::path out = support::make_temp_dir("fixture-run");
     std::ostringstream o, e;
     const int code =
-        run_cli({"run", "--config", WILDFIRE_REPO_CONFIG, "--request", kFixtures + "/request_small.json",
+        run_cli({"run", "--config", WILDFIRE_REPO_CONFIG_03, "--request", kFixtures + "/request_small.json",
                  "--landscape", kFixtures + "/landscape_small", "--out", out.string()},
                 o, e);
     EXPECT_EQ(code, 0) << o.str() << e.str();
@@ -45,6 +45,22 @@ TEST(FixtureLandscape, RunsEndToEndWithFixtureRequest) {
     EXPECT_EQ(support::read_file(out / "arrival_time_mean.tif"),
               support::read_file(kFixtures + "/arrival_time_mean_small.tif"));
     const auto m = nlohmann::json::parse(support::read_file(out / "run_manifest.json"));
+    EXPECT_EQ(m["ensemble_completed"], 200);
+    std::error_code ec;
+    fs::remove_all(out, ec);
+}
+
+TEST(FixtureLandscape, RunsEndToEndWithTheLiveConfig) {
+    // config/spread_model.yaml, the model every deployed worker runs.
+    const fs::path out = support::make_temp_dir("fixture-run-live");
+    std::ostringstream o, e;
+    const int code =
+        run_cli({"run", "--config", WILDFIRE_REPO_CONFIG_04, "--request", kFixtures + "/request_small.json",
+                 "--landscape", kFixtures + "/landscape_small", "--out", out.string()},
+                o, e);
+    EXPECT_EQ(code, 0) << o.str() << e.str();
+    const auto m = nlohmann::json::parse(support::read_file(out / "run_manifest.json"));
+    EXPECT_EQ(m["model_version"], "0.4-calibrated");
     EXPECT_EQ(m["ensemble_completed"], 200);
     std::error_code ec;
     fs::remove_all(out, ec);

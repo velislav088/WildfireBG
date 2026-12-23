@@ -169,12 +169,14 @@ samples were 6.10041, 6.07174, 6.10810, 6.03298 and 6.04018 s; the new samples w
 6.14054, 6.11976, 6.08350 and 6.11855 s.
 
 Reproduce each row with separate old and new build trees (do not rebuild the old tree from
-new source):
+new source). Both binaries read only schema 1 configs, and the rows were measured on model
+0.2-provisional, so give them that file from the commit the old binary was built at:
 
 ```powershell
+git show 7ece3ef:config/spread_model.yaml > spread_model-0.2.yaml
 # Repeat for wind 6 and 0. Omit landscape_dir for the generated landscape.
-<old-build>/wildfire-bench.exe config/spread_model.yaml 5 512 500 6 cpu [landscape_dir]
-<new-build>/wildfire-bench.exe config/spread_model.yaml 5 512 500 6 cpu [landscape_dir]
+<old-build>/wildfire-bench.exe spread_model-0.2.yaml 5 512 500 6 cpu [landscape_dir]
+<new-build>/wildfire-bench.exe spread_model-0.2.yaml 5 512 500 6 cpu [landscape_dir]
 ```
 
 Generate synthetic-01 with `python scripts/data/make_synthetic_landscape.py --seed 7 --size 512

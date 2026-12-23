@@ -3,8 +3,10 @@
 
 import math
 import sys
+import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 try:
@@ -307,6 +309,40 @@ class RunnerPieceTests(unittest.TestCase):
         self.assertEqual(steep["why_not"], "above the 240 m/min cutoff")
         self.assertIn("gr2_m_per_min", steep)
         self.assertEqual(len(points), 21)
+
+
+    def run_main_with_fake_engine(self, classes: str) -> tuple[bool, str]:
+        """main() with every engine call faked and every class passing; whether it wrote the config."""
+        def calibrate(prober, code, points, log):
+            log[code] = {"floor": 10}
+            return {"burn_steps": 36, "base": 0.01, "wc": 0.3, "sc": 2.0, "table": synthetic_table()}
+
+        def verify(prober, config, points):
+            return [{"code": code, "cell_m": cell, "wind_ms": 6.0, "slope_deg": 0.0, "target_m_per_min": 3.0,
+                     "model_m_per_min": 3.0, "error": 0.0, "counted": True, "unreached_share": 0.0}
+                    for code in points for cell in c.CELL_SIZES]
+
+        with tempfile.TemporaryDirectory() as tmp, \
+                mock.patch.object(c, "Prober"), mock.patch.object(c, "calibrate_class", calibrate), \
+                mock.patch.object(c, "verify_all", verify), mock.patch.object(c, "downhill", lambda *a: []), \
+                mock.patch.object(c, "BOUNDARY_PAIRS", ()):
+            out = Path(tmp)
+            code = c.main(["--engine", "x", "--work", tmp, "--classes", classes,
+                           "--out-config", str(out / "config.yaml"), "--out-doc", str(out / "calibration.md"),
+                           "--out-json", str(out / "results.json")])
+            self.assertEqual(code, 0)
+            return (out / "config.yaml").exists(), (out / "calibration.md").read_text(encoding="utf-8")
+
+    def test_a_run_over_some_classes_writes_no_config(self):
+        # The default output is the live config; one without every class breaks landscapes holding the others.
+        written, report = self.run_main_with_fake_engine("1")
+        self.assertFalse(written)
+        self.assertIn("calibrated only grass, so no config was written", report)
+
+    def test_a_run_over_every_class_writes_the_config(self):
+        written, report = self.run_main_with_fake_engine("1,2,3,4")
+        self.assertTrue(written)
+        self.assertIn("The config is", report)
 
 
 if __name__ == "__main__":

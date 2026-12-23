@@ -174,6 +174,7 @@ def start(what_if: bool) -> None:
         WILDFIRE_WORKER_NAME="laptop-rtx5050",
         WILDFIRE_WORKER_PUBLIC_NAME="Laptop RTX 5050",
         WILDFIRE_WORKER_CLAIM_DELAY_S="0",
+        WILDFIRE_ENGINE_TIMEOUT_S="135",
     )
     temporary = PID.with_suffix(".tmp")
     with LOG.open("ab") as log:

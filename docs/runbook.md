@@ -219,6 +219,22 @@ Health's optional `engine_device` shows the configured policy. A succeeded run's
 optional `device` shows its actual manifest value (`cpu` or `cuda:<name>`), so
 an auto fallback is visible without exposing private engine diagnostics.
 
+### Engine timeout per worker
+
+`WILDFIRE_ENGINE_TIMEOUT_S` bounds each engine run (the API default is 120 s).
+With model 0.4-calibrated a CPU run of the 1,000-step cap at 30 m/s takes about
+215 s, and the longest run a GPU worker accepts takes about 135 s. The workers set:
+
+| Worker | Where | `WILDFIRE_ENGINE_TIMEOUT_S` |
+|---|---|---|
+| Homelab CPU (`worker-cpu`) | `deploy/docker-compose.yml` | 240 |
+| Local demo (CPU) | `scripts/dev/local_stack.py`, unless the root `.env` sets it | 240 |
+| Homelab GTX 1660 | `deploy/worker/wildfirebg-worker.service` | 135 |
+| Laptop RTX 5050 | `scripts/dev/remote_worker.py` | 135 |
+
+A GPU worker that falls back to the CPU (`auto`) keeps its 135 s, so a long run
+can time out there.
+
 ## Remote laptop worker
 
 1. Sign in to Tailscale on the Windows laptop and join the home server's tailnet.

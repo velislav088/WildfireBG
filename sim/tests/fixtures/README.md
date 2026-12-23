@@ -11,7 +11,7 @@ Reproduce from the repository root (use a new empty output directory):
 
 ```powershell
 New-Item -ItemType Directory arrival-fixture-out
-sim/build-arrival-after/wildfire-sim.exe run --config config/spread_model.yaml --request sim/tests/fixtures/request_small.json --landscape sim/tests/fixtures/landscape_small --out arrival-fixture-out
+sim/build-arrival-after/wildfire-sim.exe run --config config/spread_model-0.3.yaml --request sim/tests/fixtures/request_small.json --landscape sim/tests/fixtures/landscape_small --out arrival-fixture-out
 Copy-Item arrival-fixture-out/arrival_time_mean.tif sim/tests/fixtures/arrival_time_mean_small.tif
 ```
 
