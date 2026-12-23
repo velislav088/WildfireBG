@@ -31,11 +31,13 @@ class PrivateDataTest(unittest.TestCase):
         self.assertEqual(self.kinds("7501" "010010."), ["ЕГН-like number"])
         for path in ("C:/Users/" "fixture/file", "D:\\Users\\" "fixture\\file", "/c/Users/" "fixture/file",
                      "/mnt/c/Users/" "fixture", "C:\\Users\\" "First Last\\file", "C:\\Users\\" "first.last",
-                     "C:\\Users\\" "-fixture\\file", "C:\\Users\\" "public-fixture",
+                     "C:\\Users\\" "-fixture\\file", "C:\\Users\\" "public-fixture", "C:\\Users\\" "Public Fixture\\file",
                      "\\\\wsl.localhost\\Ubuntu\\mnt\\c\\Users\\" "fixture\\file"):
             self.assertEqual(self.kinds(path), ["Windows profile path"], path)
         for path in ("$HOME/Projects", "C:\\Users\\<name>\\file", "C:\\Users\\%USERNAME%", "/api/Users/list",
-                     "C:\\Users\\Public\\Documents", "C:/Users/Default/file"):
+                     "C:\\Users\\Public\\Documents", "C:/Users/Default/file", "C:\\Users\\Public",
+                     "Copy it to C:\\Users\\Public.", '"C:/Users/Public"',
+                     "fixtures/mnt/c/Users/catalog.json"):
             self.assertEqual(self.kinds(path), [], path)
 
     def test_egn_checksum(self):

@@ -31,8 +31,8 @@ DOCUMENT_SUFFIXES = {".pdf", ".docx", ".pptx"}
 
 # Windows, Git Bash and WSL forms. A placeholder such as <name> or %USERNAME% does not match.
 # Public and Default are shared folders, not people.
-PROFILE = re.compile(r"(?i)(?:\b[A-Z]:|[/\\]mnt[/\\]+[A-Z]|(?<![\w.])/[A-Z])[/\\]+Users[/\\]+"
-                     r"(?!(?:Public|Default)(?![\w.-]))[\w-]")
+PROFILE = re.compile(r"(?i)(?:\b[A-Z]:|\\mnt[/\\]+[A-Z]|(?<![\w.])(?:/mnt)?/[A-Z])[/\\]+Users[/\\]+"
+                     r"(?!(?:Public|Default)(?![\w-]|[. ]+\w))[\w-]")
 PHONE = re.compile(r"(?<![\d.+])(?:\+359|00359|0)[\s-]?\(?8[789]\)?(?:[\s-]?\d){7}(?!\d|\.\d)")
 TEN_DIGITS = re.compile(r"(?<![\d.])\d{10}(?!\d|\.\d)")
 EMAIL = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}")
