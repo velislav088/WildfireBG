@@ -1,6 +1,7 @@
 # ADR-0030: Landscapes on demand anywhere in Bulgaria, with pre-built high-risk areas
 
-- **Status:** Proposed
+- **Status:** Accepted on 24 December 2026 by the maintainer (WIL-171), after three Codex reviews on
+  PR #223, the last with no new findings.
 - **Date:** 2026-12-11, revised 2026-12-15 after review and the maintainer's answers of 11 December
 - **Deciders:** The maintainer accepts or rejects.
 - **Amends:** ADR-0019, section 5 (a worker may also claim runs on landscapes stored in
@@ -237,8 +238,9 @@ by default, remembered in the browser (section 7). Points up to about 1 km outsi
 accepted (section 2). The EFFIS licence: checked in the implementing PR (section 5). An
 "experiments" menu is a separate idea.
 
-## Open question for the maintainer
+## The maintainer's answers of 24 December
 
-**Build every tile once?** The budget fits the country, so the operator could queue all about
-2,150 tiles after release and every click would answer at once. The proposal is to decide after
-the build time is measured.
+- **Build every tile once?** Decided after the build time is measured, as proposed. The budget fits
+  the country, so the operator could then queue all about 2,150 tiles and every click would answer
+  at once. Until that decision, tiles are built on demand.
+- **Wind direction:** it stays on grid north, with the error accepted in section 2.
