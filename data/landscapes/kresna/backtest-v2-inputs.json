@@ -4,7 +4,7 @@
   "spec": "docs/decisions/ADR-0029-real-time-and-wind-series.md, items 18 to 20; docs/model/backtest-v2-plan.md",
   "generator": {
     "script": "scripts/data/backtest_v2_inputs.py",
-    "version": "1.0.0"
+    "version": "1.1.0"
   },
   "sources": [
     {
@@ -166,11 +166,9 @@
     }
   },
   "selection": {
-    "buffer_m": 1000.0,
-    "rule": "footprint within buffer_m of the observed scar",
+    "rule": "detection centre inside the Kresna landscape; the observed scar is not used",
     "other_fires": {
       "detections": 3,
-      "nearest_distance_to_scar_m": 20377.7,
       "days": [
         "2017-08-25"
       ]
@@ -229,18 +227,16 @@
         ],
         "footprint_cells": {
           "rows": [
-            214,
-            228
+            213,
+            229
           ],
           "cols": [
-            347,
+            346,
             360
           ],
-          "cells": 210,
-          "burnable": 210
+          "cells": 255,
+          "burnable": 255
         },
-        "distance_to_scar_m": 0.0,
-        "centre_inside_scar": true,
         "nearest_burnable_cell": {
           "row": 221,
           "col": 353
@@ -278,14 +274,12 @@
             218
           ],
           "cols": [
-            328,
+            327,
             341
           ],
-          "cells": 224,
-          "burnable": 224
+          "cells": 240,
+          "burnable": 240
         },
-        "distance_to_scar_m": 0.0,
-        "centre_inside_scar": true,
         "nearest_burnable_cell": {
           "row": 211,
           "col": 334
@@ -319,18 +313,16 @@
         ],
         "footprint_cells": {
           "rows": [
-            199,
-            213
+            198,
+            214
           ],
           "cols": [
             342,
-            355
+            356
           ],
-          "cells": 210,
-          "burnable": 210
+          "cells": 255,
+          "burnable": 255
         },
-        "distance_to_scar_m": 0.0,
-        "centre_inside_scar": true,
         "nearest_burnable_cell": {
           "row": 206,
           "col": 349
@@ -369,13 +361,11 @@
           ],
           "cols": [
             308,
-            321
+            322
           ],
-          "cells": 224,
-          "burnable": 224
+          "cells": 240,
+          "burnable": 240
         },
-        "distance_to_scar_m": 0.0,
-        "centre_inside_scar": false,
         "nearest_burnable_cell": {
           "row": 200,
           "col": 315
@@ -413,14 +403,12 @@
             203
           ],
           "cols": [
-            324,
+            323,
             337
           ],
-          "cells": 224,
-          "burnable": 224
+          "cells": 240,
+          "burnable": 240
         },
-        "distance_to_scar_m": 0.0,
-        "centre_inside_scar": true,
         "nearest_burnable_cell": {
           "row": 195,
           "col": 330
@@ -455,17 +443,15 @@
         "footprint_cells": {
           "rows": [
             183,
-            197
+            198
           ],
           "cols": [
-            330,
+            329,
             343
           ],
-          "cells": 210,
-          "burnable": 210
+          "cells": 240,
+          "burnable": 240
         },
-        "distance_to_scar_m": 0.0,
-        "centre_inside_scar": true,
         "nearest_burnable_cell": {
           "row": 190,
           "col": 336
@@ -499,18 +485,16 @@
         ],
         "footprint_cells": {
           "rows": [
-            179,
+            178,
             193
           ],
           "cols": [
-            344,
+            343,
             357
           ],
-          "cells": 210,
-          "burnable": 210
+          "cells": 240,
+          "burnable": 240
         },
-        "distance_to_scar_m": 0.0,
-        "centre_inside_scar": true,
         "nearest_burnable_cell": {
           "row": 186,
           "col": 350
@@ -545,17 +529,15 @@
         "footprint_cells": {
           "rows": [
             173,
-            187
+            188
           ],
           "cols": [
-            320,
+            319,
             333
           ],
-          "cells": 210,
-          "burnable": 210
+          "cells": 240,
+          "burnable": 240
         },
-        "distance_to_scar_m": 0.0,
-        "centre_inside_scar": true,
         "nearest_burnable_cell": {
           "row": 180,
           "col": 326
@@ -594,13 +576,11 @@
           ],
           "cols": [
             334,
-            347
+            348
           ],
-          "cells": 224,
-          "burnable": 224
+          "cells": 240,
+          "burnable": 240
         },
-        "distance_to_scar_m": 0.0,
-        "centre_inside_scar": false,
         "nearest_burnable_cell": {
           "row": 176,
           "col": 341
@@ -634,18 +614,16 @@
         ],
         "footprint_cells": {
           "rows": [
-            168,
-            182
+            167,
+            183
           ],
           "cols": [
             325,
-            338
+            339
           ],
-          "cells": 210,
-          "burnable": 210
+          "cells": 255,
+          "burnable": 255
         },
-        "distance_to_scar_m": 0.0,
-        "centre_inside_scar": false,
         "nearest_burnable_cell": {
           "row": 175,
           "col": 332

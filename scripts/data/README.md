@@ -134,18 +134,25 @@ only `backtest_v2.py run` starts the engine. Downloads go to `data/raw/` and der
 licence and SHA-256 of every input, time zero, the ignition detections and footprints, and the wind
 series.
 
+The dates below are part of the frozen files: `--retrieved` is written into them, so another date gives
+other hashes and `backtest_v2.py` refuses the result, even when the data are the same.
+
 ```
 # 1. FIRMS archive detections (VIIRS S-NPP and MODIS), 23 August to 1 September 2017.
 #    Needs a FIRMS MAP_KEY in FIRMS_MAP_KEY; the key is never printed or saved.
-python scripts/data/fetch_firms.py --out data/raw/firms/kresna-2017 --retrieved YYYY-MM-DD
+python scripts/data/fetch_firms.py --out data/raw/firms/kresna-2017 --retrieved 2026-12-11
 # 2. Overpasses with or without a detection (NASA CMR granule metadata, no key).
-python scripts/data/fetch_overpasses.py --out data/cache/backtest-v2/overpasses.json --retrieved YYYY-MM-DD
+python scripts/data/fetch_overpasses.py --out data/cache/backtest-v2/overpasses.json --retrieved 2026-12-11
 # 3. Pre-fire fuels: the same tile from the 2016 land-cover epoch (pinned in data/manifest.json).
 python scripts/data/make_bulgaria_landscape.py --tile kresna --land-cover-epoch 2016 \
     --out data/cache/backtest-v2/kresna-prefire-2016
 # 4. Time zero, ignition, the ERA5 wind (Open-Meteo, no key) and the manifest. Needs the Kresna
 #    landscape (2019 fuels) in data/landscapes/kresna for the fuel comparison.
-python scripts/data/backtest_v2_inputs.py --retrieved YYYY-MM-DD
+python scripts/data/backtest_v2_inputs.py --retrieved 2026-12-11
+# 5. The observed scar on the grid (scoring data).
+python scripts/data/make_kresna_perimeter.py --out data/raw/kresna_2017_dnbr.geojson
+python scripts/data/rasterize_perimeter.py --perimeter data/raw/kresna_2017_dnbr.geojson \
+    --landscape data/landscapes/kresna --out data/landscapes/kresna/observed_burned_2017.tif
 # Optional: the fuel comparison alone.
 python scripts/data/compare_fuel_epochs.py --before data/cache/backtest-v2/kresna-prefire-2016 \
     --after data/landscapes/kresna --scar docs/data/kresna-2017-observed-scar.geojson \
@@ -160,16 +167,14 @@ python scripts/data/compare_fuel_epochs.py --before data/cache/backtest-v2/kresn
   the ignition point, turned into an engine `wind_series` by item 19. It can also be run alone
   (`--lat --lon --t0`).
 - `compare_fuel_epochs.py`: fuel class counts of two layers, overall and inside the observed scar.
-- `backtest_v2_inputs.py`: footprints (`scan` × `track` km rectangles), the selection of this
-  fire's detections against the scar, time zero, the ignition cell and the manifest. Re-running it
-  gives the same manifest byte for byte.
+- `backtest_v2_inputs.py`: footprints (`scan` × `track` km rectangles), the detections of this fire
+  (centre inside the Kresna landscape; the scar is not used), time zero, the ignition cell and the
+  manifest. Re-running it gives the same manifest byte for byte.
 
-- `backtest_v2.py`: the protocol as code. `run` starts the engine for the pre-registered runs and
-  refuses to start unless the protocol files are identical to `origin/main`; `score` writes the
-  scores, the two references and the grades. It also needs `observed_burned_2017.tif`, built with
-  `make_kresna_perimeter.py` and `rasterize_perimeter.py` (`docs/model/validation.md`).
+- `backtest_v2.py`: the protocol as code. `run` starts the engine for the pre-registered runs, `score`
+  checks them and writes the scores and grades, `confirm` records the repeat. All three refuse to work
+  unless the protocol files are identical to the commit that added the plan to `origin/main`.
 
 Tests (no network, no engine): `test_fetch_firms.py`, `test_fetch_overpasses.py`,
 `test_fetch_era5_wind.py`, `test_compare_fuel_epochs.py`, `test_backtest_v2_inputs.py`,
-`test_backtest_v2.py`, also in
-CTest as `backtest_v2_*`.
+`test_backtest_v2.py`, also in CTest as `backtest_v2_*`.

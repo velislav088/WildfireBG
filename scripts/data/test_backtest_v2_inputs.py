@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Tests for backtest_v2_inputs.py (A2): footprints, cells, the scar test and time zero.
+"""Tests for backtest_v2_inputs.py (A2): footprints, cells and time zero.
 
 No network. Run: python scripts/data/test_backtest_v2_inputs.py
 Exit code 77 means numpy is missing (CTest SKIP_RETURN_CODE).
@@ -25,8 +25,6 @@ import backtest_v2_inputs as bi
 UTC = dt.UTC
 # A 10 x 10 grid of 30 m cells; upper-left corner at (1000, 2000).
 GRID = bi.Grid(min_x=1000.0, max_y=2000.0, cell_size_m=30.0, rows=10, cols=10)
-# A square scar from x 1000 to 1300 (the whole grid width) and y 1700 to 1850.
-SCAR = [[[(1000.0, 1700.0), (1300.0, 1700.0), (1300.0, 1850.0), (1000.0, 1850.0), (1000.0, 1700.0)]]]
 
 
 def det(x: float, y: float, when: dt.datetime, platform: str = "S-NPP", scan: float = 0.06,
@@ -43,21 +41,23 @@ class FootprintTest(unittest.TestCase):
         self.assertAlmostEqual(r.width, 420.0)
         self.assertAlmostEqual(r.height, 460.0)
 
-    def test_cells_whose_centre_is_inside(self) -> None:
-        # x 1030..1090 holds the centres 1045 and 1075 (columns 1, 2); y 1910..1970 holds the
-        # centres 1955 and 1925 (rows 1, 2).
-        block = bi.footprint_block(bi.Rect(1030.0, 1910.0, 1090.0, 1970.0), GRID)
-        self.assertEqual(block, bi.Block(1, 2, 1, 2))
-        self.assertEqual(block.cells, 4)
+    def test_cells_that_overlap_the_rectangle(self) -> None:
+        # x 1031..1091 touches columns 1, 2 and 3; y 1910..1970 touches rows 1, 2 and (from 1910) no more.
+        block = bi.footprint_block(bi.Rect(1031.0, 1910.0, 1091.0, 1970.0), GRID)
+        self.assertEqual(block, bi.Block(1, 2, 1, 3))
+        self.assertEqual(block.cells, 6)
+
+    def test_a_shared_edge_is_not_an_overlap(self) -> None:
+        self.assertEqual(bi.footprint_block(bi.Rect(1030.0, 1910.0, 1090.0, 1970.0), GRID), bi.Block(1, 2, 1, 2))
 
     def test_block_is_clipped_to_the_grid(self) -> None:
         block = bi.footprint_block(bi.Rect(900.0, 1900.0, 1100.0, 2100.0), GRID)
-        self.assertEqual(block, bi.Block(0, 2, 0, 2))
+        self.assertEqual(block, bi.Block(0, 3, 0, 3))
 
     def test_block_outside_the_grid_is_none(self) -> None:
         self.assertIsNone(bi.footprint_block(bi.Rect(0.0, 0.0, 100.0, 100.0), GRID))
 
-    def test_small_footprint_takes_the_cell_under_its_centre(self) -> None:
+    def test_small_footprint_takes_the_cell_it_is_in(self) -> None:
         block = bi.footprint_block(bi.Rect(1031.0, 1951.0, 1039.0, 1959.0), GRID)
         self.assertEqual(block, bi.Block(1, 1, 1, 1))
 
@@ -78,48 +78,38 @@ class FootprintTest(unittest.TestCase):
         self.assertIsNone(GRID.cell_of(1300.5, 1701.0))
 
 
-class ScarTest(unittest.TestCase):
-    def test_inside_has_distance_zero(self) -> None:
-        self.assertEqual(bi.distance_to_scar(bi.Rect(1100.0, 1750.0, 1110.0, 1760.0), SCAR), 0.0)
-
-    def test_overlap_without_a_corner_inside_has_distance_zero(self) -> None:
-        # A thin rectangle that crosses the scar from south to north.
-        self.assertEqual(bi.distance_to_scar(bi.Rect(1100.0, 1600.0, 1110.0, 1950.0), SCAR), 0.0)
-
-    def test_distance_outside(self) -> None:
-        self.assertAlmostEqual(bi.distance_to_scar(bi.Rect(1100.0, 1900.0, 1110.0, 1910.0), SCAR), 50.0)
-        self.assertAlmostEqual(bi.distance_to_scar(bi.Rect(1400.0, 1950.0, 1410.0, 1960.0), SCAR), 141.4213, places=3)
-
-    def test_hole_is_outside(self) -> None:
-        hole = [(1100.0, 1750.0), (1200.0, 1750.0), (1200.0, 1800.0), (1100.0, 1750.0)]
-        scar = [[SCAR[0][0], hole]]
-        self.assertTrue(bi.point_in_polygon(1050.0, 1720.0, scar[0]))
-        self.assertFalse(bi.point_in_polygon(1180.0, 1760.0, scar[0]))
-
-
 class TimeZeroTest(unittest.TestCase):
-    def test_earliest_viirs_pass_near_the_scar(self) -> None:
-        t1 = dt.datetime(2017, 8, 24, 10, 51, tzinfo=UTC)
-        t0_far = dt.datetime(2017, 8, 24, 1, 9, tzinfo=UTC)
+    T = dt.datetime(2017, 8, 24, 10, 51, tzinfo=UTC)
+
+    def test_earliest_viirs_pass_inside_the_landscape(self) -> None:
         dets = [
-            det(9000.0, 9000.0, t0_far),  # an earlier fire 10 km away: not this fire
-            det(1100.0, 1760.0, t1),
-            det(1150.0, 1800.0, t1.replace(minute=52)),  # same pass, one minute later
-            det(1100.0, 1760.0, dt.datetime(2017, 8, 24, 11, 44, tzinfo=UTC), platform="Aqua"),
+            det(9000.0, 9000.0, self.T.replace(hour=1, minute=9)),  # an earlier fire, outside the tile
+            det(1100.0, 1760.0, self.T),
+            det(1150.0, 1800.0, self.T.replace(minute=52)),  # same pass, one minute later
+            det(1100.0, 1760.0, self.T.replace(hour=11, minute=44), platform="Aqua"),
         ]
-        sel = bi.select_time_zero(dets, SCAR, buffer_m=1000.0)
-        self.assertEqual(sel.time, t1)
+        sel = bi.select_time_zero(dets, GRID)
+        self.assertEqual(sel.time, self.T)
         self.assertEqual(len(sel.detections), 2)
         self.assertEqual(sel.rejected_earlier, 1)
 
     def test_modis_does_not_set_time_zero(self) -> None:
-        dets = [det(1100.0, 1760.0, dt.datetime(2017, 8, 24, 10, 2, tzinfo=UTC), platform="Terra"),
-                det(1100.0, 1760.0, dt.datetime(2017, 8, 24, 10, 51, tzinfo=UTC))]
-        self.assertEqual(bi.select_time_zero(dets, SCAR, buffer_m=1000.0).time.minute, 51)
+        dets = [det(1100.0, 1760.0, self.T.replace(minute=2), platform="Terra"), det(1100.0, 1760.0, self.T)]
+        self.assertEqual(bi.select_time_zero(dets, GRID).time.minute, 51)
 
-    def test_no_detection_near_the_scar_fails(self) -> None:
+    def test_no_detection_inside_the_landscape_fails(self) -> None:
         with self.assertRaises(bi.InputsError):
-            bi.select_time_zero([det(9000.0, 9000.0, dt.datetime(2017, 8, 24, 1, 9, tzinfo=UTC))], SCAR, 1000.0)
+            bi.select_time_zero([det(9000.0, 9000.0, self.T)], GRID)
+
+    def test_the_whole_time_zero_pass_is_never_scored(self) -> None:
+        dets = [det(1100.0, 1760.0, self.T), det(1100.0, 1760.0, self.T.replace(minute=52)),
+                det(1100.0, 1760.0, self.T.replace(minute=53), platform="Aqua"),
+                det(1100.0, 1760.0, self.T.replace(hour=12, minute=31)),
+                det(9000.0, 9000.0, self.T.replace(hour=12, minute=31)),
+                det(1100.0, 1760.0, self.T + dt.timedelta(hours=49))]
+        passes = bi.later_passes(dets, GRID, self.T)
+        self.assertEqual([(f[0].platform, len(f), others) for f, others in passes],
+                         [("Aqua", 1, 0), ("S-NPP", 1, 1)])
 
     def test_passes_group_detections_minutes_apart(self) -> None:
         t = dt.datetime(2017, 8, 24, 10, 51, tzinfo=UTC)

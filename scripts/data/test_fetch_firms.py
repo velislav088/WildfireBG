@@ -96,6 +96,11 @@ class ParseTest(unittest.TestCase):
         with self.assertRaises(ff.FirmsError):
             ff.parse_csv("Invalid MAP_KEY.")
 
+    def test_an_unexpected_answer_is_not_repeated(self) -> None:
+        with self.assertRaises(ff.FirmsError) as caught:
+            ff.parse_csv("Invalid request /api/area/csv/SECRETKEY/VIIRS")
+        self.assertNotIn("SECRETKEY", str(caught.exception))
+
     def test_missing_required_column_fails(self) -> None:
         with self.assertRaises(ff.FirmsError):
             ff.parse_csv("latitude,longitude\n41,23\n")

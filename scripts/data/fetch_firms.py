@@ -123,7 +123,8 @@ def parse_csv(text: str) -> tuple[list[str], list[dict[str, str]]]:
         raise FirmsError("empty answer from FIRMS") from None
     missing = [c for c in REQUIRED_COLUMNS if c not in header]
     if missing:
-        raise FirmsError(f"FIRMS answer is not a detection CSV (missing {missing}): {text[:200]!r}")
+        # The answer itself is not shown: an error page may repeat the URL, which holds the key.
+        raise FirmsError(f"FIRMS answer is not a detection CSV (missing {missing}, {len(text)} characters)")
     rows = []
     for line in reader:
         if not line:

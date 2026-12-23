@@ -4,9 +4,10 @@ Linear WIL-173. Rules: ADR-0029, section 4 (items 18 to 20). The first back-test
 [`validation.md`](validation.md) and stays there, beside this one.
 
 **Status: pre-registration.** This page is merged before the engine runs on these inputs. No v2 run
-exists at the time of writing. Nothing below changes after a result is seen. `scripts/data/backtest_v2.py`
-is the same protocol as code, and its `run` command refuses to start unless this page, the scoring
-code, the inputs and the config are identical to `origin/main`.
+exists at the time of writing. `scripts/data/backtest_v2.py` is the same protocol as code. The
+**registration** is the commit that adds this page to `main`; the code refuses to run or to score unless
+this page, the scoring code, the inputs and the config are identical to that commit. So this page is never
+edited afterwards: results and corrections go into `validation.md`.
 
 ## Question
 
@@ -18,7 +19,11 @@ where the satellites saw it over the next 48 hours, better than assuming that it
 
 - The FIRMS key test of 10 December 2026 showed two detections of 24 August 2017, 10:51 UTC.
 - The full detection list was then downloaded to build the inputs, so the number and time of the
-  detections at each overpass (table below), and that all of them are within 1 km of the scar, were known.
+  detections at each overpass (table below) were known.
+- Four 3-hour runs of model 0.4 on the Kresna landscape, with 500 members, checked the public site on
+  24 December ([checkpoint](../../checkpoints/2026-12-24-claude-0.4-rollout.md)). Their expected burned
+  area was 1 to 17 ha. They used the site's landscape (2019 fuels), not these inputs, and were not compared
+  with any observation.
 - The observed scar, and the results of back-test v1 and of its fitted reconstruction, were known.
 - **Not computed:** any hit rate or Jaccard index of model 0.4, of "no spread" or of a circle on these
   inputs. The scoring code was tested with rasters of all zeros and all ones only, and with only the
@@ -30,8 +35,8 @@ where the satellites saw it over the next 48 hours, better than assuming that it
 |---|---|
 | Model | `0.4-calibrated`, `config/spread_model.yaml` as merged in `bdeca14` (PR #222) |
 | Config SHA-256 | `d0ee30f1f8bfcf4f04001619d0e385b133471e3faa60dc0ecc2fdcea0f71273d` |
-| Engine | 0.3.0, built from `main` after this page is merged; `sim/src/` last changed in `42bcb89` |
-| Device | CUDA. The primary run is repeated on the CPU reference engine; every raster must agree within 0.01 |
+| Engine | 0.3.0, built in a clean checkout whose `sim/src`, `sim/include` and `sim/CMakeLists.txt` are identical to the registration. The commit and the SHA-256 of the program are recorded |
+| Device | CUDA. The primary run is repeated on the CPU reference engine (see "Before a verdict is published") |
 | Time step | 6 s on the 30 m grid |
 
 The model was calibrated against published spread models ([`calibration.md`](calibration.md)), not
@@ -50,10 +55,11 @@ against this fire. Nothing is refitted before or after this test.
 
 ## Wind
 
-Hourly ERA5 10 m wind from the Open-Meteo archive (`models=era5`, m/s, UTC) for the ERA5 cell of the
-ignition point (41.75 N, 23.25 E). Open-Meteo gives the direction the wind blows **from**; the engine
+Hourly 10 m wind of the ERA5 reanalysis, from the Open-Meteo archive (`models=era5`, m/s, UTC), for the
+ERA5 cell of the ignition point (41.75 N, 23.25 E). Open-Meteo gives the direction the wind blows **from**; the engine
 takes the direction it blows **toward**, so 180° is added, modulo 360. Entry 0 is the hour that
-contains time zero, and each later hour starts at its offset from time zero: 49 entries.
+contains time zero, and each later hour starts at its offset from time zero: 49 entries. The engine reads
+the directions against grid north, which is within about 1.5° of true north here.
 
 **This is a weak input.** An ERA5 cell is about 25 km across, far coarser than the gorge. The speeds are
 0.2 to 2.1 m/s, and 44 of the 49 are below 2 m/s, the lower end of the range the model was calibrated
@@ -62,11 +68,12 @@ which this series does not show. It is used as it is.
 
 ## Fuels
 
-The 2016 epoch of the same Copernicus land cover, with the same class table, grid and elevation as the
-Kresna landscape. An epoch uses satellite data from the year before to the year after, so the 2016 epoch
-also saw September to December 2017, after the fire. It is called "fuels of 2016", and not claimed to be
-free of the burn. Inside the scar, 52 % of the cells have another class in 2019 than in 2016, against
-0.3 % outside it. That is why the 2019 layer is not used for the primary run.
+The 2016 epoch of the same Copernicus land cover, as ADR-0029 item 19 asks, with the same class table,
+grid and elevation as the Kresna landscape. **It is not fully independent of the fire.** An epoch uses
+satellite data from the year before to the year after, so the 2016 epoch also saw September to December
+2017. Every result that uses it is labelled **"2016 fuels, made partly from images after the fire"**.
+Inside the scar, 52 % of the cells have another class in 2019 than in 2016, against 0.3 % outside it. This
+shows that the 2019 layer changed much more; it does not show that the 2016 layer is free of the burn.
 
 ## Runs (fixed now)
 
@@ -91,13 +98,16 @@ calls that differ only in `horizons_min`. Their final rasters must be byte-ident
 ## Scores
 
 **Detections of this fire.** A FIRMS detection (VIIRS S-NPP or MODIS, any confidence) counts when its
-footprint is within 1 km of the observed scar. The other three detections in the box are more than 20 km
-away, so the result does not depend on the 1 km.
+centre is inside the Kresna landscape, the 15.4 km tile that was fixed in November for v1. The observed
+scar is not used for this, because it is scoring data. The other three detections in the FIRMS box are
+outside the tile. The whole time-zero overpass is left out of the scores.
 
 **Timing.** Each detection is a rectangle centred on it, `scan` × `track` km, sides along the grid. For
 each overpass in the window, the model's state is the burn probability at that minute. A detection is a
-**hit** when at least one cell of its rectangle has p ≥ 0.5. The score is the **hit rate**: hits divided
-by detections, pooled over the twelve overpasses. It is also reported per overpass, and for the two
+**hit** when at least one cell that overlaps its rectangle has p ≥ 0.5. The score is the **hit rate**: hits
+divided by detections, pooled over the twelve overpasses. It says how much of what the satellites saw was
+covered by the predicted area at that time. It gives credit to a cell that the model burned too early, so
+it is not an arrival-time error. It is also reported per overpass, and for the 23 detections of the two
 overpasses in the first three hours on their own.
 
 | UTC | Minutes after time zero | Satellite | Detections | Minutes since the previous overpass |
@@ -115,8 +125,10 @@ overpasses in the first three hours on their own.
 | 26 Aug 00:26 | 2,255 | Aqua | 1 | 248 |
 | 26 Aug 00:30 | 2,259 | S-NPP | 17 | 2 |
 
-96 detections in all. The last column is the timing uncertainty: the gap to the previous overpass of
-any of the three satellites that covered the place, with or without a detection (to about 3 minutes).
+96 detections in all, 35 of them from one overpass. The last column is the timing uncertainty that
+ADR-0029 asks for: the gap to the previous overpass of any of the three satellites that covered the place,
+with or without a detection (to about 3 minutes). It is a sampling interval. An overpass without a
+detection does not prove that the place was not burning.
 
 **Shape.** The Jaccard index between the cells with p ≥ 0.5 at 48 hours and the Sentinel-2 scar
 (2,174.8 ha). The scar is from images of 22 August and 1 September, so it is the **final** scar of a fire
@@ -126,9 +138,13 @@ hours: a perfect 48-hour prediction would score below 1. Thresholds 0.3 and 0.7 
 **Two references, scored in the same way.** A score means little until it is compared with something
 that needs no model:
 
-- **No spread:** the cells of the ten time-zero footprints, unchanged for 48 hours.
-- **Circle:** the cells nearest the ignition, as many as the model has at p ≥ 0.5 at that moment. It has
-  the model's size but no terrain, fuel or wind.
+- **No spread:** the cells of the ten time-zero footprints, unchanged for 48 hours. It asks whether the run
+  adds anything to the first satellite picture. It starts with an advantage: ten footprints against the
+  model's one cell.
+- **Circle:** the cells nearest the ignition cell, burnable or not, as many as the model has at p ≥ 0.5 at
+  that moment. Ties take the lowest row, then the lowest column. It has the model's size but no terrain,
+  fuel or wind, so it asks whether the model puts that area in a better place. It exists only for
+  p ≥ 0.5.
 
 **Not scored.** Pixels without a detection are not misses: smoke, cloud and weak fire hide a burning
 area. The predicted area outside every footprint is reported in hectares.
@@ -140,49 +156,67 @@ area. The predicted area outside every footprint is reported in hectares.
 | **Timing** (hit rate) | at least 0.50; at least 0.10 above "no spread"; above the circle | below 0.25; or not above "no spread" |
 | **Shape** (Jaccard at p ≥ 0.5) | at least 0.30; above the circle; above "no spread" | below 0.15; or not above "no spread" |
 
-Anything between is **inconclusive**. The back-test **passes** only when both scores pass, **fails** when
-either fails, and is inconclusive otherwise. The primary run decides. If seed 43 or 44 gives another
-grade, that grade is reported as inconclusive.
+Anything between is **inconclusive**. Scores are compared as exact fractions of counts, not after
+rounding. With 96 detections, 0.50 is 48 hits, 0.25 is 24, and the margin of 0.10 is 10 hits.
 
-Where the numbers come from. They were set by reasoning and from published work, not from a run:
+The verdict is made in this order:
+
+1. The primary run gets one grade for timing and one for shape.
+2. If seed 43 or seed 44 gives another grade for a score, that score becomes inconclusive.
+3. The back-test **fails** if either score fails, **passes** if both pass, and is inconclusive otherwise.
+
+Where the numbers come from. They are our own criteria, set by reasoning with published
+work as a guide, not from a run:
 
 - **Published scores.** Filippi, Mallet and Nader (2014, doi:10.5194/nhess-14-3077-2014) ran four spread
   models on 80 Corsican fires with automatic inputs and no tuning. For each fire, their Table A1 gives the
-  best Jaccard index of the four models. We computed from it a median of 0.27 and quartiles of 0.16 and
-  0.42. Their simulations stop at the observed area, which ours does not know.
-- **Shape, pass at 0.30:** above that median, reached by about a third of those fires, and above 0.23, the
+  best Jaccard index of the four models. From that table we computed a median of 0.265 and quartiles of
+  0.16 and 0.41 (linear interpolation). Their simulations stop at the observed area, which ours does not
+  know.
+- **Shape, pass at 0.30:** above that median, reached by 28 of those 80 fires, and above 0.23, the
   best that our own search found for this fire with the answer known (v1, Part 3).
 - **Shape, fail below 0.15:** about their lower quartile, and close to the best guess of v1 (0.11).
-- **Timing, pass at 0.50:** most of what the satellites saw is where the model put the fire. The best of
-  their four models predicted 41 % of the places that burned. Ours must do better than that, because
-  touching a footprint with one cell is easier than matching a place.
+- **Timing, pass at 0.50:** most of what the satellites saw is covered. For orientation only, the best of
+  their four models predicted 41 % of the places that finally burned. That is a different measure, and
+  touching a footprint with one cell is easier, so our bar is higher.
 - **Timing, fail below 0.25:** three of every four detections missed.
-- **Margin of 0.10 over "no spread":** about ten detections. Detections of one overpass are neighbours, so
-  a smaller difference could come from one overpass.
+- **Margin of 0.10 over "no spread":** ten detections, a visible gain and not one or two pixels. It can still
+  come from a single overpass, because neighbouring detections are not independent, so the table per
+  overpass is always shown with it.
 
 **What we expect.** At this wind the calibrated speeds ([`calibration.md`](calibration.md)) are 0.2 to 0.3
 m/min in forest and 0.8 to 1.2 m/min in shrub on flat ground: about 0.6 to 0.8 km and 2.4 to 3.4 km in 48
-hours. Four fifths of the landscape is forest. A Jaccard of 0.30 needs at least 652 ha of the scar, so a
-fire that stays in forest will fail on shape. The model has no crown fire and no spotting. The
+hours. Four fifths of the landscape is forest. A Jaccard of 0.30 needs at least 652.5 ha of the scar, so a
+fire that stays mostly in forest is likely to fail on shape. The model has no crown fire and no spotting. The
 thresholds are not lowered for this.
+
+## Before a verdict is published
+
+1. **CPU against CUDA.** The primary run on the CPU: the largest difference in burn probability, over all
+   cells of the 12 overpass rasters and the 48-hour raster, must be at most 0.01.
+2. **Repeat.** All runs, the CPU check and the scoring are done once more from a clean checkout of the
+   registration's files, with an engine built there. Every score must be identical.
+
+If either check fails there is **no verdict**. The scores of both sets are published with the reason.
 
 ## Rules
 
 1. Every run in the table is reported, including the worst. None is added, dropped or replaced.
-2. A run that crashes for a technical reason may be repeated with the same request. This is reported.
-3. A mistake found later is corrected in a dated entry with the reason, and both results are kept.
+2. If a call of the engine crashes, or a run does not match its request, the whole set is void and is run
+   again in a new directory with the same requests. Every void set is reported with its call log.
+3. A mistake found later is corrected in a dated entry in `validation.md` with the reason, and both
+   results are kept.
 4. `config/spread_model.yaml` does not change because of this result.
-5. The results go into `validation.md` beside v1, whatever they are, and into
-   `backtest-v2-results.json`. The whole set is repeated once from a clean checkout, and the scores must
-   be identical.
-6. After a fail or an inconclusive result, the wording "in 3 hours" in the app and the documents stays
-   cautious. After a pass it may say that the model met a bar set in advance on one fire. One fire is not
-   a validation in either case.
+5. The results go into `validation.md` beside v1, whatever they are, and into `backtest-v2-results.json`.
+6. After a fail, an inconclusive result or no verdict, the wording "in 3 hours" in the app and the
+   documents stays cautious. After a pass it may say that the model met a bar set in advance on one fire.
+   One fire is not a validation in either case.
 
 ## Limits
 
 - One fire, one ignition cell, one coarse wind series, one dry-day fuel moisture (scenario D1L1).
 - No suppression, crown fire or spotting in the model. The real fire was fought from the first day.
+- The tile that selects the detections was placed around this fire in November, knowing where it was.
 - Footprints ignore the turn of the satellite's track, about 10 to 15°.
 - The scar has an uncertainty of about 20 % from its dNBR threshold.
 
@@ -191,11 +225,11 @@ thresholds are not lowered for this.
 Sources, URLs, dates and licences are in
 [`backtest-v2-inputs.json`](../../data/landscapes/kresna/backtest-v2-inputs.json) and
 [`sources.md`](../data/sources.md). On 24 December 2026 everything was downloaded and built again from
-nothing, and every hash matched.
+nothing, and every downloaded file matched its hash of 11 December.
 
 | Input | SHA-256 |
 |---|---|
-| `backtest-v2-inputs.json` (this pins the rest) | `c243aead96b9597c86db82cae6d310e12c66bfc2ef88f8d09a74969ffa3ddfe6` |
+| `backtest-v2-inputs.json` (this pins the rest) | `64d972874d24ac1cc8ae985be27c33fec06cd6e1cee022b23d4d6a8ce1e9be4a` |
 | FIRMS VIIRS S-NPP, 121 rows | `b99f904ac211cb2341b9620edd873cb46026769f8dc45f84a983145dc42b0e30` |
 | FIRMS MODIS, 21 rows | `193a67fa67d236199e95980f718c0de35002c5b4e5d3d12d5f752cb191614ac5` |
 | Overpasses, 85 granules | `a4d4c70db2430b7a3d16ecf620a767f4072e74479f2bbbe33afa16d3ecf7f997` |
@@ -206,12 +240,15 @@ nothing, and every hash matched.
 
 ## Commands
 
-The inputs are built as in [`scripts/data/README.md`](../../scripts/data/README.md). Then:
+The inputs are built with the exact commands in [`scripts/data/README.md`](../../scripts/data/README.md).
+Then:
 
 ```
 python scripts/data/backtest_v2.py run --engine <wildfire-sim> --out data/runs/backtest-v2
 python scripts/data/backtest_v2.py run --engine <wildfire-sim> --out data/runs/backtest-v2-cpu \
-    --device cpu --only primary
+    --device cpu
 python scripts/data/backtest_v2.py score --runs data/runs/backtest-v2 \
-    --out docs/model/backtest-v2-results.json
+    --cpu-runs data/runs/backtest-v2-cpu --out docs/model/backtest-v2-results.json
+# after the same three commands in a clean checkout, with <repeat> as its results file:
+python scripts/data/backtest_v2.py confirm --results docs/model/backtest-v2-results.json --repeat <repeat>
 ```

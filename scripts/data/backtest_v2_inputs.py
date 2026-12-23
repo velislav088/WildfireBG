@@ -9,15 +9,14 @@ the ignition point with fetch_era5_wind.py, and writes the manifest
 data/landscapes/kresna/backtest-v2-inputs.json. Nothing here runs the engine.
 
 Rules (ADR-0029, items 18 to 20, and docs/model/backtest-v2-plan.md):
-  - Coordinates. Detections and the scar are moved into the landscape's grid (UTM 34N, 30 m cells).
+  - Coordinates. Detections are moved into the landscape's grid (UTM 34N, 30 m cells).
   - Footprint. Each detection stands for a rectangle centred on it, `scan` km wide (along the scan,
     taken as east-west) and `track` km high (along the track, taken as north-south), with its sides
     along the grid. The real pixel is turned by the orbit's inclination, about 10 to 15 degrees here;
-    that is ignored. The footprint's cells are the cells whose centre is inside the rectangle (the
-    rule of rasterize_perimeter.py); a footprint smaller than a cell takes the cell under its centre.
-  - This fire. A detection belongs to the Kresna fire when its footprint is within BUFFER_M of the
-    observed scar (the committed, simplified Sentinel-2 scar). Other detections in the box are other
-    fires.
+    that is ignored. The footprint's cells are all cells that overlap the rectangle.
+  - This fire. A detection belongs to the Kresna fire when its centre is inside the Kresna landscape,
+    the 15.4 km tile fixed in November 2026. The observed scar is not used: it is scoring data.
+    Other detections in the box are other fires.
   - Time zero. The earliest VIIRS pass (S-NPP) with a detection of this fire. Time zero is the
     earliest acquisition minute of that pass's fire detections. Those detections are input only and
     are never scored.
@@ -46,9 +45,8 @@ import fetch_firms
 import fetch_overpasses
 import numpy as np
 
-SCRIPT_VERSION = "1.0.0"
+SCRIPT_VERSION = "1.1.0"
 REPO = Path(__file__).resolve().parents[2]
-BUFFER_M = 1000.0  # docs/model/backtest-v2-plan.md, "Detections of this fire"
 TIME_STEP_S = 6  # step_s_per_m 0.2 x 30 m (ADR-0029 item 1)
 RUN_MIN = 48 * 60
 MAX_STEPS = RUN_MIN * 60 // TIME_STEP_S
@@ -64,8 +62,6 @@ DEFAULTS = {
     "wind_out": REPO / "data/cache/backtest-v2/wind_series.json",
     "out": REPO / "data/landscapes/kresna/backtest-v2-inputs.json",
 }
-
-Polygon = list[list[tuple[float, float]]]  # outer ring, then holes, in grid metres
 
 
 class InputsError(Exception):
@@ -150,15 +146,12 @@ def footprint(x: float, y: float, scan_km: float, track_km: float) -> Rect:
 
 
 def footprint_block(rect: Rect, grid: Grid) -> Block | None:
-    """Cells whose centre is inside the rectangle, clipped to the grid; None when none is in it."""
+    """Cells that overlap the rectangle (more than an edge), clipped to the grid; None when none does."""
     s = grid.cell_size_m
-    col0 = math.ceil((rect.x0 - grid.min_x) / s - 0.5)
-    col1 = math.floor((rect.x1 - grid.min_x) / s - 0.5)
-    row0 = math.ceil((grid.max_y - rect.y1) / s - 0.5)
-    row1 = math.floor((grid.max_y - rect.y0) / s - 0.5)
-    if col0 > col1 or row0 > row1:  # smaller than a cell: the cell under its centre
-        cell = grid.cell_of((rect.x0 + rect.x1) / 2, (rect.y0 + rect.y1) / 2)
-        return Block(cell[0], cell[0], cell[1], cell[1]) if cell else None
+    col0 = math.floor((rect.x0 - grid.min_x) / s)
+    col1 = math.ceil((rect.x1 - grid.min_x) / s) - 1
+    row0 = math.floor((grid.max_y - rect.y1) / s)
+    row1 = math.ceil((grid.max_y - rect.y0) / s) - 1
     row0, row1 = max(row0, 0), min(row1, grid.rows - 1)
     col0, col1 = max(col0, 0), min(col1, grid.cols - 1)
     if row0 > row1 or col0 > col1:
@@ -170,52 +163,6 @@ def is_hit(probability: np.ndarray, block: Block, threshold: float = 0.5) -> boo
     """A detection is a hit when a cell of its footprint has burn probability >= threshold."""
     window = probability[block.row0:block.row1 + 1, block.col0:block.col1 + 1]
     return bool((window >= threshold).any())
-
-
-def point_in_polygon(x: float, y: float, polygon: Polygon) -> bool:
-    """Even-odd rule over the outer ring and its holes."""
-    inside = False
-    for ring in polygon:
-        for (x1, y1), (x2, y2) in zip(ring, ring[1:] + ring[:1]):
-            if (y1 > y) != (y2 > y) and x < x1 + (y - y1) * (x2 - x1) / (y2 - y1):
-                inside = not inside
-    return inside
-
-
-def _point_rect_distance(x: float, y: float, r: Rect) -> float:
-    return math.hypot(max(r.x0 - x, 0.0, x - r.x1), max(r.y0 - y, 0.0, y - r.y1))
-
-
-def _point_segment_distance(px: float, py: float, a: tuple[float, float], b: tuple[float, float]) -> float:
-    dx, dy = b[0] - a[0], b[1] - a[1]
-    if dx == 0 and dy == 0:
-        return math.hypot(px - a[0], py - a[1])
-    t = max(0.0, min(1.0, ((px - a[0]) * dx + (py - a[1]) * dy) / (dx * dx + dy * dy)))
-    return math.hypot(px - a[0] - t * dx, py - a[1] - t * dy)
-
-
-def _segments_cross(a, b, c, d) -> bool:
-    def orient(p, q, r) -> float:
-        return (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0])
-
-    return (orient(a, b, c) > 0) != (orient(a, b, d) > 0) and (orient(c, d, a) > 0) != (orient(c, d, b) > 0)
-
-
-def distance_to_scar(rect: Rect, scar: list[Polygon]) -> float:
-    """0 when the rectangle overlaps the scar, else the shortest distance between them, in metres."""
-    corners = [(rect.x0, rect.y0), (rect.x1, rect.y0), (rect.x1, rect.y1), (rect.x0, rect.y1)]
-    sides = list(zip(corners, corners[1:] + corners[:1]))
-    best = math.inf
-    for polygon in scar:
-        if any(point_in_polygon(cx, cy, polygon) for cx, cy in corners):
-            return 0.0
-        for ring in polygon:
-            for a, b in zip(ring, ring[1:] + ring[:1]):
-                if any(_segments_cross(a, b, c, d) for c, d in sides):
-                    return 0.0
-                best = min(best, _point_rect_distance(a[0], a[1], rect),
-                           *(_point_segment_distance(cx, cy, a, b) for cx, cy in corners))
-    return 0.0 if best == 0.0 else best
 
 
 # ---- Selection --------------------------------------------------------------------------------
@@ -233,14 +180,19 @@ def group_detection_passes(detections: Iterable[Detection]) -> list[list[Detecti
     return sorted(passes, key=lambda p: (p[0].time, p[0].platform))
 
 
-def select_time_zero(detections: list[Detection], scar: list[Polygon], buffer_m: float = BUFFER_M) -> TimeZero:
+def of_this_fire(d: Detection, grid: Grid) -> bool:
+    """The detection's centre is inside the Kresna landscape. Does not look at the observed scar."""
+    return grid.cell_of(d.x, d.y) is not None
+
+
+def select_time_zero(detections: list[Detection], grid: Grid) -> TimeZero:
     rejected = 0
     for group in group_detection_passes(d for d in detections if d.platform == "S-NPP"):
-        fire = [d for d in group if distance_to_scar(d.rect, scar) <= buffer_m]
+        fire = [d for d in group if of_this_fire(d, grid)]
         if fire:
             return TimeZero(min(d.time for d in fire), sorted(fire, key=lambda d: (d.time, d.y, d.x)), rejected)
         rejected += len(group)
-    raise InputsError("no VIIRS detection near the observed scar")
+    raise InputsError("no VIIRS detection inside the landscape")
 
 
 def nearest_burnable(fuel: np.ndarray, grid: Grid, x: float, y: float) -> tuple[int, int]:
@@ -305,21 +257,6 @@ def to_lonlat(x: float, y: float) -> tuple[float, float]:
     return lons[0], lats[0]
 
 
-def load_scar(path: Path) -> list[Polygon]:
-    from rasterize_perimeter import load_geometries
-
-    polygons = []
-    for geom in load_geometries(path):
-        parts = [geom["coordinates"]] if geom["type"] == "Polygon" else geom["coordinates"]
-        for part in parts:
-            rings = []
-            for ring in part:
-                xs, ys = to_utm([p[0] for p in ring], [p[1] for p in ring])
-                rings.append(list(zip(xs, ys)))
-            polygons.append(rings)
-    return polygons
-
-
 def load_detections(firms_dir: Path) -> list[Detection]:
     out = []
     for source in fetch_firms.SOURCES:
@@ -340,7 +277,7 @@ def _cell_record(grid: Grid, fuel: np.ndarray, row: int, col: int) -> dict:
     return {"row": row, "col": col, "lat": round(lat, 6), "lon": round(lon, 6), "fuel": int(fuel[row, col])}
 
 
-def _detection_record(d: Detection, grid: Grid, fuel: np.ndarray, scar: list[Polygon]) -> dict:
+def _detection_record(d: Detection, grid: Grid, fuel: np.ndarray) -> dict:
     block = footprint_block(d.rect, grid)
     row, col = nearest_burnable(fuel, grid, d.x, d.y)
     keep = ("latitude", "longitude", "scan", "track", "acq_date", "acq_time", "satellite", "instrument",
@@ -353,31 +290,39 @@ def _detection_record(d: Detection, grid: Grid, fuel: np.ndarray, scar: list[Pol
         "footprint_cells": None if block is None else {
             "rows": [block.row0, block.row1], "cols": [block.col0, block.col1], "cells": block.cells,
             "burnable": burnable_in(fuel, block)},
-        "distance_to_scar_m": round(distance_to_scar(d.rect, scar), 1),
-        "centre_inside_scar": any(point_in_polygon(d.x, d.y, p) for p in scar),
         "nearest_burnable_cell": {"row": row, "col": col},
     }
 
 
-def window_summary(detections: list[Detection], scar: list[Polygon], t0: dt.datetime) -> list[dict]:
-    """Passes after time zero and inside the window that detected this fire: the scored overpasses."""
+def later_passes(detections: list[Detection], grid: Grid, t0: dt.datetime) -> list[tuple[list[Detection], int]]:
+    """Passes after the time-zero pass, up to 48 hours, with this fire's detections and the number of others.
+
+    The whole time-zero pass is left out, also any of its detections that carry a later minute.
+    """
     end = t0 + dt.timedelta(minutes=RUN_MIN)
     out = []
-    for group in group_detection_passes(d for d in detections if t0 < d.time <= end):
-        fire = [d for d in group if distance_to_scar(d.rect, scar) <= BUFFER_M]
-        if not fire:
-            continue
-        first = min(d.time for d in fire)
-        out.append({"platform": group[0].platform, "utc": first.strftime("%Y-%m-%dT%H:%MZ"),
-                    "minutes_after_t0": minutes_after(t0, first), "fire_detections": len(fire),
-                    "other_detections": len(group) - len(fire)})
+    for group in group_detection_passes(d for d in detections if t0 <= d.time <= end):
+        fire = [d for d in group if of_this_fire(d, grid)]
+        is_time_zero = group[0].platform == "S-NPP" and group[0].time - t0 < fetch_overpasses.SAME_PASS
+        if fire and not is_time_zero:
+            out.append((fire, len(group) - len(fire)))
     return out
 
 
-def other_fires(detections: list[Detection], scar: list[Polygon]) -> dict:
-    far = [d for d in detections if distance_to_scar(d.rect, scar) > BUFFER_M]
+def window_summary(detections: list[Detection], grid: Grid, t0: dt.datetime) -> list[dict]:
+    """Passes after time zero and inside the window that detected this fire: the scored overpasses."""
+    out = []
+    for fire, others in later_passes(detections, grid, t0):
+        first = min(d.time for d in fire)
+        out.append({"platform": fire[0].platform, "utc": first.strftime("%Y-%m-%dT%H:%MZ"),
+                    "minutes_after_t0": minutes_after(t0, first), "fire_detections": len(fire),
+                    "other_detections": others})
+    return out
+
+
+def other_fires(detections: list[Detection], grid: Grid) -> dict:
+    far = [d for d in detections if not of_this_fire(d, grid)]
     return {"detections": len(far),
-            "nearest_distance_to_scar_m": round(min((distance_to_scar(d.rect, scar) for d in far), default=0.0), 1),
             "days": sorted({d.row["acq_date"] for d in far})}
 
 
@@ -395,10 +340,9 @@ def build(args: argparse.Namespace) -> dict:
     if prefire_manifest["checksums"]["elevation.tif"] != postfire_manifest["checksums"]["elevation.tif"]:
         raise InputsError("the pre-fire landscape's elevation differs from the Kresna landscape's")
     fuel = read_fuel(args.prefire)
-    scar = load_scar(args.scar)
     detections = load_detections(args.firms)
 
-    tz = select_time_zero(detections, scar)
+    tz = select_time_zero(detections, grid)
     cx, cy = mean_centre(tz.detections)
     row, col = nearest_burnable(fuel, grid, cx, cy)
     primary = _cell_record(grid, fuel, row, col)
@@ -473,8 +417,8 @@ def build(args: argparse.Namespace) -> dict:
                                                "changed_fraction")}
             for part in ("all", "scar", "outside_scar")
         },
-        "selection": {"buffer_m": BUFFER_M, "rule": "footprint within buffer_m of the observed scar",
-                      "other_fires": other_fires(detections, scar)},
+        "selection": {"rule": "detection centre inside the Kresna landscape; the observed scar is not used",
+                      "other_fires": other_fires(detections, grid)},
         "time_zero": {
             "utc": tz.time.strftime("%Y-%m-%dT%H:%MZ"),
             "platform": "S-NPP",
@@ -485,7 +429,7 @@ def build(args: argparse.Namespace) -> dict:
         },
         "ignition": {
             "note": "Input only, never scored. A detection marks a satellite overpass, not the ignition time or point.",
-            "detections": [_detection_record(d, grid, fuel, scar) for d in tz.detections],
+            "detections": [_detection_record(d, grid, fuel) for d in tz.detections],
             "mean_centre_utm_m": [round(cx, 1), round(cy, 1)],
             "primary_cell": primary,
         },
@@ -500,7 +444,7 @@ def build(args: argparse.Namespace) -> dict:
             "series_sha256": wind["series_sha256"],
             "wind_series": series,
         },
-        "scored_passes_in_window": window_summary(detections, scar, tz.time),
+        "scored_passes_in_window": window_summary(detections, grid, tz.time),
     }
 
 

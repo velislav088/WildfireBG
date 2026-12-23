@@ -3,19 +3,25 @@
 """Run and score the Kresna back-test v2 exactly as pre-registered (A2, ADR-0029 items 18 to 20).
 
   python scripts/data/backtest_v2.py run --engine <wildfire-sim> --out data/runs/backtest-v2
-  python scripts/data/backtest_v2.py score --runs data/runs/backtest-v2 \
+  python scripts/data/backtest_v2.py run --engine <wildfire-sim> --out data/runs/backtest-v2-cpu --device cpu
+  python scripts/data/backtest_v2.py score --runs data/runs/backtest-v2 --cpu-runs data/runs/backtest-v2-cpu \
       --out docs/model/backtest-v2-results.json
+  python scripts/data/backtest_v2.py confirm --results docs/model/backtest-v2-results.json --repeat <results>
 
 The protocol is docs/model/backtest-v2-plan.md. This file is its executable form: the run list, the
 scores, the references and the pass and fail thresholds below are frozen with it.
 
-`run` refuses to start unless the plan, this script, the scoring helpers, the inputs manifest and the
-config are identical to origin/main, so no run can happen before the protocol is merged. Both
-commands refuse inputs whose SHA-256 differs from the pins.
+- The registration is the commit that added the plan to origin/main. Every command refuses to work
+  unless the plan, this script, everything it imports, the inputs manifest and the config are
+  identical to that commit, so nothing can run before the protocol is merged.
+- `run` uses an engine built inside a clean checkout whose engine source is identical to the
+  registration's. `--device cpu` runs only the primary run, for the check against CUDA.
+- `score` checks every request, device, landscape, member count and raster before it computes a
+  score. It gives no verdict when the CPU and CUDA rasters differ by more than the tolerance.
+- `confirm` compares the results of the repeat from a clean checkout.
 
-Each run needs its state at 12 overpasses, and the engine gives at most 6 horizons per call, so a
-run is two engine calls that differ only in `horizons_min`. The final rasters of the two calls must
-be byte-identical, which shows that they are the same ensemble.
+A run is two engine calls that differ only in `horizons_min`: 12 overpasses, at most 6 horizons per
+call. Their final rasters must be byte-identical, which shows that they are the same ensemble.
 
 Needs numpy and rasterio (scripts/data/requirements.txt).
 """
@@ -28,6 +34,8 @@ import json
 import subprocess
 import sys
 from dataclasses import dataclass
+from fractions import Fraction
+from itertools import pairwise
 from pathlib import Path
 
 import backtest_v2_inputs as bi
@@ -36,6 +44,7 @@ import fetch_overpasses
 import numpy as np
 
 REPO = bi.REPO
+MODEL_VERSION = "0.4-calibrated"
 MEMBERS = 500  # as back-test v1
 PRIMARY_SEED = 42
 REPLICATE_SEEDS = (43, 44)
@@ -44,27 +53,35 @@ MAX_HORIZONS = 6  # per engine call (docs/engine-interface.md)
 HEADLINE = 0.5
 THRESHOLDS = (0.3, 0.5, 0.7)
 
-# Pass and fail thresholds (docs/model/backtest-v2-plan.md, "Pass and fail").
-TIMING_PASS, TIMING_FAIL, TIMING_MARGIN = 0.50, 0.25, 0.10
-SHAPE_PASS, SHAPE_FAIL = 0.30, 0.15
+CPU_TOLERANCE = 0.01  # docs/model/spread-model.md; probability, in every cell
+FIRST_HOURS_MIN = 180
+
+# Pass and fail thresholds (docs/model/backtest-v2-plan.md, "Pass and fail"). Exact fractions, so
+# that a score on a threshold is not decided by rounding.
+TIMING_PASS, TIMING_FAIL, TIMING_MARGIN = Fraction(1, 2), Fraction(1, 4), Fraction(1, 10)
+SHAPE_PASS, SHAPE_FAIL = Fraction(3, 10), Fraction(3, 20)
 
 OBSERVED = REPO / "data/landscapes/kresna/observed_burned_2017.tif"
 CONFIG = REPO / "config/spread_model.yaml"
 PINS = {
     "config": "d0ee30f1f8bfcf4f04001619d0e385b133471e3faa60dc0ecc2fdcea0f71273d",
-    "inputs": "c243aead96b9597c86db82cae6d310e12c66bfc2ef88f8d09a74969ffa3ddfe6",
+    "inputs": "64d972874d24ac1cc8ae985be27c33fec06cd6e1cee022b23d4d6a8ce1e9be4a",
     "observed": "913303315b35097d36a8584563c95a2b11847057f1f4977942401657fe6058a2",
     "postfire": "ca2ce0773548b663947bacf7f185331c751be72e9f16e549aff20877d1326eeb",
 }
+PLAN = "docs/model/backtest-v2-plan.md"
 FROZEN = (
-    "docs/model/backtest-v2-plan.md",
+    PLAN,
     "scripts/data/backtest_v2.py",
     "scripts/data/backtest_v2_inputs.py",
     "scripts/data/compare_burned_area.py",
+    "scripts/data/fetch_era5_wind.py",
+    "scripts/data/fetch_firms.py",
     "scripts/data/fetch_overpasses.py",
     "data/landscapes/kresna/backtest-v2-inputs.json",
     "config/spread_model.yaml",
 )
+ENGINE_SOURCE = ("sim/src", "sim/include", "sim/CMakeLists.txt")
 
 
 class BacktestError(Exception):
@@ -127,7 +144,7 @@ def requests(run: Run, minutes: list[int]) -> list[dict]:
 
 
 def disc(shape: tuple[int, int], row: int, col: int, cells: int) -> np.ndarray:
-    """The `cells` cells nearest (row, col); ties take the lowest row, then the lowest column."""
+    """The `cells` cells nearest (row, col), burnable or not; ties take the lowest row, then column."""
     rows, cols = np.indices(shape)
     d2 = ((rows - row) ** 2 + (cols - col) ** 2).ravel()
     mask = np.zeros(d2.size, dtype=bool)
@@ -160,15 +177,21 @@ def pass_hits(passes: list[Pass], state: dict[int, np.ndarray]) -> list[int]:
 
 
 def grade_timing(hits: int, static_hits: int, disc_hits: int, detections: int) -> str:
-    rate, static = hits / detections, static_hits / detections
-    if rate < TIMING_FAIL or hits <= static_hits:
+    rate, static = Fraction(hits, detections), Fraction(static_hits, detections)
+    if rate < TIMING_FAIL or rate <= static:
         return "fail"
     if rate >= TIMING_PASS and rate - static >= TIMING_MARGIN and hits > disc_hits:
         return "pass"
     return "inconclusive"
 
 
-def grade_shape(jaccard: float, static_jaccard: float, disc_jaccard: float) -> str:
+def overlap(predicted: np.ndarray, truth: np.ndarray) -> Fraction:
+    """The Jaccard index as an exact fraction of cells."""
+    union = int(np.logical_or(predicted, truth).sum())
+    return Fraction(int(np.logical_and(predicted, truth).sum()), union) if union else Fraction(0)
+
+
+def grade_shape(jaccard: Fraction, static_jaccard: Fraction, disc_jaccard: Fraction) -> str:
     if jaccard < SHAPE_FAIL or jaccard <= static_jaccard:
         return "fail"
     if jaccard >= SHAPE_PASS and jaccard > disc_jaccard:
@@ -176,15 +199,16 @@ def grade_shape(jaccard: float, static_jaccard: float, disc_jaccard: float) -> s
     return "inconclusive"
 
 
+def over_seeds(primary: str, replicates: list[str]) -> str:
+    """The grade of one score: the primary run's, unless another seed gives another grade."""
+    return primary if all(r == primary for r in replicates) else "inconclusive"
+
+
 def overall(timing: str, shape: str) -> str:
+    """The verdict, from the two grades after `over_seeds`."""
     if "fail" in (timing, shape):
         return "fail"
     return "pass" if timing == shape == "pass" else "inconclusive"
-
-
-def verdict(primary: str, replicates: list[str]) -> str:
-    """The primary run decides, unless another seed gives another grade."""
-    return primary if all(r == primary for r in replicates) else "inconclusive"
 
 
 # ---- Files ----------------------------------------------------------------------------------------
@@ -202,7 +226,7 @@ def check_inputs(inputs: dict) -> None:
         raise BacktestError("the pre-fire landscape is not the pre-registered one")
     for source in inputs["sources"]:
         path = REPO / source["file"]
-        if source["id"] in ("D8", "D9", "D5") and bi.sha256_file(path) != source["sha256"]:
+        if source["id"] in ("D8", "D9") and bi.sha256_file(path) != source["sha256"]:
             raise BacktestError(f"{source['file']} is not the pre-registered file")
 
 
@@ -213,65 +237,125 @@ def load_inputs() -> dict:
     return inputs
 
 
+def git(where: Path, *args: str) -> subprocess.CompletedProcess:
+    return subprocess.run(["git", "-C", str(where), *args], capture_output=True, text=True, check=False)
+
+
 def check_frozen() -> str:
-    """The commit of origin/main, after checking that the protocol files are identical to it."""
-    def git(*args: str) -> subprocess.CompletedProcess:
-        return subprocess.run(["git", "-C", str(REPO), *args], capture_output=True, text=True, check=False)
-
-    for path in FROZEN:
-        if git("cat-file", "-e", f"origin/main:{path}").returncode != 0:
-            raise BacktestError(f"{path} is not on origin/main: merge the protocol before any run")
-    if git("diff", "--quiet", "origin/main", "--", *FROZEN).returncode != 0:
-        raise BacktestError("a protocol file differs from origin/main")
-    return git("rev-parse", "origin/main").stdout.strip()
+    """The registration commit, after checking that the protocol files here are identical to it."""
+    added = git(REPO, "log", "--diff-filter=A", "--format=%H", "origin/main", "--", PLAN).stdout.split()
+    if not added:
+        raise BacktestError(f"{PLAN} is not on origin/main: merge the protocol before any run")
+    registration = added[-1]
+    if git(REPO, "diff", "--quiet", registration, "--", *FROZEN).returncode != 0:
+        raise BacktestError(f"a protocol file differs from the registration {registration}")
+    return registration
 
 
-def call_engine(engine: Path, config: Path, landscape: Path, request: dict, out: Path, device: str) -> None:
+def check_engine(engine: Path, registration: str) -> dict:
+    """The engine must come from a clean checkout with the registration's engine source."""
+    engine = engine.resolve()
+    top = git(engine.parent, "rev-parse", "--show-toplevel").stdout.strip()
+    if not top:
+        raise BacktestError("the engine is not inside a git checkout")
+    source = Path(top)
+    if git(source, "status", "--porcelain", "--", *ENGINE_SOURCE).stdout.strip():
+        raise BacktestError("the engine's checkout has uncommitted changes in the engine source")
+    if git(source, "diff", "--quiet", registration, "--", *ENGINE_SOURCE).returncode != 0:
+        raise BacktestError("the engine source differs from the registration")
+    return {"engine_commit": git(source, "rev-parse", "--short=7", "HEAD").stdout.strip(),
+            "engine_sha256": bi.sha256_file(engine)}
+
+
+def call_engine(engine: Path, landscape: Path, request: dict, out: Path, device: str) -> int:
     out.mkdir(parents=True)
     request_path = out.with_suffix(".request.json")
     request_path.write_text(json.dumps(request, indent=1) + "\n", encoding="utf-8", newline="\n")
-    done = subprocess.run([str(engine), "run", "--config", str(config), "--request", str(request_path),
+    done = subprocess.run([str(engine), "run", "--config", str(CONFIG), "--request", str(request_path),
                            "--landscape", str(landscape), "--out", str(out), "--device", device,
-                           "--max-steps", str(bi.MAX_STEPS)], capture_output=True, text=True,
-                          check=False)
+                           "--max-steps", str(bi.MAX_STEPS)], capture_output=True, text=True, check=False)
     if done.returncode != 0:
-        raise BacktestError(f"{out.name}: engine exit {done.returncode}: {done.stdout.strip()[-300:]}")
+        print(f"{out}: engine exit {done.returncode}: {done.stdout.strip()[-300:]}", file=sys.stderr)
+    return done.returncode
 
 
 def run_command(args: argparse.Namespace) -> None:
-    commit = check_frozen()
+    registration = check_frozen()
     inputs = load_inputs()
     check_pin("config", CONFIG)
+    build = {"registration": registration, "device": args.device, **check_engine(args.engine, registration)}
     minutes = pass_minutes(inputs)
     args.out.mkdir(parents=True, exist_ok=True)
     if any(args.out.iterdir()):
-        raise BacktestError(f"{args.out} is not empty")
-    print(f"protocol frozen at origin/main {commit}")
+        raise BacktestError(f"{args.out} is not empty; a set is repeated whole, in a new directory")
+    (args.out / "build.json").write_text(json.dumps(build, indent=1) + "\n", encoding="utf-8", newline="\n")
+    print(json.dumps(build), flush=True)
+    observed = cba.read(str(OBSERVED))
     for run in run_list(inputs):
-        if args.only and run.name not in args.only:
+        if args.device == "cpu" and run.name != "primary":
             continue
-        parts = []
         for k, request in enumerate(requests(run, minutes)):
-            part = args.out / run.name / f"part{k + 1}"
-            call_engine(args.engine, CONFIG, bi.DEFAULTS[run.landscape], request, part, args.device)
-            parts.append(part)
-        finals = {(p / "burn_probability.tif").read_bytes() for p in parts}
-        if len(finals) != 1:
-            raise BacktestError(f"{run.name}: the two calls did not give the same final raster")
-        manifest = json.loads((parts[0] / "run_manifest.json").read_text(encoding="utf-8"))
-        print(f"{run.name}: done, {manifest['device']}, {manifest['runtime_ms']} ms per call", flush=True)
+            out = args.out / run.name / f"part{k + 1}"
+            code = call_engine(args.engine, bi.DEFAULTS[run.landscape], request, out, args.device)
+            with (args.out / "calls.jsonl").open("a", encoding="utf-8", newline="\n") as log:
+                log.write(json.dumps({"run": run.name, "part": k + 1, "exit": code}) + "\n")
+            if code != 0:
+                raise BacktestError(f"{run.name}, part {k + 1}: the engine failed; this set is void")
+        load_run(args.out, run, inputs, build, observed)
+        print(f"{run.name}: complete and valid", flush=True)
 
 
-def load_state(run_dir: Path, minutes: list[int]) -> tuple[dict[int, np.ndarray], cba.Grid, dict]:
-    """Burn probability at every overpass, the 48-hour raster and the engine manifest."""
-    state = {}
-    for k, i in enumerate(range(0, len(minutes), MAX_HORIZONS)):
-        for m in minutes[i:i + MAX_HORIZONS]:
-            state[m] = cba.read(str(run_dir / f"part{k + 1}" / f"burn_probability_{m}min.tif")).values
-    manifest = json.loads((run_dir / "part1" / "run_manifest.json").read_text(encoding="utf-8"))
-    if manifest["config_sha256"] != PINS["config"]:
-        raise BacktestError(f"{run_dir.name} was not run with the pre-registered config")
-    return state, cba.read(str(run_dir / "part1" / "burn_probability.tif")), manifest
+def check_manifest(manifest: dict, run: Run, request: dict, landscape_sha256: str, build: dict) -> None:
+    """The engine's own record must describe exactly the pre-registered call."""
+    device = manifest["device"]
+    expected = {
+        "config_sha256": PINS["config"], "landscape_sha256": landscape_sha256, "request": request,
+        "ensemble_completed": run.members, "model_version": MODEL_VERSION, "time_step_s": bi.TIME_STEP_S,
+        "engine_commit": build["engine_commit"],
+        "horizons": [{"minutes": m, "file": f"burn_probability_{m}min.tif"} for m in request["horizons_min"]],
+    }
+    wrong = [k for k, v in expected.items() if manifest.get(k) != v]
+    if device != "cpu" if build["device"] == "cpu" else not device.startswith("cuda:"):
+        wrong.append("device")
+    if wrong:
+        raise BacktestError(f"{run.name}: the run is not the pre-registered one ({', '.join(wrong)})")
+
+
+def read_probability(path: Path, observed: cba.Grid) -> np.ndarray:
+    raster = cba.read(str(path))
+    cba.check_same_grid(raster, observed)
+    if not (np.isfinite(raster.values).all() and raster.values.min() >= 0 and raster.values.max() <= 1):
+        raise BacktestError(f"{path} holds values that are not probabilities")
+    return raster.values
+
+
+def load_run(root: Path, run: Run, inputs: dict, build: dict,
+             observed: cba.Grid) -> tuple[dict[int, np.ndarray], np.ndarray, list[dict]]:
+    """Burn probability at every overpass and at 48 hours, and both manifests, after every check."""
+    landscape = inputs["landscape"]["manifest_sha256"] if run.landscape == "prefire" else PINS["postfire"]
+    state, manifests, finals = {}, [], []
+    for k, request in enumerate(requests(run, pass_minutes(inputs))):
+        part = root / run.name / f"part{k + 1}"
+        manifest = json.loads((part / "run_manifest.json").read_text(encoding="utf-8"))
+        check_manifest(manifest, run, request, landscape, build)
+        manifests.append(manifest)
+        finals.append((part / "burn_probability.tif").read_bytes())
+        for m in request["horizons_min"]:
+            state[m] = read_probability(part / f"burn_probability_{m}min.tif", observed)
+    if len(set(finals)) != 1:
+        raise BacktestError(f"{run.name}: the two calls did not give the same final raster")
+    final = read_probability(root / run.name / "part1" / "burn_probability.tif", observed)
+    series = [state[m] for m in sorted(state)] + [final]
+    if any((later < earlier).any() for earlier, later in pairwise(series)):
+        raise BacktestError(f"{run.name}: burn probability falls with time")
+    return state, final, manifests
+
+
+def load_build(root: Path, device: str, registration: str) -> dict:
+    build = json.loads((root / "build.json").read_text(encoding="utf-8"))
+    if build["device"] != device or build["registration"] != registration:
+        raise BacktestError(f"{root} is not a {device} set of this registration")
+    return build
 
 
 # ---- Scoring ---------------------------------------------------------------------------------------
@@ -280,15 +364,9 @@ def load_state(run_dir: Path, minutes: list[int]) -> tuple[dict[int, np.ndarray]
 def scored_passes(inputs: dict, grid: bi.Grid) -> tuple[list[Pass], list[dict]]:
     """The passes after time zero with this fire's detections, and what is known of each."""
     t0 = dt.datetime.strptime(inputs["time_zero"]["utc"], "%Y-%m-%dT%H:%MZ").replace(tzinfo=dt.UTC)
-    end = t0 + dt.timedelta(minutes=bi.RUN_MIN)
-    scar = bi.load_scar(bi.DEFAULTS["scar"])
     overpasses = fetch_overpasses.group_passes(fetch_overpasses.load(bi.DEFAULTS["overpasses"]))
-    detections = [d for d in bi.load_detections(bi.DEFAULTS["firms"]) if t0 < d.time <= end]
     passes, info = [], []
-    for group in bi.group_detection_passes(detections):
-        fire = [d for d in group if bi.distance_to_scar(d.rect, scar) <= bi.BUFFER_M]
-        if not fire:
-            continue
+    for fire, _ in bi.later_passes(bi.load_detections(bi.DEFAULTS["firms"]), grid, t0):
         first = min(d.time for d in fire)
         gaps = []
         for d in fire:
@@ -297,95 +375,129 @@ def scored_passes(inputs: dict, grid: bi.Grid) -> tuple[list[Pass], list[dict]]:
             if previous is not None:
                 gaps.append(fetch_overpasses.gap_minutes(previous, d.time, lat, lon))
         passes.append(Pass(bi.minutes_after(t0, first), [bi.footprint_block(d.rect, grid) for d in fire]))
-        info.append({"platform": group[0].platform, "utc": first.strftime("%Y-%m-%dT%H:%MZ"),
+        info.append({"platform": fire[0].platform, "utc": first.strftime("%Y-%m-%dT%H:%MZ"),
                      "minutes_after_t0": passes[-1].minutes, "detections": len(fire),
                      "gap_to_previous_overpass_min": [round(min(gaps)), round(max(gaps))] if gaps else None})
-    if [p.minutes for p in passes] != pass_minutes(inputs):
+    counts = [p["fire_detections"] for p in inputs["scored_passes_in_window"]]
+    if [p.minutes for p in passes] != pass_minutes(inputs) or [len(p.blocks) for p in passes] != counts:
         raise BacktestError("the scored passes differ from the inputs manifest")
     return passes, info
 
 
 def score_state(state: dict[int, np.ndarray], final: np.ndarray, observed: cba.Grid, passes: list[Pass],
-                static: np.ndarray, centre: tuple[int, int]) -> dict:
+                static: np.ndarray, centre: tuple[int, int], graded: bool = True) -> dict:
     """Every score of one run, with the scores of the two references beside it."""
     shape = observed.values.shape
     truth = observed.values > 0
-    total = sum(len(p.blocks) for p in passes)
-    hits = pass_hits(passes, state)
-    static_hits = pass_hits(passes, {p.minutes: static for p in passes})
-    discs = {p.minutes: disc(shape, *centre, int((state[p.minutes] >= HEADLINE).sum())) for p in passes}
-    disc_hits = pass_hits(passes, discs)
-    burned = final >= HEADLINE
-    jaccard = cba.jaccard(burned, truth)
-    static_jaccard = cba.jaccard(static, truth)
-    disc_jaccard = cba.jaccard(disc(shape, *centre, int(burned.sum())), truth)
-    timing = grade_timing(sum(hits), sum(static_hits), sum(disc_hits), total)
-    shape_grade = grade_shape(jaccard, static_jaccard, disc_jaccard)
-    seen = static | static_area(shape, [b for p in passes for b in p.blocks])
     ha = observed.cell_ha
-    return {
-        "timing": {"hits": sum(hits), "detections": total, "rate": round(sum(hits) / total, 4),
-                   "static_rate": round(sum(static_hits) / total, 4), "disc_rate": round(sum(disc_hits) / total, 4),
-                   "hits_per_pass": hits, "static_hits_per_pass": static_hits, "disc_hits_per_pass": disc_hits,
-                   "area_ha_per_pass": [round(float((state[p.minutes] >= HEADLINE).sum() * ha), 1) for p in passes],
-                   "grade": timing},
-        "shape": {"jaccard": {f"{t:g}": round(cba.jaccard(final >= t, truth), 4) for t in THRESHOLDS},
-                  "area_ha": {f"{t:g}": round(float((final >= t).sum() * ha), 1) for t in THRESHOLDS},
-                  "static_jaccard": round(static_jaccard, 4), "disc_jaccard": round(disc_jaccard, 4),
-                  "grade": shape_grade},
+    burned = final >= HEADLINE
+    discs = {p.minutes: disc(shape, *centre, int((state[p.minutes] >= HEADLINE).sum())) for p in passes}
+    hits = {"model": pass_hits(passes, state),
+            "no_spread": pass_hits(passes, {p.minutes: static for p in passes}),
+            "circle": pass_hits(passes, discs)}
+    total = sum(len(p.blocks) for p in passes)
+    early = [i for i, p in enumerate(passes) if p.minutes <= FIRST_HOURS_MIN]
+    areas = {"model": burned, "no_spread": static, "circle": disc(shape, *centre, int(burned.sum()))}
+    jaccard = {k: overlap(v, truth) for k, v in areas.items()}
+    seen = static | static_area(shape, [b for p in passes for b in p.blocks])
+    out = {
+        "timing": {
+            "detections": total,
+            "hits": {k: sum(v) for k, v in hits.items()},
+            "rate": {k: round(sum(v) / total, 4) for k, v in hits.items()},
+            "hits_per_pass": hits,
+            "first_three_hours": {"detections": sum(len(passes[i].blocks) for i in early),
+                                  "hits": {k: sum(v[i] for i in early) for k, v in hits.items()}},
+            "area_ha_per_pass": [round(float((state[p.minutes] >= HEADLINE).sum() * ha), 1) for p in passes],
+        },
+        "shape": {
+            "jaccard": {k: round(float(v), 4) for k, v in jaccard.items()},
+            "cells": {k: {"both": int((v & truth).sum()), "either": int((v | truth).sum())} for k, v in areas.items()},
+            "model_at_other_thresholds": {f"{t:g}": round(float(overlap(final >= t, truth)), 4)
+                                          for t in THRESHOLDS if t != HEADLINE},
+            "area_ha": {f"{t:g}": round(float((final >= t).sum() * ha), 1) for t in THRESHOLDS},
+        },
         "expected_burned_ha": round(float(final.astype(np.float64).sum() * ha), 1),
         "area_outside_every_footprint_ha": round(float((burned & ~seen).sum() * ha), 1),
-        "grade": overall(timing, shape_grade),
     }
+    if graded:
+        h = out["timing"]["hits"]
+        out["timing"]["grade"] = grade_timing(h["model"], h["no_spread"], h["circle"], total)
+        out["shape"]["grade"] = grade_shape(jaccard["model"], jaccard["no_spread"], jaccard["circle"])
+    return out
+
+
+def largest_difference(a: tuple, b: tuple) -> float:
+    """Largest |p_cuda - p_cpu| over the 12 overpass rasters and the 48-hour raster."""
+    pairs = [(a[0][m], b[0][m]) for m in a[0]] + [(a[1], b[1])]
+    return max(float(np.abs(x.astype(np.float64) - y.astype(np.float64)).max()) for x, y in pairs)
 
 
 def score_command(args: argparse.Namespace) -> None:
+    registration = check_frozen()
     inputs = load_inputs()
+    check_pin("config", CONFIG)
     grid = bi.load_grid(bi.DEFAULTS["prefire"])
     observed = cba.read(str(OBSERVED))
+    build = load_build(args.runs, "cuda", registration)
+    cpu_build = load_build(args.cpu_runs, "cpu", registration)
+    runs = run_list(inputs)
+    loaded = {r.name: load_run(args.runs, r, inputs, build, observed) for r in runs}  # all checks come first
+    difference = largest_difference(loaded["primary"], load_run(args.cpu_runs, runs[0], inputs, cpu_build, observed))
+
     passes, info = scored_passes(inputs, grid)
-    minutes = [p.minutes for p in passes]
     cells = [d["footprint_cells"] for d in inputs["ignition"]["detections"]]
     static = static_area(observed.values.shape, [bi.Block(*c["rows"], *c["cols"]) for c in cells])
-    results, ignition_states, provenance = {}, [], {}
-    for run in run_list(inputs):
-        state, final, manifest = load_state(args.runs / run.name, minutes)
-        cba.check_same_grid(final, observed)
+    results = {}
+    for run in runs:
+        state, final, _ = loaded[run.name]
         results[run.name] = {"role": run.role, "ignition": [run.row, run.col], "seed": run.seed,
-                             "members": manifest["ensemble_completed"], "landscape": run.landscape,
-                             **score_state(state, final.values, observed, passes, static, (run.row, run.col))}
-        provenance[run.name] = {k: manifest[k] for k in ("engine_version", "engine_commit", "model_version",
-                                                         "device", "landscape_sha256")}
-        if run.role == "ignition":
-            ignition_states.append((state, final.values))
-    primary = inputs["ignition"]["primary_cell"]
-    all_starts = {m: combined([s[m] for s, _ in ignition_states]) for m in minutes}
+                             "members": run.members, "landscape": run.landscape,
+                             **score_state(state, final, observed, passes, static, (run.row, run.col))}
+    starts = [loaded[r.name] for r in runs if r.role == "ignition"]
     results["all-ten-starts"] = {
-        "role": "combined", "note": "1 - product of (1 - p) over the ten ignition runs; reported, not graded",
-        **score_state(all_starts, combined([f for _, f in ignition_states]), observed, passes, static,
-                      (primary["row"], primary["col"]))}
+        "role": "combined", "note": "1 - product of (1 - p) over the ten ignition runs; not graded",
+        **score_state({p.minutes: combined([s[0][p.minutes] for s in starts]) for p in passes},
+                      combined([s[1] for s in starts]), observed, passes, static, (runs[0].row, runs[0].col),
+                      graded=False)}
+    grades = {score: over_seeds(results["primary"][score]["grade"],
+                                [results[f"seed-{s}"][score]["grade"] for s in REPLICATE_SEEDS])
+              for score in ("timing", "shape")}
+    agrees = difference <= CPU_TOLERANCE
     document = {
         "schema_version": 1,
-        "plan": "docs/model/backtest-v2-plan.md",
+        "plan": PLAN,
+        "registration": registration,
         "pins": PINS,
+        "cpu_check": {"largest_difference": difference, "tolerance": CPU_TOLERANCE, "agrees": agrees},
+        "verdict": {**grades, "overall": overall(**grades)} if agrees else None,
         "observed_ha": round(float((observed.values > 0).sum() * observed.cell_ha), 1),
-        "static_area_ha": round(float(static.sum() * observed.cell_ha), 1),
+        "no_spread_area_ha": round(float(static.sum() * observed.cell_ha), 1),
         "passes": info,
-        "verdict": {
-            "timing": verdict(results["primary"]["timing"]["grade"],
-                              [results[f"seed-{s}"]["timing"]["grade"] for s in REPLICATE_SEEDS]),
-            "shape": verdict(results["primary"]["shape"]["grade"],
-                             [results[f"seed-{s}"]["shape"]["grade"] for s in REPLICATE_SEEDS]),
-            "overall": verdict(results["primary"]["grade"], [results[f"seed-{s}"]["grade"] for s in REPLICATE_SEEDS]),
-        },
         "runs": results,
-        "provenance": provenance,
+        "provenance": {"cuda": build, "cpu": cpu_build, "calls": {
+            name: [{k: m[k] for k in ("engine_version", "engine_commit", "device", "started_at", "runtime_ms")}
+                   for m in manifests] for name, (_, _, manifests) in loaded.items()}},
     }
     args.out.write_text(json.dumps(document, indent=1) + "\n", encoding="utf-8", newline="\n")
-    print(json.dumps(document["verdict"]))
+    print("verdict:", json.dumps(document["verdict"]), "| CPU check:", json.dumps(document["cpu_check"]))
     for name, r in results.items():
-        print(f"{name}: timing {r['timing']['hits']}/{r['timing']['detections']}, "
-              f"Jaccard {r['shape']['jaccard']['0.5']}, {r['shape']['area_ha']['0.5']} ha, {r['grade']}")
+        t, j = r["timing"], r["shape"]
+        print(f"{name}: timing {t['hits']} of {t['detections']} {t.get('grade', '')}; "
+              f"Jaccard {j['jaccard']} {j.get('grade', '')}; {j['area_ha']['0.5']} ha")
+
+
+def confirm_command(args: argparse.Namespace) -> None:
+    check_frozen()
+    first, repeat = (json.loads(p.read_text(encoding="utf-8")) for p in (args.results, args.repeat))
+    different = [k for k in first.keys() | repeat.keys()
+                 if k not in ("provenance", "repeat") and first.get(k) != repeat.get(k)]
+    first["repeat"] = {"identical": not different, "different_fields": sorted(different),
+                       "provenance": {k: repeat["provenance"][k] for k in ("cuda", "cpu")}}
+    if different:
+        first["verdict"] = None
+    args.results.write_text(json.dumps(first, indent=1) + "\n", encoding="utf-8", newline="\n")
+    print("the repeat is identical" if not different else f"the repeat differs in {sorted(different)}: no verdict")
 
 
 def main() -> int:
@@ -395,14 +507,17 @@ def main() -> int:
     run.add_argument("--engine", type=Path, required=True, help="wildfire-sim built from main")
     run.add_argument("--out", type=Path, required=True, help="empty output directory, under data/runs/")
     run.add_argument("--device", choices=("cuda", "cpu"), default="cuda")
-    run.add_argument("--only", nargs="*", help="run names, for the CPU check of the primary run")
-    score = commands.add_parser("score", help="score a complete set of runs")
+    score = commands.add_parser("score", help="score a complete CUDA set, checked against the CPU")
     score.add_argument("--runs", type=Path, required=True)
+    score.add_argument("--cpu-runs", type=Path, required=True)
     score.add_argument("--out", type=Path, required=True)
+    confirm = commands.add_parser("confirm", help="record the repeat from a clean checkout")
+    confirm.add_argument("--results", type=Path, required=True)
+    confirm.add_argument("--repeat", type=Path, required=True)
     args = parser.parse_args()
     try:
-        run_command(args) if args.command == "run" else score_command(args)
-    except (BacktestError, OSError, ValueError) as e:
+        {"run": run_command, "score": score_command, "confirm": confirm_command}[args.command](args)
+    except (BacktestError, OSError, ValueError, KeyError) as e:
         print(f"error: {e}", file=sys.stderr)
         return 1
     return 0
