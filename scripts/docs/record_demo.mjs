@@ -5,7 +5,7 @@
 //   node scripts/docs/record_demo.mjs --version 5 --version 10
 //   node scripts/docs/record_demo.mjs --shotlist             write docs/presentation/demo-videos.md
 //
-// The app must be running (scripts/dev/demo.ps1 start) with the Kresna and synthetic landscapes.
+// The app must be running from this checkout (scripts/dev/demo.ps1 start) with the Kresna and synthetic landscapes.
 // The storyboard is docs/presentation/demo-storyboard.json. Output goes to dist-docs/demo-videos/
 // (git-ignored): demo-<n>min.mp4 with the Bulgarian captions burned in, and demo-<n>min.srt.
 import { createRequire } from 'node:module';
@@ -42,8 +42,9 @@ function writeShotlist() {
     'script against the running local stack at 1920 × 1080, with Bulgarian captions burned into the picture',
     'and written to an `.srt`. There is no voice. The times are the planned time on screen per shot.',
     '',
-    'The script and the recorded videos show model 0.3-provisional, before the calibration. The live model',
-    'is 0.4-calibrated (`docs/model/calibration.md`), so rewrite the captions before recording again.',
+    `The captions and the recorded videos show model ${storyboard.model_version}, before the calibration. The live`,
+    'model is 0.4-calibrated (`docs/model/calibration.md`). The recorder stops while the two differ: record from a',
+    'checkout that still runs the older model, or rewrite the captions and their `model_version` first.',
     '',
     '| Shot | Kind | 3 min | 5 min | 10 min | Caption |',
     '|------|------|------:|------:|-------:|---------|',
@@ -459,6 +460,13 @@ if (flag('--shotlist')) {
   if (!versions.length || versions.some((v) => ![3, 5, 10].includes(v))) {
     console.error('Usage: node scripts/docs/record_demo.mjs --version 3|5|10 [--version ...] | --shotlist');
     process.exit(2);
+  }
+  // The captions are burned in, so they must describe the model that this checkout's app runs.
+  const config = fs.readFileSync(path.join(root, 'config/spread_model.yaml'), 'utf8');
+  const live = config.match(/^model_version:\s*["']?([^"'\s#]+)/m)?.[1];
+  if (live !== storyboard.model_version) {
+    console.error(`The captions describe model ${storyboard.model_version}, but config/spread_model.yaml is ${live}.`);
+    process.exit(1);
   }
   for (const v of versions) await record(v);
 }

@@ -64,6 +64,7 @@ def encode_u8(a: np.ndarray) -> Image.Image:
 
 
 def bake(deck: Path, out: Path, arrival_scale: int = 100) -> dict:
+    """Write the terrain folder. Returns its meta.json plus `burned_ha_exact`, the areas before rounding."""
     src = json.loads((deck / "meta.json").read_text(encoding="utf-8"))
     if (src["rows"], src["cols"]) != (SOURCE, SOURCE):
         raise SystemExit(f"expected a {SOURCE} x {SOURCE} grid, got {src['rows']} x {src['cols']}")
@@ -88,6 +89,11 @@ def bake(deck: Path, out: Path, arrival_scale: int = 100) -> dict:
     encode_u8(p8).save(out / "probability.png", optimize=True)
     encode_u16(np.where(arrival < 0, 0, arrival * arrival_scale + 1)).save(out / "arrival.png", optimize=True)
 
+    cell_ha = (src["cell_size_m"] * FACTOR) ** 2 / 1e4
+    burned_ha = {
+        "p50": float((probability >= 0.5).sum()) * cell_ha,
+        "any": float((probability > 0).sum()) * cell_ha,
+    }
     scale = 1 / FACTOR
     meta = {
         "source": src.get("source", "scripts/docs/bake_web_terrain.py from scripts/docs/bake_deck_data.py"),
@@ -108,17 +114,14 @@ def bake(deck: Path, out: Path, arrival_scale: int = 100) -> dict:
         # A schema 2 source states its step in demo.time_step_s and has no schema 1 model block.
         **{k: src[k] for k in ("time_step_s", "model") if k in src},
         "fuel": src["fuel"],
-        "burned_ha": {
-            "p50": round(float((probability >= 0.5).sum()) * (src["cell_size_m"] * FACTOR) ** 2 / 1e4),
-            "any": round(float((probability > 0).sum()) * (src["cell_size_m"] * FACTOR) ** 2 / 1e4),
-        },
+        "burned_ha": {k: round(v) for k, v in burned_ha.items()},
         "scar": {
             "area_ha": src["scar"]["area_ha"],
             "rings": [[[round(x * scale, 2), round(y * scale, 2)] for x, y in ring] for ring in src["scar"]["rings"]],
         },
     }
     (out / "meta.json").write_text(json.dumps(meta, ensure_ascii=False), encoding="utf-8")
-    return meta
+    return {**meta, "burned_ha_exact": burned_ha}
 
 
 def main() -> None:

@@ -1,5 +1,6 @@
 {
   "about": "Storyboard of the scripted demo videos (T-085). One entry per shot. 'seconds' is how long the shot stays on screen in each version (3, 5 and 10 minutes); a version omits a shot by leaving its key out. The caption is Bulgarian and is burned into the picture and written to an .srt. Numbers are those of docs/report/report.md. scripts/docs/record_demo.mjs plays this file against the running app; scripts/docs/record_demo.mjs --shotlist writes docs/presentation/demo-videos.md from it.",
+  "model_version": "0.3-provisional",
   "language": "bg",
   "shots": [
     {

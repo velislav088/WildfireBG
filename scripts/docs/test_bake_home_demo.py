@@ -9,6 +9,7 @@ from pathlib import Path
 
 import numpy as np
 import pytest
+import rasterio
 import yaml
 
 Image = pytest.importorskip("PIL.Image")
@@ -76,6 +77,29 @@ def test_area_gate_refuses_a_misleading_demo(burned):
 def test_area_gate_accepts_a_usable_demo():
     home.require_area({"p50": 20, "any": 21})
     home.require_area({"p50": 2000, "any": 4000})
+
+
+@pytest.mark.parametrize("cells, area", [(55, "19.80"), (5556, "2000.16")])
+def test_the_gate_reads_the_area_before_rounding(tmp_path, monkeypatch, cells, area):
+    # Both round into the 20 to 2,000 ha range. A baked cell is 60 m, or 0.36 ha.
+    side = 512
+    tile = tmp_path / "tile"
+    tile.mkdir()
+    (tile / "manifest.json").write_text(json.dumps(
+        {"rows": side, "cols": side, "cell_size_m": 30.0, "bounds": {"utm": [0, 0, 1, 1]}}), encoding="utf-8")
+    for name, dtype in (("elevation", "float32"), ("fuel", "uint8")):
+        with rasterio.open(tile / f"{name}.tif", "w", driver="GTiff", height=side, width=side,
+                           count=1, dtype=dtype) as f:
+            f.write(np.arange(side * side).reshape(side, side).astype(dtype), 1)
+    burned = np.zeros((side // 2) ** 2, bool)
+    burned[:cells] = True
+    burned = burned.reshape(side // 2, -1).repeat(2, 0).repeat(2, 1)
+    info = {"arrival": np.where(burned, 1.0, -1.0), "time_step_s": 6, "model_version": "x",
+            "device": "cpu", "runtime_ms": 1}
+    monkeypatch.setattr(home, "run_ensemble", lambda *a, **k: (burned * home.SIZE, info))
+    with pytest.raises(SystemExit, match=area):
+        home.bake_demo(ENGINE, tile, tmp_path / "out", tmp_path / "poster.png")
+    assert not (tmp_path / "out").exists()
 
 
 def test_bake_deck_data_default_config_is_0_3():

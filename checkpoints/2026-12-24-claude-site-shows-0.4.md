@@ -22,7 +22,7 @@
 
 ## Tests and checks
 
-- 275 web tests, 145 mocked browser tests, the scripts and deck tests pass.
+- 280 web tests, 145 mocked browser tests, the scripts and deck tests pass.
 - Real app, English and Bulgarian: a 1 hour run (600 steps of 6 s, `calibrated-0.4`) and the pages at 360 px.
 
 ## Blockers and open questions

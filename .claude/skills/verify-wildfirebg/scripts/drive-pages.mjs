@@ -35,6 +35,7 @@ const texts = (name) =>
   json(`web/src/i18n/locales/${args.locale}/${name}.json`);
 const home = texts("home").home;
 const time = texts("time").time;
+const methodText = texts("method").method;
 const demo = json("web/public/terrain/kresna-demo/meta.json").demo;
 const number = (value) => new Intl.NumberFormat(args.locale).format(value);
 const stamp = new Date().toISOString().replace(/[:.]/g, "-");
@@ -93,10 +94,14 @@ try {
   );
   const moment = await slider.getAttribute("aria-valuetext");
   const hours = time.hours.replace("{{value}}", number(demo.horizon_min / 60));
-  check("home: the replay ends at the bake's time", moment.includes(hours), {
-    moment,
-    hours,
-  });
+  check(
+    "home: the replay ends at the bake's time",
+    moment.endsWith(` ${hours}`),
+    {
+      moment,
+      hours,
+    },
+  );
   await page.screenshot({ path: join(out, "home.png"), fullPage: true });
   await page
     .locator(".home-figure")
@@ -128,14 +133,33 @@ try {
     "method: not called provisional",
     !/provisional|временни/i.test(method),
   );
-  check("method: names model 0.3 for its results", method.includes("0.3"));
+  // Whole sentences, not "0.3": the page also shows times such as 0.347 s.
+  const said = (text) => text.replaceAll("{{model}}", "0.3");
+  check(
+    "method: names model 0.3 for its results",
+    [methodText.lede, methodText.summary.kresna].every((text) =>
+      method.includes(said(text)),
+    ),
+  );
   await page.screenshot({ path: join(out, "method.png"), fullPage: true });
 
+  requested.length = 0;
   await open("/kresna", "kresna");
+  check(
+    "kresna: draws the 0.3 bake only",
+    requested.some((u) => u.includes("/terrain/kresna/")) &&
+      !requested.some((u) => u.includes("/terrain/kresna-demo/")),
+  );
+  // The caption sentence that names the model.
+  const modelNote = said(
+    texts("kresna")
+      .kresna.figure.caption.split(/(?<=\.)\s+/)
+      .find((sentence) => sentence.includes("{{model}}")),
+  );
   const caption = await page
     .locator(".kresna-controls .learn-caveat")
     .innerText();
-  check("kresna: the caption names model 0.3", caption.includes("0.3"), {
+  check("kresna: the caption names model 0.3", caption.includes(modelNote), {
     caption,
   });
   await page.screenshot({ path: join(out, "kresna.png"), fullPage: true });

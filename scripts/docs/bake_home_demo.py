@@ -55,8 +55,8 @@ def require_area(burned: dict) -> None:
     """Stop on a demo that shows nothing, fills the tile, or has no spread between members."""
     low, high = AREA_HA
     if not (low <= burned["p50"] <= high and burned["any"] > burned["p50"]):
-        raise SystemExit(f"area gate failed: p50 {burned['p50']} ha (needs {low} to {high}), "
-                         f"any {burned['any']} ha (needs more than p50)")
+        raise SystemExit(f"area gate failed: p50 {burned['p50']:.2f} ha (needs {low} to {high}), "
+                         f"any {burned['any']:.2f} ha (needs more than p50)")
 
 
 def colour(probability: np.ndarray) -> np.ndarray:
@@ -112,7 +112,7 @@ def bake_demo(engine: Path, landscape: Path, out: Path, poster: Path, config: Pa
         (work / "meta.json").write_text(json.dumps(meta), encoding="utf-8")
         # Bake beside the inputs first: a run that fails the gate must not replace the committed files.
         result = bake_web_terrain.bake(work, work / "baked", arrival_scale=ARRIVAL_SCALE)
-        require_area(result["burned_ha"])
+        require_area(result["burned_ha_exact"])
         out.mkdir(parents=True, exist_ok=True)
         for file in (work / "baked").iterdir():
             (out / file.name).write_bytes(file.read_bytes())
