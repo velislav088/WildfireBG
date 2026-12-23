@@ -1,6 +1,6 @@
 # WIL-139 — Compare wildfire systems for the defence
 
-- **Status** In review
+- **Status** Done (24 December 2026)
 - **Owner** Maintainer-requested interactive session
 - **Milestone** National olympiad, weeks 1–2
 - **Depends on** None
