@@ -25,6 +25,10 @@ Preconditions:
 
 - The baseline in `README.md` holds.
 
+- **The model each page shows, scripted.** Run
+  `node .claude/skills/verify-wildfirebg/scripts/drive-pages.mjs` (add `--locale bg`). It plays the home
+  replay to its end (`≈ 3 h`), checks the 0.4 example on `/how-it-works` and the model 0.3 labels on
+  `/method` and `/kresna`, and writes screenshots and `summary.json`.
 - **Home.** Go to `/`. The **Open the map** link (`home.open`) is visible, and the page made
   no request to `tile.openstreetmap.org`.
 - **Each page.** Click each "Read more" link. The URL changes to the page's path, there is

@@ -5,6 +5,9 @@ Do not edit by hand: change the storyboard and regenerate. Three versions are re
 script against the running local stack at 1920 × 1080, with Bulgarian captions burned into the picture
 and written to an `.srt`. There is no voice. The times are the planned time on screen per shot.
 
+The script and the recorded videos show model 0.3-provisional, before the calibration. The live model
+is 0.4-calibrated (`docs/model/calibration.md`), so rewrite the captions before recording again.
+
 | Shot | Kind | 3 min | 5 min | 10 min | Caption |
 |------|------|------:|------:|-------:|---------|
 | `card-open` | card | 0:08 | 0:06 | 0:08 | WildfireBG: браузърен инструмент, който показва къде един горски пожар в България вероятно ще се разпространи при избрана начална точка и вятър. |

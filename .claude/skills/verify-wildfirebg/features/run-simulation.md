@@ -55,9 +55,10 @@ Preconditions:
 - The map does not open centred on the tile. Its centre (about 41.909°, 24.611°) is inside
   `synthetic-01`, but not every cell burns, so `drive-run.mjs` tries offsets around it.
 - The page shows the run id without the `run_` prefix. An exact match on the API id fails.
-- `synthetic-01` runs report `outside_calibrated_domain: true` and show the "Outside the
-  calibrated range" note. That is expected on this landscape, not a failure.
-- The default 1 h is 300 steps here (12 s per step). The mocked e2e landscape uses 6 s, so
-  numbers from `web/e2e` do not carry over.
+- A `synthetic-01` run at 6 m/s reports `time_basis: calibrated-0.4`, `time_step_s: 6` and
+  `outside_calibrated_domain: false`. Wind below 2 or above 12 m/s sets the flag and shows the
+  "Outside the calibrated range" note.
+- The default 1 h is 600 steps here (6 s per step on 30 m cells). Over 1,000 steps (1 h 40 min) the API
+  needs a live GPU worker and answers 503 without one, so `--hours 2` fails on this CPU-only stack.
 - Outputs are stored in PostgreSQL (ADR-0019). `runs/local-demo/outputs/<id>/` holds only the
   engine log and request, so do not look for the raster there.
