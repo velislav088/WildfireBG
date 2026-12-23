@@ -11,6 +11,9 @@ The Bulgarian slide text and the **speaker notes** live in one file,
 all read it. Questions and answers: [`qa.md`](qa.md). What is real and what is simplified:
 [`real-vs-simplified.md`](real-vs-simplified.md).
 
+The deck describes model 0.3-provisional (`config/spread_model-0.3.yaml`), before the calibration. Since
+15 December 2026 the live model is 0.4-calibrated ([`calibration.md`](../model/calibration.md)).
+
 | # | Slide | Message | What moves | Time |
 |---|-------|---------|------------|------|
 | 0 | Title | The project, the author, the school, the supervisor, the category | The probability map over the relief | 0:15 |

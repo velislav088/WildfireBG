@@ -5,6 +5,9 @@ same value. Section numbers below are those of the Bulgarian text (Appendix 1 of
 English source is named by its own section. Comma is the decimal separator in the Bulgarian text and a
 full stop in the English one.
 
+The numbers are those of model 0.3-provisional (`config/spread_model-0.3.yaml`), as in both reports. The
+live model is 0.4-calibrated ([`calibration.md`](../../model/calibration.md)).
+
 | Bulgarian section | Number | English source |
 |---|---|---|
 | 4.1 | 500 members; 350 of 500 gives 0.70 (also 4.4) | report §2 "One simulation and an ensemble" |

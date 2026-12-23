@@ -3,6 +3,9 @@
 One page for the presentation. Source for every row: the report ([`docs/report/report.md`](../report/report.md))
 and its appendix.
 
+It describes model 0.3-provisional (`config/spread_model-0.3.yaml`), before the calibration. Since
+15 December 2026 the live model is 0.4-calibrated ([`calibration.md`](../model/calibration.md)).
+
 ## Real
 
 | What | Detail |

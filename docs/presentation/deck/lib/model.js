@@ -2,6 +2,8 @@
 // The spread model in JavaScript (T-091), term by term as sim/include/wildfire/model.hpp writes it.
 // The deck uses it for the model slide and, in Task 9, for the in-deck simulation. It is a copy of
 // the model for the browser, not the engine; the figures on the slides come from the engine.
+// It is model 0.3-provisional (config/spread_model-0.3.yaml), the deck's record of the tournament; the
+// live model is 0.4-calibrated (docs/model/calibration.md).
 (function (root) {
   'use strict';
 
