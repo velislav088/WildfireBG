@@ -78,9 +78,11 @@ export default function Terrain({
     else if (flatCanvas.current) drawFlat(flatCanvas.current, c);
   };
 
-  // Load once, after the first paint.
+  // Load each bake once, after the first paint.
   useEffect(() => {
     let cancelled = false;
+    // A new bake: the old picture goes, and the effects below run again when the new one is ready.
+    setMode('loading');
     const start = async (): Promise<void> => {
       try {
         const loaded = await loadLand(land);
@@ -100,6 +102,7 @@ export default function Terrain({
             next = 'flat';
           }
         }
+        if (cancelled) return;
         setMode(next);
         latest.current.onReady?.(loaded, next);
       } catch {
@@ -114,7 +117,7 @@ export default function Terrain({
       view.current = null;
       composer.current = null;
     };
-    // The view is built once per mount; options are read through `latest`.
+    // The view is built once per bake; options are read through `latest`.
   }, [flat, land]);
 
   // Play and pause.
