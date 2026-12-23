@@ -2,6 +2,7 @@
 """Tests for bake_home_demo.py (WIL-199): the home page's demo run on the calibrated model."""
 
 import inspect
+import json
 import re
 import sys
 from pathlib import Path
@@ -10,7 +11,7 @@ import numpy as np
 import pytest
 import yaml
 
-pytest.importorskip("PIL.Image")
+Image = pytest.importorskip("PIL.Image")
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import bake_deck_data as deck  # noqa: E402
@@ -29,7 +30,7 @@ def test_demo_request_is_schema2_1800_steps():
     request = home.demo_request(30.0, LIVE)
     assert request["schema_version"] == 2
     assert request["max_steps"] == 1800
-    assert request["ignition"] == {"row": 110, "col": 305}
+    assert request["ignition"] == {"row": 148, "col": 346}
     assert request["wind"] == {"speed_ms": 6.0, "toward_deg": 225.0}
 
 
@@ -91,6 +92,25 @@ def test_the_live_engine_accepts_the_demo_request(tmp_path):
     request = home.demo_request(30.0, LIVE)
     counts, info = deck.run_ensemble(ENGINE, KRESNA, request, 42, 2, tmp_path,
                                      config=home.CONFIG, cli_max_steps=request["max_steps"])
-    assert counts[110, 305] == 2  # the ignition burns in every member
+    assert counts[148, 346] == 2  # the ignition burns in every member
     assert info["time_step_s"] == 6
     assert info["model_version"] == "0.4-calibrated"
+
+
+def test_the_committed_demo_is_this_run_and_passes_the_gate():
+    folder = ROOT / "web/public/terrain/kresna-demo"
+    meta = json.loads((folder / "meta.json").read_text(encoding="utf-8"))
+    home.require_area(meta["burned_ha"])
+    row, col = home.DEMO["ignition"]["row"], home.DEMO["ignition"]["col"]
+    assert meta["ignition"] == {"row": row / 2, "col": col / 2}
+    assert meta["demo"]["model_version"] == LIVE["model_version"]
+    assert meta["demo"]["max_steps"] == home.demo_request(30.0, LIVE)["max_steps"]
+    assert meta["demo"]["time_step_s"] == 6 and "time_step_s" not in meta
+
+    def pixels(name):
+        return np.asarray(Image.open(folder / name).convert("RGB")).astype(np.int64)
+
+    arrival = pixels("arrival.png")
+    arrived = arrival[..., 0] * 256 + arrival[..., 1]
+    assert ((arrived > 0) == (pixels("probability.png")[..., 0] > 0)).all()
+    assert arrived.max() <= meta["demo"]["max_steps"] * meta["arrival"]["scale"] + 1

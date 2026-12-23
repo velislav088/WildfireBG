@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Bake the home page's demo (WIL-199): one run of the live model, replayed on the Kresna relief.
 
-The run is made with config/spread_model.yaml (0.4-calibrated): grass above the gorge at row 110,
-column 305, 6 m/s toward 225 degrees, 3 hours (1,800 steps of 6 s on 30 m cells), seed 42, 500
+The run is made with config/spread_model.yaml (0.4-calibrated): grass above the gorge at row 148,
+column 346, 6 m/s toward 225 degrees, 3 hours (1,800 steps of 6 s on 30 m cells), seed 42, 500
 members. /kresna keeps its own bake, the 0.3 back-test run (scripts/docs/bake_web_terrain.py).
 
 Outputs, both committed: the terrain folder (see bake_web_terrain.py for the files) and the still
@@ -29,7 +29,7 @@ from bake_deck_data import run_ensemble
 
 ROOT = Path(__file__).resolve().parents[2]
 CONFIG = ROOT / "config/spread_model.yaml"
-DEMO = {"ignition": {"row": 110, "col": 305}, "wind": {"speed_ms": 6.0, "toward_deg": 225.0}, "horizon_min": 180}
+DEMO = {"ignition": {"row": 148, "col": 346}, "wind": {"speed_ms": 6.0, "toward_deg": 225.0}, "horizon_min": 180}
 SEED, SIZE = 42, 500
 # 1,800 steps * 10 + 1 fits in the 16 bits of arrival.png; the default scale of 100 does not.
 ARRIVAL_SCALE = 10
