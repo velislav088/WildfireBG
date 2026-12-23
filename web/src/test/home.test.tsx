@@ -183,6 +183,6 @@ describe('the figure: the demo run of the live model (WIL-199)', () => {
     await act(async () => {
       await i18n.changeLanguage('bg');
     });
-    expect(screen.getByText(/по-ранния модел 0\.3/)).toBeInTheDocument();
+    expect(screen.getByText(/Сравнението е направено с по-ранния модел 0\.3/)).toBeInTheDocument();
   });
 });

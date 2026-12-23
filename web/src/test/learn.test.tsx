@@ -655,7 +655,7 @@ describe('which model a page describes (WIL-199)', () => {
       await i18n.changeLanguage('bg');
     });
     expect(container.textContent).not.toMatch(/временни/);
-    expect(screen.getByText(/с по-ранния модел 0\.3/)).toBeInTheDocument();
+    expect(screen.getByText(/са измерени с по-ранния модел 0\.3/)).toBeInTheDocument();
   });
 
   it('says the speed figures on the other pages are of the earlier model', () => {
