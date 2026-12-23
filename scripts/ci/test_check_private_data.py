@@ -30,9 +30,12 @@ class PrivateDataTest(unittest.TestCase):
         self.assertEqual(self.kinds("08" "88123456."), ["phone number"])
         self.assertEqual(self.kinds("7501" "010010."), ["ЕГН-like number"])
         for path in ("C:/Users/" "fixture/file", "D:\\Users\\" "fixture\\file", "/c/Users/" "fixture/file",
-                     "/mnt/c/Users/" "fixture", "C:\\Users\\" "First Last\\file", "C:\\Users\\" "first.last"):
+                     "/mnt/c/Users/" "fixture", "C:\\Users\\" "First Last\\file", "C:\\Users\\" "first.last",
+                     "C:\\Users\\" "-fixture\\file", "C:\\Users\\" "public-fixture",
+                     "\\\\wsl.localhost\\Ubuntu\\mnt\\c\\Users\\" "fixture\\file"):
             self.assertEqual(self.kinds(path), ["Windows profile path"], path)
-        for path in ("$HOME/Projects", "C:\\Users\\<name>\\file", "C:\\Users\\%USERNAME%", "/api/Users/list"):
+        for path in ("$HOME/Projects", "C:\\Users\\<name>\\file", "C:\\Users\\%USERNAME%", "/api/Users/list",
+                     "C:\\Users\\Public\\Documents", "C:/Users/Default/file"):
             self.assertEqual(self.kinds(path), [], path)
 
     def test_egn_checksum(self):
@@ -53,10 +56,11 @@ class PrivateDataTest(unittest.TestCase):
 
     def test_private_files_and_log_redaction(self):
         with tempfile.TemporaryDirectory() as tmp, patch.object(check, "ROOT", Path(tmp)):
-            for name in ("report.PDF", "notes.docx", "slides.PptX", "contacts.local.json"):
-                with self.subTest(name=name), redirect_stdout(io.StringIO()):
+            for name in ("report.PDF", "notes.docx", "slides.PptX", "contacts.local.json", "Contacts.LOCAL.JSON"):
+                with self.subTest(name=name), redirect_stdout(io.StringIO()) as log:
                     (Path(tmp) / name).write_bytes(b"\x00")
                     self.assertEqual(check.main([name]), 1)
+                self.assertNotIn(Path(name).stem, log.getvalue())
             for name in ("notes.rst", "scripts/ci/test_check_private_data.py"):
                 file = Path(tmp) / name
                 file.parent.mkdir(parents=True, exist_ok=True)
@@ -72,10 +76,12 @@ class PrivateDataTest(unittest.TestCase):
     def test_utf16_and_binary_files(self):
         with tempfile.TemporaryDirectory() as tmp, patch.object(check, "ROOT", Path(tmp)):
             file = Path(tmp) / "export.xml"
-            file.write_text("someone@" "mail.bg", encoding="utf-16")
+            value = "someone@" "mail.bg"
             with redirect_stdout(io.StringIO()):
-                self.assertEqual(check.main([file.name]), 1)
-                file.write_bytes(b"\x00\x01\x02")
+                for data in (b"\xff\xfe" + value.encode("utf-16-le"), b"\xfe\xff" + value.encode("utf-16-be")):
+                    file.write_bytes(data)
+                    self.assertEqual(check.main([file.name]), 1)
+                file.write_bytes(b"\x00\x01 " + value.encode())  # binary files are not read as text
                 self.assertEqual(check.main([file.name]), 0)
 
     def test_private_filename(self):
@@ -85,6 +91,11 @@ class PrivateDataTest(unittest.TestCase):
             with patch.object(check, "private_terms", return_value=["private surname"]), redirect_stdout(io.StringIO()) as log:
                 self.assertEqual(check.main([name]), 1)
             self.assertNotIn("private surname", log.getvalue())
+            name = "someone@" "mail.bg.txt"
+            (Path(tmp) / name).touch()
+            with redirect_stdout(io.StringIO()) as log:
+                self.assertEqual(check.main([name]), 1)
+            self.assertNotIn("someone", log.getvalue())
 
     def test_short_terms_are_ignored(self):
         with patch.dict(os.environ, {"WILDFIRE_PRIVATE_TERMS": "12 кл\nИван Иванов"}):

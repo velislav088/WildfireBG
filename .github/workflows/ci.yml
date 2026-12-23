@@ -61,6 +61,13 @@ jobs:
           # Unknown base or a failed diff keeps changed=true: the gate fails safe.
           echo "Engine inputs changed since ${base:-<unknown>}: $changed"
           echo "changed=$changed" >> "$GITHUB_OUTPUT"
+      - name: No personal data in tracked files (WIL-149)
+        # First: the later checks may print the path of a file.
+        env:
+          WILDFIRE_PRIVATE_TERMS: ${{ secrets.WILDFIRE_PRIVATE_TERMS }}
+        run: |
+          python3 -m unittest discover -s scripts/ci -p test_check_private_data.py -v
+          python3 scripts/ci/check_private_data.py
       - name: SPDX license headers
         run: bash scripts/check_spdx.sh
       - name: GPU runner event guard
@@ -73,12 +80,6 @@ jobs:
         run: |
           python scripts/docs/testing_evidence.py --check
           python -m unittest discover -s scripts/docs -p test_testing_evidence.py -v
-      - name: No personal data in tracked files (WIL-149)
-        env:
-          WILDFIRE_PRIVATE_TERMS: ${{ secrets.WILDFIRE_PRIVATE_TERMS }}
-        run: |
-          python3 -m unittest discover -s scripts/ci -p test_check_private_data.py -v
-          python3 scripts/ci/check_private_data.py
       - name: Conventional Commit subjects
         if: github.event_name == 'pull_request'
         env:

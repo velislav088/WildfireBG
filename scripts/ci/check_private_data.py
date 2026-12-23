@@ -30,7 +30,9 @@ CONTACTS = Path(os.environ.get("WILDFIRE_DOC_CONTACTS") or ROOT / "docs/report/b
 DOCUMENT_SUFFIXES = {".pdf", ".docx", ".pptx"}
 
 # Windows, Git Bash and WSL forms. A placeholder such as <name> or %USERNAME% does not match.
-PROFILE = re.compile(r"(?i)(?:\b[A-Z]:|(?<![\w.])(?:/mnt)?/[A-Z])[/\\]+Users[/\\]+\w")
+# Public and Default are shared folders, not people.
+PROFILE = re.compile(r"(?i)(?:\b[A-Z]:|[/\\]mnt[/\\]+[A-Z]|(?<![\w.])/[A-Z])[/\\]+Users[/\\]+"
+                     r"(?!(?:Public|Default)(?![\w.-]))[\w-]")
 PHONE = re.compile(r"(?<![\d.+])(?:\+359|00359|0)[\s-]?\(?8[789]\)?(?:[\s-]?\d){7}(?!\d|\.\d)")
 TEN_DIGITS = re.compile(r"(?<![\d.])\d{10}(?!\d|\.\d)")
 EMAIL = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}")
@@ -92,7 +94,9 @@ def main(argv: list) -> int:
             findings.append(("[redacted path]", 0, "private filename", ""))
             continue
         if file.suffix.lower() in DOCUMENT_SUFFIXES or file.name.lower() == "contacts.local.json":
-            findings.append((rel, 0, "private document or contacts file", ""))
+            # The name of a document can be a person's name that no private term covers.
+            folder = Path(rel).parent.as_posix()
+            findings.append((f"{folder}/[redacted]{file.suffix.lower()}", 0, "private document or contacts file", ""))
             continue
         if not file.is_file() or file.is_symlink():
             continue
