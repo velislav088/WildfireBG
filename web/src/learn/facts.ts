@@ -31,8 +31,9 @@ export const MODEL = {
   neighbours: 8,
   fuelClasses: 5,
   maxProbability: 0.95,
-  grassCalm: 0.135,
-  grassWind: 0.21,
+  /** The worked example of spread-model.md, under the live model. */
+  grassCalm: 0.016,
+  grassWind: 0.13,
   grassWindSpeed: 6,
   members: 500,
   windMin: 0,
@@ -115,6 +116,8 @@ export const SPEED = {
 
 /** The Kresna Gorge fire of 2017 (report section 6, validation.md). */
 export const KRESNA = {
+  /** The model of the back-test, the speed table and the equivalence runs. A name, not a number. */
+  modelVersion: '0.3',
   year: 2017,
   /** The burn-probability threshold of the overlap scores. */
   threshold: 0.5,

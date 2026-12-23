@@ -1,13 +1,13 @@
 {
   "method": {
     "title": "Method and validation",
-    "lede": "What has been checked, how, and what came out. Every number on this page is copied from a file in the project's repository, and the file is named under it.",
+    "lede": "What has been checked, how, and what came out. Every number on this page is copied from a file in the project's repository, and the file is named under it. The comparison of processor and graphics card, the speed and the Kresna results were measured with the earlier model {{model}}, before the calibration.",
     "seconds": "{{value}} s",
     "summary": {
       "title": "In short",
       "same": "The graphics card computes exactly the same maps as the simple processor version.",
       "fast": "It does so {{low}} to {{high}} times faster than one processor thread.",
-      "kresna": "Compared with one real fire, the model matched poorly. It is not validated.",
+      "kresna": "Compared with one real fire, the earlier model {{model}} matched poorly. The model is not validated.",
       "tests": "Every change is tested automatically before it is merged."
     },
     "equal": {
@@ -102,8 +102,8 @@
     },
     "limits": {
       "title": "Known limitations",
-      "provisional": "The model's numbers are provisional, chosen for a readable demonstration, and not fitted to real fires.",
-      "notValidated": "It is not validated: the one comparison with a real fire matched poorly.",
+      "calibrated": "The model's numbers are fitted to published fire-spread models for one very dry day, not to real fires.",
+      "notValidated": "It is not validated: the one comparison with a real fire used the earlier model {{model}} and matched poorly.",
       "weather": "No weather over time: one steady wind per run, typed in or filled once from a forecast with \"Use the current wind here\"; no wind shaped by the terrain, one moisture value for the whole map.",
       "time": "Times are approximate (≈). The speed is calibrated for one very dry day, uniform fuel and a steady wind only, and spread downhill is not calibrated.",
       "physics": "No embers jumping ahead of the fire and no crown fire.",

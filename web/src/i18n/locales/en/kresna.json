@@ -1,7 +1,7 @@
 {
   "kresna": {
     "title": "The Kresna Gorge fire of {{year}}",
-    "lede": "In August {{year}} a fire burned the slopes of the Kresna Gorge. It is the one real fire the model was compared with. Here the main run and the burned area are drawn on the same relief.",
+    "lede": "In August {{year}} a fire burned the slopes of the Kresna Gorge. It is the one real fire the model was compared with. Here the main run and the burned area are drawn on the same relief. The run was made with the earlier model {{model}}, before the calibration.",
     "figure": {
       "title": "The prediction and the burned area",
       "alt": "Relief of the Kresna Gorge with the main run's burn probability and the dashed outline of the area burned in {{year}}.",
@@ -12,7 +12,7 @@
       "scarKey": "Dashed line: the area burned in {{year}}, from satellite images",
       "ignitionKey": "Orange dot: the assumed ignition point",
       "fallback": "The relief could not load. Reload the page to try again; the numbers below do not depend on it.",
-      "caption": "Main run: wind {{speed}} m/s toward {{toward}}°, {{steps}} steps.",
+      "caption": "Main run: wind {{speed}} m/s toward {{toward}}°, {{steps}} steps. Earlier model {{model}}, before the calibration.",
       "drag": "Drag to turn the relief."
     },
     "numbers": {

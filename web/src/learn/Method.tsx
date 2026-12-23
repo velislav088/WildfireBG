@@ -37,7 +37,7 @@ export default function Method(): JSX.Element {
         <h1 id="method-title" className="home-title">
           {t('method.title')}
         </h1>
-        <p className="home-lede">{t('method.lede')}</p>
+        <p className="home-lede">{t('method.lede', { model: KRESNA.modelVersion })}</p>
       </section>
 
       <section className="learn-summary" aria-labelledby="method-summary">
@@ -48,6 +48,7 @@ export default function Method(): JSX.Element {
               {t(`method.summary.${key}`, {
                 low: number(SPEED.speedupLow, 1),
                 high: number(SPEED.speedupHigh, 1),
+                model: KRESNA.modelVersion,
               })}
             </li>
           ))}
@@ -319,7 +320,7 @@ export default function Method(): JSX.Element {
           <ul className="learn-list">
             {(
               [
-                'provisional',
+                'calibrated',
                 'notValidated',
                 'weather',
                 'time',
@@ -328,7 +329,7 @@ export default function Method(): JSX.Element {
                 'threshold',
               ] as const
             ).map((key) => (
-              <li key={key}>{t(`method.limits.${key}`)}</li>
+              <li key={key}>{t(`method.limits.${key}`, { model: KRESNA.modelVersion })}</li>
             ))}
           </ul>
           <Cite source="spreadModel" />

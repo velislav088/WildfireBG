@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Kresna 2017 (T-088): the one real fire the model was compared with, shown on the relief of the
 // Kresna tile. The observed burned area is drawn as a dashed line over the main run's burn
-// probability (row 247, column 262, 6 m/s toward 225 degrees, 500 members, 400 steps), so the
-// visitor sees the size match and the place miss that the scores describe. Every number is from
+// probability (model 0.3, row 247, column 262, 6 m/s toward 225 degrees, 500 members, 400 steps), so
+// the visitor sees the size match and the place miss that the scores describe. Every number is from
 // src/learn/facts.ts, the same constants the Method page cites.
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -38,7 +38,7 @@ export default function Kresna(): JSX.Element {
         <h1 id="kresna-title" className="home-title">
           {t('kresna.title', { year })}
         </h1>
-        <p className="home-lede">{t('kresna.lede', { year })}</p>
+        <p className="home-lede">{t('kresna.lede', { year, model: KRESNA.modelVersion })}</p>
       </section>
 
       <section className="kresna-stage" aria-labelledby="kresna-map">
@@ -88,6 +88,7 @@ export default function Kresna(): JSX.Element {
               speed: number(KRESNA.primaryWind),
               toward: number(KRESNA.primaryToward),
               steps: number(KRESNA.primarySteps),
+              model: KRESNA.modelVersion,
             })}{' '}
             {mode === '3d' ? t('kresna.figure.drag') : null}
           </p>

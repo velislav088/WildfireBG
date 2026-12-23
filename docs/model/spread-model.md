@@ -78,6 +78,9 @@ distance_ij = cell_size_m for orthogonal neighbours, cell_size_m × √2 for dia
 f_moisture = fuel_moisture_fraction   (a dimensionless multiplier, not a moisture content)
 ```
 
+Example: under 0.4-calibrated, grass on flat ground in calm air has p = 0.016 per step, and
+about 0.13 with a 6 m/s wind blowing straight toward it (0.0158455, and 0.0158455 × exp(0.35 × 6)).
+
 Notes:
 
 - `fuel(j)` is the **target** cell's class. A non-burnable target has `base = 0`, so it never

@@ -68,6 +68,7 @@ describe('numbers', () => {
     const report = read(SOURCES.report);
     const benchmarks = read(SOURCES.benchmarks);
     const validation = read(SOURCES.validation);
+    const spreadModel = read(SOURCES.spreadModel);
     const cases: [string, string, string][] = [
       ['cell size', report, `(${en(MODEL.cellMetres)} m on the real tile)`],
       [
@@ -78,10 +79,10 @@ describe('numbers', () => {
       ['neighbours', report, `among its ${en(MODEL.neighbours)} neighbours`],
       ['fuel classes', report, `${word(MODEL.fuelClasses)} fuel classes`],
       ['cap', report, `\`max_ignition_probability\` ${en(MODEL.maxProbability, 2)}`],
-      ['grass calm', report, `p = ${en(MODEL.grassCalm, 3)} per step`],
+      ['grass calm', spreadModel, `p = ${en(MODEL.grassCalm, 3)} per step`],
       [
         'grass wind',
-        report,
+        spreadModel,
         `about ${en(MODEL.grassWind, 2)} with a ${en(MODEL.grassWindSpeed)} m/s`,
       ],
       ['members', report, `(${en(MODEL.members)} in the web app`],
@@ -122,6 +123,7 @@ describe('numbers', () => {
       ['app engine gpu', report, `took ${SPEED.appEngineGpu} s`],
       ['app engine cpu', report, `against ${SPEED.appEngineCpu} s on the CPU`],
       ['app browser', report, `waited ${SPEED.appBrowserGpu} s against ${SPEED.appBrowserCpu} s`],
+      ['earlier model', report, `model ${KRESNA.modelVersion}-provisional`],
       ['year', report, `Kresna ${KRESNA.year} burned area`],
       ['observed', report, `**${en(KRESNA.observedHa, 1)} ha**`],
       ['reference', report, `${en(KRESNA.referenceHa)} ha |`],
@@ -568,7 +570,7 @@ describe('the pages', () => {
   it('how it works: the model, the toy ensemble and the parts of the system', async () => {
     const { container } = render(<HowItWorks />);
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('How the model works');
-    expect(screen.getByText(/chance of 0\.135 per step, and about 0\.21/)).toBeInTheDocument();
+    expect(screen.getByText(/chance of 0\.016 per step, and about 0\.13/)).toBeInTheDocument();
     expect(screen.getByText(/never above 0\.95/)).toBeInTheDocument();
     // The toy ensemble: three fires and their share, all drawn, none empty.
     const toys = container.querySelectorAll('svg.learn-toy');
@@ -627,5 +629,37 @@ describe('the Kresna page (T-088)', () => {
       expect(screen.getByText(en(value, 2))).toBeInTheDocument();
     // jsdom has no WebGL and no terrain files: the relief stays a labelled placeholder.
     expect(screen.getByRole('img', { name: /Relief of the Kresna Gorge/ })).toBeInTheDocument();
+  });
+});
+
+describe('which model a page describes (WIL-199)', () => {
+  it('labels the Kresna page as the earlier model, and keeps its own relief', async () => {
+    const { default: Kresna } = await import('../learn/Kresna');
+    render(<Kresna />);
+    expect(screen.getAllByText(/earlier model 0\.3, before the calibration/i)).toHaveLength(2);
+    await act(async () => {
+      await i18n.changeLanguage('bg');
+    });
+    expect(screen.getAllByText(/по-ранният? модел 0\.3, преди калибрирането/i)).toHaveLength(2);
+    // Terrain draws `kresna`, the 0.3 run, unless a page asks for another bake.
+    expect(read('web/src/learn/Kresna.tsx')).not.toContain('kresna-demo');
+    expect(read('web/src/three/Terrain.tsx')).toContain("land = 'kresna'");
+  });
+
+  it('says the method page measured model 0.3 and that the live numbers are fitted', async () => {
+    const { container } = render(<Method />);
+    expect(screen.getByText(/were measured with the earlier model 0\.3/)).toBeInTheDocument();
+    expect(screen.getByText(/fitted to published fire-spread models/)).toBeInTheDocument();
+    expect(container.textContent).not.toMatch(/provisional/);
+    await act(async () => {
+      await i18n.changeLanguage('bg');
+    });
+    expect(container.textContent).not.toMatch(/временни/);
+    expect(screen.getByText(/с по-ранния модел 0\.3/)).toBeInTheDocument();
+  });
+
+  it('says the speed figures on the other pages are of the earlier model', () => {
+    render(<HowItWorks />);
+    expect(screen.getByText(/One engine benchmark.*model 0\.3/)).toBeInTheDocument();
   });
 });

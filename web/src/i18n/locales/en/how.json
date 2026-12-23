@@ -20,11 +20,11 @@
       "factors": {
         "fuel": {
           "name": "Fuel.",
-          "text": "Each fuel class has its own base chance. A cell burns for a few steps, longer for heavier fuel, and then is burned out."
+          "text": "Each fuel class has its own base chance. A cell burns for a set number of steps, more for heavier fuel, and then is burned out."
         },
         "moisture": {
           "name": "Moisture.",
-          "text": "One number for the whole map scales every chance down. It stands in for how dry the fuel is."
+          "text": "One number for the whole map can scale every chance down, to stand in for damper fuel. The calibrated model describes one very dry day, so it leaves the chances as they are."
         },
         "wind": {
           "name": "Wind.",
@@ -58,7 +58,7 @@
       "cpu": "Processor, one thread",
       "gpu": "Graphics card, RTX 5050 laptop",
       "seconds": "{{value}} s",
-      "caption": "One engine benchmark: the synthetic hills landscape, wind {{wind}} m/s, {{members}} simulated fires of {{steps}} steps. Over {{benchmarks}} such benchmarks the graphics card was {{low}} to {{high}} times faster than one processor thread."
+      "caption": "One engine benchmark: the synthetic hills landscape, wind {{wind}} m/s, {{members}} simulated fires of {{steps}} steps, run with the earlier model {{model}}. Over {{benchmarks}} such benchmarks the graphics card was {{low}} to {{high}} times faster than one processor thread."
     },
     "cpu": {
       "title": "Why a processor version as well",
