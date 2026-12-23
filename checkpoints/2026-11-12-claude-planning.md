@@ -70,7 +70,7 @@ succeeded) and then an exit. The installed guard has the same SHA-256 as
    --check-only` first: it says in a few seconds whether the driver, `nvcc` and the compiler are
    there. Then the full run, and paste `gpu-check-sm75-result.md`. Or add the laptop's public key
    (`~/.ssh/id_ed25519.pub`) to your user on the homelab and name the user, and an agent runs it.
-2. Start the laptop runner: run `C:\Users\Gigabyte\actions-runner-wildfire\start-wildfire-runner.cmd`
+2. Start the laptop runner: run `$HOME\actions-runner-wildfire\start-wildfire-runner.cmd`
    in its own terminal and leave it open.
 3. Start a Codex session on [WIL-83 T-045]. It is due today and has no pull request.
 4. [WIL-93 M-20] The VM, the domain and the tailnet. Due tomorrow.

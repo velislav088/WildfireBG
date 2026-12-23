@@ -5,7 +5,10 @@ The repository is public. Names, school, town, phone numbers, e-mail addresses a
 author and the mentor live only in the untracked docs/report/bg/contacts.local.json and reach the
 documents at build time (scripts/docs/private_fields.py).
 
-Two kinds of rule:
+Generated documents and local contacts are private. Check filenames and all text
+files regardless of extension. Only report locations and categories in CI.
+
+Two kinds of text rule:
 - generic patterns, safe to publish: Bulgarian phone numbers, a 10-digit number with a valid ЕГН
   checksum, and e-mail addresses outside the allowlist below;
 - private terms, never written in this repository: every value of the local contacts file (when it
@@ -24,13 +27,14 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 CONTACTS = Path(os.environ.get("WILDFIRE_DOC_CONTACTS") or ROOT / "docs/report/bg/contacts.local.json")
-TEXT_SUFFIXES = {".md", ".json", ".yml", ".yaml", ".py", ".mjs", ".js", ".ts", ".tsx", ".html", ".css", ".txt",
-                 ".toml", ".ps1", ".sh", ".sql", ".cpp", ".hpp", ".cu", ".svg", ".csv", ".cfg", ".ini", ".env",
-                 ".example", ""}
-SKIP = {"scripts/ci/check_private_data.py", "scripts/ci/test_check_private_data.py"}
+DOCUMENT_SUFFIXES = {".pdf", ".docx", ".pptx"}
 
-PHONE = re.compile(r"(?<![\d.+])(?:\+359|00359|0)[\s-]?\(?8[789]\)?(?:[\s-]?\d){7}(?![\d.])")
-TEN_DIGITS = re.compile(r"(?<![\d.])\d{10}(?![\d.])")
+# Windows, Git Bash and WSL forms. A placeholder such as <name> or %USERNAME% does not match.
+# Public and Default are shared folders, not people.
+PROFILE = re.compile(r"(?i)(?:\b[A-Z]:|\\mnt[/\\]+[A-Z]|(?<![\w.])(?:/mnt)?/[A-Z])[/\\]+Users[/\\]+"
+                     r"(?!(?:Public|Default)(?![\w-]|[. ]+\w))[\w-]")
+PHONE = re.compile(r"(?<![\d.+])(?:\+359|00359|0)[\s-]?\(?8[789]\)?(?:[\s-]?\d){7}(?!\d|\.\d)")
+TEN_DIGITS = re.compile(r"(?<![\d.])\d{10}(?!\d|\.\d)")
 EMAIL = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}")
 EMAIL_OK = re.compile(r"(?i)@users\.noreply\.github\.com$|^(?:no-?reply|noreply)@|@example\.(?:com|org|net|bg|test|invalid)$"
                       r"|\.(?:invalid|test|example|localhost)$|@localhost$")
@@ -51,7 +55,7 @@ def private_terms() -> list:
         for value in json.loads(CONTACTS.read_text(encoding="utf-8")).values():
             if isinstance(value, str) and not value.startswith("["):
                 terms.append(value.strip())
-    # Short or generic values (a class such as "12 клас") would match ordinary text.
+    # Short terms can match ordinary text.
     return sorted({t for t in terms if len(t) >= 6}, key=len, reverse=True)
 
 
@@ -63,6 +67,8 @@ def tracked_files() -> list:
 def scan(path: str, text: str, terms: list) -> list:
     findings = []
     for number, line in enumerate(text.splitlines(), 1):
+        if PROFILE.search(line):
+            findings.append((path, number, "Windows profile path", "[redacted]"))
         for match in PHONE.finditer(line):
             findings.append((path, number, "phone number", match.group(0)))
         for match in TEN_DIGITS.finditer(line):
@@ -83,20 +89,32 @@ def main(argv: list) -> int:
     paths = argv or tracked_files()
     findings = []
     for rel in paths:
-        if rel.replace("\\", "/") in SKIP:
-            continue
         file = ROOT / rel
-        suffix = file.suffix.lower() if file.suffix else ""
-        if suffix not in TEXT_SUFFIXES or not file.is_file():
+        if scan(rel, rel, terms):
+            findings.append(("[redacted path]", 0, "private filename", ""))
             continue
-        text = file.read_text(encoding="utf-8", errors="replace")
+        if file.suffix.lower() in DOCUMENT_SUFFIXES or file.name.lower() == "contacts.local.json":
+            # The name of a document can be a person's name that no private term covers.
+            folder = Path(rel).parent.as_posix()
+            findings.append((f"{folder}/[redacted]{file.suffix.lower()}", 0, "private document or contacts file", ""))
+            continue
+        if not file.is_file() or file.is_symlink():
+            continue
+        data = file.read_bytes()
+        if data.startswith((b"\xff\xfe", b"\xfe\xff")):
+            text = data.decode("utf-16", errors="replace")
+        elif b"\0" in data:
+            continue
+        else:
+            text = data.decode("utf-8", errors="replace")
         findings += scan(rel, text, terms)
     allow = ROOT / "scripts/ci/private_data_allowlist.txt"
     allowed = {line.strip() for line in allow.read_text(encoding="utf-8").splitlines()
                if line.strip() and not line.startswith("#")} if allow.exists() else set()
-    findings = [f for f in findings if f"{f[0]}:{f[3]}" not in allowed]
-    for path, number, kind, value in findings:
-        print(f"{path}:{number}: {kind}: {value}")
+    findings = [f for f in findings if f[3] in ("", "[redacted]") or f"{f[0]}:{f[3]}" not in allowed]
+    for path, number, kind, _ in findings:
+        location = f"{path}:{number}" if number else path
+        print(f"{location}: {kind}")
     source = "contacts file and secret" if CONTACTS.exists() else ("secret" if os.environ.get("WILDFIRE_PRIVATE_TERMS") else "none")
     print(f"checked {len(paths)} file(s); private terms from: {source}; findings: {len(findings)}")
     return 1 if findings else 0

@@ -43,7 +43,7 @@
   0.75 to 0.70, image opacity changed to 0.7, and a second run retained 0.70.
 - Legend and on-map educational notice visible. Mobile scrollWidth=360 and
   innerWidth=360; no page errors. Inspected desktop screenshot.
-- Local QA screenshots: C:/Users/Gigabyte/Projects/WildfireBG/api/.venv/browser-qa/
+- Local QA screenshots: $HOME/Projects/WildfireBG/api/.venv/browser-qa/
   t007-desktop.png and t007-mobile.png (ignored test artifacts).
 - geotiff package licence verified as MIT and recorded in web/README.md.
 - CI web job must pass before merge. Final real-engine check follows in T-006.
@@ -82,5 +82,5 @@
 
 - User explicitly prioritised T-007 before T-006; this follows that prototype order.
 - CPU executable prepared without sim source edits at
-  C:/Users/Gigabyte/Projects/WildfireBG/api/.venv/engine-build/Release/wildfire-sim.exe.
-- Web worktree remains C:/Users/Gigabyte/Projects/WildfireBG-web.
+  $HOME/Projects/WildfireBG/api/.venv/engine-build/Release/wildfire-sim.exe.
+- Web worktree remains $HOME/Projects/WildfireBG-web.

@@ -3,7 +3,7 @@
 - **Agent:** claude
 - **Session length:** one session
 - **Sprint:** 2
-- **Branch(es):** `docs/T-022-report-review` (worktree `C:/Users/Gigabyte/Projects/WildfireBG-t022`)
+- **Branch(es):** `docs/T-022-report-review` (worktree `$HOME/Projects/WildfireBG-t022`)
 - **PR(s):** the T-022 review PR (Linear WIL-40). WIL-40 stays In Progress: length waits on M-08.
 
 ## Done this session

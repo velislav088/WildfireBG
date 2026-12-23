@@ -37,7 +37,7 @@ contract text, request schema, model configuration, API or web changes.
 Commands below run from the repository root. Windows builds first call
 `C:/Program Files/Microsoft Visual Studio/18/Community/Common7/Tools/VsDevCmd.bat -arch=x64`
 in `cmd /c`. The local Python with data dependencies is
-`C:/Users/Gigabyte/Projects/WildfireBG/api/.venv/Scripts/python.exe` (numpy 2.5.4, rasterio 1.5.2).
+`$HOME/Projects/WildfireBG/api/.venv/Scripts/python.exe` (numpy 2.5.4, rasterio 1.5.2).
 
 - Before production edits: `cmake -S sim -B sim/build-arrival-before -G Ninja
   -DCMAKE_BUILD_TYPE=Release`, `cmake --build sim/build-arrival-before --parallel 8`,

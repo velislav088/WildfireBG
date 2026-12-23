@@ -38,7 +38,7 @@
   wind 8 m/s toward 90 degrees, submitted run_mock_1, succeeded, preview rectangle
   visible. Mobile scrollWidth=360, innerWidth=360, map width=360. No page errors.
 - Base tiles loaded from OpenStreetMap; desktop and mobile screenshots inspected.
-- Local screenshots: C:/Users/Gigabyte/Projects/WildfireBG/api/.venv/browser-qa/
+- Local screenshots: $HOME/Projects/WildfireBG/api/.venv/browser-qa/
   t003-desktop.png and t003-mobile.png. Not committed as generated test artifacts.
 - Shared computer/browser access host unavailable; isolated browser QA used instead.
 - CI web result remains a merge gate; do not merge unless green.
@@ -78,7 +78,7 @@
 ## Notes for the next session
 
 - Main has advanced concurrently with Claude Code; fetch before integration.
-- Web worktree: C:/Users/Gigabyte/Projects/WildfireBG-web. API venv and ignored
-  browser QA artifacts remain in C:/Users/Gigabyte/Projects/WildfireBG/api/.venv.
+- Web worktree: $HOME/Projects/WildfireBG-web. API venv and ignored
+  browser QA artifacts remain in $HOME/Projects/WildfireBG/api/.venv.
 - Real CPU binary is being built under the ignored API venv, using the merged
   sim source without modifying sim. It is preparation for T-006, not its completion.

@@ -78,7 +78,7 @@
 
 ## Notes for the next session
 
-- Worktree: `C:/Users/Gigabyte/Projects/WildfireBG-t020`, based on fresh dec1393.
+- Worktree: `$HOME/Projects/WildfireBG-t020`, based on fresh dec1393.
 - Local API checks reuse the main checkout's `api/.venv/Scripts/python.exe`, set
   PYTHONPATH to this worktree's api and PG_BIN to the main checkout's
   `api/.venv/postgres/pgsql/bin`. Temporary clusters use ignored api/.venv paths.

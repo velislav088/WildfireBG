@@ -58,5 +58,5 @@
 
 ## Notes for the next session
 
-- Worktree: `C:/Users/Gigabyte/Projects/WildfireBG-t064`.
+- Worktree: `$HOME/Projects/WildfireBG-t064`.
 - No host operations, deployment changes, private addresses or credentials.

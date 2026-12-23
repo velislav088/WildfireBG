@@ -59,7 +59,7 @@
 
 ## Notes for the next session
 
-- Worktree: `C:/Users/Gigabyte/Projects/WildfireBG-t064`.
+- Worktree: `$HOME/Projects/WildfireBG-t064`.
 - No deployment changes, host commands or other-container operations occurred.
 - No private network details or credentials were added. Config examples and
   public worker labels must remain generic.
