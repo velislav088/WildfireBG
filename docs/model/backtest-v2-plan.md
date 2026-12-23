@@ -5,8 +5,9 @@ Linear WIL-173. Rules: ADR-0029, section 4 (items 18 to 20). The first back-test
 
 **Status: pre-registration.** This page is merged before the engine runs on these inputs. No v2 run
 exists at the time of writing. `scripts/data/backtest_v2.py` is the same protocol as code. The
-**registration** is the commit that adds this page to `main`; the code refuses to run or to score unless
-this page, the scoring code, the inputs and the config are identical to that commit. So this page is never
+**registration** is the commit that adds this page to `main`. Its full hash is written on WIL-174 before the
+first run and is given to every command. The code refuses to work unless this page, the scoring code, the
+inputs, the config and the engine source are identical to that commit. So this page is never
 edited afterwards: results and corrections go into `validation.md`.
 
 ## Question
@@ -35,7 +36,7 @@ where the satellites saw it over the next 48 hours, better than assuming that it
 |---|---|
 | Model | `0.4-calibrated`, `config/spread_model.yaml` as merged in `bdeca14` (PR #222) |
 | Config SHA-256 | `d0ee30f1f8bfcf4f04001619d0e385b133471e3faa60dc0ecc2fdcea0f71273d` |
-| Engine | 0.3.0, built in a clean checkout whose `sim/src`, `sim/include` and `sim/CMakeLists.txt` are identical to the registration. The commit and the SHA-256 of the program are recorded |
+| Engine | 0.3.0, built by `backtest_v2.py build` in a new directory, with fixed options, from engine source identical to the registration. The commit, the options and the SHA-256 of the program are recorded, and only that program is started |
 | Device | CUDA. The primary run is repeated on the CPU reference engine (see "Before a verdict is published") |
 | Time step | 6 s on the 30 m grid |
 
@@ -170,9 +171,9 @@ work as a guide, not from a run:
 
 - **Published scores.** Filippi, Mallet and Nader (2014, doi:10.5194/nhess-14-3077-2014) ran four spread
   models on 80 Corsican fires with automatic inputs and no tuning. For each fire, their Table A1 gives the
-  best Jaccard index of the four models. From that table we computed a median of 0.265 and quartiles of
-  0.16 and 0.41 (linear interpolation). Their simulations stop at the observed area, which ours does not
-  know.
+  best Jaccard index of the four models. Their simulations use the
+  observed final area twice, to stop the fire and to set the resolution, which ours does not know. From that table we computed a median of 0.265 and quartiles of
+  0.16 and 0.41 (linear interpolation).
 - **Shape, pass at 0.30:** above that median, reached by 28 of those 80 fires, and above 0.23, the
   best that our own search found for this fire with the answer known (v1, Part 3).
 - **Shape, fail below 0.15:** about their lower quartile, and close to the best guess of v1 (0.11).
@@ -192,16 +193,18 @@ thresholds are not lowered for this.
 
 ## Before a verdict is published
 
-1. **CPU against CUDA.** The primary run on the CPU: the largest difference in burn probability, over all
-   cells of the 12 overpass rasters and the 48-hour raster, must be at most 0.01.
-2. **Repeat.** All runs, the CPU check and the scoring are done once more from a clean checkout of the
-   registration's files, with an engine built there. Every score must be identical.
+1. **CPU against CUDA.** The primary run on the CPU: the largest difference, over all cells of the 12
+   overpass rasters and the 48-hour raster, must be at most 5 of the 500 members (0.01).
+2. **Repeat.** All runs, the CPU check and the scoring are done once more from a clean checkout, with a
+   second build of the engine. Every score must be identical, and the CPU check must pass again.
 
-If either check fails there is **no verdict**. The scores of both sets are published with the reason.
+The first scoring writes scores and grades per run, marked provisional. Only the comparison with the repeat
+writes a verdict. If either check fails there is **no verdict**, and the scores of both sets are published
+with the reason.
 
 ## Rules
 
-1. Every run in the table is reported, including the worst. None is added, dropped or replaced.
+1. Every run in the table is reported, including the worst, with the label of its fuels. None is added, dropped or replaced.
 2. If a call of the engine crashes, or a run does not match its request, the whole set is void and is run
    again in a new directory with the same requests. Every void set is reported with its call log.
 3. A mistake found later is corrected in a dated entry in `validation.md` with the reason, and both
@@ -244,11 +247,13 @@ The inputs are built with the exact commands in [`scripts/data/README.md`](../..
 Then:
 
 ```
-python scripts/data/backtest_v2.py run --engine <wildfire-sim> --out data/runs/backtest-v2
-python scripts/data/backtest_v2.py run --engine <wildfire-sim> --out data/runs/backtest-v2-cpu \
-    --device cpu
-python scripts/data/backtest_v2.py score --runs data/runs/backtest-v2 \
-    --cpu-runs data/runs/backtest-v2-cpu --out docs/model/backtest-v2-results.json
-# after the same three commands in a clean checkout, with <repeat> as its results file:
-python scripts/data/backtest_v2.py confirm --results docs/model/backtest-v2-results.json --repeat <repeat>
+R=<registration>
+python scripts/data/backtest_v2.py build --registration $R --build <new directory>
+python scripts/data/backtest_v2.py run --registration $R --build <directory> --out <set>
+python scripts/data/backtest_v2.py run --registration $R --build <directory> --out <cpu set> --device cpu
+python scripts/data/backtest_v2.py score --registration $R --runs <set> --cpu-runs <cpu set> \
+    --out docs/model/backtest-v2-results.json
+# the same four commands in a clean checkout, then:
+python scripts/data/backtest_v2.py confirm --registration $R \
+    --results docs/model/backtest-v2-results.json --repeat <results of the repeat>
 ```

@@ -9,10 +9,12 @@ Standard library only.
 from __future__ import annotations
 
 import datetime as dt
+import io
 import os
 import sys
 import tempfile
 import unittest
+import urllib.error
 from pathlib import Path
 from unittest import mock
 
@@ -77,6 +79,15 @@ class RedactTest(unittest.TestCase):
         self.assertNotIn(KEY, str(ctx.exception))
         self.assertIsNone(ctx.exception.__cause__)
         self.assertTrue(ctx.exception.__suppress_context__)
+
+    def test_http_error_bodies_are_not_repeated(self) -> None:
+        def opener(url: str, timeout: float) -> bytes:
+            raise urllib.error.HTTPError(url, 400, "bad", None, io.BytesIO(b"x" * 290 + url.encode()))
+
+        with self.assertRaises(ff.FirmsError) as caught:
+            ff.fetch_chunk("SECRETKEY", "MODIS_SP", ff.DEFAULT_BOX, 5, ff.DEFAULT_START, opener)
+        self.assertNotIn("SEC", str(caught.exception))
+        self.assertNotIn("xxx", str(caught.exception))
 
     def test_missing_key_is_an_error(self) -> None:
         with mock.patch.dict(os.environ, {}, clear=True), self.assertRaises(ff.FirmsError) as ctx:

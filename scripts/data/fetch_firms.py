@@ -105,8 +105,8 @@ def fetch_chunk(key: str, source: str, box: Box, days: int, first_day: dt.date,
     try:
         body = opener(url, 120.0)
     except urllib.error.HTTPError as e:
-        detail = e.read().decode("utf-8", "replace")[:300]
-        message = f"FIRMS answered HTTP {e.code} for {source} {first_day} (+{days} days): {detail}"
+        # Not the body: an error page may repeat the URL, which holds the key.
+        message = f"FIRMS answered HTTP {e.code} for {source} {first_day} (+{days} days)"
     except Exception as e:  # noqa: BLE001 - any failure is reported, redacted
         message = f"FIRMS request for {source} {first_day} (+{days} days) failed: {type(e).__name__}: {e}"
     else:

@@ -143,7 +143,9 @@ other hashes and `backtest_v2.py` refuses the result, even when the data are the
 python scripts/data/fetch_firms.py --out data/raw/firms/kresna-2017 --retrieved 2026-12-11
 # 2. Overpasses with or without a detection (NASA CMR granule metadata, no key).
 python scripts/data/fetch_overpasses.py --out data/cache/backtest-v2/overpasses.json --retrieved 2026-12-11
-# 3. Pre-fire fuels: the same tile from the 2016 land-cover epoch (pinned in data/manifest.json).
+# 3. The Kresna landscape (2019 fuels), then the same tile from the 2016 epoch.
+python scripts/data/make_bulgaria_landscape.py --tile kresna --out data/landscapes/kresna
+#    2016 fuels: the same tile from the 2016 land-cover epoch (pinned in data/manifest.json).
 python scripts/data/make_bulgaria_landscape.py --tile kresna --land-cover-epoch 2016 \
     --out data/cache/backtest-v2/kresna-prefire-2016
 # 4. Time zero, ignition, the ERA5 wind (Open-Meteo, no key) and the manifest. Needs the Kresna
@@ -171,9 +173,10 @@ python scripts/data/compare_fuel_epochs.py --before data/cache/backtest-v2/kresn
   (centre inside the Kresna landscape; the scar is not used), time zero, the ignition cell and the
   manifest. Re-running it gives the same manifest byte for byte.
 
-- `backtest_v2.py`: the protocol as code. `run` starts the engine for the pre-registered runs, `score`
-  checks them and writes the scores and grades, `confirm` records the repeat. All three refuse to work
-  unless the protocol files are identical to the commit that added the plan to `origin/main`.
+- `backtest_v2.py`: the protocol as code. `build` compiles the engine, `run` starts the pre-registered
+  runs, `score` checks them and writes scores and grades, `confirm` compares them with the repeat and
+  writes the verdict. All refuse to work unless the protocol files are identical to the commit that
+  added the plan to `origin/main`.
 
 Tests (no network, no engine): `test_fetch_firms.py`, `test_fetch_overpasses.py`,
 `test_fetch_era5_wind.py`, `test_compare_fuel_epochs.py`, `test_backtest_v2_inputs.py`,

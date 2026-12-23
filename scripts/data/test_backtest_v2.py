@@ -174,7 +174,7 @@ class LoadRunTest(unittest.TestCase):
             self.manifest(k, {
                 "config_sha256": bt.PINS["config"], "landscape_sha256": INPUTS["landscape"]["manifest_sha256"],
                 "request": request, "ensemble_completed": 500, "model_version": "0.4-calibrated", "time_step_s": 6.0,
-                "engine_commit": "abc1234", "device": "cuda:test",
+                "engine_commit": "abc1234", "engine_version": "0.3.0", "device": "cuda:test",
                 "horizons": [{"minutes": m, "file": f"burn_probability_{m}min.tif"} for m in request["horizons_min"]]})
 
     def part(self, k: int) -> Path:
@@ -205,7 +205,7 @@ class LoadRunTest(unittest.TestCase):
         good = json.loads((self.part(1) / "run_manifest.json").read_text())
         for change in ({"device": "cpu"}, {"landscape_sha256": bt.PINS["postfire"]}, {"ensemble_completed": 499},
                        {"config_sha256": "0"}, {"engine_commit": "fffffff"}, {"time_step_s": 12.0},
-                       {"model_version": "0.3-provisional"}, {"horizons": []},
+                       {"model_version": "0.3-provisional"}, {"engine_version": "0.2.0"}, {"horizons": []},
                        {"request": {**good["request"], "ensemble": {"size": 500, "seed": 43}}}):
             with self.subTest(change=list(change)):
                 self.manifest(1, change)
@@ -215,7 +215,7 @@ class LoadRunTest(unittest.TestCase):
 
     def test_bad_rasters_are_refused(self) -> None:
         path = self.part(1) / f"burn_probability_{MINUTES[-1]}min.tif"
-        for value in (1.5, float("nan"), 0.75):  # not a probability, not a number, more than at 48 hours
+        for value in (1.5, float("nan"), 0.2503, 0.75):  # above 1, not a number, not n/500, more than at 48 h
             with self.subTest(value=value):
                 self.write(path, value)
                 self.refused()
@@ -231,34 +231,139 @@ class LoadRunTest(unittest.TestCase):
         self.write(self.part(0) / f"burn_probability_{MINUTES[0]}min.tif", 0.25)
         self.refused()
 
-    def test_cpu_difference(self) -> None:
+    def test_cpu_difference_is_counted_in_members(self) -> None:
         a = self.load()
-        b = ({m: v.copy() for m, v in a[0].items()}, a[1], a[2])
-        self.assertEqual(bt.largest_difference(a, b), 0.0)
-        b[0][MINUTES[3]][0, 0] += 0.02
-        self.assertAlmostEqual(bt.largest_difference(a, b), 0.02, places=6)
+        path = self.part(1) / f"burn_probability_{MINUTES[-1]}min.tif"
+        self.write(path, 130 / 500)
+        self.assertEqual(bt.largest_difference(a, self.load()), 5)  # exactly 0.01, allowed
+        self.assertLessEqual(5, bt.CPU_TOLERANCE_MEMBERS)
+        self.write(path, 131 / 500)
+        self.assertGreater(bt.largest_difference(a, self.load()), bt.CPU_TOLERANCE_MEMBERS)
+
+    def complete(self) -> None:
+        bt.write_json(self.root / "build.json", {**self.BUILD, "device": "cuda", "set_id": "s"})
+        calls = bt.expected_calls([self.run_], MINUTES)
+        (self.root / bt.CALLS).write_text("".join(json.dumps(c) + "\n" for c in calls))
+        bt.write_json(self.root / bt.COMPLETE, {"set_id": "s", "files": bt.hash_set(self.root)})
+
+    def load_set(self) -> tuple:
+        with mock.patch.object(bt, "runs_for", return_value=[self.run_]):
+            return bt.load_set(self.root, "cuda", "r", INPUTS, self.observed)
+
+    def test_a_complete_set_loads(self) -> None:
+        self.complete()
+        self.assertEqual(list(self.load_set()[1]), ["primary"])
+
+    def test_a_replaced_raster_is_refused(self) -> None:
+        self.complete()
+        self.write(self.part(0) / f"burn_probability_{MINUTES[2]}min.tif", 0.252)  # valid on its own
+        with self.assertRaises(bt.BacktestError):
+            self.load_set()
+
+    def test_a_set_with_a_failed_call_is_refused(self) -> None:
+        self.complete()
+        log = self.root / bt.CALLS
+        log.write_text('{"run": "primary", "part": 1, "exit": 5}\n' + log.read_text())
+        bt.write_json(self.root / bt.COMPLETE, {"set_id": "s", "files": bt.hash_set(self.root)})
+        with self.assertRaises(bt.BacktestError):
+            self.load_set()
+
+    def test_a_set_without_a_completion_record_is_refused(self) -> None:
+        self.complete()
+        (self.root / bt.COMPLETE).unlink()
+        with self.assertRaises(OSError):
+            self.load_set()
 
 
 class ConfirmTest(unittest.TestCase):
-    def confirm(self, second: dict) -> dict:
-        first = {"verdict": {"overall": "fail"}, "runs": {"primary": 1}, "provenance": {"cuda": 1, "cpu": 1}}
-        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(bt, "check_frozen", return_value="r"):
+    def document(self, set_id: str, **changes) -> dict:
+        grades = {"timing": {"grade": "fail"}, "shape": {"grade": "pass"}}
+        ids = {d: {"set_id": f"{set_id}-{d}", "build_id": set_id} for d in ("cuda", "cpu")}
+        return {**dict.fromkeys(bt.SCORED, 0), "registration": "r", "pins": bt.PINS, "verdict": None,
+                "runs": {n: grades for n in ("primary", "seed-43", "seed-44")}, "provenance": ids,
+                "cpu_check": {"agrees": True, "largest_difference_members": 0}, **changes}
+
+    def confirm(self, repeat: dict) -> dict:
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(bt, "check_frozen"):
             a, b = Path(tmp) / "a.json", Path(tmp) / "b.json"
-            a.write_text(json.dumps(first))
-            b.write_text(json.dumps({**first, **second}))
+            bt.write_json(a, self.document("one"))
+            bt.write_json(b, repeat)
             with contextlib.redirect_stdout(io.StringIO()):
-                bt.confirm_command(SimpleNamespace(results=a, repeat=b))
-            return json.loads(a.read_text())
+                bt.confirm_command(SimpleNamespace(results=a, repeat=b, registration="r"))
+            return bt.read_json(a)
 
-    def test_an_identical_repeat_keeps_the_verdict(self) -> None:
-        out = self.confirm({"provenance": {"cuda": 2, "cpu": 2}})
-        self.assertTrue(out["repeat"]["identical"])
-        self.assertEqual(out["verdict"], {"overall": "fail"})
+    def test_an_identical_repeat_gives_the_verdict(self) -> None:
+        cpu = {"agrees": True, "largest_difference_members": 3}  # another maximum, still within the tolerance
+        out = self.confirm(self.document("two", cpu_check=cpu))
+        self.assertEqual(out["verdict"], {"timing": "fail", "shape": "pass", "overall": "fail"})
 
-    def test_a_different_repeat_withdraws_the_verdict(self) -> None:
-        out = self.confirm({"runs": {"primary": 2}})
-        self.assertFalse(out["repeat"]["identical"])
-        self.assertIsNone(out["verdict"])
+    def test_different_scores_give_no_verdict(self) -> None:
+        self.assertIsNone(self.confirm(self.document("two", passes=1))["verdict"])
+
+    def test_a_failed_cpu_check_in_either_set_gives_no_verdict(self) -> None:
+        self.assertIsNone(self.confirm(self.document("two", cpu_check={"agrees": False}))["verdict"])
+
+    def test_the_same_set_is_not_a_repeat(self) -> None:
+        with self.assertRaises(bt.BacktestError):
+            self.confirm(self.document("one"))
+
+    def test_another_registration_is_refused(self) -> None:
+        with self.assertRaises(bt.BacktestError):
+            self.confirm(self.document("two", registration="old"))
+
+
+class FrozenTest(unittest.TestCase):
+    """check_frozen in a small repository that merges the plan by a squash commit."""
+
+    def setUp(self) -> None:
+        tmp = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
+        self.addCleanup(tmp.cleanup)
+        self.repo = Path(tmp.name) / "repo"
+        self.repo.mkdir()
+        self.git("init", "-q", "-b", "main")
+        self.commit("README.md", "start")
+        self.commit(bt.PLAN, "plan")
+        self.registration = self.git("rev-parse", "HEAD")
+        self.commit("later.txt", "later")
+        self.git("update-ref", "refs/remotes/origin/main", "HEAD")
+        patch = mock.patch.object(bt, "REPO", self.repo)
+        patch.start()
+        self.addCleanup(patch.stop)
+
+    def git(self, *args: str) -> str:
+        done = bt.git(self.repo, "-c", "user.name=t", "-c", "user.email=t@example.invalid", *args)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        return done.stdout.strip()
+
+    def commit(self, name: str, text: str) -> None:
+        path = self.repo / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text)
+        self.git("add", name)
+        self.git("-c", "commit.gpgsign=false", "commit", "-qm", text)
+
+    def test_the_commit_that_added_the_plan_is_accepted(self) -> None:
+        bt.check_frozen(self.registration)
+
+    def test_another_commit_is_refused(self) -> None:
+        with self.assertRaises(bt.BacktestError):
+            bt.check_frozen(self.git("rev-parse", "HEAD"))
+
+    def test_a_changed_or_extra_protocol_file_is_refused(self) -> None:
+        extra = self.repo / "sim/src/extra.cpp"
+        extra.parent.mkdir(parents=True)
+        extra.write_text("x")
+        with self.assertRaises(bt.BacktestError):
+            bt.check_frozen(self.registration)
+        extra.unlink()
+        self.commit(bt.PLAN, "changed")
+        with self.assertRaises(bt.BacktestError):
+            bt.check_frozen(self.registration)
+
+    def test_a_shallow_checkout_is_refused(self) -> None:
+        (self.repo / ".git/shallow").write_text(self.git("rev-parse", "HEAD") + "\n")
+        with self.assertRaises(bt.BacktestError):
+            bt.check_frozen(self.git("rev-parse", "HEAD"))
 
 
 class PinTest(unittest.TestCase):

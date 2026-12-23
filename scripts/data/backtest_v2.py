@@ -2,23 +2,25 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Run and score the Kresna back-test v2 exactly as pre-registered (A2, ADR-0029 items 18 to 20).
 
-  python scripts/data/backtest_v2.py run --engine <wildfire-sim> --out data/runs/backtest-v2
-  python scripts/data/backtest_v2.py run --engine <wildfire-sim> --out data/runs/backtest-v2-cpu --device cpu
-  python scripts/data/backtest_v2.py score --runs data/runs/backtest-v2 --cpu-runs data/runs/backtest-v2-cpu \
-      --out docs/model/backtest-v2-results.json
-  python scripts/data/backtest_v2.py confirm --results docs/model/backtest-v2-results.json --repeat <results>
+  R=<full hash of the commit that added the plan to origin/main>
+  python scripts/data/backtest_v2.py build --registration $R --build <new directory>
+  python scripts/data/backtest_v2.py run --registration $R --build <directory> --out <set>
+  python scripts/data/backtest_v2.py run --registration $R --build <directory> --out <cpu set> --device cpu
+  python scripts/data/backtest_v2.py score --registration $R --runs <set> --cpu-runs <cpu set> --out <results>
+  python scripts/data/backtest_v2.py confirm --registration $R --results <results> --repeat <results of the repeat>
 
 The protocol is docs/model/backtest-v2-plan.md. This file is its executable form: the run list, the
 scores, the references and the pass and fail thresholds below are frozen with it.
 
-- The registration is the commit that added the plan to origin/main. Every command refuses to work
-  unless the plan, this script, everything it imports, the inputs manifest and the config are
-  identical to that commit, so nothing can run before the protocol is merged.
-- `run` uses an engine built inside a clean checkout whose engine source is identical to the
-  registration's. `--device cpu` runs only the primary run, for the check against CUDA.
-- `score` checks every request, device, landscape, member count and raster before it computes a
-  score. It gives no verdict when the CPU and CUDA rasters differ by more than the tolerance.
-- `confirm` compares the results of the repeat from a clean checkout.
+- Every command refuses to work unless the plan, this script, everything it imports, the inputs
+  manifest, the config and the engine source are identical to the registration, so nothing can run
+  before the protocol is merged.
+- `build` compiles the engine from this checkout with fixed options, in a new directory. `run` only
+  starts an engine that `build` made. On Windows, call `build` after vcvars64.bat.
+- `run` writes complete.json, with the SHA-256 of every file, only after every call succeeded and
+  every output passed its checks. `--device cpu` runs only the primary run, for the check against CUDA.
+- `score` repeats all checks and writes scores and grades per run, but no verdict.
+- `confirm` compares them with the repeat, a second set from another build, and writes the verdict.
 
 A run is two engine calls that differ only in `horizons_min`: 12 overpasses, at most 6 horizons per
 call. Their final rasters must be byte-identical, which shows that they are the same ensemble.
@@ -33,6 +35,7 @@ import datetime as dt
 import json
 import subprocess
 import sys
+import uuid
 from dataclasses import dataclass
 from fractions import Fraction
 from itertools import pairwise
@@ -44,16 +47,22 @@ import fetch_overpasses
 import numpy as np
 
 REPO = bi.REPO
+BUILD_RECORD, CALLS, COMPLETE = "backtest-build.json", "calls.jsonl", "complete.json"
 MODEL_VERSION = "0.4-calibrated"
 MEMBERS = 500  # as back-test v1
 PRIMARY_SEED = 42
+ENGINE_VERSION = "0.3.0"
+BUILD_OPTIONS = ("-DCMAKE_BUILD_TYPE=Release", "-DWILDFIRE_ENABLE_CUDA=ON", "-DCMAKE_CUDA_ARCHITECTURES=120",
+                 "-DWILDFIRE_BUILD_TESTS=OFF")
+FUEL_LABEL = {"prefire": "2016 fuels, made partly from images after the fire",
+              "postfire": "2019 fuels, after the fire"}
 REPLICATE_SEEDS = (43, 44)
 FIRST_IGNITION_SEED = 101
 MAX_HORIZONS = 6  # per engine call (docs/engine-interface.md)
 HEADLINE = 0.5
 THRESHOLDS = (0.3, 0.5, 0.7)
 
-CPU_TOLERANCE = 0.01  # docs/model/spread-model.md; probability, in every cell
+CPU_TOLERANCE_MEMBERS = MEMBERS // 100  # 0.01 (docs/model/spread-model.md), counted in members
 FIRST_HOURS_MIN = 180
 
 # Pass and fail thresholds (docs/model/backtest-v2-plan.md, "Pass and fail"). Exact fractions, so
@@ -80,8 +89,10 @@ FROZEN = (
     "scripts/data/fetch_overpasses.py",
     "data/landscapes/kresna/backtest-v2-inputs.json",
     "config/spread_model.yaml",
+    "sim/src",
+    "sim/include",
+    "sim/CMakeLists.txt",
 )
-ENGINE_SOURCE = ("sim/src", "sim/include", "sim/CMakeLists.txt")
 
 
 class BacktestError(Exception):
@@ -237,40 +248,68 @@ def load_inputs() -> dict:
     return inputs
 
 
+def read_json(path: Path) -> dict:
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def write_json(path: Path, value: dict) -> None:
+    path.write_text(json.dumps(value, indent=1) + "\n", encoding="utf-8", newline="\n")
+
+
 def git(where: Path, *args: str) -> subprocess.CompletedProcess:
     return subprocess.run(["git", "-C", str(where), *args], capture_output=True, text=True, check=False)
 
 
-def check_frozen() -> str:
-    """The registration commit, after checking that the protocol files here are identical to it."""
-    added = git(REPO, "log", "--diff-filter=A", "--format=%H", "origin/main", "--", PLAN).stdout.split()
-    if not added:
+def check_frozen(registration: str) -> None:
+    """`registration` must be the commit that added the plan to main, and the protocol must be unchanged."""
+    if git(REPO, "rev-parse", "--is-shallow-repository").stdout.strip() != "false":
+        raise BacktestError("this checkout has no full history, so the registration cannot be checked")
+    added = git(REPO, "log", "--first-parent", "--diff-filter=A", "--format=%H", "origin/main", "--", PLAN)
+    commits = added.stdout.split()
+    if not commits:
         raise BacktestError(f"{PLAN} is not on origin/main: merge the protocol before any run")
-    registration = added[-1]
+    if registration != commits[-1]:
+        raise BacktestError(f"the registration is {commits[-1]}, not {registration}")
     if git(REPO, "diff", "--quiet", registration, "--", *FROZEN).returncode != 0:
-        raise BacktestError(f"a protocol file differs from the registration {registration}")
-    return registration
+        raise BacktestError("a protocol file differs from the registration")
+    if git(REPO, "status", "--porcelain", "--", *FROZEN).stdout.strip():
+        raise BacktestError("there are uncommitted or extra files among the protocol files")
 
 
-def check_engine(engine: Path, registration: str) -> dict:
-    """The engine must come from a clean checkout with the registration's engine source."""
-    engine = engine.resolve()
-    top = git(engine.parent, "rev-parse", "--show-toplevel").stdout.strip()
-    if not top:
-        raise BacktestError("the engine is not inside a git checkout")
-    source = Path(top)
-    if git(source, "status", "--porcelain", "--", *ENGINE_SOURCE).stdout.strip():
-        raise BacktestError("the engine's checkout has uncommitted changes in the engine source")
-    if git(source, "diff", "--quiet", registration, "--", *ENGINE_SOURCE).returncode != 0:
-        raise BacktestError("the engine source differs from the registration")
-    return {"engine_commit": git(source, "rev-parse", "--short=7", "HEAD").stdout.strip(),
-            "engine_sha256": bi.sha256_file(engine)}
+def build_command(args: argparse.Namespace) -> None:
+    check_frozen(args.registration)
+    target = args.build.resolve()
+    if target.exists():
+        raise BacktestError(f"{target} exists; the engine is built in a new directory")
+    for command in (["cmake", "-S", str(REPO / "sim"), "-B", str(target), "-G", "Ninja", *BUILD_OPTIONS],
+                    ["cmake", "--build", str(target), "--parallel", "6"]):
+        done = subprocess.run(command, capture_output=True, text=True, check=False)
+        if done.returncode != 0:
+            raise BacktestError(f"{' '.join(command[:2])} failed: {(done.stdout + done.stderr)[-800:]}")
+    check_frozen(args.registration)  # the source did not change during the build
+    engine = next(p for p in (target / "wildfire-sim.exe", target / "wildfire-sim") if p.is_file())
+    record = {"registration": args.registration, "build_id": uuid.uuid4().hex, "options": list(BUILD_OPTIONS),
+              "engine": engine.name, "engine_sha256": bi.sha256_file(engine),
+              "engine_commit": git(REPO, "rev-parse", "--short=7", "HEAD").stdout.strip()}
+    write_json(target / BUILD_RECORD, record)
+    print(json.dumps(record))
+
+
+def load_engine(build: Path, registration: str) -> tuple[Path, dict]:
+    """The absolute path of the engine that `build` made, and its record."""
+    record = read_json(build / BUILD_RECORD)
+    engine = (build / record["engine"]).resolve()
+    if record["registration"] != registration or record["options"] != list(BUILD_OPTIONS):
+        raise BacktestError(f"{build} was not built for this registration")
+    if bi.sha256_file(engine) != record["engine_sha256"]:
+        raise BacktestError(f"{engine} changed after it was built")
+    return engine, record
 
 
 def call_engine(engine: Path, landscape: Path, request: dict, out: Path, device: str) -> int:
     out.mkdir(parents=True)
     request_path = out.with_suffix(".request.json")
-    request_path.write_text(json.dumps(request, indent=1) + "\n", encoding="utf-8", newline="\n")
+    write_json(request_path, request)
     done = subprocess.run([str(engine), "run", "--config", str(CONFIG), "--request", str(request_path),
                            "--landscape", str(landscape), "--out", str(out), "--device", device,
                            "--max-steps", str(bi.MAX_STEPS)], capture_output=True, text=True, check=False)
@@ -279,39 +318,55 @@ def call_engine(engine: Path, landscape: Path, request: dict, out: Path, device:
     return done.returncode
 
 
+def expected_calls(runs: list[Run], minutes: list[int]) -> list[dict]:
+    return [{"run": r.name, "part": k + 1, "exit": 0} for r in runs for k in range(len(requests(r, minutes)))]
+
+
+def hash_set(root: Path) -> dict[str, str]:
+    """SHA-256 of every file of a set except its completion record."""
+    return {p.relative_to(root).as_posix(): bi.sha256_file(p)
+            for p in sorted(root.rglob("*")) if p.is_file() and p.name != COMPLETE}
+
+
+def runs_for(device: str, inputs: dict) -> list[Run]:
+    return [r for r in run_list(inputs) if device == "cuda" or r.name == "primary"]
+
+
 def run_command(args: argparse.Namespace) -> None:
-    registration = check_frozen()
+    check_frozen(args.registration)
     inputs = load_inputs()
     check_pin("config", CONFIG)
-    build = {"registration": registration, "device": args.device, **check_engine(args.engine, registration)}
+    engine, build = load_engine(args.build, args.registration)
+    build = {**build, "device": args.device, "set_id": uuid.uuid4().hex}
     minutes = pass_minutes(inputs)
     args.out.mkdir(parents=True, exist_ok=True)
     if any(args.out.iterdir()):
         raise BacktestError(f"{args.out} is not empty; a set is repeated whole, in a new directory")
-    (args.out / "build.json").write_text(json.dumps(build, indent=1) + "\n", encoding="utf-8", newline="\n")
+    write_json(args.out / "build.json", build)
     print(json.dumps(build), flush=True)
     observed = cba.read(str(OBSERVED))
-    for run in run_list(inputs):
-        if args.device == "cpu" and run.name != "primary":
-            continue
+    runs = runs_for(args.device, inputs)
+    for run in runs:
         for k, request in enumerate(requests(run, minutes)):
             out = args.out / run.name / f"part{k + 1}"
-            code = call_engine(args.engine, bi.DEFAULTS[run.landscape], request, out, args.device)
-            with (args.out / "calls.jsonl").open("a", encoding="utf-8", newline="\n") as log:
+            code = call_engine(engine, bi.DEFAULTS[run.landscape], request, out, args.device)
+            with (args.out / CALLS).open("a", encoding="utf-8", newline="\n") as log:
                 log.write(json.dumps({"run": run.name, "part": k + 1, "exit": code}) + "\n")
             if code != 0:
                 raise BacktestError(f"{run.name}, part {k + 1}: the engine failed; this set is void")
         load_run(args.out, run, inputs, build, observed)
         print(f"{run.name}: complete and valid", flush=True)
+    write_json(args.out / COMPLETE, {"set_id": build["set_id"], "files": hash_set(args.out)})
+    print("the set is complete")
 
 
 def check_manifest(manifest: dict, run: Run, request: dict, landscape_sha256: str, build: dict) -> None:
     """The engine's own record must describe exactly the pre-registered call."""
-    device = manifest["device"]
+    device = str(manifest.get("device"))
     expected = {
         "config_sha256": PINS["config"], "landscape_sha256": landscape_sha256, "request": request,
         "ensemble_completed": run.members, "model_version": MODEL_VERSION, "time_step_s": bi.TIME_STEP_S,
-        "engine_commit": build["engine_commit"],
+        "engine_version": ENGINE_VERSION, "engine_commit": build["engine_commit"],
         "horizons": [{"minutes": m, "file": f"burn_probability_{m}min.tif"} for m in request["horizons_min"]],
     }
     wrong = [k for k, v in expected.items() if manifest.get(k) != v]
@@ -322,11 +377,14 @@ def check_manifest(manifest: dict, run: Run, request: dict, landscape_sha256: st
 
 
 def read_probability(path: Path, observed: cba.Grid) -> np.ndarray:
+    """Members that burned the cell, divided by all members, in double precision (the file is float32)."""
     raster = cba.read(str(path))
     cba.check_same_grid(raster, observed)
-    if not (np.isfinite(raster.values).all() and raster.values.min() >= 0 and raster.values.max() <= 1):
-        raise BacktestError(f"{path} holds values that are not probabilities")
-    return raster.values
+    counts = np.rint(raster.values.astype(np.float64) * MEMBERS)
+    if not (np.isfinite(counts).all() and counts.min() >= 0 and counts.max() <= MEMBERS
+            and np.array_equal((counts / MEMBERS).astype(np.float32), raster.values.astype(np.float32))):
+        raise BacktestError(f"{path} does not hold fractions of {MEMBERS} members")
+    return counts / MEMBERS
 
 
 def load_run(root: Path, run: Run, inputs: dict, build: dict,
@@ -351,11 +409,18 @@ def load_run(root: Path, run: Run, inputs: dict, build: dict,
     return state, final, manifests
 
 
-def load_build(root: Path, device: str, registration: str) -> dict:
-    build = json.loads((root / "build.json").read_text(encoding="utf-8"))
+def load_set(root: Path, device: str, registration: str, inputs: dict, observed: cba.Grid) -> tuple[dict, dict]:
+    """The build record and every run of a complete, untouched set."""
+    build = read_json(root / "build.json")
     if build["device"] != device or build["registration"] != registration:
         raise BacktestError(f"{root} is not a {device} set of this registration")
-    return build
+    if read_json(root / COMPLETE) != {"set_id": build["set_id"], "files": hash_set(root)}:
+        raise BacktestError(f"{root}: files were added, removed or changed after the set was completed")
+    runs = runs_for(device, inputs)
+    calls = [json.loads(line) for line in (root / CALLS).read_text(encoding="utf-8").splitlines()]
+    if calls != expected_calls(runs, pass_minutes(inputs)):
+        raise BacktestError(f"{root}: the call log is not the pre-registered list of successful calls")
+    return build, {r.name: load_run(root, r, inputs, build, observed) for r in runs}
 
 
 # ---- Scoring ---------------------------------------------------------------------------------------
@@ -427,97 +492,118 @@ def score_state(state: dict[int, np.ndarray], final: np.ndarray, observed: cba.G
     return out
 
 
-def largest_difference(a: tuple, b: tuple) -> float:
-    """Largest |p_cuda - p_cpu| over the 12 overpass rasters and the 48-hour raster."""
+def largest_difference(a: tuple, b: tuple) -> int:
+    """Largest difference in burned members, over all cells of the 12 overpass rasters and the 48-hour raster."""
     pairs = [(a[0][m], b[0][m]) for m in a[0]] + [(a[1], b[1])]
-    return max(float(np.abs(x.astype(np.float64) - y.astype(np.float64)).max()) for x, y in pairs)
+    return max(int(np.abs(np.rint(x * MEMBERS) - np.rint(y * MEMBERS)).max()) for x, y in pairs)
 
 
 def score_command(args: argparse.Namespace) -> None:
-    registration = check_frozen()
+    check_frozen(args.registration)
     inputs = load_inputs()
     check_pin("config", CONFIG)
     grid = bi.load_grid(bi.DEFAULTS["prefire"])
     observed = cba.read(str(OBSERVED))
-    build = load_build(args.runs, "cuda", registration)
-    cpu_build = load_build(args.cpu_runs, "cpu", registration)
-    runs = run_list(inputs)
-    loaded = {r.name: load_run(args.runs, r, inputs, build, observed) for r in runs}  # all checks come first
-    difference = largest_difference(loaded["primary"], load_run(args.cpu_runs, runs[0], inputs, cpu_build, observed))
+    build, loaded = load_set(args.runs, "cuda", args.registration, inputs, observed)  # all checks come first
+    cpu_build, cpu = load_set(args.cpu_runs, "cpu", args.registration, inputs, observed)
+    if cpu_build["build_id"] != build["build_id"]:
+        raise BacktestError("the CPU and CUDA sets are from different builds")
+    difference = largest_difference(loaded["primary"], cpu["primary"])
 
     passes, info = scored_passes(inputs, grid)
     cells = [d["footprint_cells"] for d in inputs["ignition"]["detections"]]
     static = static_area(observed.values.shape, [bi.Block(*c["rows"], *c["cols"]) for c in cells])
+    runs = run_list(inputs)
     results = {}
     for run in runs:
         state, final, _ = loaded[run.name]
         results[run.name] = {"role": run.role, "ignition": [run.row, run.col], "seed": run.seed,
-                             "members": run.members, "landscape": run.landscape,
+                             "members": run.members, "fuels": FUEL_LABEL[run.landscape],
                              **score_state(state, final, observed, passes, static, (run.row, run.col))}
     starts = [loaded[r.name] for r in runs if r.role == "ignition"]
     results["all-ten-starts"] = {
         "role": "combined", "note": "1 - product of (1 - p) over the ten ignition runs; not graded",
+        "fuels": FUEL_LABEL["prefire"],
         **score_state({p.minutes: combined([s[0][p.minutes] for s in starts]) for p in passes},
                       combined([s[1] for s in starts]), observed, passes, static, (runs[0].row, runs[0].col),
                       graded=False)}
-    grades = {score: over_seeds(results["primary"][score]["grade"],
-                                [results[f"seed-{s}"][score]["grade"] for s in REPLICATE_SEEDS])
-              for score in ("timing", "shape")}
-    agrees = difference <= CPU_TOLERANCE
-    document = {
+    write_json(args.out, {
         "schema_version": 1,
         "plan": PLAN,
-        "registration": registration,
+        "registration": args.registration,
         "pins": PINS,
-        "cpu_check": {"largest_difference": difference, "tolerance": CPU_TOLERANCE, "agrees": agrees},
-        "verdict": {**grades, "overall": overall(**grades)} if agrees else None,
+        "verdict": None,
+        "status": "provisional: no verdict before the repeat is confirmed",
+        "cpu_check": {"largest_difference_members": difference, "tolerance_members": CPU_TOLERANCE_MEMBERS,
+                      "agrees": difference <= CPU_TOLERANCE_MEMBERS},
         "observed_ha": round(float((observed.values > 0).sum() * observed.cell_ha), 1),
         "no_spread_area_ha": round(float(static.sum() * observed.cell_ha), 1),
         "passes": info,
         "runs": results,
         "provenance": {"cuda": build, "cpu": cpu_build, "calls": {
             name: [{k: m[k] for k in ("engine_version", "engine_commit", "device", "started_at", "runtime_ms")}
-                   for m in manifests] for name, (_, _, manifests) in loaded.items()}},
-    }
-    args.out.write_text(json.dumps(document, indent=1) + "\n", encoding="utf-8", newline="\n")
-    print("verdict:", json.dumps(document["verdict"]), "| CPU check:", json.dumps(document["cpu_check"]))
-    for name, r in results.items():
-        t, j = r["timing"], r["shape"]
+                   for m in manifests] for name, (_, _, manifests) in {**loaded, "primary-cpu": cpu["primary"]}.items()}},
+    })
+    print(f"provisional; largest CPU-CUDA difference {difference} of {MEMBERS} members")
+    for name, result in results.items():
+        t, j = result["timing"], result["shape"]
         print(f"{name}: timing {t['hits']} of {t['detections']} {t.get('grade', '')}; "
-              f"Jaccard {j['jaccard']} {j.get('grade', '')}; {j['area_ha']['0.5']} ha")
+              f"Jaccard {j['jaccard']} {j.get('grade', '')}; {j['area_ha']['0.5']} ha; {result['fuels']}")
+
+
+SCORED = ("schema_version", "plan", "registration", "pins", "observed_ha", "no_spread_area_ha", "passes", "runs")
 
 
 def confirm_command(args: argparse.Namespace) -> None:
-    check_frozen()
-    first, repeat = (json.loads(p.read_text(encoding="utf-8")) for p in (args.results, args.repeat))
-    different = [k for k in first.keys() | repeat.keys()
-                 if k not in ("provenance", "repeat") and first.get(k) != repeat.get(k)]
-    first["repeat"] = {"identical": not different, "different_fields": sorted(different),
-                       "provenance": {k: repeat["provenance"][k] for k in ("cuda", "cpu")}}
-    if different:
+    check_frozen(args.registration)
+    first, repeat = read_json(args.results), read_json(args.repeat)
+    for document in (first, repeat):
+        if document["registration"] != args.registration or document["pins"] != PINS:
+            raise BacktestError("these results are not from this registration")
+    for device in ("cuda", "cpu"):
+        a, b = (d["provenance"][device] for d in (first, repeat))
+        if a["set_id"] == b["set_id"] or a["build_id"] == b["build_id"]:
+            raise BacktestError("the repeat is not a second set from another build")
+    different = sorted(k for k in SCORED if first[k] != repeat[k])
+    cpu_agrees = first["cpu_check"]["agrees"] and repeat["cpu_check"]["agrees"]
+    first["repeat"] = {"identical_scores": not different, "different_fields": different,
+                       "cpu_check": repeat["cpu_check"], "provenance": repeat["provenance"]}
+    if different or not cpu_agrees:
         first["verdict"] = None
-    args.results.write_text(json.dumps(first, indent=1) + "\n", encoding="utf-8", newline="\n")
-    print("the repeat is identical" if not different else f"the repeat differs in {sorted(different)}: no verdict")
+        first["status"] = "no verdict: " + ("the repeat differs" if different else "CPU and CUDA differ too much")
+    else:
+        runs = first["runs"]
+        grades = {score: over_seeds(runs["primary"][score]["grade"],
+                                    [runs[f"seed-{s}"][score]["grade"] for s in REPLICATE_SEEDS])
+                  for score in ("timing", "shape")}
+        first["verdict"] = {**grades, "overall": overall(**grades)}
+        first["status"] = "final"
+    write_json(args.results, first)
+    print(first["status"], json.dumps(first["verdict"]))
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     commands = parser.add_subparsers(dest="command", required=True)
+    build = commands.add_parser("build", help="build the engine from this checkout")
+    build.add_argument("--build", type=Path, required=True, help="new directory for the build")
     run = commands.add_parser("run", help="run the pre-registered ensembles")
-    run.add_argument("--engine", type=Path, required=True, help="wildfire-sim built from main")
+    run.add_argument("--build", type=Path, required=True, help="directory made by the build command")
     run.add_argument("--out", type=Path, required=True, help="empty output directory, under data/runs/")
     run.add_argument("--device", choices=("cuda", "cpu"), default="cuda")
     score = commands.add_parser("score", help="score a complete CUDA set, checked against the CPU")
     score.add_argument("--runs", type=Path, required=True)
     score.add_argument("--cpu-runs", type=Path, required=True)
     score.add_argument("--out", type=Path, required=True)
-    confirm = commands.add_parser("confirm", help="record the repeat from a clean checkout")
+    confirm = commands.add_parser("confirm", help="compare with the repeat and write the verdict")
     confirm.add_argument("--results", type=Path, required=True)
     confirm.add_argument("--repeat", type=Path, required=True)
+    for command in (build, run, score, confirm):
+        command.add_argument("--registration", required=True, help="full hash of the commit that added the plan")
     args = parser.parse_args()
     try:
-        {"run": run_command, "score": score_command, "confirm": confirm_command}[args.command](args)
-    except (BacktestError, OSError, ValueError, KeyError) as e:
+        {"build": build_command, "run": run_command, "score": score_command, "confirm": confirm_command}[args.command](args)
+    except (BacktestError, OSError, ValueError, KeyError, StopIteration) as e:
         print(f"error: {e}", file=sys.stderr)
         return 1
     return 0
