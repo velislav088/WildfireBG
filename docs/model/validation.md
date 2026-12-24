@@ -248,7 +248,9 @@ attribution, for the web app (T-073).
 
 The protocol, [`backtest-v2-plan.md`](backtest-v2-plan.md), was merged to `main` in
 `adb8a389bd69e029ddb29fcfe85a6d56c4f36fe2` before any run and has not changed since. The first engine
-call started at 03:56 UTC, seven minutes after that merge. Model `0.4-calibrated`, engine 0.3.0.
+call started at 03:56 UTC, seven minutes after that merge. Model `0.4-calibrated`, engine 0.3.0. The engine
+flags every run `outside_calibrated_domain`: 44 of the 49 hourly wind values are below 2 m/s, the lower end
+of the calibrated range.
 
 ### Result in one sentence
 
@@ -270,8 +272,8 @@ before the merge (see the plan). Seeds 43 and 44 give the same grades.
 | Ignition | guess near Mechkul | same guess | searched for | first VIIRS detections |
 | Wind | guess, 6 m/s toward 225° | 6 m/s toward 90° | searched for, 11.7 m/s toward 33° | ERA5, hourly, 0.2 to 2.1 m/s |
 | Fuel map | 2019, after the fire | 2019, after the fire | 2019, after the fire | 2016, made partly from images after the fire |
-| Length | 400 steps, no real time | 400 steps, no real time | 478 steps, no real time | 48 hours, 28,800 steps |
-| Members, seed | 500, 42 | 500, 42 | 500 | 500, 42 |
+| Length | 400 steps, no calibrated duration | 400 steps, no calibrated duration | 478 steps, no calibrated duration | 48 hours, 28,800 steps |
+| Members, seed | 500, 42 | 500, 42 | 500, 62580374 | 500, 42 |
 | Area at p ≥ 0.5, ha (observed 2,174.8) | 3,058.5 | 2,867.7 | 4,054 | **252.6** |
 | Jaccard index at p ≥ 0.5 | 0.000 | 0.110 | 0.23 | **0.056** |
 | Hit rate on later detections | not measured | not measured | not measured | **0.167** (16 of 96) |
@@ -290,7 +292,7 @@ the 2016 fuels, made partly from images after the fire.
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | **primary** | 42 | 16 | **0.167** | 15 | 0.064 | **0.056** | 0.049 | 0.090 | 252.6 | fail | fail |
 | seed-43 | 43 | 16 | 0.167 | 15 | 0.065 | 0.057 | 0.049 | 0.091 | 257.8 | fail | fail |
-| seed-44 | 44 | 16 | 0.167 | 15 | 0.065 | 0.057 | 0.049 | 0.090 | 252.2 | fail | fail |
+| seed-44 | 44 | 16 | 0.167 | 15 | 0.064 | 0.057 | 0.049 | 0.090 | 252.2 | fail | fail |
 | ignition-01 | 101 | 7 | 0.073 | 9 | 0.006 | 0.004 | 0.004 | 0.004 | 9.6 | fail | fail |
 | ignition-02 | 102 | 10 | 0.104 | 12 | 0.065 | 0.052 | 0.042 | 0.066 | 162.2 | fail | fail |
 | ignition-03 | 103 | 7 | 0.073 | 7 | 0.075 | 0.065 | 0.049 | 0.083 | 185.8 | fail | fail |
@@ -299,22 +301,24 @@ the 2016 fuels, made partly from images after the fire.
 | ignition-06 | 106 | 16 | 0.167 | 13 | 0.063 | 0.056 | 0.049 | 0.082 | 256.6 | fail | fail |
 | ignition-07 | 107 | 10 | 0.104 | 12 | 0.075 | 0.069 | 0.060 | 0.083 | 309.2 | fail | fail |
 | ignition-08 | 108 | 13 | 0.135 | 11 | 0.061 | 0.055 | 0.052 | 0.056 | 261.7 | fail | fail |
-| ignition-09 | 109 | 12 | 0.125 | 11 | 0.058 | 0.052 | 0.048 | 0.051 | 263.6 | fail | fail |
-| ignition-10 | 110 | 13 | 0.135 | 10 | 0.060 | 0.054 | 0.051 | 0.046 | 268.4 | fail | fail |
+| ignition-09 | 109 | 12 | 0.125 | 11 | 0.058 | 0.052 | 0.047 | 0.051 | 263.6 | fail | fail |
+| ignition-10 | 110 | 13 | 0.135 | 10 | 0.060 | 0.054 | 0.051 | 0.047 | 268.4 | fail | fail |
 | fuels-2019 (**fuels after the fire**) | 42 | 33 | 0.344 | 27 | 0.493 | 0.496 | 0.005 | 0.211 | 1,214.2 | inconclusive | pass |
 | calm | 42 | 15 | 0.156 | 16 | 0.056 | 0.050 | 0.043 | 0.096 | 276.9 | fail | fail |
 | all-ten-starts | 101–110 | 25 | 0.260 | 28 | 0.108 | 0.103 | 0.098 | 0.143 | 537.3 | – | – |
 
 ![Figure: the primary run and the run with the 2019 fuels against the observed burned area](figures/kresna-comparison-v2.png)
 
-*Figure. Left: the primary run, which decides the verdict. Right: the same run with the 2019 fuel map, which
-already contains the scar. Blue is the area where the burn probability is at least 0.5, red the observed
-2017 burned area, the star the ignition cell. Drawn by `scripts/data/plot_comparison.py`.*
+*Figure. Left: the primary run, which decides the verdict, with the 2016 fuels, made partly from images after
+the fire. Right: the same run with the 2019 fuels, made after the fire. Blue is the area where the burn
+probability is at least 0.5, red the observed 2017 burned area, the star the ignition cell. Drawn by
+`scripts/data/plot_comparison.py`.*
 
-### The 0.496 is not a success
+### Why the 0.496 is not a prediction
 
-The run with the 2019 fuels has a Jaccard index of 0.496 and the grade "pass" for shape. It must not be
-quoted as accuracy. The 2019 land cover was made after the fire, and the scar is visible in it:
+The run with the 2019 fuels has the grade "inconclusive" for timing (33 of 96) and "pass" for shape
+(Jaccard index 0.496). Both grades are what the plan's rules give for this run. They show how much the result
+depends on the fuel map, and they must not be quoted as accuracy, because that map was made after the fire:
 
 | Share of the cells | Inside the scar, 2016 map | Inside the scar, 2019 map | Outside, 2016 map | Outside, 2019 map |
 |---|---|---|---|---|
@@ -322,13 +326,14 @@ quoted as accuracy. The 2019 land cover was made after the fire, and the scar is
 | Grass | 8.7 % | 33.5 % | 6.0 % | 6.2 % |
 | Cropland or low vegetation | 1.5 % | 27.7 % | 3.1 % | 3.2 % |
 
-Inside the scar, forest became grass and low vegetation on the map, where the model spreads faster than in
-forest. Of the area that this run burned, 64 % was forest in 2016 and is not forest in 2019. So the input
-already held much of the answer. At p ≥ 0.7 the overlap drops to 0.005. The plan had labelled this run
-"fuels after the fire" in advance and gave it no part in the verdict.
+Between the two maps the fuel class changed in 52.1 % of the cells inside the scar and in 0.26 % outside. Most
+of that is forest that became grass or low vegetation, where the model spreads faster. Of the area that this
+run burned, 64 % was forest in 2016 and is not forest in 2019. The scar itself was not an input, but the map
+very likely carries traces of the fire's outcome. At p ≥ 0.7 the overlap of this run is 0.005. The plan had
+labelled it "fuels after the fire" in advance and gave it no part in the verdict.
 
 **This also touches v1.** The runs of Parts 2 and 3 used the same 2019 fuel map, and those parts do not say
-so. Their inputs were not free of the outcome either. Their numbers stay as they are.
+so. Their numbers stay as they are.
 
 ### Hits at each overpass, primary run
 
@@ -366,32 +371,37 @@ At 48 hours, 56.1 ha of the model's 252.6 ha lie outside every footprint of this
 Looked at after the scores, only to explain them. The numbers are from
 `scripts/data/backtest_v2_diagnostics.py`.
 
-- **The model is far too slow here.** At 00:49 UTC, 14 hours after time zero, the satellite saw 35
-  detections. The nearest edge of their footprints is 2.2 km from the ignition cell in the median, and
-  6.0 km at most. The model had reached 0.95 km. At 48 hours it had reached 1.8 km. The scar extends to
-  9.1 km from that cell.
-- **The inputs are slow ones for this model.** About 80 % of the 2016 map is forest, where model 0.4 spreads
-  slowest, and ERA5 gives only 0.2 to 2.1 m/s for its grid cell. With no wind at all the result is almost the
-  same (hit rate 0.156, Jaccard 0.050), so this wind series has almost no effect in the model.
-- **The direction is also wrong.** The centre of the model's area is 0.45 km north of the ignition cell. The
-  centre of the scar is 3.0 km south and 1.6 km east of it.
-- **The single start is not the main reason.** With all ten first detections as starts, the hit rate is 0.260
-  and the Jaccard index 0.103. Both are still far below the pass marks.
+- **At the overpasses, the predicted area stayed too close to the start.** At 00:49 UTC, 14 hours after
+  time zero, the satellite saw 35 detections. The nearest cells of their footprints are 2.2 km from the model's
+  ignition cell in the median, and 6.0 km at most. The area with p ≥ 0.5 reached 0.95 km from that cell and
+  touched 4 of the 35 footprints. This does not measure the speed of the real fire: its true start is not
+  known, and it already covered ten footprints at time zero.
+- **Compared with the final scar, the area is small and in another place.** After 48 hours it reaches 1.8 km
+  from the ignition cell, and its centre is 0.45 km north of it. The centre of the final scar is 3.0 km south
+  and 1.6 km east of that cell, and the scar extends to 9.1 km. The scar is from the end of a fire of five to
+  six days, so the burned area at 48 hours is not known.
+- **The wind series changes the two scores little.** Without wind the model reaches 15 detections instead of
+  16, and the Jaccard index is 0.050 instead of 0.056. The final areas (p ≥ 0.5) still differ in 588 cells.
+- **About 80 % of the 2016 map is forest,** the class in which model 0.4 spreads slowest.
+- **Combining ten starts helps, but not enough.** The row all-ten-starts combines ten separate runs. It is not
+  one fire with ten burning cells. It scores better than the primary run (25 detections, Jaccard 0.103) and
+  misses both pass marks. "No spread" reaches 26 detections, and the circle of this row 28.
 
 These are observations, not proven causes. The test cannot separate the coarse wind, the fuel map and the
 missing processes (gusts, slope winds, crown fire, spotting) from errors of the model itself.
 
 ### What this does and does not show
 
-- **It shows** that model 0.4, started from the first satellite detection with ERA5 wind and the 2016 fuels,
-  did not predict where this fire went in 48 hours. Its area was about a ninth of the final scar.
+- **It shows** that model 0.4, started from the first satellite detections with ERA5 wind and the 2016 fuels,
+  missed most of the later detections in the first 48 hours. Its area was about a ninth of the final scar, and
+  only half of it lay inside the scar.
 - **It does not show** how the model does on other fires, in grass, or in stronger wind. One fire is one
   sample.
 - **It does not justify** changing `config/spread_model.yaml`, and nothing was changed.
 - **Wording:** times such as "in 3 hours" stay cautious in the app and the documents. For pages and reports:
   "In a test fixed in advance, the model failed on the 2017 Kresna fire. Over 48 hours its predicted area
-  reached 16 of 96 later satellite detections, and its overlap with the burned area was 0.06 on a scale from
-  0 to 1."
+  reached 16 of 96 later satellite detections, and its overlap with the final burned area was 0.06 on a scale
+  from 0 to 1."
 
 ### Download
 
