@@ -248,9 +248,10 @@ attribution, for the web app (T-073).
 
 The protocol, [`backtest-v2-plan.md`](backtest-v2-plan.md), was merged to `main` in
 `adb8a389bd69e029ddb29fcfe85a6d56c4f36fe2` before any run and has not changed since. The first engine
-call started at 03:56 UTC, seven minutes after that merge. Model `0.4-calibrated`, engine 0.3.0. The engine
-flags every run `outside_calibrated_domain`: 44 of the 49 hourly wind values are below 2 m/s, the lower end
-of the calibrated range.
+call started at 03:56 UTC, seven minutes after that merge. Model `0.4-calibrated`, engine 0.3.0.
+
+The engine flags every run `outside_calibrated_domain`. The model was calibrated for wind of 2 to 12 m/s. In the
+ERA5 series 44 of the 49 hourly values are below 2 m/s, and the run without wind has a fixed 0 m/s.
 
 ### Result in one sentence
 
@@ -314,7 +315,7 @@ the fire. Right: the same run with the 2019 fuels, made after the fire. Blue is 
 probability is at least 0.5, red the observed 2017 burned area, the star the ignition cell. Drawn by
 `scripts/data/plot_comparison.py`.*
 
-### Why the 0.496 is not a prediction
+### Sensitivity to the 2019 fuel map
 
 The run with the 2019 fuels has the grade "inconclusive" for timing (33 of 96) and "pass" for shape
 (Jaccard index 0.496). Both grades are what the plan's rules give for this run. They show how much the result
@@ -327,8 +328,8 @@ depends on the fuel map, and they must not be quoted as accuracy, because that m
 | Cropland or low vegetation | 1.5 % | 27.7 % | 3.1 % | 3.2 % |
 
 Between the two maps the fuel class changed in 52.1 % of the cells inside the scar and in 0.26 % outside. Most
-of that is forest that became grass or low vegetation, where the model spreads faster. Of the area that this
-run burned, 64 % was forest in 2016 and is not forest in 2019. The scar itself was not an input, but the map
+of that is forest that became grass or low vegetation, where the model spreads faster. Of this run's area
+at p ≥ 0.5, 64 % was forest in 2016 and is not forest in 2019. The scar itself was not an input, but the map
 very likely carries traces of the fire's outcome. At p ≥ 0.7 the overlap of this run is 0.005. The plan had
 labelled it "fuels after the fire" in advance and gave it no part in the verdict.
 
@@ -375,7 +376,7 @@ Looked at after the scores, only to explain them. The numbers are from
   time zero, the satellite saw 35 detections. The nearest cells of their footprints are 2.2 km from the model's
   ignition cell in the median, and 6.0 km at most. The area with p ≥ 0.5 reached 0.95 km from that cell and
   touched 4 of the 35 footprints. This does not measure the speed of the real fire: its true start is not
-  known, and it already covered ten footprints at time zero.
+  known, and VIIRS had already recorded ten detections at time zero.
 - **Compared with the final scar, the area is small and in another place.** After 48 hours it reaches 1.8 km
   from the ignition cell, and its centre is 0.45 km north of it. The centre of the final scar is 3.0 km south
   and 1.6 km east of that cell, and the scar extends to 9.1 km. The scar is from the end of a fire of five to
