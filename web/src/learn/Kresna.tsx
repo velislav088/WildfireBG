@@ -3,7 +3,8 @@
 // Kresna tile. The observed burned area is drawn as a dashed line over the main run's burn
 // probability (model 0.3, row 247, column 262, 6 m/s toward 225 degrees, 500 members, 400 steps), so
 // the visitor sees the size match and the place miss that the scores describe. Every number is from
-// src/learn/facts.ts, the same constants the Method page cites.
+// src/learn/facts.ts, the same constants the Method page cites. The second test, of the live model,
+// has no relief here: its numbers and the comparison figure are in validation.md, Part 4.
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import i18n from '../i18n';
@@ -11,8 +12,8 @@ import en from '../i18n/locales/en/kresna.json';
 import bg from '../i18n/locales/bg/kresna.json';
 import { legendGradient } from '../map/colorRamp';
 import Terrain, { type TerrainMode } from '../three/Terrain';
-import { DEFINITIONS, KRESNA, MEASURED_MODEL } from './facts';
-import { Cite, useNumber } from './format';
+import { DEFINITIONS, KRESNA, MEASURED_MODEL, RETEST } from './facts';
+import { Cite, useLongDate, useNumber } from './format';
 import { Link } from '../router';
 
 i18n.addResourceBundle('en', 'translation', en, true, true);
@@ -21,6 +22,7 @@ i18n.addResourceBundle('bg', 'translation', bg, true, true);
 export default function Kresna(): JSX.Element {
   const { t } = useTranslation();
   const number = useNumber();
+  const longDate = useLongDate();
   const [prediction, setPrediction] = useState(true);
   const [scar, setScar] = useState(true);
   const [mode, setMode] = useState<TerrainMode>('loading');
@@ -38,7 +40,9 @@ export default function Kresna(): JSX.Element {
         <h1 id="kresna-title" className="home-title">
           {t('kresna.title', { year })}
         </h1>
-        <p className="home-lede">{t('kresna.lede', { year, model: KRESNA.modelVersion })}</p>
+        <p className="home-lede">
+          {t('kresna.lede', { year, model: KRESNA.modelVersion, current: RETEST.modelVersion })}
+        </p>
       </section>
 
       <section className="kresna-stage" aria-labelledby="kresna-map">
@@ -152,10 +156,49 @@ export default function Kresna(): JSX.Element {
         <Cite source="validation" />
       </section>
 
+      <section className="home-section" aria-labelledby="kresna-retest">
+        <div className="learn-prose">
+          <h2 id="kresna-retest">{t('kresna.retest.title')}</h2>
+          <p>
+            {t('kresna.retest.setup', {
+              date: longDate(RETEST.date),
+              current: RETEST.modelVersion,
+              fuelYear: String(RETEST.fuelYear),
+            })}
+          </p>
+          <p data-testid="kresna-retest-result">
+            {t('kresna.retest.result', {
+              hours: number(RETEST.hours),
+              hits: number(RETEST.hits),
+              detections: number(RETEST.detections),
+              jaccard: number(RETEST.jaccard, 2),
+              passJaccard: number(RETEST.passJaccard, 2),
+              noSpreadHits: number(RETEST.noSpreadHits),
+              noSpreadJaccard: number(RETEST.noSpreadJaccard, 2),
+            })}
+          </p>
+          <p>
+            {t('kresna.retest.overpass', {
+              hours: number(RETEST.overpassHours),
+              percent: number(KRESNA.threshold * 100),
+              km: number(RETEST.overpassReachKm, 2),
+              hits: number(RETEST.overpassHits),
+              detections: number(RETEST.overpassDetections),
+            })}
+          </p>
+        </div>
+        <Cite source="validation" />
+      </section>
+
       <section className="home-section" aria-labelledby="kresna-verdict">
         <div className="learn-prose">
           <h2 id="kresna-verdict">{t('kresna.verdict.title')}</h2>
-          <p>{t('kresna.verdict.text', { percent: number(KRESNA.areaUncertaintyPercent) })}</p>
+          <p>
+            {t('kresna.verdict.text', {
+              percent: number(KRESNA.areaUncertaintyPercent),
+              fuelYear: String(KRESNA.fuelYear),
+            })}
+          </p>
           <p>
             <Link to="/method" className="learn-more">
               {t('kresna.verdict.more')}

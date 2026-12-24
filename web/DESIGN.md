@@ -211,7 +211,9 @@ tokens are two larger spaces and one larger title size.
   are of model 0.3. Both models are from before the calibration. Each page that quotes them names the
   model. The two give the same results (`docs/model/spread-model.md`, parameter history).
 - **It says what the model got wrong.** The comparison with the 2017 fire is stated as the report
-  states it: a poor match, not a validation.
+  states it: a poor match, not a validation. The failed second test, of model 0.4 (`validation.md`,
+  Part 4), stands beside it, and `/kresna` says it in the lede and in a section heading. The run with
+  the 2019 fuel map is never quoted, because that map was made after the fire.
 - **The product name is the locale key `app.title`,** and the page has no other literal of it, so a
   new name (M-22) is a one-line change.
 

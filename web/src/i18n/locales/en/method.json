@@ -1,13 +1,13 @@
 {
   "method": {
     "title": "Method and validation",
-    "lede": "What has been checked, how, and what came out. Every number on this page is copied from a file in the project's repository, and the file is named under it. The comparison of processor and graphics card, the speed and the planned Kresna runs were measured with the earlier model {{model}}; the Kresna runs fitted afterwards, with the earlier model {{laterModel}}. Both models are from before the calibration. They give the same results and differ only in the time shown for a step.",
+    "lede": "What has been checked, how, and what came out. Every number on this page is copied from a file in the project's repository, and the file is named under it. The comparison of processor and graphics card, the speed and the planned runs of the first Kresna test were measured with the earlier model {{model}}; the Kresna runs fitted afterwards, with the earlier model {{laterModel}}. Both models are from before the calibration. They give the same results and differ only in the time shown for a step. The second Kresna test was made with the calibrated model {{current}}.",
     "seconds": "{{value}} s",
     "summary": {
       "title": "In short",
       "same": "With the earlier model {{model}}, the graphics card computed exactly the same maps as the simple processor version.",
       "fast": "It did so {{low}} to {{high}} times faster than one processor thread.",
-      "kresna": "Compared with one real fire, the earlier model {{model}} matched poorly. The model is not validated.",
+      "kresna": "Compared with one real fire, the earlier model {{model}} matched poorly, and the calibrated model {{current}} failed a test with rules fixed in advance. The model is not validated.",
       "tests": "Every change is tested automatically before it is merged."
     },
     "equal": {
@@ -74,7 +74,9 @@
       "caption": "Overlap with the observed burned area, at a burn probability of {{threshold}} or more. The scale runs from {{none}} to {{perfect}}.",
       "result": "The main run scored {{primary}}; the best planned run {{best}} (wind toward {{bestToward}}°). The predicted area was about the right size, {{low}} to {{high}} ha against {{observed}} ha, but in the wrong place: the assumed ignition cell lies about {{km}} km outside the real scar.",
       "fitted": "In a separate experiment the ignition, the wind and the length were searched for after the burned area was known: {{runs}} engine runs, {{gpu}} s on the graphics card and {{cpu}} s on the processor, with identical results. The best overlap was {{jaccard}}, with a predicted area about twice the real one. That shows how close the model can get when it is helped. It is a fit, not a validation.",
-      "verdict": "This is a poor match, not a validation. One fire is one sample, no wind record was available, the real ignition point is not known, and the observed area itself is uncertain by about {{percent}}%. No parameter of the model was changed to improve the score."
+      "retest": "The calibrated model {{current}} was tested on the same fire on {{date}}, with rules fixed in advance, and failed. Over {{hours}} hours its predicted area reached {{hits}} of {{detections}} later satellite detections; a pass needed at least half. Its overlap with the final burned area was {{jaccard}}; a pass needed at least {{passJaccard}}. Assuming that the fire stayed where it was first seen scored better on both: {{noSpreadHits}} detections and {{noSpreadJaccard}}.",
+      "retestInputs": "That run started from the first satellite detections, with hourly wind from the ERA5 weather reanalysis. In {{below}} of the {{total}} hourly values the wind is below {{windMin}} m/s, outside the range the model is calibrated for. The fuel map is from {{fuelYear}}, made partly from images after the fire.",
+      "verdict": "Neither test validates the model. Both are about one fire, and one fire is one sample. The first test had no wind record, and its fuel map, also used by the fitted runs, is from {{fuelYear}}, after the fire. The real ignition point is not known, and the observed area itself is uncertain by about {{percent}}%. No parameter of the model was changed to improve a score."
     },
     "time": {
       "title": "How fast the model spreads",
@@ -103,7 +105,7 @@
     "limits": {
       "title": "Known limitations",
       "calibrated": "The model's numbers are fitted to published fire-spread models for one very dry day, not to real fires.",
-      "notValidated": "It is not validated: the one comparison with a real fire used the earlier model {{model}} and matched poorly.",
+      "notValidated": "It is not validated. In a test with rules fixed in advance, the calibrated model failed on the {{year}} Kresna fire.",
       "weather": "No weather over time: one steady wind per run, typed in or filled once from a forecast with \"Use the current wind here\"; no wind shaped by the terrain, one moisture value for the whole map.",
       "time": "Times are approximate (≈). The speed is calibrated for one very dry day, uniform fuel and a steady wind only, and spread downhill is not calibrated.",
       "physics": "No embers jumping ahead of the fire and no crown fire.",

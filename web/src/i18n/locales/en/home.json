@@ -39,7 +39,7 @@
     "trust": {
       "title": "How far to trust it",
       "text": "We compared an earlier version of the model with the Kresna Gorge fire of August 2017. It predicted an area of about the right size, {{low}} to {{high}} hectares against {{observed}} observed, but in the wrong place: the overlap score was {{primary}} for the main run and {{best}} for the best of eleven runs.",
-      "verdict": "That is a poor match, not a validation. The comparison used the earlier model {{model}}, before the calibration; the calibrated model has not yet been tested against the fire."
+      "verdict": "That is a poor match, not a validation. The comparison used the earlier model {{model}}, before the calibration. In a later test with rules fixed in advance, the calibrated model failed: its predicted area reached {{hits}} of {{detections}} later satellite detections, and a pass needed at least half."
     },
     "links": {
       "guide": "Guide: how to use the map",

@@ -24,6 +24,10 @@ export const FACTS = {
   observedHa: 2175,
   overlapPrimary: 0,
   overlapBest: 0.11,
+  /** The later test of the live model on the same fire, which it failed (docs/model/validation.md,
+   *  Part 4). */
+  retestHits: 16,
+  retestDetections: 96,
 } as const;
 
 /** The hero figure: a run of the live model, with the numbers of its bake

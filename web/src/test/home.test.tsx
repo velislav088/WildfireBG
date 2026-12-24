@@ -58,6 +58,23 @@ it('names the model its speed was measured on', () => {
   expect(benchmarks).toContain(`model ${FACTS.earlierModel}-provisional`);
 });
 
+it('says that the calibrated model failed its test on the real fire', async () => {
+  const validation = readFileSync(resolve(__dirname, '../../../docs/model/validation.md'), 'utf8');
+  expect(validation).toContain(
+    `${FACTS.retestHits} of the ${FACTS.retestDetections} later satellite detections`,
+  );
+  render(<Home />);
+  expect(
+    screen.getByText(/the calibrated model failed: .* reached 16 of 96 later satellite detections/),
+  ).toBeInTheDocument();
+  await i18n.changeLanguage('bg');
+  expect(
+    await screen.findByText(
+      /калибрираният модел не издържа: .* достигна 16 от 96 по-късни сателитни засичания/,
+    ),
+  ).toBeInTheDocument();
+});
+
 it('shows the disclaimer, the steps and the facts in English and Bulgarian', async () => {
   render(<Home />);
   expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(

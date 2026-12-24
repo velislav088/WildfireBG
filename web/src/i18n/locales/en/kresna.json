@@ -1,7 +1,7 @@
 {
   "kresna": {
     "title": "The Kresna Gorge fire of {{year}}",
-    "lede": "In August {{year}} a fire burned the slopes of the Kresna Gorge. It is the one real fire the model was compared with. Here the main run and the burned area are drawn on the same relief. The run was made with the earlier model {{model}}, before the calibration.",
+    "lede": "In August {{year}} a fire burned the slopes of the Kresna Gorge. It is the one real fire the model was compared with. Here the main run of the first test and the burned area are drawn on the same relief. The run was made with the earlier model {{model}}, before the calibration. The calibrated model {{current}} was tested later and failed.",
     "figure": {
       "title": "The prediction and the burned area",
       "alt": "Relief of the Kresna Gorge with the main run's burn probability and the dashed outline of the area burned in {{year}}.",
@@ -16,7 +16,7 @@
       "drag": "Drag to turn the relief."
     },
     "numbers": {
-      "title": "About the right size",
+      "title": "First test: about the right size",
       "observed": "Observed burned area",
       "predicted": "Predicted area",
       "offset": "Assumed ignition outside the real scar by about",
@@ -32,9 +32,15 @@
       "fitted": "Fitted afterwards, {{fitted}} runs",
       "models": "The planned runs, their areas and their scores are from the earlier model {{model}}; the fitted runs are from the earlier model {{laterModel}}. The relief above shows the main run repeated with model {{laterModel}}; the result is the same."
     },
+    "retest": {
+      "title": "The calibrated model failed a second test",
+      "setup": "On {{date}} the calibrated model {{current}} was tested on the same fire, with rules fixed in advance: the plan, with the pass marks, was public before the first run. The start came from the first satellite detections and the wind from the hourly ERA5 weather reanalysis. The fuel map is from {{fuelYear}}, made partly from images after the fire.",
+      "result": "Over {{hours}} hours its predicted area reached {{hits}} of {{detections}} later satellite detections; a pass needed at least half. Its overlap with the final burned area was {{jaccard}}; a pass needed at least {{passJaccard}}. Assuming that the fire stayed where it was first seen scored better on both: {{noSpreadHits}} detections and {{noSpreadJaccard}}.",
+      "overpass": "At the satellite pass {{hours}} hours after the first detections, the area with a burn probability of at least {{percent}}% reached {{km}} km from the chosen start point and touched {{hits}} of {{detections}} detections."
+    },
     "verdict": {
       "title": "What it means",
-      "text": "This is a poor match, not a validation. One fire is one sample, no wind record was available, the real ignition point is not known, and the observed area itself is uncertain by about {{percent}}%. No parameter of the model was changed to improve the score.",
+      "text": "Neither test validates the model. Both are about one fire, and one fire is one sample. The first test had no wind record, and its fuel map, also used by the fitted runs, is from {{fuelYear}}, after the fire. The real ignition point is not known, and the observed area itself is uncertain by about {{percent}}%. No parameter of the model was changed to improve a score.",
       "more": "Read the full method and validation"
     }
   }

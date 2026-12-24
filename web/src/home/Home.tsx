@@ -110,7 +110,13 @@ export default function Home(): JSX.Element {
               best: format(FACTS.overlapBest, 2),
             })}
           </p>
-          <p className="home-verdict">{t('home.trust.verdict', { model: FACTS.earlierModel })}</p>
+          <p className="home-verdict">
+            {t('home.trust.verdict', {
+              model: FACTS.earlierModel,
+              hits: format(FACTS.retestHits),
+              detections: format(FACTS.retestDetections),
+            })}
+          </p>
         </section>
 
         <nav className="home-section" aria-labelledby="home-links">

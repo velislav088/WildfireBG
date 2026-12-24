@@ -137,18 +137,21 @@ try {
   // read from the texts, so a text that loses its model fails.
   const bg = args.locale === "bg";
   const said = (text, model) =>
-    text.replaceAll("{{model}}", model).replaceAll("{{laterModel}}", "0.3");
+    text
+      .replaceAll("{{model}}", model)
+      .replaceAll("{{laterModel}}", "0.3")
+      .replaceAll("{{current}}", "0.4");
   const names = (page, text, model, label) =>
     label.test(said(text, model)) && page.includes(said(text, model));
   check(
-    "method: names model 0.2 for the measurements and 0.3 for the fitted runs",
+    "method: names model 0.2 for the measurements, 0.3 for the fitted runs and 0.4 for the second test",
     names(
       method,
       methodText.lede,
       "0.2",
       bg
-        ? /Сравнението между процесора и видеокартата, бързината и планираните симулации[^.]* с по-ранния модел 0\.2, а нагодените впоследствие – с по-ранния модел 0\.3/i
-        : /comparison of processor and graphics card, the speed and the planned Kresna runs were measured with the earlier model 0\.2; the Kresna runs fitted afterwards, with the earlier model 0\.3/i,
+        ? /Сравнението между процесора и видеокартата, бързината и планираните симулации[^.]* с по-ранния модел 0\.2, а нагодените впоследствие – с по-ранния модел 0\.3.*Втората проверка[^.]* с калибрирания модел 0\.4/i
+        : /comparison of processor and graphics card, the speed and the planned runs of the first Kresna test were measured with the earlier model 0\.2; the Kresna runs fitted afterwards, with the earlier model 0\.3.*second Kresna test was made with the calibrated model 0\.4/i,
     ) &&
       names(
         method,
@@ -162,7 +165,9 @@ try {
         method,
         methodText.summary.kresna,
         "0.2",
-        bg ? /по-ранният модел 0\.2/i : /earlier model 0\.2/i,
+        bg
+          ? /по-ранният модел 0\.2 .* калибрираният модел 0\.4 не издържа/i
+          : /earlier model 0\.2 .* calibrated model 0\.4 failed/i,
       ),
   );
   await page.screenshot({ path: join(out, "method.png"), fullPage: true });
@@ -201,6 +206,14 @@ try {
         ? /Планираните симулации, техните площи и оценки са от по-ранния модел 0\.2, а напаснатите след това – от по-ранния модел 0\.3/
         : /planned runs, their areas and their scores are from the earlier model 0\.2; the fitted runs are from the earlier model 0\.3/,
     ),
+  );
+  // The numbers of validation.md, Part 4, as a reader sees them.
+  check(
+    "kresna: reports the failed test of model 0.4",
+    (bg
+      ? /модел 0\.4 беше проверен.*достигна 16 от 96 .* е 0,06, .* поне 0,30/s
+      : /model 0\.4 was tested.*reached 16 of 96 .* was 0\.06; .* at least 0\.30/s
+    ).test(kresna),
   );
   await page.screenshot({ path: join(out, "kresna.png"), fullPage: true });
 
