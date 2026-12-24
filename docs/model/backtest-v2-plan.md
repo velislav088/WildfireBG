@@ -32,12 +32,17 @@ where the satellites saw it over the next 48 hours, better than assuming that it
 - **Never computed:** any score of model 0.4 on these inputs. The engine has not run on them.
 - **Computed but never seen: the scores of "no spread".** On 24 December the scoring code was tested five
   times with made-up model rasters, all zeros and all ones, against the real detections and the real scar.
-  "No spread" does not depend on the model, so its real hit rate and Jaccard index were computed too,
-  together with those of circles as large as nothing or as the whole tile. They were written to temporary
-  files that were deleted, and only the scores of the made-up rasters were shown. A search of the session
-  log and of the reviewer's logs found no reference score. The thresholds were written before the first of
-  these tests and have not changed since. Later tests use made-up observations.
-  Knowing this, the maintainer decided on 24 December to go ahead with this fire.
+  "No spread" does not depend on the model, so its real hit rate and Jaccard index were computed too. They
+  were written to temporary files that were deleted, and only the scores of the made-up rasters were shown.
+  A search of the session log and of the reviewer's logs found no score of "no spread".
+- **Computed and seen: the scores of two circles, an empty one and one as large as the whole tile.** Their
+  masks are the same as the two made-up rasters, so the scores shown are also theirs. They say nothing new:
+  an empty area scores 0, and the whole tile hits every detection and has the scar's share of the tile as
+  its Jaccard index. The circle of a real run has the model's area, which is not known yet.
+- **This departs from item 18 of [ADR-0029](../decisions/ADR-0029-real-time-and-wind-series.md)**, which
+  wants the protocol merged before any scoring. The thresholds were written before the first of these tests
+  and have not changed since. Later tests use made-up observations. Knowing that "no spread" had been
+  computed, the maintainer decided on 24 December to go ahead with this fire.
 - The speed of a 28,800-step run was measured on synthetic terrain.
 
 ## Model, frozen
@@ -144,7 +149,7 @@ detection does not prove that the place was not burning.
 **Shape.** The Jaccard index between the cells with p ≥ 0.5 at 48 hours and the Sentinel-2 scar
 (2,174.8 ha). The scar is from images of 22 August and 1 September, so it is the **final** scar of a fire
 that burned for five to six days. This measures overlap with the eventual scar, not with the fire at 48
-hours: a perfect 48-hour prediction would score below 1. Thresholds 0.3 and 0.7 are also reported.
+hours: a perfect 48-hour prediction can score below 1. Thresholds 0.3 and 0.7 are also reported.
 
 **Two references, scored in the same way.** A score means little until it is compared with something
 that needs no model:
