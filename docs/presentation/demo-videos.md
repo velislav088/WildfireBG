@@ -7,7 +7,8 @@ and written to an `.srt`. There is no voice. The times are the planned time on s
 
 The captions and the recorded videos show model 0.3-provisional. The live model is the one in
 `config/spread_model.yaml`. The recorder stops while the two differ: record from a checkout that still runs
-the older model, or rewrite the captions and their `model_version` first.
+the older model, or first rewrite the captions and their `model_version` and update the recorder's actions:
+`time` and `length` still look for labels and controls that the current app has moved or replaced.
 
 The speed-up, the equal maps and the planned Kresna scores in the captions were measured on model 0.2-provisional, which gives the same results as 0.3-provisional.
 
