@@ -136,10 +136,10 @@ try {
   // Whole sentences, not "0.3": the page also shows times such as 0.347 s.
   // The label is written here, not read from the texts, so a text that loses its model fails.
   const label =
-    args.locale === "bg" ? "по-ранния модел 0.3" : "earlier model 0.3";
+    args.locale === "bg" ? /по-ранният? модел 0\.3/i : /earlier model 0\.3/i;
   const said = (text) => text.replaceAll("{{model}}", "0.3");
   const names = (page, text) =>
-    said(text).toLowerCase().includes(label) && page.includes(said(text));
+    label.test(said(text)) && page.includes(said(text));
   check(
     "method: names model 0.3 for its results",
     [methodText.lede, methodText.summary.kresna].every((text) =>
