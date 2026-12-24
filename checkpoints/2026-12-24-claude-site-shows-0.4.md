@@ -15,7 +15,8 @@
 ## Decisions made or changed
 
 - The maintainer moved the demo's ignition from row 110, column 305 to row 148, column 346. The first
-  point gave 18 ha at a probability of at least 50 %, under the 20 ha gate, and was the same for four seeds.
+  point gave 18 ha at a probability of at least 50 %, under the 20 ha gate, and 17 to 18 ha for three more seeds.
+- The maintainer approved the Bulgarian sentences on 24 December.
 
 ## Contracts touched
 
@@ -28,7 +29,6 @@
 
 ## Blockers and open questions
 
-- The maintainer approves the Bulgarian sentences before the merge.
 - The 0.4 model has not been compared with the 2017 fire. When the second back-test is published, the home
   page's sentence "has not yet been tested against the fire" and `/kresna` must change.
 
@@ -41,11 +41,10 @@
 - Eight home-page browser tests at once take 19 to 31 s each on the laptop, against a 30 s limit, on `main`
   as well. `npx playwright test --workers=4` passes and takes no longer.
 
-## Next three actions
+## Next actions
 
-1. [maintainer] [WIL-199] Approve or correct the Bulgarian sentences in the pull request.
-2. [claude] [WIL-199] Merge, then run the real-app check on the merged commit.
-3. [claude] [WIL-185] Write the ADR for serving a landscape's elevation.
+1. [claude] [WIL-199] Merge, then run the real-app check on the merged commit.
+2. [claude] [WIL-185] Write the ADR for serving a landscape's elevation.
 
 ## Notes for the next session
 
