@@ -46,8 +46,24 @@ web app links the two separately next to the current-wind button (T-035). Free f
 non-commercial use with a rate limit. Commercial use requires a paid plan, which this
 project does not use.
 
+## ERA5 wind (Kresna back-test v2)
+
+The historical wind comes from ERA5 through Open-Meteo (notice above). ERA5 is under the Copernicus
+licence, which asks for: "Contains modified Copernicus Climate Change Service information 2017". Neither
+the European Commission nor ECMWF is responsible for any use of it.
+
+## NASA FIRMS and CMR (Kresna back-test v2)
+
+NASA Earth science data are open, with no restriction on use. Credit: active fire detections from NASA's
+Fire Information for Resource Management System (FIRMS, https://earthdata.nasa.gov/firms), part of
+NASA's Earth Science Data and Information System (ESDIS). Overpass times are from the granule metadata
+of NASA's Common Metadata Repository.
+
 ## Literature cited
 
+- Filippi, J.-B., Mallet, V. and Nader, B. (2014). Evaluation of forest fire models on a large
+  observation database. *Natural Hazards and Earth System Sciences*, 14, 3077–3091.
+  doi:10.5194/nhess-14-3077-2014 (scores used to set the thresholds of the Kresna back-test v2)
 - Gikov, A. and Dimitrov, P. (2019). Mapping of burned area and assessment of burn
   severity of the 2017 wild fires in Kresna gorge. *Journal of the Bulgarian Geographical
   Society*, 40, 10–16. doi:10.3897/jbgs.2019.40.2
