@@ -65,7 +65,10 @@ export default function Terrain({
   const flatCanvas = useRef<HTMLCanvasElement>(null);
   const composer = useRef<Composer | null>(null);
   const view = useRef<TerrainViewType | null>(null);
-  const [mode, setMode] = useState<TerrainMode>('loading');
+  // An object, new for each bake: when "loading" and the next mode arrive in one update, the mode is
+  // unchanged but the object is not, so the effects below still run and paint the new bake.
+  const [state, setState] = useState<{ mode: TerrainMode }>({ mode: 'loading' });
+  const { mode } = state;
   const latest = useRef({ layers, onReady, onShown, onPick, moving });
   latest.current = { layers, onReady, onShown, onPick, moving };
 
@@ -82,7 +85,7 @@ export default function Terrain({
   useEffect(() => {
     let cancelled = false;
     // A new bake: the old picture goes, and the effects below run again when the new one is ready.
-    setMode('loading');
+    setState({ mode: 'loading' });
     const start = async (): Promise<void> => {
       try {
         const loaded = await loadLand(land);
@@ -103,10 +106,10 @@ export default function Terrain({
           }
         }
         if (cancelled) return;
-        setMode(next);
+        setState({ mode: next });
         latest.current.onReady?.(loaded, next);
       } catch {
-        if (!cancelled) setMode('poster');
+        if (!cancelled) setState({ mode: 'poster' });
       }
     };
     const idle = window.requestIdleCallback ?? ((fn: () => void) => window.setTimeout(fn, 1));
@@ -123,12 +126,12 @@ export default function Terrain({
   // Play and pause.
   useEffect(() => {
     view.current?.setMotion(moving);
-  }, [moving, mode]);
+  }, [moving, state]);
 
   // Redraw when the layers or the mode change.
   useEffect(() => {
     if (mode === '3d' || mode === 'flat') paint();
-  }, [mode, layers.step, layers.scar, layers.ignition]);
+  }, [state, mode, layers.step, layers.scar, layers.ignition]);
 
   // The flat view follows the size of its box.
   useEffect(() => {
@@ -138,7 +141,7 @@ export default function Terrain({
     });
     observer.observe(host.current);
     return () => observer.disconnect();
-  }, [mode]);
+  }, [state, mode]);
 
   // The theme: the page's choice (data-theme) or the system's.
   useEffect(() => {
@@ -159,7 +162,7 @@ export default function Terrain({
       observer.disconnect();
       media.removeEventListener('change', retheme);
     };
-  }, [mode]);
+  }, [state, mode]);
 
   const live = mode === '3d' || mode === 'flat';
   // A failed load with no poster shows a sentence, which a screen reader must read: no img role.

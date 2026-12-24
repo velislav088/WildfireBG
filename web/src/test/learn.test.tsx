@@ -658,6 +658,13 @@ describe('which model a page describes (WIL-199)', () => {
     expect(screen.getByText(/са измерени с по-ранния модел 0\.3/)).toBeInTheDocument();
   });
 
+  it('says on the guide which model was compared with the real fire', () => {
+    render(<Guide />);
+    expect(
+      screen.getByText(/used the earlier model 0\.3 .* calibrated model has not yet been tested/),
+    ).toBeInTheDocument();
+  });
+
   it('says the speed figures on the other pages are of the earlier model', () => {
     render(<HowItWorks />);
     expect(screen.getByText(/One engine benchmark.*model 0\.3/)).toBeInTheDocument();
