@@ -133,18 +133,27 @@ try {
     "method: not called provisional",
     !/provisional|временни/i.test(method),
   );
-  // Whole sentences, not "0.3": the page also shows times such as 0.347 s.
-  // The label is written here, not read from the texts, so a text that loses its model fails.
-  const label =
-    args.locale === "bg" ? /по-ранният? модел 0\.3/i : /earlier model 0\.3/i;
-  const said = (text) => text.replaceAll("{{model}}", "0.3");
-  const names = (page, text) =>
-    label.test(said(text)) && page.includes(said(text));
+  // Whole sentences, not "0.2": a page also shows other numbers. The labels are written here, not
+  // read from the texts, so a text that loses its model fails.
+  const bg = args.locale === "bg";
+  const said = (text, model) =>
+    text.replaceAll("{{model}}", model).replaceAll("{{laterModel}}", "0.3");
+  const names = (page, text, model, label) =>
+    label.test(said(text, model)) && page.includes(said(text, model));
   check(
-    "method: names model 0.3 for its results",
-    [methodText.lede, methodText.summary.kresna].every((text) =>
-      names(method, text),
-    ),
+    "method: names models 0.2 and 0.3 for its results",
+    names(
+      method,
+      methodText.lede,
+      "0.2",
+      bg ? /по-ранните модели 0\.2 и 0\.3/i : /earlier models 0\.2 and 0\.3/i,
+    ) &&
+      names(
+        method,
+        methodText.summary.kresna,
+        "0.2",
+        bg ? /по-ранният модел 0\.2/i : /earlier model 0\.2/i,
+      ),
   );
   await page.screenshot({ path: join(out, "method.png"), fullPage: true });
 
@@ -156,17 +165,22 @@ try {
       !requested.some((u) => u.includes("/terrain/kresna-demo/")),
   );
   // The caption sentence that names the model.
-  const modelNote = said(
-    texts("kresna")
-      .kresna.figure.caption.split(/(?<=\.)\s+/)
-      .find((sentence) => sentence.includes("{{model}}")),
-  );
+  const modelNote = texts("kresna")
+    .kresna.figure.caption.split(/(?<=\.)\s+/)
+    .find((sentence) => sentence.includes("{{model}}"));
   const caption = await page
     .locator(".kresna-controls .learn-caveat")
     .innerText();
-  check("kresna: the caption names model 0.3", names(caption, modelNote), {
-    caption,
-  });
+  check(
+    "kresna: the caption names model 0.3",
+    names(
+      caption,
+      modelNote ?? "",
+      "0.3",
+      bg ? /по-ранният модел 0\.3/i : /earlier model 0\.3/i,
+    ),
+    { caption },
+  );
   await page.screenshot({ path: join(out, "kresna.png"), fullPage: true });
 
   check("no console errors", summary.errors.length === 0, summary.errors);

@@ -203,11 +203,10 @@ async function record(version) {
   await context.addInitScript(cursorScript);
   const page = await context.newPage();
   // What the recorded runs say about their model. --base can point at another app than this checkout's.
-  const bases = [];
-  page.on('response', async (response) => {
-    if (!/\/v1\/runs\/run_[0-9a-f]+$/.test(new URL(response.url()).pathname)) return;
-    const run = await response.json().catch(() => null);
-    if (run?.state === 'succeeded') bases.push(run.time_basis);
+  const runUrls = new Set();
+  page.on('response', (response) => {
+    const { origin, pathname } = new URL(response.url());
+    if (/^\/v1\/runs\/run_[0-9a-f]+$/.test(pathname)) runUrls.add(origin + pathname);
   });
   const t0 = Date.now();
   const now = () => (Date.now() - t0) / 1000;
@@ -422,12 +421,17 @@ async function record(version) {
 
   const total = now();
   const video = page.video();
+  const models = new Set();
+  for (const url of runUrls) {
+    const manifest = await context.request.get(`${url}/manifest`);
+    models.add(manifest.ok() ? (await manifest.json()).model_version : `HTTP ${manifest.status()}`);
+  }
   await context.close();
   await browser.close();
   const raw = await video.path();
-  if (!bases.length || bases.some((basis) => basis !== storyboard.time_basis)) {
+  if (models.size !== 1 || !models.has(storyboard.model_version)) {
     fs.rmSync(tmp, { recursive: true, force: true });
-    throw new Error(`the captions need runs with time_basis ${storyboard.time_basis}, the app gave: ${[...new Set(bases)].join(', ') || 'none'}`);
+    throw new Error(`the captions describe model ${storyboard.model_version}, the recorded runs used: ${[...models].join(', ') || 'none'}`);
   }
   const name = `demo-${version}min`;
   const srt = path.join(outDir, `${name}.srt`);

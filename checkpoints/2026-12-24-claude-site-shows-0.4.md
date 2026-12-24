@@ -7,8 +7,9 @@
 
 - The home page replays a new 0.4 run: grass at row 148, column 346, 6 m/s toward 225 degrees, 3 hours.
 - The reading pages describe the calibrated model, in English and Bulgarian.
-- The Kresna page, the speed and CPU/GPU results, the deck and the Bulgarian documents are labelled as
-  records of model 0.3.
+- The speed, the CPU/GPU comparison and the back-test scores name model 0.2, on which they were measured.
+  The relief on `/kresna`, the deck and the Bulgarian documents are labelled as records of model 0.3. The
+  two models give the same results; only the time per step differs.
 - The real-app skill has a new script, `drive-pages.mjs`, and its `--hours 2` example is corrected.
 
 ## Decisions made or changed
@@ -22,7 +23,7 @@
 
 ## Tests and checks
 
-- 284 web tests, 145 mocked browser tests, the scripts and deck tests pass.
+- 285 web tests, 145 mocked browser tests, the scripts and deck tests pass.
 - Real app, English and Bulgarian: a 1 hour run (600 steps of 6 s, `calibrated-0.4`) and the pages at 360 px.
 
 ## Blockers and open questions
@@ -35,7 +36,10 @@
 
 - The live-demo script of the defence (`qa.bg.md`, `speaker-script.bg.md`, the demo slide) describes model
   0.3 and is now labelled so. It must be rewritten and rehearsed on 0.4 before the next defence.
-- The speed-up of 9.8 to 13.4 times was measured on model 0.3. It has not been measured on 0.4.
+- The speed-up of 9.8 to 13.4 times was measured on model 0.2. It has not been measured on 0.4.
+
+- Eight home-page browser tests at once take 19 to 31 s each on the laptop, against a 30 s limit, on `main`
+  as well. `npx playwright test --workers=4` passes and takes no longer.
 
 ## Next three actions
 
