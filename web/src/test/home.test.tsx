@@ -65,12 +65,14 @@ it('says that the calibrated model failed its test on the real fire', async () =
   );
   render(<Home />);
   expect(
-    screen.getByText(/the calibrated model failed: .* reached 16 of 96 later satellite detections/),
+    screen.getByText(
+      /the calibrated model failed: .* reached 16 of 96 later satellite detections.* fuel map was made partly from images after the fire/,
+    ),
   ).toBeInTheDocument();
   await i18n.changeLanguage('bg');
   expect(
     await screen.findByText(
-      /калибрираният модел не издържа: .* достигна 16 от 96 по-късни сателитни засичания/,
+      /калибрираният модел не издържа: .* достигна 16 от 96 по-късни сателитни засичания.* Картата на горивата е направена отчасти по изображения след пожара/,
     ),
   ).toBeInTheDocument();
 });
