@@ -47,11 +47,15 @@ it('uses only numbers that are in the report, with the same value', () => {
     ['observed', `${plain(FACTS.observedHa)} ha`],
     ['primary overlap', plain(FACTS.overlapPrimary, 2)],
     ['best overlap', plain(FACTS.overlapBest, 2)],
-    ['earlier model', `model ${FACTS.earlierModel}-provisional`],
   ];
   for (const [name, needle] of cases) {
     expect(report, `${name}: "${needle}" is not in docs/report/report.md`).toContain(needle);
   }
+});
+
+it('names the model its speed was measured on', () => {
+  const benchmarks = readFileSync(resolve(__dirname, '../../../docs/model/benchmarks.md'), 'utf8');
+  expect(benchmarks).toContain(`model ${FACTS.earlierModel}-provisional`);
 });
 
 it('shows the disclaimer, the steps and the facts in English and Bulgarian', async () => {
@@ -180,13 +184,13 @@ describe('the figure: the demo run of the live model (WIL-199)', () => {
   it('names the earlier model for the equal maps, and the tolerance of the live one', async () => {
     render(<Home />);
     expect(
-      screen.getByText(/in 15 test runs of the earlier model 0\.3 .* at most 0\.01/),
+      screen.getByText(/in 15 test runs of the earlier model 0\.2 .* at most 0\.01/),
     ).toBeInTheDocument();
     await act(async () => {
       await i18n.changeLanguage('bg');
     });
     expect(
-      screen.getByText(/в 15 тестови изпълнения с по-ранния модел 0\.3 .* най-много 0,01/),
+      screen.getByText(/в 15 тестови изпълнения с по-ранния модел 0\.2 .* най-много 0,01/),
     ).toBeInTheDocument();
   });
 
@@ -199,10 +203,10 @@ describe('the figure: the demo run of the live model (WIL-199)', () => {
 
   it('says the 2017 comparison used the earlier model, in both languages', async () => {
     render(<Home />);
-    expect(screen.getByText(/The comparison used the earlier model 0\.3/)).toBeInTheDocument();
+    expect(screen.getByText(/The comparison used the earlier model 0\.2/)).toBeInTheDocument();
     await act(async () => {
       await i18n.changeLanguage('bg');
     });
-    expect(screen.getByText(/Сравнението е направено с по-ранния модел 0\.3/)).toBeInTheDocument();
+    expect(screen.getByText(/Сравнението е направено с по-ранния модел 0\.2/)).toBeInTheDocument();
   });
 });

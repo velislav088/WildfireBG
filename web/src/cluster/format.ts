@@ -13,7 +13,7 @@ import type { Worker } from '../api/types';
  * not imported: a chunk shared by the home and cluster pages would add its name to the entry
  * script that the map loads (npm run check:budget).
  */
-export const MEASURED_SPEEDUP = { low: 9.8, high: 13.4, model: '0.3' } as const;
+export const MEASURED_SPEEDUP = { low: 9.8, high: 13.4, model: '0.2' } as const;
 
 export type DeviceKind = 'cpu' | 'gpu' | 'unknown';
 

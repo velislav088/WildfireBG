@@ -8,7 +8,7 @@ import en from '../i18n/locales/en/how.json';
 import bg from '../i18n/locales/bg/how.json';
 import { colorRamp } from '../map/colorRamp';
 import { Link } from '../router';
-import { EQUIVALENCE, KRESNA, MODEL, SPEED } from './facts';
+import { EQUIVALENCE, MEASURED_MODEL, MODEL, SPEED } from './facts';
 import { Cite, useNumber } from './format';
 
 i18n.addResourceBundle('en', 'translation', en, true, true);
@@ -339,7 +339,7 @@ export default function HowItWorks(): JSX.Element {
               benchmarks: number(SPEED.rows.length),
               members: number(MODEL.members),
               steps: number(SPEED.steps),
-              model: KRESNA.modelVersion,
+              model: MEASURED_MODEL,
               low: number(SPEED.speedupLow, 1),
               high: number(SPEED.speedupHigh, 1),
             })}
@@ -353,7 +353,7 @@ export default function HowItWorks(): JSX.Element {
           <h2 id="how-cpu">{t('how.cpu.title')}</h2>
           <p>
             {t('how.cpu.text', {
-              model: KRESNA.modelVersion,
+              model: MEASURED_MODEL,
               tolerance: number(EQUIVALENCE.tolerance, 2),
             })}
           </p>

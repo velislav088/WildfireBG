@@ -8,7 +8,7 @@ import en from '../i18n/locales/en/guide.json';
 import bg from '../i18n/locales/bg/guide.json';
 import { colorRamp, legendGradient } from '../map/colorRamp';
 import { Link } from '../router';
-import { DEFINITIONS, KRESNA, MODEL } from './facts';
+import { DEFINITIONS, MEASURED_MODEL, MODEL } from './facts';
 import { useNumber } from './format';
 
 i18n.addResourceBundle('en', 'translation', en, true, true);
@@ -179,7 +179,7 @@ export default function Guide(): JSX.Element {
         <h2 id="guide-not">{t('guide.not.title')}</h2>
         <ul>
           {(['forecast', 'official', 'validated', 'weather'] as const).map((key) => (
-            <li key={key}>{t(`guide.not.${key}`, { model: KRESNA.modelVersion })}</li>
+            <li key={key}>{t(`guide.not.${key}`, { model: MEASURED_MODEL })}</li>
           ))}
         </ul>
         <Link to="/method" className="learn-more">

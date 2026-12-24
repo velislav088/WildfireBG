@@ -114,9 +114,16 @@ export const SPEED = {
   appBrowserCpu: 8.5,
 } as const;
 
+/**
+ * The model behind the speed, the equal maps and the back-test (benchmarks.md, validation.md). A name,
+ * not a number. Model 0.3 changed only the time shown for a step, so its results are the same
+ * (spread-model.md, parameter history).
+ */
+export const MEASURED_MODEL = '0.2';
+
 /** The Kresna Gorge fire of 2017 (report section 6, validation.md). */
 export const KRESNA = {
-  /** The model of the back-test, the speed table and the equivalence runs. A name, not a number. */
+  /** The model of the relief on /kresna (public/terrain/kresna) and of the fitted attempt. A name. */
   modelVersion: '0.3',
   year: 2017,
   /** The burn-probability threshold of the overlap scores. */

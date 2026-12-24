@@ -17,6 +17,7 @@ import {
   DEFINITIONS,
   EQUIVALENCE,
   KRESNA,
+  MEASURED_MODEL,
   MODEL,
   SOURCES,
   SPEED,
@@ -123,7 +124,17 @@ describe('numbers', () => {
       ['app engine gpu', report, `took ${SPEED.appEngineGpu} s`],
       ['app engine cpu', report, `against ${SPEED.appEngineCpu} s on the CPU`],
       ['app browser', report, `waited ${SPEED.appBrowserGpu} s against ${SPEED.appBrowserCpu} s`],
-      ['earlier model', report, `model ${KRESNA.modelVersion}-provisional`],
+      ['model of the benchmarks', benchmarks, `model ${MEASURED_MODEL}-provisional`],
+      [
+        'model of the back-test',
+        read('docs/model/validation.md'),
+        `\`${MEASURED_MODEL}-provisional\`, \`--device cpu\``,
+      ],
+      [
+        'model of the relief',
+        read('scripts/docs/bake_deck_data.py'),
+        `spread_model-${KRESNA.modelVersion}.yaml`,
+      ],
       ['year', report, `Kresna ${KRESNA.year} burned area`],
       ['observed', report, `**${en(KRESNA.observedHa, 1)} ha**`],
       ['reference', report, `${en(KRESNA.referenceHa)} ha |`],
@@ -646,30 +657,32 @@ describe('which model a page describes (WIL-199)', () => {
     expect(read('web/src/three/Terrain.tsx')).toContain("land = 'kresna'");
   });
 
-  it('says the method page measured model 0.3 and that the live numbers are fitted', async () => {
+  it('says the method page measured models 0.2 and 0.3 and that the live numbers are fitted', async () => {
     const { container } = render(<Method />);
-    expect(screen.getByText(/were measured with the earlier model 0\.3/)).toBeInTheDocument();
+    expect(
+      screen.getByText(/were measured with the earlier models 0\.2 and 0\.3/),
+    ).toBeInTheDocument();
     expect(screen.getByText(/fitted to published fire-spread models/)).toBeInTheDocument();
     expect(container.textContent).not.toMatch(/provisional/);
     await act(async () => {
       await i18n.changeLanguage('bg');
     });
     expect(container.textContent).not.toMatch(/временни/);
-    expect(screen.getByText(/са измерени с по-ранния модел 0\.3/)).toBeInTheDocument();
+    expect(screen.getByText(/са измерени с по-ранните модели 0\.2 и 0\.3/)).toBeInTheDocument();
   });
 
   it('says on the guide which model was compared with the real fire', () => {
     render(<Guide />);
     expect(
-      screen.getByText(/used the earlier model 0\.3 .* calibrated model has not yet been tested/),
+      screen.getByText(/used the earlier model 0\.2 .* calibrated model has not yet been tested/),
     ).toBeInTheDocument();
   });
 
   it('says the speed figures on the other pages are of the earlier model', () => {
     render(<HowItWorks />);
-    expect(screen.getByText(/One engine benchmark.*model 0\.3/)).toBeInTheDocument();
+    expect(screen.getByText(/One engine benchmark.*model 0\.2/)).toBeInTheDocument();
     expect(
-      screen.getByText(/With the earlier model 0\.3 the maps were the same.* at most 0\.01/),
+      screen.getByText(/With the earlier model 0\.2 the maps were the same.* at most 0\.01/),
     ).toBeInTheDocument();
   });
 });

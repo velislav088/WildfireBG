@@ -96,7 +96,7 @@ it('shows both machines with state, device, finished runs and median time', asyn
   expect(screen.getByTestId('compare-verdict')).toHaveTextContent(
     'Measured with the same simulation on both',
   );
-  expect(screen.getByTestId('compare-verdict')).toHaveTextContent('with the earlier model 0.3');
+  expect(screen.getByTestId('compare-verdict')).toHaveTextContent('with the earlier model 0.2');
 });
 
 it('formats the totals for the language', async () => {

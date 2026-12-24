@@ -15,8 +15,9 @@ export const FACTS = {
   equivalenceDifference: 0,
   /** What the CPU and CUDA test of the live model allows (docs/model/calibration.md). */
   equivalenceTolerance: 0.01,
-  /** The model behind the report's speed and Kresna numbers, before the calibration. A name. */
-  earlierModel: '0.3',
+  /** The model the speed, the equal maps and the Kresna scores were measured on
+   *  (docs/model/benchmarks.md, docs/model/validation.md). A name. */
+  earlierModel: '0.2',
   /** The comparison with the Kresna fire of 2017 (report section 6). */
   predictedLowHa: 2700,
   predictedHighHa: 3200,

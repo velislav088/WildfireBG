@@ -6,7 +6,16 @@ import i18n from '../i18n';
 import en from '../i18n/locales/en/method.json';
 import bg from '../i18n/locales/bg/method.json';
 import { CALIBRATION_REPORT } from '../map/moment';
-import { CALIBRATION, DEFINITIONS, EQUIVALENCE, KRESNA, MODEL, SPEED, TESTS } from './facts';
+import {
+  CALIBRATION,
+  DEFINITIONS,
+  EQUIVALENCE,
+  KRESNA,
+  MEASURED_MODEL,
+  MODEL,
+  SPEED,
+  TESTS,
+} from './facts';
 import { Cite, useNumber } from './format';
 
 i18n.addResourceBundle('en', 'translation', en, true, true);
@@ -37,7 +46,9 @@ export default function Method(): JSX.Element {
         <h1 id="method-title" className="home-title">
           {t('method.title')}
         </h1>
-        <p className="home-lede">{t('method.lede', { model: KRESNA.modelVersion })}</p>
+        <p className="home-lede">
+          {t('method.lede', { model: MEASURED_MODEL, laterModel: KRESNA.modelVersion })}
+        </p>
       </section>
 
       <section className="learn-summary" aria-labelledby="method-summary">
@@ -48,7 +59,7 @@ export default function Method(): JSX.Element {
               {t(`method.summary.${key}`, {
                 low: number(SPEED.speedupLow, 1),
                 high: number(SPEED.speedupHigh, 1),
-                model: KRESNA.modelVersion,
+                model: MEASURED_MODEL,
               })}
             </li>
           ))}
@@ -329,7 +340,7 @@ export default function Method(): JSX.Element {
                 'threshold',
               ] as const
             ).map((key) => (
-              <li key={key}>{t(`method.limits.${key}`, { model: KRESNA.modelVersion })}</li>
+              <li key={key}>{t(`method.limits.${key}`, { model: MEASURED_MODEL })}</li>
             ))}
           </ul>
           <Cite source="spreadModel" />
