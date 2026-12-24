@@ -4,7 +4,7 @@ For the maintainer. Every answer uses only facts from the report or the files it
 is in brackets. If a question goes beyond this list, "we have not measured that" is a correct answer.
 
 These answers describe model 0.3-provisional (`config/spread_model-0.3.yaml`), as the report does.
-Since 15 December 2026 the live model is 0.4-calibrated (`docs/model/calibration.md`).
+Since 24 December 2026 the live model is 0.4-calibrated (`docs/model/calibration.md`).
 
 ## The three standard questions
 

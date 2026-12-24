@@ -1,7 +1,7 @@
 # WildfireBG: project report
 
 > **Model.** The model, parameters and results here are those of model 0.3-provisional, now kept
-> in [`config/spread_model-0.3.yaml`](../../config/spread_model-0.3.yaml). Since 15 December 2026 the
+> in [`config/spread_model-0.3.yaml`](../../config/spread_model-0.3.yaml). Since 24 December 2026 the
 > live model is 0.4-calibrated ([`calibration.md`](../model/calibration.md)); this text is not yet updated.
 >
 > **Status, 2 December 2026.** This is the English source of the Bulgarian documentation

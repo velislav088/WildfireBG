@@ -1,7 +1,7 @@
 # {{project_name}}
 
 **Модел.** Моделът, параметрите и резултатите тук са на версия 0.3-provisional
-(`config/spread_model-0.3.yaml`). От 15 декември 2026 г. действащият модел е 0.4-calibrated
+(`config/spread_model-0.3.yaml`). От 24 декември 2026 г. действащият модел е 0.4-calibrated
 (`docs/model/calibration.md`); този текст още не е обновен.
 
 ## 1. ТЕМА

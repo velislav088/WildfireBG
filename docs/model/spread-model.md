@@ -63,7 +63,7 @@ Consequences of this order:
   converts steps to time. With a `wind_series`, the step decides at which step each entry starts,
   so a different step can change the rasters. The calibrated
   schema 2 values are model `0.4-calibrated` (A1, `calibration.md`), the repository config since
-  15 December 2026.
+  24 December 2026.
 
 ## Ignition probability
 

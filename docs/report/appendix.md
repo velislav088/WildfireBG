@@ -1,7 +1,7 @@
 # WildfireBG: report appendix
 
 > **Model.** The model, parameters and results here are those of model 0.3-provisional, now kept
-> in [`config/spread_model-0.3.yaml`](../../config/spread_model-0.3.yaml). Since 15 December 2026 the
+> in [`config/spread_model-0.3.yaml`](../../config/spread_model-0.3.yaml). Since 24 December 2026 the
 > live model is 0.4-calibrated ([`calibration.md`](../model/calibration.md)); this text is not yet updated.
 >
 > This appendix holds the extended explanations and evidence behind the [report](report.md). The same
