@@ -202,6 +202,13 @@ async function record(version) {
   });
   await context.addInitScript(cursorScript);
   const page = await context.newPage();
+  // What the recorded runs say about their model. --base can point at another app than this checkout's.
+  const bases = [];
+  page.on('response', async (response) => {
+    if (!/\/v1\/runs\/run_[0-9a-f]+$/.test(new URL(response.url()).pathname)) return;
+    const run = await response.json().catch(() => null);
+    if (run?.state === 'succeeded') bases.push(run.time_basis);
+  });
   const t0 = Date.now();
   const now = () => (Date.now() - t0) / 1000;
   const cues = [];
@@ -418,6 +425,10 @@ async function record(version) {
   await context.close();
   await browser.close();
   const raw = await video.path();
+  if (!bases.length || bases.some((basis) => basis !== storyboard.time_basis)) {
+    fs.rmSync(tmp, { recursive: true, force: true });
+    throw new Error(`the captions need runs with time_basis ${storyboard.time_basis}, the app gave: ${[...new Set(bases)].join(', ') || 'none'}`);
+  }
   const name = `demo-${version}min`;
   const srt = path.join(outDir, `${name}.srt`);
   writeSrt(srt, cues);

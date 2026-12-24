@@ -134,11 +134,16 @@ try {
     !/provisional|временни/i.test(method),
   );
   // Whole sentences, not "0.3": the page also shows times such as 0.347 s.
+  // The label is written here, not read from the texts, so a text that loses its model fails.
+  const label =
+    args.locale === "bg" ? "по-ранния модел 0.3" : "earlier model 0.3";
   const said = (text) => text.replaceAll("{{model}}", "0.3");
+  const names = (page, text) =>
+    said(text).toLowerCase().includes(label) && page.includes(said(text));
   check(
     "method: names model 0.3 for its results",
     [methodText.lede, methodText.summary.kresna].every((text) =>
-      method.includes(said(text)),
+      names(method, text),
     ),
   );
   await page.screenshot({ path: join(out, "method.png"), fullPage: true });
@@ -159,7 +164,7 @@ try {
   const caption = await page
     .locator(".kresna-controls .learn-caveat")
     .innerText();
-  check("kresna: the caption names model 0.3", caption.includes(modelNote), {
+  check("kresna: the caption names model 0.3", names(caption, modelNote), {
     caption,
   });
   await page.screenshot({ path: join(out, "kresna.png"), fullPage: true });

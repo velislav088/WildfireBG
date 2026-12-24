@@ -22,7 +22,7 @@
 
 ## Tests and checks
 
-- 280 web tests, 145 mocked browser tests, the scripts and deck tests pass.
+- 284 web tests, 145 mocked browser tests, the scripts and deck tests pass.
 - Real app, English and Bulgarian: a 1 hour run (600 steps of 6 s, `calibrated-0.4`) and the pages at 360 px.
 
 ## Blockers and open questions
@@ -33,6 +33,8 @@
 
 ## Proposals outside scope
 
+- The live-demo script of the defence (`qa.bg.md`, `speaker-script.bg.md`, the demo slide) describes model
+  0.3 and is now labelled so. It must be rewritten and rehearsed on 0.4 before the next defence.
 - The speed-up of 9.8 to 13.4 times was measured on model 0.3. It has not been measured on 0.4.
 
 ## Next three actions

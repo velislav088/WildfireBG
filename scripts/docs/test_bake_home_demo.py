@@ -94,9 +94,11 @@ def test_the_gate_reads_the_area_before_rounding(tmp_path, monkeypatch, cells, a
     burned = np.zeros((side // 2) ** 2, bool)
     burned[:cells] = True
     burned = burned.reshape(side // 2, -1).repeat(2, 0).repeat(2, 1)
-    info = {"arrival": np.where(burned, 1.0, -1.0), "time_step_s": 6, "model_version": "x",
+    counts = burned * home.SIZE
+    counts[-2:, -2:] = 1  # one more cell burns rarely, so only the area can refuse the run
+    info = {"arrival": np.where(counts > 0, 1.0, -1.0), "time_step_s": 6, "model_version": "x",
             "device": "cpu", "runtime_ms": 1}
-    monkeypatch.setattr(home, "run_ensemble", lambda *a, **k: (burned * home.SIZE, info))
+    monkeypatch.setattr(home, "run_ensemble", lambda *a, **k: (counts, info))
     with pytest.raises(SystemExit, match=area):
         home.bake_demo(ENGINE, tile, tmp_path / "out", tmp_path / "poster.png")
     assert not (tmp_path / "out").exists()
