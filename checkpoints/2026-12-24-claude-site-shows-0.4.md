@@ -7,16 +7,20 @@
 
 - The home page replays a new 0.4 run: grass at row 148, column 346, 6 m/s toward 225 degrees, 3 hours.
 - The reading pages describe the calibrated model, in English and Bulgarian.
-- The speed, the CPU/GPU comparison and the back-test scores name model 0.2, on which they were measured.
-  The relief on `/kresna`, the deck and the Bulgarian documents are labelled as records of model 0.3. The
-  two models give the same results; only the time per step differs.
+- The speed, the CPU/GPU comparison and the planned back-test runs name model 0.2, on which they were
+  measured. The fitted back-test runs, the relief on `/kresna`, the deck and the Bulgarian documents are
+  labelled as records of model 0.3. The two models give the same results; only the time per step differs.
 - The real-app skill has a new script, `drive-pages.mjs`, and its `--hours 2` example is corrected.
+- The demo recorder switches Kresna to the flat map, reads the full run id and refuses to encode a video
+  whose runs used another model than its captions. Checked with short recordings on the real app.
 
 ## Decisions made or changed
 
 - The maintainer moved the demo's ignition from row 110, column 305 to row 148, column 346. The first
   point gave 18 ha at a probability of at least 50 %, under the 20 ha gate, and 17 to 18 ha for three more seeds.
-- The maintainer approved the Bulgarian sentences on 24 December.
+- The maintainer approved the Bulgarian sentences on 24 December. The fourth review then changed the
+  `/method` introduction, added a note under the scores on `/kresna`, and corrected the date from which 0.4
+  is live to 24 December.
 - The home page may keep loading its 3D relief by itself, except with the browser's data saver on. The map
   page loads 3D code only when the view is opened. This is for WIL-185; nothing is built yet.
 
@@ -26,11 +30,12 @@
 
 ## Tests and checks
 
-- 285 web tests, 145 mocked browser tests, the scripts and deck tests pass.
+- 286 web tests, 145 mocked browser tests, the scripts and deck tests pass.
 - Real app, English and Bulgarian: a 1 hour run (600 steps of 6 s, `calibrated-0.4`) and the pages at 360 px.
 
 ## Blockers and open questions
 
+- The maintainer approves those three later changes to the Bulgarian before the merge.
 - The 0.4 model has not been compared with the 2017 fire. When the second back-test is published, the home
   page's sentence "has not yet been tested against the fire" and `/kresna` must change.
 

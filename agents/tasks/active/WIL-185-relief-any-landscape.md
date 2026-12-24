@@ -49,6 +49,8 @@ including one that was just built on demand.
   takes the bake's name in its `land` prop. A new source goes behind `loadLand`.
 - The maintainer decided on 24 December that the home page keeps loading its relief by itself when the
   browser is idle. It is the one exception. The page does not read the data-saver setting yet.
+- Today the map page opens Kresna in 3D by itself where WebGL works (`reliefOn` in `App.tsx`), so choosing
+  Kresna loads three.js. The rule above means that it starts flat; confirm this with the maintainer.
 - The saved plan of 11 December (`2026-12-11-C1-3d-time-lapse.md`, outside the repository) is about the
   time-lapse. What still holds for this task: rendering on demand, the device tiers, the
   adaptive resolution and the performance budget. Out of date: its Kresna run is 400 steps of 12 s, and
