@@ -11,7 +11,7 @@ import en from '../i18n/locales/en/kresna.json';
 import bg from '../i18n/locales/bg/kresna.json';
 import { legendGradient } from '../map/colorRamp';
 import Terrain, { type TerrainMode } from '../three/Terrain';
-import { DEFINITIONS, KRESNA } from './facts';
+import { DEFINITIONS, KRESNA, MEASURED_MODEL } from './facts';
 import { Cite, useNumber } from './format';
 import { Link } from '../router';
 
@@ -146,6 +146,9 @@ export default function Kresna(): JSX.Element {
             </li>
           ))}
         </ul>
+        <p className="learn-caveat" data-testid="kresna-models">
+          {t('kresna.overlap.models', { model: MEASURED_MODEL, laterModel: KRESNA.modelVersion })}
+        </p>
         <Cite source="validation" />
       </section>
 

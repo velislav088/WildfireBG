@@ -141,12 +141,14 @@ try {
   const names = (page, text, model, label) =>
     label.test(said(text, model)) && page.includes(said(text, model));
   check(
-    "method: names models 0.2 and 0.3 for its results",
+    "method: names model 0.2 for the measurements and 0.3 for the fitted runs",
     names(
       method,
       methodText.lede,
       "0.2",
-      bg ? /по-ранните модели 0\.2 и 0\.3/i : /earlier models 0\.2 and 0\.3/i,
+      bg
+        ? /планираните симулации[^.]* с по-ранния модел 0\.2, а нагодените впоследствие – с по-ранния модел 0\.3/i
+        : /planned Kresna runs were measured with the earlier model 0\.2; the Kresna runs fitted afterwards, with the earlier model 0\.3/i,
     ) &&
       names(
         method,
@@ -158,7 +160,7 @@ try {
   await page.screenshot({ path: join(out, "method.png"), fullPage: true });
 
   requested.length = 0;
-  await open("/kresna", "kresna");
+  const kresna = await open("/kresna", "kresna");
   check(
     "kresna: draws the 0.3 bake only",
     requested.some((u) => u.includes("/terrain/kresna/")) &&
@@ -180,6 +182,17 @@ try {
       bg ? /по-ранният модел 0\.3/i : /earlier model 0\.3/i,
     ),
     { caption },
+  );
+  check(
+    "kresna: names model 0.2 for the planned scores and 0.3 for the fitted one",
+    names(
+      kresna,
+      texts("kresna").kresna.overlap.models,
+      "0.2",
+      bg
+        ? /Планираните симулации, техните площи и оценки са от по-ранния модел 0\.2, а напаснатите след това – от по-ранния модел 0\.3/
+        : /planned runs, their areas and their scores are from the earlier model 0\.2; the fitted runs are from the earlier model 0\.3/,
+    ),
   );
   await page.screenshot({ path: join(out, "kresna.png"), fullPage: true });
 

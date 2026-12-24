@@ -657,10 +657,27 @@ describe('which model a page describes (WIL-199)', () => {
     expect(read('web/src/three/Terrain.tsx')).toContain("land = 'kresna'");
   });
 
-  it('says the method page measured models 0.2 and 0.3 and that the live numbers are fitted', async () => {
+  it('names the model of each score on the Kresna page', async () => {
+    const { default: Kresna } = await import('../learn/Kresna');
+    render(<Kresna />);
+    // validation.md: Part 2 (the planned runs) used 0.2, Part 3 (the fitted runs) used 0.3.
+    expect(screen.getByTestId('kresna-models')).toHaveTextContent(
+      /planned runs, their areas and their scores are from the earlier model 0\.2.*fitted runs are from the earlier model 0\.3/,
+    );
+    await act(async () => {
+      await i18n.changeLanguage('bg');
+    });
+    expect(screen.getByTestId('kresna-models')).toHaveTextContent(
+      /Планираните симулации, техните площи и оценки са от по-ранния модел 0\.2.*напаснатите след това – от по-ранния модел 0\.3/,
+    );
+  });
+
+  it('names the model of each result on the method page, and says the live numbers are fitted', async () => {
     const { container } = render(<Method />);
     expect(
-      screen.getByText(/were measured with the earlier models 0\.2 and 0\.3/),
+      screen.getByText(
+        /the speed and the planned Kresna runs were measured with the earlier model 0\.2.*the Kresna runs fitted afterwards, with the earlier model 0\.3/,
+      ),
     ).toBeInTheDocument();
     expect(screen.getByText(/fitted to published fire-spread models/)).toBeInTheDocument();
     expect(container.textContent).not.toMatch(/provisional/);
@@ -668,7 +685,11 @@ describe('which model a page describes (WIL-199)', () => {
       await i18n.changeLanguage('bg');
     });
     expect(container.textContent).not.toMatch(/временни/);
-    expect(screen.getByText(/са измерени с по-ранните модели 0\.2 и 0\.3/)).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        /бързината и планираните симулации за Кресненското дефиле са измерени с по-ранния модел 0\.2, а нагодените впоследствие – с по-ранния модел 0\.3/,
+      ),
+    ).toBeInTheDocument();
   });
 
   it('says on the guide which model was compared with the real fire', () => {

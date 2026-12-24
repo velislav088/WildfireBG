@@ -115,7 +115,7 @@ export const SPEED = {
 } as const;
 
 /**
- * The model behind the speed, the equal maps and the back-test (benchmarks.md, validation.md). A name,
+ * The model behind the speed, the equal maps and the planned back-test runs (benchmarks.md, validation.md). A name,
  * not a number. Model 0.3 changed only the time shown for a step, so its results are the same
  * (spread-model.md, parameter history).
  */

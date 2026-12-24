@@ -1,7 +1,7 @@
 {
   "method": {
     "title": "Method and validation",
-    "lede": "What has been checked, how, and what came out. Every number on this page is copied from a file in the project's repository, and the file is named under it. The comparison of processor and graphics card, the speed and the Kresna results were measured with the earlier models {{model}} and {{laterModel}}, before the calibration. Those two give the same results and differ only in the time shown for a step.",
+    "lede": "What has been checked, how, and what came out. Every number on this page is copied from a file in the project's repository, and the file is named under it. The comparison of processor and graphics card, the speed and the planned Kresna runs were measured with the earlier model {{model}}; the Kresna runs fitted afterwards, with the earlier model {{laterModel}}. Both models are from before the calibration. They give the same results and differ only in the time shown for a step.",
     "seconds": "{{value}} s",
     "summary": {
       "title": "In short",

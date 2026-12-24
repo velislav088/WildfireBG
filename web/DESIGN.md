@@ -206,10 +206,10 @@ tokens are two larger spaces and one larger title size.
 - **Every number has a source with the same value.** The numbers live in `src/home/content.ts`;
   `src/test/home.test.tsx` checks them against `docs/report/report.md`, and the figure's against its
   `meta.json`.
-- **Records of earlier models say so.** The speed, the CPU and GPU comparison and the scores of the 2017
-  fire were measured with model 0.2, and the relief on `/kresna` is a run of model 0.3, both before the
-  calibration. Each page that quotes them names the model. The two give the same results
-  (`docs/model/spread-model.md`, parameter history).
+- **Records of earlier models say so.** The speed, the CPU and GPU comparison and the planned runs
+  of the 2017 fire were measured with model 0.2. The runs fitted afterwards and the relief on `/kresna`
+  are of model 0.3. Both models are from before the calibration. Each page that quotes them names the
+  model. The two give the same results (`docs/model/spread-model.md`, parameter history).
 - **It says what the model got wrong.** The comparison with the 2017 fire is stated as the report
   states it: a poor match, not a validation.
 - **The product name is the locale key `app.title`,** and the page has no other literal of it, so a

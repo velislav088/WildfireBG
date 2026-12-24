@@ -29,7 +29,8 @@
       "text": "The score is the overlap (the Jaccard index) of the observed area and the cells with a burn probability of {{threshold}} or more: the area both burned, divided by the area either burned. {{perfect}} is a perfect match, {{none}} no overlap at all.",
       "primary": "Main run",
       "best": "Best of the {{runs}} planned runs",
-      "fitted": "Fitted afterwards, {{fitted}} runs"
+      "fitted": "Fitted afterwards, {{fitted}} runs",
+      "models": "The planned runs, their areas and their scores are from the earlier model {{model}}; the fitted runs are from the earlier model {{laterModel}}. The relief above shows the main run repeated with model {{laterModel}}; the result is the same."
     },
     "verdict": {
       "title": "What it means",
