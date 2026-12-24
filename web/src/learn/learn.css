@@ -774,6 +774,9 @@
   padding: 0;
   list-style: none;
 }
+.kresna-scores + .learn-caveat {
+  margin-top: var(--space-4);
+}
 .kresna-scores li {
   display: grid;
   grid-template-columns: minmax(0, 14em) minmax(0, 1fr) auto;

@@ -6,7 +6,7 @@
       "title": "What this app is not",
       "forecast": "It is not a forecast. It does not know where a real fire is burning or what the weather is doing there.",
       "official": "It is not an official tool. Do not use it to decide what to do during a real fire; follow the fire service and the authorities.",
-      "validated": "It is not validated. The one comparison with a real fire matched poorly.",
+      "validated": "It is not validated. In a test with rules fixed in advance, the calibrated model failed on the {{year}} Kresna fire.",
       "weather": "It is a simple model: one steady wind, no embers jumping ahead and no crown fire.",
       "more": "What has been checked, and how"
     },

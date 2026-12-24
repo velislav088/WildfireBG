@@ -5,6 +5,9 @@ real engine's output on the Kresna tile. It needs no server and no network. The 
 are in [`outline.md`](outline.md); every slide's text and speaker notes are in
 [`deck/copy.bg.json`](deck/copy.bg.json).
 
+The deck describes model 0.3-provisional (`config/spread_model-0.3.yaml`), before the calibration. Since
+24 December 2026 the live model is 0.4-calibrated ([`calibration.md`](../model/calibration.md)).
+
 ## Build it
 
 You need the engine (CPU, and CUDA for the equivalence maps), the Kresna rasters in

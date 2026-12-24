@@ -5,7 +5,7 @@
 //   node scripts/docs/record_demo.mjs --version 5 --version 10
 //   node scripts/docs/record_demo.mjs --shotlist             write docs/presentation/demo-videos.md
 //
-// The app must be running (scripts/dev/demo.ps1 start) with the Kresna and synthetic landscapes.
+// The app must be running from this checkout (scripts/dev/demo.ps1 start) with the Kresna and synthetic landscapes.
 // The storyboard is docs/presentation/demo-storyboard.json. Output goes to dist-docs/demo-videos/
 // (git-ignored): demo-<n>min.mp4 with the Bulgarian captions burned in, and demo-<n>min.srt.
 import { createRequire } from 'node:module';
@@ -41,6 +41,12 @@ function writeShotlist() {
     'Do not edit by hand: change the storyboard and regenerate. Three versions are recorded from the same',
     'script against the running local stack at 1920 × 1080, with Bulgarian captions burned into the picture',
     'and written to an `.srt`. There is no voice. The times are the planned time on screen per shot.',
+    '',
+    `The captions and the recorded videos show model ${storyboard.model_version}. The live model is the one in`,
+    '`config/spread_model.yaml`. The recorder stops while the two differ: record from a checkout that still runs',
+    'the older model, or first rewrite the captions and their `model_version` and update the recorder\'s actions:',
+    '`time` and `length` still look for labels and controls that the current app has moved or replaced.',
+    ...(storyboard.measured ? ['', storyboard.measured] : []),
     '',
     '| Shot | Kind | 3 min | 5 min | 10 min | Caption |',
     '|------|------|------:|------:|-------:|---------|',
@@ -198,6 +204,12 @@ async function record(version) {
   });
   await context.addInitScript(cursorScript);
   const page = await context.newPage();
+  // What the recorded runs say about their model. --base can point at another app than this checkout's.
+  const runUrls = new Set();
+  page.on('response', (response) => {
+    const { origin, pathname } = new URL(response.url());
+    if (/^\/v1\/runs\/run_[0-9a-f]+$/.test(pathname)) runUrls.add(origin + pathname);
+  });
   const t0 = Date.now();
   const now = () => (Date.now() - t0) / 1000;
   const cues = [];
@@ -222,18 +234,15 @@ async function record(version) {
     await glide(b.x + b.width / 2, b.y + b.height / 2);
   };
   const extent = () => page.locator('.landscape-extent').boundingBox();
-  const runId = async () => {
-    const t = await page.locator('body').innerText();
-    return (t.match(/run_[0-9a-f]+/) ?? [''])[0];
-  };
+  // The page shows the id without "run_"; the title has all of it. No run yet: an empty string.
+  const runId = () => page.evaluate(() => document.querySelector('.run-id[title]')?.title ?? '');
   const runAndWait = async () => {
     const before = await runId();
     await clickEl(page.getByRole('button', { name: bg.controls.run }));
     await page.waitForFunction(
       ([prev, done]) => {
-        const t = document.body.innerText;
-        const m = t.match(/run_[0-9a-f]+/);
-        return m && m[0] !== prev && t.includes(done);
+        const id = document.querySelector('.run-id[title]')?.title;
+        return id && id !== prev && document.querySelector('.run-status')?.innerText.includes(done);
       },
       [before, bg.status.succeeded],
       { timeout: 120000 },
@@ -281,6 +290,9 @@ async function record(version) {
       await overEl(select);
       await sleep(600);
       await select.selectOption('kresna');
+      // Kresna opens in 3D where WebGL works. The storyboard shows the flat map, and clicks on it.
+      const flat = page.getByRole('button', { name: bg.relief.flat });
+      await flat.waitFor({ timeout: 10000 }).then(() => clickEl(flat), () => {});
       await page.locator('.landscape-extent').waitFor({ timeout: 20000 });
       await sleep(2500);
     },
@@ -411,9 +423,18 @@ async function record(version) {
 
   const total = now();
   const video = page.video();
+  const models = new Set();
+  for (const url of runUrls) {
+    const manifest = await context.request.get(`${url}/manifest`);
+    models.add(manifest.ok() ? (await manifest.json()).model_version : `HTTP ${manifest.status()}`);
+  }
   await context.close();
   await browser.close();
   const raw = await video.path();
+  if (models.size !== 1 || !models.has(storyboard.model_version)) {
+    fs.rmSync(tmp, { recursive: true, force: true });
+    throw new Error(`the captions describe model ${storyboard.model_version}, the recorded runs used: ${[...models].join(', ') || 'none'}`);
+  }
   const name = `demo-${version}min`;
   const srt = path.join(outDir, `${name}.srt`);
   writeSrt(srt, cues);
@@ -456,6 +477,13 @@ if (flag('--shotlist')) {
   if (!versions.length || versions.some((v) => ![3, 5, 10].includes(v))) {
     console.error('Usage: node scripts/docs/record_demo.mjs --version 3|5|10 [--version ...] | --shotlist');
     process.exit(2);
+  }
+  // The captions are burned in, so they must describe the model that this checkout's app runs.
+  const config = fs.readFileSync(path.join(root, 'config/spread_model.yaml'), 'utf8');
+  const live = config.match(/^model_version:\s*["']?([^"'\s#]+)/m)?.[1];
+  if (live !== storyboard.model_version) {
+    console.error(`The captions describe model ${storyboard.model_version}, but config/spread_model.yaml is ${live}.`);
+    process.exit(1);
   }
   for (const v of versions) await record(v);
 }

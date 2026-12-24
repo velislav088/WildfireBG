@@ -86,12 +86,15 @@ export default function Home(): JSX.Element {
             {t('home.gpu.speed', {
               low: format(FACTS.speedupLow, 1),
               high: format(FACTS.speedupHigh, 1),
+              model: FACTS.earlierModel,
             })}
           </p>
           <p>
             {t('home.gpu.check', {
               runs: format(FACTS.equivalenceRuns),
               difference: format(FACTS.equivalenceDifference),
+              model: FACTS.earlierModel,
+              tolerance: format(FACTS.equivalenceTolerance, 2),
             })}
           </p>
         </section>
@@ -107,7 +110,13 @@ export default function Home(): JSX.Element {
               best: format(FACTS.overlapBest, 2),
             })}
           </p>
-          <p className="home-verdict">{t('home.trust.verdict')}</p>
+          <p className="home-verdict">
+            {t('home.trust.verdict', {
+              model: FACTS.earlierModel,
+              hits: format(FACTS.retestHits),
+              detections: format(FACTS.retestDetections),
+            })}
+          </p>
         </section>
 
         <nav className="home-section" aria-labelledby="home-links">

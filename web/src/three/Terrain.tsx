@@ -14,6 +14,8 @@ export type TerrainMode = 'loading' | '3d' | 'flat' | 'poster';
 
 export interface TerrainProps {
   layers: Layers;
+  /** The bake to draw: a folder of public/terrain/. */
+  land?: string;
   poster?: string;
   /** Shown when the data cannot load and there is no poster. */
   fallback?: string;
@@ -48,6 +50,7 @@ function drawFlat(canvas: HTMLCanvasElement, composer: Composer): void {
 
 export default function Terrain({
   layers,
+  land = 'kresna',
   poster,
   fallback,
   label,
@@ -62,7 +65,10 @@ export default function Terrain({
   const flatCanvas = useRef<HTMLCanvasElement>(null);
   const composer = useRef<Composer | null>(null);
   const view = useRef<TerrainViewType | null>(null);
-  const [mode, setMode] = useState<TerrainMode>('loading');
+  // An object, new for each bake: when "loading" and the next mode arrive in one update, the mode is
+  // unchanged but the object is not, so the effects below still run and paint the new bake.
+  const [state, setState] = useState<{ mode: TerrainMode }>({ mode: 'loading' });
+  const { mode } = state;
   const latest = useRef({ layers, onReady, onShown, onPick, moving });
   latest.current = { layers, onReady, onShown, onPick, moving };
 
@@ -75,20 +81,22 @@ export default function Terrain({
     else if (flatCanvas.current) drawFlat(flatCanvas.current, c);
   };
 
-  // Load once, after the first paint.
+  // Load each bake once, after the first paint.
   useEffect(() => {
     let cancelled = false;
+    // A new bake: the old picture goes, and the effects below run again when the new one is ready.
+    setState({ mode: 'loading' });
     const start = async (): Promise<void> => {
       try {
-        const land = await loadLand();
+        const loaded = await loadLand(land);
         if (cancelled || !host.current) return;
-        composer.current = new Composer(land);
+        composer.current = new Composer(loaded);
         let next: TerrainMode = 'flat';
         if (!flat && canUse3d()) {
           try {
             const { default: TerrainView } = await import('./TerrainView');
             if (cancelled || !host.current) return;
-            view.current = new TerrainView(host.current, land, composer.current, {
+            view.current = new TerrainView(host.current, loaded, composer.current, {
               motion: latest.current.moving,
               onPick: (cell) => latest.current.onPick?.(cell),
             });
@@ -97,10 +105,11 @@ export default function Terrain({
             next = 'flat';
           }
         }
-        setMode(next);
-        latest.current.onReady?.(land, next);
+        if (cancelled) return;
+        setState({ mode: next });
+        latest.current.onReady?.(loaded, next);
       } catch {
-        if (!cancelled) setMode('poster');
+        if (!cancelled) setState({ mode: 'poster' });
       }
     };
     const idle = window.requestIdleCallback ?? ((fn: () => void) => window.setTimeout(fn, 1));
@@ -111,18 +120,18 @@ export default function Terrain({
       view.current = null;
       composer.current = null;
     };
-    // The view is built once per mount; options are read through `latest`.
-  }, [flat]);
+    // The view is built once per bake; options are read through `latest`.
+  }, [flat, land]);
 
   // Play and pause.
   useEffect(() => {
     view.current?.setMotion(moving);
-  }, [moving, mode]);
+  }, [moving, state]);
 
   // Redraw when the layers or the mode change.
   useEffect(() => {
     if (mode === '3d' || mode === 'flat') paint();
-  }, [mode, layers.step, layers.scar, layers.ignition]);
+  }, [state, mode, layers.step, layers.scar, layers.ignition]);
 
   // The flat view follows the size of its box.
   useEffect(() => {
@@ -132,7 +141,7 @@ export default function Terrain({
     });
     observer.observe(host.current);
     return () => observer.disconnect();
-  }, [mode]);
+  }, [state, mode]);
 
   // The theme: the page's choice (data-theme) or the system's.
   useEffect(() => {
@@ -153,7 +162,7 @@ export default function Terrain({
       observer.disconnect();
       media.removeEventListener('change', retheme);
     };
-  }, [mode]);
+  }, [state, mode]);
 
   const live = mode === '3d' || mode === 'flat';
   // A failed load with no poster shows a sentence, which a screen reader must read: no img role.

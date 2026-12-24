@@ -5,6 +5,13 @@ Do not edit by hand: change the storyboard and regenerate. Three versions are re
 script against the running local stack at 1920 × 1080, with Bulgarian captions burned into the picture
 and written to an `.srt`. There is no voice. The times are the planned time on screen per shot.
 
+The captions and the recorded videos show model 0.3-provisional. The live model is the one in
+`config/spread_model.yaml`. The recorder stops while the two differ: record from a checkout that still runs
+the older model, or first rewrite the captions and their `model_version` and update the recorder's actions:
+`time` and `length` still look for labels and controls that the current app has moved or replaced.
+
+The speed-up, the equal maps and the planned Kresna scores in the captions were measured on model 0.2-provisional, which gives the same results as 0.3-provisional.
+
 | Shot | Kind | 3 min | 5 min | 10 min | Caption |
 |------|------|------:|------:|-------:|---------|
 | `card-open` | card | 0:08 | 0:06 | 0:08 | WildfireBG: браузърен инструмент, който показва къде един горски пожар в България вероятно ще се разпространи при избрана начална точка и вятър. |

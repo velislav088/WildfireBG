@@ -6,7 +6,7 @@
     "disclaimer": "An educational model, not an official forecast.",
     "figure": {
       "alt": "Burn probability around an ignition point in the Kresna Gorge: yellow where nearly every simulated fire arrived, dark purple where few did.",
-      "caption": "Kresna Gorge. {{members}} simulated fires, wind {{speed}} m/s toward {{direction}}°.",
+      "caption": "Kresna Gorge, a fire started on grass above the gorge. {{members}} simulated fires, wind {{speed}} m/s toward {{direction}}°, {{hours}} hours.",
       "legend": "Burn probability",
       "ignition": "Ignition point",
       "play": "Play the spread",
@@ -33,13 +33,13 @@
     "gpu": {
       "title": "Why it needs a graphics card",
       "text": "One simulated fire is only one possible outcome. A useful answer needs many, so the program runs {{members}} at once. A graphics card does thousands of small identical jobs side by side, which is the shape of this problem.",
-      "speed": "On synthetic test landscapes, an RTX 5050 laptop GPU ran the engine {{low}} to {{high}} times faster than one CPU thread.",
-      "check": "The graphics card version is checked against a plain CPU version of the same model: in {{runs}} test runs the largest difference was {{difference}}."
+      "speed": "On synthetic test landscapes, an RTX 5050 laptop GPU ran the engine {{low}} to {{high}} times faster than one CPU thread (measured with the earlier model {{model}}).",
+      "check": "The graphics card version is checked against a plain CPU version of the same model: in {{runs}} test runs of the earlier model {{model}} the largest difference was {{difference}}. With the calibrated model, a test allows a difference of at most {{tolerance}}."
     },
     "trust": {
       "title": "How far to trust it",
-      "text": "We compared the model with the Kresna Gorge fire of August 2017. It predicted an area of about the right size, {{low}} to {{high}} hectares against {{observed}} observed, but in the wrong place: the overlap score was {{primary}} for the main run and {{best}} for the best of eleven runs.",
-      "verdict": "That is a poor match, not a validation. The numbers in the model are provisional and are not fitted to any fire."
+      "text": "We compared an earlier version of the model with the Kresna Gorge fire of August 2017. It predicted an area of about the right size, {{low}} to {{high}} hectares against {{observed}} observed, but in the wrong place: the overlap score was {{primary}} for the main run and {{best}} for the best of eleven runs.",
+      "verdict": "That is a poor match, not a validation. The comparison used the earlier model {{model}}, before the calibration. In a later test with rules fixed in advance, the calibrated model failed: its predicted area reached {{hits}} of {{detections}} later satellite detections, and a pass needed at least half. Its fuel map was made partly from images after the fire."
     },
     "links": {
       "guide": "Guide: how to use the map",

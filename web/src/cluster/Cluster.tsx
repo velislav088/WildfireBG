@@ -263,6 +263,7 @@ export default function Cluster({ api }: { api: Api }): JSX.Element {
                 {t('cluster.compare.measured', {
                   low: decimal(MEASURED_SPEEDUP.low),
                   high: decimal(MEASURED_SPEEDUP.high),
+                  model: MEASURED_SPEEDUP.model,
                 })}
               </p>
             </section>

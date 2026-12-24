@@ -1,6 +1,9 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Bake the 3D terrain of the web pages (T-088) from the deck's engine data.
 
+This file writes the 0.3 back-test run of /kresna. The home page's 0.4 demo has its own script,
+scripts/docs/bake_home_demo.py, which calls bake() with a smaller arrival scale.
+
 The web app has no elevation endpoint (docs/api.md, contract v1), so the 3D views read small static
 files baked here from the motion deck's data (scripts/docs/bake_deck_data.py: the Kresna tile and
 the demo run, row 247, column 262, 6 m/s toward 225 degrees, seed 42, 500 members, 400 steps). The
@@ -9,7 +12,7 @@ the demo run, row 247, column 262, 6 m/s toward 225 degrees, seed 42, 500 member
     height.png       16-bit (red high byte, green low byte), the mean elevation, scaled to meta.elevation [min, max]
     fuel.png         8-bit grey, the fuel class of the cell's top-left source cell
     probability.png  8-bit grey, the mean burn probability, 0..255 for 0..1
-    arrival.png      16-bit (red high byte, green low byte), the earliest mean arrival in steps times 100, 0 for never
+    arrival.png      16-bit (red high byte, green low byte), the earliest mean arrival in steps times the scale in meta.json (100 here), 0 for never
     meta.json        bounds, elevation range, ignition, wind, demo run, model, fuel, scar rings
 
     python scripts/docs/bake_web_terrain.py --deck-data dist-docs/deck-data \
@@ -60,13 +63,19 @@ def encode_u8(a: np.ndarray) -> Image.Image:
     return Image.fromarray(np.clip(np.rint(a), 0, 255).astype(np.uint8))
 
 
-def bake(deck: Path, out: Path) -> dict:
+def bake(deck: Path, out: Path, arrival_scale: int = 100) -> dict:
+    """Write the terrain folder. Returns its meta.json plus `burned_ha_exact`, the areas before rounding."""
     src = json.loads((deck / "meta.json").read_text(encoding="utf-8"))
     if (src["rows"], src["cols"]) != (SOURCE, SOURCE):
         raise SystemExit(f"expected a {SOURCE} x {SOURCE} grid, got {src['rows']} x {src['cols']}")
     elevation = reduce_mean(_read(deck / "elevation.f32", "<f4"))
     fuel = _read(deck / "fuel.u8", "u1")[::FACTOR, ::FACTOR]
     size = src["demo"]["size"]
+    # Arrival is stored as steps * scale + 1 in 16 bits: refuse a run that would wrap.
+    if src["demo"]["max_steps"] * arrival_scale + 1 > 65535:
+        raise SystemExit(
+            f"{src['demo']['max_steps']} steps at scale {arrival_scale} do not fit in 16 bits; use a smaller arrival_scale"
+        )
     probability = reduce_mean(_read(deck / "demo_counts.u16", "<u2")) / size
     arrival = reduce_arrival(_read(deck / "demo_arrival.f32", "<f4"))
 
@@ -78,35 +87,41 @@ def bake(deck: Path, out: Path) -> dict:
     # that burned at least once is never stored below 1.
     p8 = np.where(probability > 0, np.maximum(1, np.rint(probability * 255)), 0)
     encode_u8(p8).save(out / "probability.png", optimize=True)
-    encode_u16(np.where(arrival < 0, 0, arrival * 100 + 1)).save(out / "arrival.png", optimize=True)
+    encode_u16(np.where(arrival < 0, 0, arrival * arrival_scale + 1)).save(out / "arrival.png", optimize=True)
 
+    cell_ha = (src["cell_size_m"] * FACTOR) ** 2 / 1e4
+    burned_ha = {
+        "p50": float((probability >= 0.5).sum()) * cell_ha,
+        "any": float((probability > 0).sum()) * cell_ha,
+    }
     scale = 1 / FACTOR
     meta = {
-        "source": "scripts/docs/bake_web_terrain.py from scripts/docs/bake_deck_data.py",
+        "source": src.get("source", "scripts/docs/bake_web_terrain.py from scripts/docs/bake_deck_data.py"),
         "rows": SIZE,
         "cols": SIZE,
         "cell_size_m": src["cell_size_m"] * FACTOR,
         "bounds_utm": src["bounds_utm"],
         "crs": "EPSG:32634",
         "elevation": {"min": round(low, 1), "max": round(high, 1)},
-        "arrival": {"unit": "steps", "encoding": "value = steps * 100 + 1, 0 = never"},
+        "arrival": {
+            "unit": "steps",
+            "scale": arrival_scale,
+            "encoding": f"value = steps * {arrival_scale} + 1, 0 = never",
+        },
         "ignition": {k: v * scale for k, v in src["ignition"].items()},
         "wind": src["wind"],
         "demo": src["demo"],
-        "time_step_s": src["time_step_s"],
-        "model": src["model"],
+        # A schema 2 source states its step in demo.time_step_s and has no schema 1 model block.
+        **{k: src[k] for k in ("time_step_s", "model") if k in src},
         "fuel": src["fuel"],
-        "burned_ha": {
-            "p50": round(float((probability >= 0.5).sum()) * (src["cell_size_m"] * FACTOR) ** 2 / 1e4),
-            "any": round(float((probability > 0).sum()) * (src["cell_size_m"] * FACTOR) ** 2 / 1e4),
-        },
+        "burned_ha": {k: round(v) for k, v in burned_ha.items()},
         "scar": {
             "area_ha": src["scar"]["area_ha"],
             "rings": [[[round(x * scale, 2), round(y * scale, 2)] for x, y in ring] for ring in src["scar"]["rings"]],
         },
     }
     (out / "meta.json").write_text(json.dumps(meta, ensure_ascii=False), encoding="utf-8")
-    return meta
+    return {**meta, "burned_ha_exact": burned_ha}
 
 
 def main() -> None:

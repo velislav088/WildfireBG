@@ -69,7 +69,7 @@ test('the home page replays the run and never loads three.js before the relief',
   await expect(page.locator('.terrain')).toHaveAttribute('data-mode', /^(3d|flat)$/);
   const slider = page.getByRole('slider', { name: enHome.home.figure.time });
   // Reduced motion: no autoplay, the whole result is shown.
-  await expect(slider).toHaveValue('400');
+  await expect(slider).toHaveValue('1800');
   await slider.fill('100');
   await expect(slider).toHaveValue('100');
   await page.getByRole('button', { name: enHome.home.figure.play }).click();

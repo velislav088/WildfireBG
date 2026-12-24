@@ -1,14 +1,28 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { afterEach, expect, it } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import Home from '../home/Home';
 import NotFound from '../home/NotFound';
-import { FACTS, LINKS } from '../home/content';
+import HomeRelief from '../home/HomeRelief';
+import { DEMO, FACTS, LINKS } from '../home/content';
+import { CALIBRATION_REPORT, formatMoment } from '../map/moment';
+import { RELIEF_LANDSCAPES } from '../three/cells';
+import type { TerrainProps } from '../three/Terrain';
+import type { Land, LandMeta } from '../three/land';
 import { routeOf, useRoute } from '../router';
 import i18n from '../i18n';
+
+// The relief itself needs a canvas; what is tested here is what the home page asks it for.
+const relief = vi.hoisted(() => ({ props: null as TerrainProps | null }));
+vi.mock('../three/Terrain', () => ({
+  default: (props: TerrainProps) => {
+    relief.props = props;
+    return <div role="img" aria-label={props.label} />;
+  },
+}));
 
 afterEach(async () => {
   window.history.pushState(null, '', '/');
@@ -33,12 +47,34 @@ it('uses only numbers that are in the report, with the same value', () => {
     ['observed', `${plain(FACTS.observedHa)} ha`],
     ['primary overlap', plain(FACTS.overlapPrimary, 2)],
     ['best overlap', plain(FACTS.overlapBest, 2)],
-    ['wind speed', `${plain(FACTS.figureWindSpeed)} m/s`],
-    ['wind direction', `${plain(FACTS.figureWindToward)}°`],
   ];
   for (const [name, needle] of cases) {
     expect(report, `${name}: "${needle}" is not in docs/report/report.md`).toContain(needle);
   }
+});
+
+it('names the model its speed was measured on', () => {
+  const benchmarks = readFileSync(resolve(__dirname, '../../../docs/model/benchmarks.md'), 'utf8');
+  expect(benchmarks).toContain(`model ${FACTS.earlierModel}-provisional`);
+});
+
+it('says that the calibrated model failed its test on the real fire', async () => {
+  const validation = readFileSync(resolve(__dirname, '../../../docs/model/validation.md'), 'utf8');
+  expect(validation).toContain(
+    `${FACTS.retestHits} of the ${FACTS.retestDetections} later satellite detections`,
+  );
+  render(<Home />);
+  expect(
+    screen.getByText(
+      /the calibrated model failed: .* reached 16 of 96 later satellite detections.* fuel map was made partly from images after the fire/,
+    ),
+  ).toBeInTheDocument();
+  await i18n.changeLanguage('bg');
+  expect(
+    await screen.findByText(
+      /калибрираният модел не издържа: .* достигна 16 от 96 по-късни сателитни засичания.* Картата на горивата е направена отчасти по изображения след пожара/,
+    ),
+  ).toBeInTheDocument();
 });
 
 it('shows the disclaimer, the steps and the facts in English and Bulgarian', async () => {
@@ -113,4 +149,95 @@ it('changes page without a reload when the link is clicked', async () => {
   await userEvent.click(screen.getByRole('link', { name: 'Open the map' }));
   expect(window.location.pathname).toBe('/map');
   expect(screen.getByText('map', { selector: 'p' })).toBeInTheDocument();
+});
+
+describe('the figure: the demo run of the live model (WIL-199)', () => {
+  const meta = JSON.parse(
+    readFileSync(resolve(__dirname, '../../public/terrain/kresna-demo/meta.json'), 'utf8'),
+  ) as LandMeta;
+  const show = (demo: LandMeta['demo']): void => {
+    render(<HomeRelief format={(value) => plain(value)} />);
+    act(() => relief.props!.onReady!({ meta: { ...meta, demo } } as Land, 'flat'));
+  };
+  const reduceMotion = (): void => {
+    vi.spyOn(window, 'matchMedia').mockReturnValue({ matches: true } as MediaQueryList);
+  };
+  afterEach(() => vi.restoreAllMocks());
+
+  it('states the numbers of the baked run', () => {
+    expect(DEMO).toEqual({
+      members: meta.demo.size,
+      windSpeed: meta.wind.speed_ms,
+      windToward: meta.wind.toward_deg,
+      hours: meta.demo.horizon_min! / 60,
+    });
+    render(<HomeRelief format={(value) => plain(value)} />);
+    expect(
+      screen.getByText(/500 simulated fires, wind 6 m\/s toward 225°, 3 hours\./),
+    ).toBeInTheDocument();
+  });
+
+  it('links its approximate time to the calibration report (ADR-0029, item 12)', async () => {
+    render(<HomeRelief format={(value) => plain(value)} />);
+    expect(screen.getByRole('link', { name: 'Calibration report' })).toHaveAttribute(
+      'href',
+      CALIBRATION_REPORT,
+    );
+    await act(async () => {
+      await i18n.changeLanguage('bg');
+    });
+    expect(screen.getByRole('link', { name: 'Доклад за калибрирането' })).toBeInTheDocument();
+  });
+
+  it('loads the 0.4 bake, which is not a landscape of the map', () => {
+    render(<HomeRelief format={(value) => plain(value)} />);
+    expect(relief.props!.land).toBe('kresna-demo');
+    expect(RELIEF_LANDSCAPES).toEqual(['kresna']);
+  });
+
+  it('ends at the time the bake states, with its own step length', () => {
+    reduceMotion();
+    show(meta.demo);
+    const moment = formatMoment(1800, 1800, 6);
+    expect(moment).toContain('≈ 3 h');
+    expect(screen.getByText(moment)).toBeInTheDocument();
+    expect(screen.getByRole('slider')).toHaveValue('1800');
+    expect(relief.props!.layers.step).toBe(1800);
+  });
+
+  it('follows another step length when the bake states one', () => {
+    reduceMotion();
+    show({ ...meta.demo, time_step_s: 4 });
+    expect(formatMoment(1800, 1800, 4)).toContain('≈ 2 h');
+    expect(screen.getByText(formatMoment(1800, 1800, 4))).toBeInTheDocument();
+  });
+
+  it('names the earlier model for the equal maps, and the tolerance of the live one', async () => {
+    render(<Home />);
+    expect(
+      screen.getByText(/in 15 test runs of the earlier model 0\.2 .* at most 0\.01/),
+    ).toBeInTheDocument();
+    await act(async () => {
+      await i18n.changeLanguage('bg');
+    });
+    expect(
+      screen.getByText(/в 15 тестови изпълнения с по-ранния модел 0\.2 .* най-много 0,01/),
+    ).toBeInTheDocument();
+  });
+
+  it('shows steps only when the bake states no step length', () => {
+    reduceMotion();
+    show({ ...meta.demo, time_step_s: undefined });
+    expect(screen.getByText(formatMoment(1800, 1800, null))).toBeInTheDocument();
+    expect(screen.queryByText(/≈/)).not.toBeInTheDocument();
+  });
+
+  it('says the 2017 comparison used the earlier model, in both languages', async () => {
+    render(<Home />);
+    expect(screen.getByText(/The comparison used the earlier model 0\.2/)).toBeInTheDocument();
+    await act(async () => {
+      await i18n.changeLanguage('bg');
+    });
+    expect(screen.getByText(/Сравнението е направено с по-ранния модел 0\.2/)).toBeInTheDocument();
+  });
 });

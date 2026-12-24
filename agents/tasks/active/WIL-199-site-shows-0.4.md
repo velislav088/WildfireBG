@@ -1,6 +1,6 @@
 # WIL-199: The site and documents show model 0.4
 
-- **Status:** In progress
+- **Status:** In review
 - **Owner:** agent:claude
 - **Depends on:** none (the 0.4 config is on `main`)
 - **Linear issue:** WIL-199
@@ -24,12 +24,12 @@ No page or document presents 0.3 as the live model.
 
 ## Acceptance criteria
 
-- [ ] The deck and the Kresna page's v1 bake are labelled as model 0.3.
-- [ ] The home page demo is a new 0.4 bake: grass, row 110, column 305, 6 m/s toward 225 degrees,
-  3 hours, 1,800 steps.
-- [ ] Its median burnt area is 20 to 2,000 ha, and the area burnt in any member is larger. If not,
+- [x] The deck and the Kresna page's v1 bake are labelled as model 0.3.
+- [x] The home page demo is a new 0.4 bake: grass, row 148, column 346, 6 m/s toward 225 degrees,
+  3 hours, 1,800 steps. The maintainer moved it from row 110, column 305, which gave 18 ha.
+- [x] Its median burnt area is 20 to 2,000 ha, and the area burnt in any member is larger. If not,
   stop and report; do not move the ignition.
-- [ ] The maintainer has approved the Bulgarian from a before/after table. No merge before that.
+- [x] The maintainer has approved the Bulgarian from a before/after table. No merge before that.
 - [ ] The real-app check passes on the merged commit.
 
 ## Notes for the agent

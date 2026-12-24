@@ -20,11 +20,11 @@
       "factors": {
         "fuel": {
           "name": "Fuel.",
-          "text": "Each fuel class has its own base chance. A cell burns for a few steps, longer for heavier fuel, and then is burned out."
+          "text": "Each fuel class has its own base chance. A burning cell can set fire to its neighbours for a set number of steps, more for heavier fuel, and then is burned out."
         },
         "moisture": {
           "name": "Moisture.",
-          "text": "One number for the whole map scales every chance down. It stands in for how dry the fuel is."
+          "text": "One number for the whole map can scale every chance down, to stand in for damper fuel. The calibrated model describes one very dry day, so it leaves the chances as they are."
         },
         "wind": {
           "name": "Wind.",
@@ -58,12 +58,12 @@
       "cpu": "Processor, one thread",
       "gpu": "Graphics card, RTX 5050 laptop",
       "seconds": "{{value}} s",
-      "caption": "One engine benchmark: the synthetic hills landscape, wind {{wind}} m/s, {{members}} simulated fires of {{steps}} steps. Over {{benchmarks}} such benchmarks the graphics card was {{low}} to {{high}} times faster than one processor thread."
+      "caption": "One engine benchmark: the synthetic hills landscape, wind {{wind}} m/s, {{members}} simulated fires of {{steps}} steps, run with the earlier model {{model}}. Over {{benchmarks}} such benchmarks the graphics card was {{low}} to {{high}} times faster than one processor thread."
     },
     "cpu": {
       "title": "Why a processor version as well",
-      "text": "A fast parallel program full of random numbers is hard to check on its own. So the model was first written as a simple program for the processor, the reference. The graphics card version has to give the same map, cell for cell, and in every comparison so far it has.",
-      "backup": "The processor version also keeps the site working when no graphics card is online: it is slower, but the answer is the same."
+      "text": "A fast parallel program full of random numbers is hard to check on its own. So the model was first written as a simple program for the processor, the reference. The graphics card version is checked against it. With the earlier model {{model}} the maps were the same, cell for cell. With the calibrated model, a test allows the probability of a cell to differ by at most {{tolerance}}.",
+      "backup": "The processor version also keeps the site working when no graphics card is online: it is slower, but it computes the same model."
     },
     "flow": {
       "title": "From your click to the map",

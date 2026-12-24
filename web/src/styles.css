@@ -1543,6 +1543,9 @@ kbd {
   color: var(--ink-3);
   font-size: var(--text-sm);
 }
+.home-figure figcaption a {
+  color: var(--action-text);
+}
 .home-section {
   margin-top: var(--space-7);
   padding-top: var(--space-5);

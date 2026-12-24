@@ -3,17 +3,25 @@
 // paints exactly the cells the mean arrival has reached, and the files in public/ match their meta.
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   canUse3d,
   decodeArrival,
   decodeElevation,
   hectares,
   hillshade,
+  loadLand,
   paintReplay,
   unpack16,
 } from '../three/land';
 import { KRESNA } from '../learn/facts';
+
+const files = vi.hoisted(() => ({ meta: {} as Record<string, unknown> }));
+vi.mock('../api/terrain', () => ({
+  terrainBase: (name: string) => `/terrain/${name}/`,
+  fetchTerrainMeta: async () => files.meta,
+  fetchTerrainImage: async (url: string) => url,
+}));
 
 describe('decoding', () => {
   it('unpacks the red high byte and the green low byte', () => {
@@ -32,6 +40,34 @@ describe('decoding', () => {
     expect(Array.from(decodeArrival(Uint16Array.from([0, 1, 4001, 12346])))).toEqual(
       [-1, 0, 40, 123.45].map((v) => Math.fround(v)),
     );
+  });
+
+  it('reads a baked scale: 3 hours of 6 s steps fit at scale 10', () => {
+    expect(Array.from(decodeArrival(Uint16Array.from([0, 18001]), 10))).toEqual([-1, 1800]);
+    expect(Array.from(decodeArrival(Uint16Array.from([40001])))).toEqual([400]);
+  });
+});
+
+describe('loading a bake', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
+
+  it.each([
+    ['its own scale', { scale: 10 }, 1800],
+    ['no scale, as the first bakes', undefined, 180],
+  ])('decodes the arrival with %s', async (name, arrival, steps) => {
+    files.meta = { rows: 1, cols: 1, cell_size_m: 60, elevation: { min: 0, max: 1 }, arrival };
+    vi.stubGlobal('createImageBitmap', async () => ({ width: 1, height: 1 }));
+    // Every image is one pixel that holds 18,001 in its red and green bytes.
+    const data = Uint8ClampedArray.from([18001 >> 8, 18001 & 255, 0, 255]);
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({
+      drawImage: () => {},
+      getImageData: () => ({ data }),
+    } as unknown as null);
+    const land = await loadLand(name);
+    expect(land.arrival[0]).toBeCloseTo(steps, 2);
   });
 });
 

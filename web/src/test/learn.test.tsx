@@ -17,6 +17,8 @@ import {
   DEFINITIONS,
   EQUIVALENCE,
   KRESNA,
+  MEASURED_MODEL,
+  RETEST,
   MODEL,
   SOURCES,
   SPEED,
@@ -60,6 +62,13 @@ describe('routes', () => {
 // the pages holds a digit of its own, so a number cannot be typed into the text and drift.
 const WORDS: Record<number, string> = { 5: 'five', 11: 'eleven' };
 const word = (value: number): string => WORDS[value] ?? `(no word for ${value})`;
+const longDate = (iso: string, language = 'en-GB'): string =>
+  new Intl.DateTimeFormat(language, {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'UTC',
+  }).format(new Date(iso));
 const list = (values: readonly number[]): string =>
   `${values.slice(0, -1).join(', ')} and ${values[values.length - 1]}`;
 
@@ -68,6 +77,7 @@ describe('numbers', () => {
     const report = read(SOURCES.report);
     const benchmarks = read(SOURCES.benchmarks);
     const validation = read(SOURCES.validation);
+    const spreadModel = read(SOURCES.spreadModel);
     const cases: [string, string, string][] = [
       ['cell size', report, `(${en(MODEL.cellMetres)} m on the real tile)`],
       [
@@ -78,10 +88,10 @@ describe('numbers', () => {
       ['neighbours', report, `among its ${en(MODEL.neighbours)} neighbours`],
       ['fuel classes', report, `${word(MODEL.fuelClasses)} fuel classes`],
       ['cap', report, `\`max_ignition_probability\` ${en(MODEL.maxProbability, 2)}`],
-      ['grass calm', report, `p = ${en(MODEL.grassCalm, 3)} per step`],
+      ['grass calm', spreadModel, `p = ${en(MODEL.grassCalm, 3)} per step`],
       [
         'grass wind',
-        report,
+        spreadModel,
         `about ${en(MODEL.grassWind, 2)} with a ${en(MODEL.grassWindSpeed)} m/s`,
       ],
       ['members', report, `(${en(MODEL.members)} in the web app`],
@@ -122,6 +132,17 @@ describe('numbers', () => {
       ['app engine gpu', report, `took ${SPEED.appEngineGpu} s`],
       ['app engine cpu', report, `against ${SPEED.appEngineCpu} s on the CPU`],
       ['app browser', report, `waited ${SPEED.appBrowserGpu} s against ${SPEED.appBrowserCpu} s`],
+      ['model of the benchmarks', benchmarks, `model ${MEASURED_MODEL}-provisional`],
+      [
+        'model of the back-test',
+        read('docs/model/validation.md'),
+        `\`${MEASURED_MODEL}-provisional\`, \`--device cpu\``,
+      ],
+      [
+        'model of the relief',
+        read('scripts/docs/bake_deck_data.py'),
+        `spread_model-${KRESNA.modelVersion}.yaml`,
+      ],
       ['year', report, `Kresna ${KRESNA.year} burned area`],
       ['observed', report, `**${en(KRESNA.observedHa, 1)} ha**`],
       ['reference', report, `${en(KRESNA.referenceHa)} ha |`],
@@ -160,6 +181,45 @@ describe('numbers', () => {
         `**${en(KRESNA.fittedJaccard, 2)}** at the\n${KRESNA.threshold} threshold`,
       ],
       ['uncertainty', report, `about ${KRESNA.areaUncertaintyPercent} percent`],
+      // The second test (validation.md, Part 4).
+      ['retest model', validation, `Model \`${RETEST.modelVersion}-calibrated\`, engine`],
+      ['retest date', validation, `Part 4: back-test v2 (${longDate(RETEST.date)})`],
+      ['retest hits', validation, `${RETEST.hits} of the ${RETEST.detections} later satellite`],
+      ['retest hours', validation, `Over ${RETEST.hours} hours`],
+      [
+        'retest hit rate to pass',
+        validation,
+        `where the pass mark is ${en(RETEST.passHitRate, 2)}`,
+      ],
+      ['retest overlap', validation, `a Jaccard index of **${en(RETEST.jaccard, 3)}**`],
+      ['retest overlap to pass', validation, `where the pass mark is ${en(RETEST.passJaccard, 2)}`],
+      [
+        'no spread',
+        validation,
+        `scores better on both: ${RETEST.noSpreadHits} detections and ${en(RETEST.noSpreadJaccard, 3)}`,
+      ],
+      ['overpass', validation, `At 00:49 UTC, ${RETEST.overpassHours} hours after`],
+      ['overpass reach', validation, `reached ${en(RETEST.overpassReachKm, 2)} km from that cell`],
+      [
+        'overpass hits',
+        validation,
+        `touched ${RETEST.overpassHits} of the ${RETEST.overpassDetections} footprints`,
+      ],
+      [
+        'retest wind',
+        validation,
+        `${RETEST.windHoursBelow} of the ${RETEST.windHours} hourly values are below ${CALIBRATION.windMin} m/s`,
+      ],
+      [
+        'fuel map of the first test',
+        validation,
+        `| Fuel map | ${KRESNA.fuelYear}, after the fire |`,
+      ],
+      [
+        'fuel map of the retest',
+        validation,
+        `| ${RETEST.fuelYear}, made partly from images after the fire |`,
+      ],
       // What the speed is calibrated for (ADR-0029).
       [
         'wind height',
@@ -239,7 +299,7 @@ describe('numbers', () => {
 
   it('no locale string of the pages holds a number of its own', () => {
     // Product names that contain digits are names, not numbers.
-    const names = /RTX 5050|GTX 1660|Ryzen 7 260|Sentinel-2/g;
+    const names = /RTX 5050|GTX 1660|Ryzen 7 260|Sentinel-2|ERA5/g;
     const strings = (value: unknown, path: string, out: [string, string][]): [string, string][] => {
       if (typeof value === 'string') out.push([path, value]);
       else if (value && typeof value === 'object')
@@ -342,6 +402,10 @@ describe('numbers', () => {
         `${f(KRESNA.fittedCpuSeconds)} s`,
         f(KRESNA.fittedJaccard, 2),
         `${f(KRESNA.areaUncertaintyPercent)}%`,
+        String(KRESNA.fuelYear),
+        String(RETEST.fuelYear),
+        `${f(RETEST.windHoursBelow)} `,
+        `${f(RETEST.windHours)} `,
         f(CALIBRATION.windMin),
         f(CALIBRATION.windMax),
         f(CALIBRATION.windHeight),
@@ -435,6 +499,20 @@ describe('numbers', () => {
           f(KRESNA.ignitionOffsetKm),
         ],
         'Kresna result',
+      );
+      inOrder(
+        clean(screen.getByTestId('method-kresna-retest').textContent),
+        [
+          RETEST.modelVersion,
+          f(RETEST.hours),
+          f(RETEST.hits),
+          f(RETEST.detections),
+          f(RETEST.jaccard, 2),
+          f(RETEST.passJaccard, 2),
+          f(RETEST.noSpreadHits),
+          f(RETEST.noSpreadJaccard, 2),
+        ],
+        'Kresna retest',
       );
       const cells = (caption: RegExp): string[][] =>
         within(screen.getByRole('table', { name: caption }))
@@ -568,7 +646,7 @@ describe('the pages', () => {
   it('how it works: the model, the toy ensemble and the parts of the system', async () => {
     const { container } = render(<HowItWorks />);
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('How the model works');
-    expect(screen.getByText(/chance of 0\.135 per step, and about 0\.21/)).toBeInTheDocument();
+    expect(screen.getByText(/chance of 0\.016 per step, and about 0\.13/)).toBeInTheDocument();
     expect(screen.getByText(/never above 0\.95/)).toBeInTheDocument();
     // The toy ensemble: three fires and their share, all drawn, none empty.
     const toys = container.querySelectorAll('svg.learn-toy');
@@ -594,7 +672,7 @@ describe('the pages', () => {
     expect(
       screen.getByText(/The main run scored 0\.00; the best planned run 0\.11/),
     ).toBeInTheDocument();
-    expect(screen.getByText(/This is a poor match, not a validation\./)).toBeInTheDocument();
+    expect(screen.getByText(/Neither test validates the model\./)).toBeInTheDocument();
     expect(screen.getByText(/2,175\.6 ha/)).toBeInTheDocument();
     const sources = screen.getAllByRole('link', { name: /^docs\// });
     expect(sources.map((link) => link.textContent)).toEqual([
@@ -610,7 +688,9 @@ describe('the pages', () => {
       await i18n.changeLanguage('bg');
     });
     expect(screen.getByText(/2175,6 ha/)).toBeInTheDocument();
-    expect(screen.getByText(/Това е слабо съвпадение, а не валидиране\./)).toBeInTheDocument();
+    expect(
+      screen.getByText(/Нито една от двете проверки не валидира модела\./),
+    ).toBeInTheDocument();
   });
 });
 
@@ -627,5 +707,110 @@ describe('the Kresna page (T-088)', () => {
       expect(screen.getByText(en(value, 2))).toBeInTheDocument();
     // jsdom has no WebGL and no terrain files: the relief stays a labelled placeholder.
     expect(screen.getByRole('img', { name: /Relief of the Kresna Gorge/ })).toBeInTheDocument();
+  });
+});
+
+describe('which model a page describes (WIL-199)', () => {
+  it('labels the Kresna page as the earlier model, and keeps its own relief', async () => {
+    const { default: Kresna } = await import('../learn/Kresna');
+    render(<Kresna />);
+    expect(screen.getAllByText(/earlier model 0\.3, before the calibration/i)).toHaveLength(2);
+    await act(async () => {
+      await i18n.changeLanguage('bg');
+    });
+    expect(screen.getAllByText(/по-ранният? модел 0\.3, преди калибрирането/i)).toHaveLength(2);
+    // Terrain draws `kresna`, the 0.3 run, unless a page asks for another bake.
+    expect(read('web/src/learn/Kresna.tsx')).not.toContain('kresna-demo');
+    expect(read('web/src/three/Terrain.tsx')).toContain("land = 'kresna'");
+  });
+
+  it('names the model of each score on the Kresna page', async () => {
+    const { default: Kresna } = await import('../learn/Kresna');
+    render(<Kresna />);
+    // validation.md: Part 2 (the planned runs) used 0.2, Part 3 (the fitted runs) used 0.3.
+    expect(screen.getByTestId('kresna-models')).toHaveTextContent(
+      /planned runs, their areas and their scores are from the earlier model 0\.2.*fitted runs are from the earlier model 0\.3/,
+    );
+    await act(async () => {
+      await i18n.changeLanguage('bg');
+    });
+    expect(screen.getByTestId('kresna-models')).toHaveTextContent(
+      /Планираните симулации, техните площи и оценки са от по-ранния модел 0\.2.*напаснатите след това – от по-ранния модел 0\.3/,
+    );
+  });
+
+  it('names the model of each result on the method page, and says the live numbers are fitted', async () => {
+    const { container } = render(<Method />);
+    expect(
+      screen.getByText(
+        /the speed and the planned runs of the first Kresna test were measured with the earlier model 0\.2.*the Kresna runs fitted afterwards, with the earlier model 0\.3.*second Kresna test was made with the calibrated model 0\.4/,
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/fitted to published fire-spread models/)).toBeInTheDocument();
+    expect(container.textContent).not.toMatch(/provisional/);
+    await act(async () => {
+      await i18n.changeLanguage('bg');
+    });
+    expect(container.textContent).not.toMatch(/временни/);
+    expect(
+      screen.getByText(
+        /бързината и планираните симулации от първата проверка за Кресненското дефиле са измерени с по-ранния модел 0\.2, а нагодените впоследствие – с по-ранния модел 0\.3.*Втората проверка за Кресненското дефиле е направена с калибрирания модел 0\.4/,
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it('says on the guide that the calibrated model failed the test', () => {
+    render(<Guide />);
+    expect(
+      screen.getByText(/not validated\. .* the calibrated model failed on the 2017 Kresna fire/),
+    ).toBeInTheDocument();
+  });
+
+  it('reports the failed test of the calibrated model on the Kresna page', async () => {
+    const { default: Kresna } = await import('../learn/Kresna');
+    render(<Kresna />);
+    const inBoth = [
+      [
+        'The calibrated model failed a second test',
+        /calibrated model 0\.4 was tested later and failed/,
+        /reached 16 of 96 later satellite detections; a pass needed at least half\..* was 0\.06; a pass needed at least 0\.30\..* 26 detections and 0\.07/,
+        /14 hours after .* reached 0\.95 km .* 4 of 35 detections/,
+      ],
+      [
+        'Калибрираният модел не издържа втората проверка',
+        /Калибрираният модел 0\.4 беше проверен по-късно и не издържа/,
+        /достигна 16 от 96 по-късни сателитни засичания, а за успех беше нужна поне половината\..* е 0,06, а за успех беше нужно поне 0,30\..* 26 засичания и 0,07/,
+        /14 часа след .* до 0,95 км .* 4 от 35 засичания/,
+      ],
+    ] as const;
+    const check = ([title, lede, result, overpass]: (typeof inBoth)[number]): void => {
+      expect(screen.getByRole('heading', { level: 2, name: title })).toBeInTheDocument();
+      expect(screen.getByText(lede)).toBeInTheDocument();
+      expect(screen.getByTestId('kresna-retest-result')).toHaveTextContent(result);
+      expect(screen.getByText(overpass)).toBeInTheDocument();
+    };
+    check(inBoth[0]);
+    await act(async () => {
+      await i18n.changeLanguage('bg');
+    });
+    check(inBoth[1]);
+  });
+
+  it('never says that the calibrated model is untested, nor quotes the run with the later fuel map', () => {
+    // validation.md: the run with the 2019 fuels (0.496) "must not be quoted as accuracy".
+    for (const language of ['en', 'bg'])
+      for (const file of ['home', 'guide', 'how', 'method', 'kresna'])
+        expect(read(`web/src/i18n/locales/${language}/${file}.json`)).not.toMatch(
+          /not yet been tested|още не е проверен|one comparison with a real fire|единственото сравнение/i,
+        );
+    expect(read('web/src/learn/facts.ts')).not.toMatch(/0\.496/);
+  });
+
+  it('says the speed figures on the other pages are of the earlier model', () => {
+    render(<HowItWorks />);
+    expect(screen.getByText(/One engine benchmark.*model 0\.2/)).toBeInTheDocument();
+    expect(
+      screen.getByText(/With the earlier model 0\.2 the maps were the same.* at most 0\.01/),
+    ).toBeInTheDocument();
   });
 });

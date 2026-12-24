@@ -31,8 +31,9 @@ export const MODEL = {
   neighbours: 8,
   fuelClasses: 5,
   maxProbability: 0.95,
-  grassCalm: 0.135,
-  grassWind: 0.21,
+  /** The worked example of spread-model.md, under the live model. */
+  grassCalm: 0.016,
+  grassWind: 0.13,
   grassWindSpeed: 6,
   members: 500,
   windMin: 0,
@@ -113,8 +114,17 @@ export const SPEED = {
   appBrowserCpu: 8.5,
 } as const;
 
+/**
+ * The model behind the speed, the equal maps and the planned back-test runs (benchmarks.md, validation.md). A name,
+ * not a number. Model 0.3 changed only the time shown for a step, so its results are the same
+ * (spread-model.md, parameter history).
+ */
+export const MEASURED_MODEL = '0.2';
+
 /** The Kresna Gorge fire of 2017 (report section 6, validation.md). */
 export const KRESNA = {
+  /** The model of the relief on /kresna (public/terrain/kresna) and of the fitted attempt. A name. */
+  modelVersion: '0.3',
   year: 2017,
   /** The burn-probability threshold of the overlap scores. */
   threshold: 0.5,
@@ -138,6 +148,38 @@ export const KRESNA = {
   fittedCpuSeconds: 2172,
   fittedJaccard: 0.23,
   areaUncertaintyPercent: 20,
+  /** The year of the fuel map of the first test and of the fitted runs: after the fire. */
+  fuelYear: 2019,
+} as const;
+
+/**
+ * The second test on the same fire, of the live model, with rules fixed in advance (validation.md,
+ * Part 4, the primary run). The model failed it. The run with the 2019 fuels is not here on
+ * purpose: that map was made after the fire, so its score must not be read as accuracy.
+ */
+export const RETEST = {
+  /** A name, not a number. */
+  modelVersion: '0.4',
+  date: '2026-12-24',
+  hours: 48,
+  hits: 16,
+  detections: 96,
+  /** The least a pass needed: this share of the detections (the pages say "half"). */
+  passHitRate: 0.5,
+  jaccard: 0.056,
+  passJaccard: 0.3,
+  /** Assuming that the fire never left its first detections. */
+  noSpreadHits: 26,
+  noSpreadJaccard: 0.07,
+  /** The overpass with the most detections, 25 August 2017, 00:49 UTC. */
+  overpassHours: 14,
+  overpassReachKm: 0.95,
+  overpassHits: 4,
+  overpassDetections: 35,
+  /** Hourly wind values below CALIBRATION.windMin. */
+  windHoursBelow: 44,
+  windHours: 49,
+  fuelYear: 2016,
 } as const;
 
 /**

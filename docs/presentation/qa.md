@@ -3,8 +3,10 @@
 For the maintainer. Every answer uses only facts from the report or the files it cites; the source
 is in brackets. If a question goes beyond this list, "we have not measured that" is a correct answer.
 
-These answers describe model 0.3-provisional (`config/spread_model-0.3.yaml`), as the report does.
-Since 15 December 2026 the live model is 0.4-calibrated (`docs/model/calibration.md`).
+These answers describe model 0.3-provisional (`config/spread_model-0.3.yaml`), as the report does. The
+comparison of the two engines (speed and equality), the web app timings and the eleven planned Kresna
+runs were measured on 0.2-provisional, which gives the same results. Since 24 December 2026 the live
+model is 0.4-calibrated (`docs/model/calibration.md`).
 
 ## The three standard questions
 
@@ -24,7 +26,7 @@ Since 15 December 2026 the live model is 0.4-calibrated (`docs/model/calibration
    surface fire spread on a grid. (Report 2.)
 5. **What does "probability 0.70" mean?** The cell burned in 70 % of the 500 simulated fires, under
    this model and these assumptions. It is not the real-world chance of burning. (Report 2.)
-6. **Where do the parameters come from?** One file, `config/spread_model.yaml`, model version
+6. **Where do the parameters come from?** One file, `config/spread_model-0.3.yaml`, model version
    0.3-provisional. They were chosen to give a readable demonstration and are not fitted to real fires.
    (Report 2.)
 7. **How does wind work in the model?** The chance of igniting a neighbour is multiplied by
@@ -106,7 +108,7 @@ Since 15 December 2026 the live model is 0.4-calibrated (`docs/model/calibration
     test needs a surveyed ignition point and a wind record for 24 to 29 August 2017. (Report 6.)
 27. **Does the simulated fire move at a realistic speed?** Only roughly, and only for grass. Against
     the published Cheney et al. (1998) grassland model, the speed is plausible at moderate and strong
-    wind if one step lasted about 12 s (the scale the model now uses); the earlier 60 s was 4 to 6 times
+    wind if one step lasted about 12 s (the scale of model 0.3); the earlier 60 s was 4 to 6 times
     too slow. In calm air
     the simulated fire is fast, and its speed grows weakly with wind. Shrub and forest could not be
     checked, because no published rates could be verified. No parameter was changed. (Report 6.)

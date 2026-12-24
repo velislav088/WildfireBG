@@ -6,16 +6,26 @@ import i18n from '../i18n';
 import en from '../i18n/locales/en/method.json';
 import bg from '../i18n/locales/bg/method.json';
 import { CALIBRATION_REPORT } from '../map/moment';
-import { CALIBRATION, DEFINITIONS, EQUIVALENCE, KRESNA, MODEL, SPEED, TESTS } from './facts';
-import { Cite, useNumber } from './format';
+import {
+  CALIBRATION,
+  DEFINITIONS,
+  EQUIVALENCE,
+  KRESNA,
+  MEASURED_MODEL,
+  MODEL,
+  RETEST,
+  SPEED,
+  TESTS,
+} from './facts';
+import { Cite, useLongDate, useNumber } from './format';
 
 i18n.addResourceBundle('en', 'translation', en, true, true);
 i18n.addResourceBundle('bg', 'translation', bg, true, true);
 
 export default function Method(): JSX.Element {
-  const { t, i18n: instance } = useTranslation();
-  const language = instance.resolvedLanguage ?? 'en';
+  const { t } = useTranslation();
   const number = useNumber();
+  const longDate = useLongDate();
   // The year is a name, not a quantity: no thousands separator.
   const year = String(KRESNA.year);
   const ends = {
@@ -37,7 +47,13 @@ export default function Method(): JSX.Element {
         <h1 id="method-title" className="home-title">
           {t('method.title')}
         </h1>
-        <p className="home-lede">{t('method.lede')}</p>
+        <p className="home-lede">
+          {t('method.lede', {
+            model: MEASURED_MODEL,
+            laterModel: KRESNA.modelVersion,
+            current: RETEST.modelVersion,
+          })}
+        </p>
       </section>
 
       <section className="learn-summary" aria-labelledby="method-summary">
@@ -48,6 +64,8 @@ export default function Method(): JSX.Element {
               {t(`method.summary.${key}`, {
                 low: number(SPEED.speedupLow, 1),
                 high: number(SPEED.speedupHigh, 1),
+                model: MEASURED_MODEL,
+                current: RETEST.modelVersion,
               })}
             </li>
           ))}
@@ -225,8 +243,32 @@ export default function Method(): JSX.Element {
               jaccard: number(KRESNA.fittedJaccard, 2),
             })}
           </p>
+          <p data-testid="method-kresna-retest">
+            {t('method.kresna.retest', {
+              current: RETEST.modelVersion,
+              date: longDate(RETEST.date),
+              hours: number(RETEST.hours),
+              hits: number(RETEST.hits),
+              detections: number(RETEST.detections),
+              jaccard: number(RETEST.jaccard, 2),
+              passJaccard: number(RETEST.passJaccard, 2),
+              noSpreadHits: number(RETEST.noSpreadHits),
+              noSpreadJaccard: number(RETEST.noSpreadJaccard, 2),
+            })}
+          </p>
+          <p>
+            {t('method.kresna.retestInputs', {
+              below: number(RETEST.windHoursBelow),
+              total: number(RETEST.windHours),
+              windMin: number(CALIBRATION.windMin),
+              fuelYear: String(RETEST.fuelYear),
+            })}
+          </p>
           <p className="learn-caveat">
-            {t('method.kresna.verdict', { percent: number(KRESNA.areaUncertaintyPercent) })}
+            {t('method.kresna.verdict', {
+              percent: number(KRESNA.areaUncertaintyPercent),
+              fuelYear: String(KRESNA.fuelYear),
+            })}
           </p>
         </div>
         <Cite source="validation" />
@@ -271,12 +313,7 @@ export default function Method(): JSX.Element {
           <table className="learn-table">
             <caption>
               {t('method.tests.caption', {
-                date: new Intl.DateTimeFormat(language === 'en' ? 'en-GB' : language, {
-                  day: 'numeric',
-                  month: 'long',
-                  year: 'numeric',
-                  timeZone: 'UTC',
-                }).format(new Date(TESTS.date)),
+                date: longDate(TESTS.date),
               })}
             </caption>
             <thead>
@@ -319,7 +356,7 @@ export default function Method(): JSX.Element {
           <ul className="learn-list">
             {(
               [
-                'provisional',
+                'calibrated',
                 'notValidated',
                 'weather',
                 'time',
@@ -328,7 +365,7 @@ export default function Method(): JSX.Element {
                 'threshold',
               ] as const
             ).map((key) => (
-              <li key={key}>{t(`method.limits.${key}`)}</li>
+              <li key={key}>{t(`method.limits.${key}`, { year })}</li>
             ))}
           </ul>
           <Cite source="spreadModel" />

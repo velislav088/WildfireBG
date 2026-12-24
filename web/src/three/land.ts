@@ -21,8 +21,18 @@ export interface LandMeta {
   ignition: { row: number; col: number };
   wind: { speed_ms: number; toward_deg: number };
   /** `time_step_s` only if the bake states the demo run's step length (ADR-0029). */
-  demo: { seed: number; size: number; max_steps: number; time_step_s?: number };
-  scar: { area_ha: number; rings: Ring[] };
+  demo: {
+    seed: number;
+    size: number;
+    max_steps: number;
+    time_step_s?: number;
+    horizon_min?: number;
+    model_version?: string;
+  };
+  /** Steps are stored times `scale` (default 100); a longer run needs a smaller scale. */
+  arrival?: { scale?: number };
+  /** `area_ha` is null in a bake that shows no observed fire. */
+  scar: { area_ha: number | null; rings: Ring[] };
 }
 
 export interface Land {
@@ -53,10 +63,10 @@ export function decodeElevation(raw: Uint16Array, min: number, max: number): Flo
   return out;
 }
 
-/** Arrival as baked: 0 for never, otherwise steps * 100 + 1. */
-export function decodeArrival(raw: Uint16Array): Float32Array {
+/** Arrival as baked: 0 for never, otherwise steps * scale + 1 (the bake's `arrival.scale`). */
+export function decodeArrival(raw: Uint16Array, scale = 100): Float32Array {
   const out = new Float32Array(raw.length);
-  for (let i = 0; i < raw.length; i++) out[i] = raw[i] === 0 ? -1 : (raw[i]! - 1) / 100;
+  for (let i = 0; i < raw.length; i++) out[i] = raw[i] === 0 ? -1 : (raw[i]! - 1) / scale;
   return out;
 }
 
@@ -169,7 +179,7 @@ export function loadLand(name = 'kresna'): Promise<Land> {
         elevation,
         fuel: channel(fuel),
         probability: probabilityF,
-        arrival: decodeArrival(unpack16(arrival, n)),
+        arrival: decodeArrival(unpack16(arrival, n), meta.arrival?.scale ?? 100),
         shade: hillshade(elevation, meta.rows, meta.cols, meta.cell_size_m),
       };
     })();

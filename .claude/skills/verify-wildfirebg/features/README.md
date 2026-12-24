@@ -10,7 +10,7 @@ recipe. Launch, doctor, evidence and cleanup are in [`../SKILL.md`](../SKILL.md)
   `node .claude/skills/verify-wildfirebg/scripts/doctor.mjs` exits 0.
 - The web and API URLs come from `runs/local-demo/state.json`. Never use another
   checkout's instance or the hosted site.
-- The only landscape is `synthetic-01` (512 × 512 cells of 30 m, 12 s per step), unless
+- The only landscape is `synthetic-01` (512 × 512 cells of 30 m, 6 s per step under model 0.4), unless
   the Kresna tile was built into `data/landscapes/`.
 - The browser has internet access for OpenStreetMap tiles. Simulations work without it.
 
@@ -52,4 +52,5 @@ It then has exactly four H2 sections, in this order: `Sub-features`,
 - [Language](./language.md): switching English and Bulgarian without losing the result.
 - [Cluster page](./cluster.md): machines, totals and the waiting queue, refreshed live.
 - [Reading pages](./reading-pages.md): home, guide, how it works, method, Kresna, and
-  navigation between them.
+  navigation between them. **Home, how it works, method and Kresna are proven by
+  `scripts/drive-pages.mjs`.**

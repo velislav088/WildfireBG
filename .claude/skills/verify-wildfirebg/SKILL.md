@@ -63,6 +63,9 @@ Health: http://127.0.0.1:8010/v1/health
 Engine: 0.3.0
 ```
 
+That is the engine's version. The model's is separate: `config/spread_model.yaml` is 0.4-calibrated, and
+`run.json` shows it as `time_basis: calibrated-0.4`.
+
 Ready to drive means the doctor below passes. On failure the launcher prints the end of
 the failing log and removes its runtime data. Logs are in `runs/local-demo/logs/`.
 
@@ -98,7 +101,7 @@ The proven journey is one simulation from the map:
 
 ```sh
 node .claude/skills/verify-wildfirebg/scripts/drive-run.mjs                      # English
-node .claude/skills/verify-wildfirebg/scripts/drive-run.mjs --locale bg --speed 10 --toward 45 --hours 2
+node .claude/skills/verify-wildfirebg/scripts/drive-run.mjs --locale bg --speed 10 --toward 45 --hours 1
 ```
 
 It reads the URLs from `runs/local-demo/state.json`, opens `/map`, waits for the
@@ -106,6 +109,17 @@ landscape `synthetic-01`, sets wind and hours, clicks the map (it tries points a
 centre until the API accepts one), presses **Run simulation**, and waits for
 **Succeeded**, the overlay, the legend and the run id. Then it checks the side effects.
 Add `--headed` to watch it.
+
+Use at most `--hours 1` here. A step is 6 s on this landscape, so 2 hours are 1,200 steps, and the API
+answers 503 to a run over 1,000 steps unless a GPU worker is online; this stack has only a CPU one.
+
+The home page and the reading pages have their own script (about 30 s, because it plays the home
+replay to its end):
+
+```sh
+node .claude/skills/verify-wildfirebg/scripts/drive-pages.mjs              # English
+node .claude/skills/verify-wildfirebg/scripts/drive-pages.mjs --locale bg  # Bulgarian
+```
 
 For other journeys, write a script in the same style and keep these handles:
 
@@ -172,8 +186,9 @@ Evidence in `runs/verify-evidence/` stays.
 | --- | --- |
 | `scripts/doctor.mjs` | Read-only health of this checkout's instance. Exit 0 if every check passes. |
 | `scripts/drive-run.mjs` | One simulation from the map, in `en` or `bg`, with evidence. Exit 0 on proof. |
+| `scripts/drive-pages.mjs` | Home, how it works, method and Kresna at 360 px, in `en` or `bg`: the live model's demo, the 0.3 labels, no sideways scroll. Exit 0 on proof. |
 
-Both are run with `node <path>` from the repository root, as shown above.
+All are run with `node <path>` from the repository root, as shown above.
 
 ## Windows traps
 

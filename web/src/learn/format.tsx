@@ -15,6 +15,19 @@ export function useNumber(): (value: number, digits?: number) => string {
     }).format(value);
 }
 
+/** Writes an ISO date as "24 December 2026" in the current language. */
+export function useLongDate(): (iso: string) => string {
+  const { i18n } = useTranslation();
+  const language = i18n.resolvedLanguage ?? 'en';
+  return (iso) =>
+    new Intl.DateTimeFormat(language === 'en' ? 'en-GB' : language, {
+      day: 'numeric',
+      month: 'long',
+      year: 'numeric',
+      timeZone: 'UTC',
+    }).format(new Date(iso));
+}
+
 /** "Source: docs/model/benchmarks.md", linked to the file on GitHub; one or more files. */
 export function Cite({ source }: { source: Source | Source[] }): JSX.Element {
   const { t } = useTranslation();

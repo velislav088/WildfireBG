@@ -63,7 +63,7 @@ Consequences of this order:
   converts steps to time. With a `wind_series`, the step decides at which step each entry starts,
   so a different step can change the rasters. The calibrated
   schema 2 values are model `0.4-calibrated` (A1, `calibration.md`), the repository config since
-  15 December 2026.
+  24 December 2026.
 
 ## Ignition probability
 
@@ -77,6 +77,9 @@ s_ij   = atan( (elevation[j] − elevation[i]) / distance_ij )   (radians)
 distance_ij = cell_size_m for orthogonal neighbours, cell_size_m × √2 for diagonal
 f_moisture = fuel_moisture_fraction   (a dimensionless multiplier, not a moisture content)
 ```
+
+Example: under 0.4-calibrated, grass on flat ground in calm air has p = 0.016 per step, and
+about 0.13 with a 6 m/s wind blowing straight toward it (0.0158455, and 0.0158455 × exp(0.35 × 6)).
 
 Notes:
 
