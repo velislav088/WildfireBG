@@ -143,6 +143,7 @@ def test_the_committed_demo_is_this_run_and_passes_the_gate():
     home.require_area(area)
     assert {name: round(value) for name, value in area.items()} == meta["burned_ha"]
 
+    assert meta["arrival"]["scale"] == home.ARRIVAL_SCALE  # another scale replays at another speed
     arrival = pixels("arrival.png")
     arrived = arrival[..., 0] * 256 + arrival[..., 1]
     assert ((arrived > 0) == (burned > 0)).all()
