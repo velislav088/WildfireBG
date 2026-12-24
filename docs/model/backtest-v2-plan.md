@@ -37,6 +37,7 @@ where the satellites saw it over the next 48 hours, better than assuming that it
   files that were deleted, and only the scores of the made-up rasters were shown. A search of the session
   log and of the reviewer's logs found no reference score. The thresholds were written before the first of
   these tests and have not changed since. Later tests use made-up observations.
+  Knowing this, the maintainer decided on 24 December to go ahead with this fire.
 - The speed of a 28,800-step run was measured on synthetic terrain.
 
 ## Model, frozen
