@@ -4,7 +4,9 @@
 Exit code 77 means numpy or rasterio is missing (CTest SKIP_RETURN_CODE).
 """
 
+import hashlib
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -42,6 +44,19 @@ class TimeZero(unittest.TestCase):
     def test_a_missing_overpass_is_refused(self) -> None:
         with self.assertRaises(ValueError):
             dg.split_time_zero({0: ["a"], 53: ["b"]}, {53, 100})
+
+
+class PinnedRows(unittest.TestCase):
+    def test_only_the_pinned_file_is_read(self) -> None:
+        data = b"acq_date,acq_time\n2017-08-24,1051\n"
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "made_up.csv"
+            path.write_bytes(data)
+            pin = {path.name: hashlib.sha256(data).hexdigest()}
+            self.assertEqual(dg.pinned_rows(path.parent, pin), [{"acq_date": "2017-08-24", "acq_time": "1051"}])
+            path.write_bytes(data + b"2017-08-24,1051\n")
+            with self.assertRaises(ValueError):
+                dg.pinned_rows(path.parent, pin)
 
 
 class Areas(unittest.TestCase):

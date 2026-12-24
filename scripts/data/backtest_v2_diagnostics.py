@@ -11,6 +11,8 @@ added after the scores were known, and no run was changed because of them.
 import argparse
 import csv
 import datetime as dt
+import hashlib
+import io
 import json
 import math
 import re
@@ -25,7 +27,9 @@ REPO = Path(__file__).resolve().parents[2]
 TIME_ZERO = dt.datetime(2017, 8, 24, 10, 51)
 WINDOW_MIN = 2880
 IGNITION = (194, 337)
-DETECTION_FILES = ("VIIRS_SNPP_SP.csv", "MODIS_SP.csv")
+# The detections of the plan, section "Input files". Other files are refused.
+DETECTION_FILES = {"VIIRS_SNPP_SP.csv": "b99f904ac211cb2341b9620edd873cb46026769f8dc45f84a983145dc42b0e30",
+                   "MODIS_SP.csv": "193a67fa67d236199e95980f718c0de35002c5b4e5d3d12d5f752cb191614ac5"}
 FUEL_NAMES = {0: "non_burnable", 1: "grass", 2: "shrub", 3: "forest", 4: "cropland_low"}
 FOREST = 3
 
@@ -51,19 +55,28 @@ def read(path: Path) -> np.ndarray:
         return source.read(1)
 
 
-def detections(folder: Path, grid: rasterio.DatasetReader) -> dict[int, list[tuple[slice, slice]]]:
+def pinned_rows(folder: Path, files: dict[str, str]) -> list[dict[str, str]]:
+    """The rows of the detection files, after a check of their SHA-256."""
+    rows: list[dict[str, str]] = []
+    for name, sha256 in files.items():
+        data = (folder / name).read_bytes()
+        if hashlib.sha256(data).hexdigest() != sha256:
+            raise ValueError(f"{name} is not the file of the plan")
+        rows += csv.DictReader(io.StringIO(data.decode("utf-8")))
+    return rows
+
+
+def detections(rows: list[dict[str, str]], grid: rasterio.DatasetReader) -> dict[int, list[tuple[slice, slice]]]:
     """Footprints by minute after time zero, for detections with their centre in the tile."""
     found: dict[int, list[tuple[slice, slice]]] = {}
-    for name in DETECTION_FILES:
-        with (folder / name).open(encoding="utf-8", newline="") as rows:
-            for r in csv.DictReader(rows):
-                when = dt.datetime.strptime(r["acq_date"] + r["acq_time"].zfill(4), "%Y-%m-%d%H%M")
-                minute = round((when - TIME_ZERO).total_seconds() / 60)
-                x, y = transform("EPSG:4326", grid.crs, [float(r["longitude"])], [float(r["latitude"])])
-                col, row = ~grid.transform * (x[0], y[0])
-                if 0 <= minute <= WINDOW_MIN and 0 <= row < grid.height and 0 <= col < grid.width:
-                    size = (1000 * float(r["scan"]) / grid.transform.a, -1000 * float(r["track"]) / grid.transform.e)
-                    found.setdefault(minute, []).append(footprint(row, col, *size, (grid.height, grid.width)))
+    for r in rows:
+        when = dt.datetime.strptime(r["acq_date"] + r["acq_time"].zfill(4), "%Y-%m-%d%H%M")
+        minute = round((when - TIME_ZERO).total_seconds() / 60)
+        x, y = transform("EPSG:4326", grid.crs, [float(r["longitude"])], [float(r["latitude"])])
+        col, row = ~grid.transform * (x[0], y[0])
+        if 0 <= minute <= WINDOW_MIN and 0 <= row < grid.height and 0 <= col < grid.width:
+            size = (1000 * float(r["scan"]) / grid.transform.a, -1000 * float(r["track"]) / grid.transform.e)
+            found.setdefault(minute, []).append(footprint(row, col, *size, (grid.height, grid.width)))
     return found
 
 
@@ -86,7 +99,7 @@ def main() -> int:
     with rasterio.open(kresna / "observed_burned_2017.tif") as grid:
         scar = grid.read(1) > 0
         cell_km = grid.transform.a / 1000
-        seen = detections(REPO / "data/raw/firms/kresna-2017", grid)
+        seen = detections(pinned_rows(REPO / "data/raw/firms/kresna-2017", DETECTION_FILES), grid)
     primary = {int(re.search(r"_(\d+)min", p.name).group(1)): read(p) >= 0.5
                for p in args.runs.glob("primary/part*/burn_probability_*min.tif")}
     start, seen = split_time_zero(seen, set(primary))
