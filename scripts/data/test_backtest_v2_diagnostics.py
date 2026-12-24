@@ -1,10 +1,23 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Tests of the second calculation of the Kresna back-test v2: made-up grids only."""
+"""Tests of the second calculation of the Kresna back-test v2: made-up grids only.
 
+Exit code 77 means numpy or rasterio is missing (CTest SKIP_RETURN_CODE).
+"""
+
+import sys
 import unittest
+from pathlib import Path
+
+try:
+    import numpy as np
+    import rasterio  # noqa: F401
+except ImportError:
+    print("numpy or rasterio not installed; skipping")
+    sys.exit(77)
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import backtest_v2_diagnostics as dg
-import numpy as np
 
 
 class Footprint(unittest.TestCase):
@@ -16,6 +29,19 @@ class Footprint(unittest.TestCase):
 
     def test_the_edge_of_the_grid_cuts_it(self) -> None:
         self.assertEqual(dg.footprint(0.5, 9.5, 4.0, 4.0, (10, 10)), (slice(0, 3), slice(7, 10)))
+
+
+class TimeZero(unittest.TestCase):
+    def test_time_zero_is_kept_apart(self) -> None:
+        self.assertEqual(dg.split_time_zero({0: ["a"], 53: ["b", "c"]}, {53}), (["a"], {53: ["b", "c"]}))
+
+    def test_a_second_timestamp_of_the_time_zero_overpass_is_refused(self) -> None:
+        with self.assertRaises(ValueError):
+            dg.split_time_zero({0: ["a"], 1: ["late"], 53: ["b"]}, {53})
+
+    def test_a_missing_overpass_is_refused(self) -> None:
+        with self.assertRaises(ValueError):
+            dg.split_time_zero({0: ["a"], 53: ["b"]}, {53, 100})
 
 
 class Areas(unittest.TestCase):

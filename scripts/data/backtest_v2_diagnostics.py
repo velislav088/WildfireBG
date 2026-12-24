@@ -25,6 +25,7 @@ REPO = Path(__file__).resolve().parents[2]
 TIME_ZERO = dt.datetime(2017, 8, 24, 10, 51)
 WINDOW_MIN = 2880
 IGNITION = (194, 337)
+DETECTION_FILES = ("VIIRS_SNPP_SP.csv", "MODIS_SP.csv")
 FUEL_NAMES = {0: "non_burnable", 1: "grass", 2: "shrub", 3: "forest", 4: "cropland_low"}
 FOREST = 3
 
@@ -53,8 +54,8 @@ def read(path: Path) -> np.ndarray:
 def detections(folder: Path, grid: rasterio.DatasetReader) -> dict[int, list[tuple[slice, slice]]]:
     """Footprints by minute after time zero, for detections with their centre in the tile."""
     found: dict[int, list[tuple[slice, slice]]] = {}
-    for path in sorted(folder.glob("*.csv")):
-        with path.open(encoding="utf-8", newline="") as rows:
+    for name in DETECTION_FILES:
+        with (folder / name).open(encoding="utf-8", newline="") as rows:
             for r in csv.DictReader(rows):
                 when = dt.datetime.strptime(r["acq_date"] + r["acq_time"].zfill(4), "%Y-%m-%d%H%M")
                 minute = round((when - TIME_ZERO).total_seconds() / 60)
@@ -66,6 +67,17 @@ def detections(folder: Path, grid: rasterio.DatasetReader) -> dict[int, list[tup
     return found
 
 
+def split_time_zero(seen: dict[int, list], raster_minutes: set[int]) -> tuple[list, dict[int, list]]:
+    """The time-zero detections and the later ones. Every later minute must be an overpass that the runs wrote.
+
+    This script groups by minute, not by overpass. That is only right while each overpass has one timestamp in the
+    tile, so any other input is refused, such as a second timestamp of the time-zero overpass.
+    """
+    if set(seen) != {0} | raster_minutes:
+        raise ValueError(f"detections at minutes {sorted(seen)}, rasters at {sorted(raster_minutes)}: not one timestamp per overpass")
+    return seen[0], {m: cells for m, cells in seen.items() if m != 0}
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--runs", type=Path, required=True, help="a complete CUDA set")
@@ -75,11 +87,12 @@ def main() -> int:
         scar = grid.read(1) > 0
         cell_km = grid.transform.a / 1000
         seen = detections(REPO / "data/raw/firms/kresna-2017", grid)
-    first = np.zeros(scar.shape, bool)
-    for cells in seen.pop(0):
-        first[cells] = True
     primary = {int(re.search(r"_(\d+)min", p.name).group(1)): read(p) >= 0.5
                for p in args.runs.glob("primary/part*/burn_probability_*min.tif")}
+    start, seen = split_time_zero(seen, set(primary))
+    first = np.zeros(scar.shape, bool)
+    for cells in start:
+        first[cells] = True
     final = {run: read(args.runs / run / "part2/burn_probability.tif") >= 0.5 for run in ("primary", "calm", "fuels-2019")}
     fuels = {"2016": read(REPO / "data/cache/backtest-v2/kresna-prefire-2016/fuel.tif"), "2019": read(kresna / "fuel.tif")}
     rows, cols = np.indices(scar.shape)
@@ -90,6 +103,7 @@ def main() -> int:
                 "km_north": round(float(IGNITION[0] - rows[area].mean()) * cell_km, 2),
                 "farthest_km": round(float(km[area].max()), 2)}
 
+    changed = fuels["2016"] != fuels["2019"]
     lost_forest = (fuels["2016"] == FOREST) & (fuels["2019"] != FOREST)
     out = {
         "detections": sum(map(len, seen.values())),
@@ -98,11 +112,14 @@ def main() -> int:
         "jaccard": {name: round(jaccard(area, scar), 4) for name, area in {**final, "no_spread": first}.items()},
         "area_from_ignition": {name: offset(area) for name, area in {**final, "scar": scar}.items()},
         "passes": {m: {"detections": len(cells),
-                       "nearest_edge_km_median": round(float(np.median([km[c].min() for c in cells])), 2),
-                       "nearest_edge_km_max": round(float(max(km[c].min() for c in cells)), 2),
+                       "nearest_cell_km_median": round(float(np.median([km[c].min() for c in cells])), 2),
+                       "nearest_cell_km_max": round(float(max(km[c].min() for c in cells)), 2),
                        "model_reach_km": round(float(km[primary[m]].max()), 2) if primary[m].any() else None}
                    for m, cells in sorted(seen.items())},
         "fuel_percent": {year: {"inside_scar": shares(fuel, scar), "outside": shares(fuel, ~scar)} for year, fuel in fuels.items()},
+        "fuel_class_changed_percent": {"inside_scar": round(100 * float(changed[scar].mean()), 2),
+                                       "outside": round(100 * float(changed[~scar].mean()), 2)},
+        "cells_that_differ_between_primary_and_calm": int((final["primary"] != final["calm"]).sum()),
         "fuels_2019_run_percent": {
             "inside_scar": round(100 * float(scar[final["fuels-2019"]].mean()), 1),
             "forest_in_2016_but_not_in_2019": round(100 * float(lost_forest[final["fuels-2019"]].mean()), 1)},
