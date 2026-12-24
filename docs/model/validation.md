@@ -7,6 +7,9 @@
 Linear WIL-45. This page has two parts. **Part 1, the plan,** was committed before any comparison
 run, so the settings cannot be tuned to the result. **Part 2, the results,** is added afterwards.
 
+**Back-test v2** repeats the test with satellite detections, recorded wind and model 0.4. Its protocol is
+frozen in [`backtest-v2-plan.md`](backtest-v2-plan.md) before any run; its results will be added here.
+
 ## Part 1: plan (committed before the runs)
 
 ### Question

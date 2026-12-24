@@ -124,3 +124,60 @@ CTest as `calibration_fit`.
 ## Fitted reconstruction of Kresna 2017 (T-072)
 
 `fit_kresna.py` searches the ignition cell, wind and steps for the best overlap with the observed scar (fitting, not validation; `docs/model/validation.md`, Part 3). `export_kresna_scar.py` writes the simplified scar GeoJSON for the web app. Both need numpy and rasterio for the fit, and only the standard library for the export.
+
+## Kresna back-test v2 inputs (A2, ADR-0029 items 18 to 20)
+
+The inputs of the second Kresna back-test. The protocol is in `docs/model/backtest-v2-plan.md`;
+only `backtest_v2.py run` starts the engine. Downloads go to `data/raw/` and derived files to
+`data/cache/` (both ignored by git). Only the manifest
+`data/landscapes/kresna/backtest-v2-inputs.json` is committed: source, URL, retrieval date,
+licence and SHA-256 of every input, time zero, the ignition detections and footprints, and the wind
+series.
+
+The dates below are part of the frozen files: `--retrieved` is written into them, so another date gives
+other hashes and `backtest_v2.py` refuses the result, even when the data are the same.
+
+```
+# 1. FIRMS archive detections (VIIRS S-NPP and MODIS), 23 August to 1 September 2017.
+#    Needs a FIRMS MAP_KEY in FIRMS_MAP_KEY; the key is never printed or saved.
+python scripts/data/fetch_firms.py --out data/raw/firms/kresna-2017 --retrieved 2026-12-11
+# 2. Overpasses with or without a detection (NASA CMR granule metadata, no key).
+python scripts/data/fetch_overpasses.py --out data/cache/backtest-v2/overpasses.json --retrieved 2026-12-11
+# 3. The Kresna landscape (2019 fuels), then the same tile from the 2016 epoch.
+python scripts/data/make_bulgaria_landscape.py --tile kresna --out data/landscapes/kresna
+#    2016 fuels: the same tile from the 2016 land-cover epoch (pinned in data/manifest.json).
+python scripts/data/make_bulgaria_landscape.py --tile kresna --land-cover-epoch 2016 \
+    --out data/cache/backtest-v2/kresna-prefire-2016
+# 4. Time zero, ignition, the ERA5 wind (Open-Meteo, no key) and the manifest. Needs the Kresna
+#    landscape (2019 fuels) in data/landscapes/kresna for the fuel comparison.
+python scripts/data/backtest_v2_inputs.py --retrieved 2026-12-11
+# 5. The observed scar on the grid (scoring data).
+python scripts/data/make_kresna_perimeter.py --out data/raw/kresna_2017_dnbr.geojson
+python scripts/data/rasterize_perimeter.py --perimeter data/raw/kresna_2017_dnbr.geojson \
+    --landscape data/landscapes/kresna --out data/landscapes/kresna/observed_burned_2017.tif
+# Optional: the fuel comparison alone.
+python scripts/data/compare_fuel_epochs.py --before data/cache/backtest-v2/kresna-prefire-2016 \
+    --after data/landscapes/kresna --scar docs/data/kresna-2017-observed-scar.geojson \
+    --out data/cache/backtest-v2/fuel-epochs.json
+```
+
+- `fetch_firms.py`: the FIRMS area API, sources `VIIRS_SNPP_SP` and `MODIS_SP`, in chunks of five
+  days (the API's limit). Keeps every column. Errors are redacted; saved URLs hold `[MAP_KEY]`.
+- `fetch_overpasses.py`: granules of VNP14IMG, MOD14 and MYD14 over the box, with their footprint
+  polygons. Gives the gap to the previous overpass that covered a place (item 20).
+- `fetch_era5_wind.py`: ERA5 (`models=era5`) hourly 10 m wind in m/s and UTC for the ERA5 cell of
+  the ignition point, turned into an engine `wind_series` by item 19. It can also be run alone
+  (`--lat --lon --t0`).
+- `compare_fuel_epochs.py`: fuel class counts of two layers, overall and inside the observed scar.
+- `backtest_v2_inputs.py`: footprints (`scan` × `track` km rectangles), the detections of this fire
+  (centre inside the Kresna landscape; the scar is not used), time zero, the ignition cell and the
+  manifest. Re-running it gives the same manifest byte for byte.
+
+- `backtest_v2.py`: the protocol as code. `build` compiles the engine, `run` starts the pre-registered
+  runs, `score` checks them and writes scores and grades, `confirm` compares them with the repeat and
+  writes the verdict. All refuse to work unless the protocol files are identical to the commit that
+  added the plan to `origin/main`.
+
+Tests (no network, no engine): `test_fetch_firms.py`, `test_fetch_overpasses.py`,
+`test_fetch_era5_wind.py`, `test_compare_fuel_epochs.py`, `test_backtest_v2_inputs.py`,
+`test_backtest_v2.py`, also in CTest as `backtest_v2_*`.

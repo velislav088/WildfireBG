@@ -77,6 +77,12 @@ if(Python3_Interpreter_FOUND)
     add_test(NAME kresna_perimeter_dnbr
         COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/../scripts/data/test_make_kresna_perimeter.py)
     set_tests_properties(kresna_perimeter_dnbr PROPERTIES SKIP_RETURN_CODE 77)
+    # Kresna back-test v2 inputs (A2, ADR-0029): no network, no engine.
+    foreach(_backtest_test fetch_firms fetch_overpasses fetch_era5_wind compare_fuel_epochs backtest_v2_inputs backtest_v2)
+        add_test(NAME backtest_v2_${_backtest_test}
+            COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/../scripts/data/test_${_backtest_test}.py)
+        set_tests_properties(backtest_v2_${_backtest_test} PROPERTIES SKIP_RETURN_CODE 77)
+    endforeach()
 endif()
 
 # CUDA engine tests (T-005), label `gpu`. Built only with WILDFIRE_ENABLE_CUDA=ON. Each test

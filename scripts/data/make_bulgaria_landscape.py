@@ -14,7 +14,8 @@ Sources (docs/data/sources.md):
   D2  Copernicus Global Land Service Land Cover 100 m, collection 3, epoch 2019 (v3.0.1), discrete
       classification map, Zenodo record 3939050 (CC BY 4.0). The global file is 1.7 GB, so only a
       window around the tile is read over HTTP range requests (GDAL /vsicurl/). The window is cached
-      as a .npy array.
+      as a .npy array. --land-cover-epoch 2016 reads the 2016 epoch of the same product instead
+      (Zenodo record 3518026), the pre-fire land cover of the Kresna back-test v2 (ADR-0029, item 19).
 
 Caching and pinning. Source files are cached under data/cache/ (ignored by git). Their SHA-256 values
 are pinned in data/manifest.json. On every run each cached or downloaded source is checked against
@@ -86,6 +87,45 @@ LC_URL = (
 )
 LC_FULL_FILE_MD5 = "6898fbe3fb46a1110cd65e3a81ed7624"  # published by Zenodo for the global file
 LC_WINDOW_MARGIN_DEG = 0.02  # extra land cover read around the tile, about 2 km
+
+
+@dataclass(frozen=True)
+class LandCoverEpoch:
+    """One epoch of the Copernicus Global Land Service Land Cover 100 m, collection 3."""
+
+    name: str
+    version: str
+    url: str
+    doi: str
+    full_file_md5: str  # published by Zenodo for the global file
+    licence: str = "CC BY 4.0"
+
+
+# The 2019 epoch builds the landscapes. The 2016 epoch is the pre-fire land cover of the Kresna
+# back-test v2 (ADR-0029, item 19): same product, class table, grid and licence.
+LAND_COVER_EPOCHS: dict[int, LandCoverEpoch] = {
+    2019: LandCoverEpoch(
+        name="Copernicus Global Land Service Land Cover 100 m, collection 3, epoch 2019, discrete classification",
+        version="v3.0.1 (2019-nrt)",
+        url=LC_URL,
+        doi="10.5281/zenodo.3939050",
+        full_file_md5=LC_FULL_FILE_MD5,
+    ),
+    2016: LandCoverEpoch(
+        name="Copernicus Global Land Service Land Cover 100 m, collection 3, epoch 2016, discrete classification",
+        version="v3.0.1 (2016-conso)",
+        url="https://zenodo.org/records/3518026/files/"
+        "PROBAV_LC100_global_v3.0.1_2016-conso_Discrete-Classification-map_EPSG-4326.tif",
+        doi="10.5281/zenodo.3518026",
+        full_file_md5="4cbbcec4b6d23af2d7358a47115a06d6",
+    ),
+}
+DEFAULT_LAND_COVER_EPOCH = 2019
+
+
+def land_cover_cache_key(tile_id: str, epoch: int) -> str:
+    """Cache path (under data/cache/) and pin key of a tile's land-cover window."""
+    return f"cgls-lc100-{epoch}/{tile_id}-window.npy"
 
 
 class PipelineError(Exception):
@@ -268,17 +308,19 @@ def fetch_dem_tile(tile_id: str, pins: dict, pin: bool, retrieved: str) -> tuple
     return path, entry
 
 
-def fetch_land_cover_window(tile: Tile, bounds: Bounds, pins: dict, pin: bool, retrieved: str) -> tuple[np.ndarray, list[float], dict]:
+def fetch_land_cover_window(tile: Tile, bounds: Bounds, pins: dict, pin: bool, retrieved: str,
+                            epoch: int = DEFAULT_LAND_COVER_EPOCH) -> tuple[np.ndarray, list[float], dict]:
     """Land cover around the tile, as (array, geotransform, pin entry)."""
-    key = f"cgls-lc100-2019/{tile.tile_id}-window.npy"
+    lc = LAND_COVER_EPOCHS[epoch]
+    key = land_cover_cache_key(tile.tile_id, epoch)
     path = CACHE_DIR / key
     if not path.exists():
         import rasterio
         from rasterio.windows import Window as RWindow
 
         lon_min, lat_min, lon_max, lat_max = bounds.lonlat
-        print(f"reading a window of {LC_URL}", file=sys.stderr)
-        with rasterio.open("/vsicurl/" + LC_URL) as src:
+        print(f"reading a window of {lc.url}", file=sys.stderr)
+        with rasterio.open("/vsicurl/" + lc.url) as src:
             res_x, _, origin_lon, _, res_y, origin_lat = tuple(src.transform)[:6]
             col0 = math.floor((lon_min - LC_WINDOW_MARGIN_DEG - origin_lon) / res_x)
             col1 = math.ceil((lon_max + LC_WINDOW_MARGIN_DEG - origin_lon) / res_x)
@@ -292,12 +334,12 @@ def fetch_land_cover_window(tile: Tile, bounds: Bounds, pins: dict, pin: bool, r
     if pin and key not in pins["sources"]:
         pins["sources"][key] = {
             "dataset": "D2",
-            "name": "Copernicus Global Land Service Land Cover 100 m, collection 3, epoch 2019, discrete classification",
-            "version": "v3.0.1 (2019-nrt)",
-            "url": LC_URL,
-            "doi": "10.5281/zenodo.3939050",
-            "licence": "CC BY 4.0",
-            "full_file_md5": LC_FULL_FILE_MD5,
+            "name": lc.name,
+            "version": lc.version,
+            "url": lc.url,
+            "doi": lc.doi,
+            "licence": lc.licence,
+            "full_file_md5": lc.full_file_md5,
             "note": "Window extract read by HTTP range requests; the SHA-256 covers the extracted .npy only.",
             "retrieved": retrieved,
             "geotransform": json.loads(path.with_suffix(".json").read_text(encoding="utf-8"))["geotransform"],
@@ -308,7 +350,7 @@ def fetch_land_cover_window(tile: Tile, bounds: Bounds, pins: dict, pin: bool, r
     return np.load(path, allow_pickle=False), entry["geotransform"], entry
 
 
-def build(tile: Tile, out: Path, pin: bool, retrieved: str) -> dict:
+def build(tile: Tile, out: Path, pin: bool, retrieved: str, epoch: int = DEFAULT_LAND_COVER_EPOCH) -> dict:
     import rasterio
     from affine import Affine
     from rasterio.warp import Resampling, reproject
@@ -319,7 +361,7 @@ def build(tile: Tile, out: Path, pin: bool, retrieved: str) -> dict:
     if len(tiles) != 1:
         raise PipelineError(f"the tile spans DEM tiles {tiles}; only single-tile windows are supported")
     dem_path, dem_entry = fetch_dem_tile(tiles[0], pins, pin, retrieved)
-    land_cover, lc_geotransform, lc_entry = fetch_land_cover_window(tile, bounds, pins, pin, retrieved)
+    land_cover, lc_geotransform, lc_entry = fetch_land_cover_window(tile, bounds, pins, pin, retrieved, epoch)
     if pin:
         save_pins(pins)
 
@@ -371,6 +413,9 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--tile", choices=sorted(TILES), required=True)
     parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--land-cover-epoch", type=int, choices=sorted(LAND_COVER_EPOCHS),
+                        default=DEFAULT_LAND_COVER_EPOCH,
+                        help="land-cover epoch (default 2019; 2016 is the pre-fire layer of the Kresna back-test v2)")
     parser.add_argument("--pin", action="store_true",
                         help="record SHA-256 pins for sources that have none (only after checking them)")
     parser.add_argument("--retrieved", default=None,
@@ -379,7 +424,7 @@ def main() -> int:
     if args.pin and not args.retrieved:
         parser.error("--pin needs --retrieved YYYY-MM-DD")
     try:
-        result = build(TILES[args.tile], args.out, args.pin, args.retrieved or "")
+        result = build(TILES[args.tile], args.out, args.pin, args.retrieved or "", args.land_cover_epoch)
     except PipelineError as e:
         print(f"error: {e}", file=sys.stderr)
         return 1
