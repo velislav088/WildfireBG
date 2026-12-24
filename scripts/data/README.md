@@ -177,7 +177,9 @@ python scripts/data/compare_fuel_epochs.py --before data/cache/backtest-v2/kresn
   runs, `score` checks them and writes scores and grades, `confirm` compares them with the repeat and
   writes the verdict. All refuse to work unless the protocol files are identical to the commit that
   added the plan to `origin/main`.
+- `backtest_v2_diagnostics.py`: the main scores again without the scorer, and the distances and fuel shares
+  that explain the misses (`validation.md`, Part 4). It reads a finished set and starts nothing.
 
 Tests (no network, no engine): `test_fetch_firms.py`, `test_fetch_overpasses.py`,
 `test_fetch_era5_wind.py`, `test_compare_fuel_epochs.py`, `test_backtest_v2_inputs.py`,
-`test_backtest_v2.py`, also in CTest as `backtest_v2_*`.
+`test_backtest_v2.py`, `test_backtest_v2_diagnostics.py`, also in CTest as `backtest_v2_*`.
