@@ -1,14 +1,15 @@
 # Kresna Gorge 2017: comparison with the observed burned area (T-011b)
 
-> **Model 0.3-provisional.** This page records model 0.3-provisional, now kept in
-> `config/spread_model-0.3.yaml`; rerun it with that file. The live model is 0.4-calibrated
-> (`config/spread_model.yaml`, [`calibration.md`](calibration.md)).
+> **Parts 1 to 3 are about older models.** They record model 0.3-provisional and earlier, now kept in
+> `config/spread_model-0.3.yaml`; rerun them with that file. **Part 4 tests the live model, 0.4-calibrated**
+> (`config/spread_model.yaml`, [`calibration.md`](calibration.md)). **It failed.**
 
-Linear WIL-45. This page has two parts. **Part 1, the plan,** was committed before any comparison
+Linear WIL-45 (Parts 1 to 3) and WIL-174 (Part 4). **Part 1, the plan,** was committed before any comparison
 run, so the settings cannot be tuned to the result. **Part 2, the results,** is added afterwards.
 
 **Back-test v2** repeats the test with satellite detections, recorded wind and model 0.4. Its protocol is
-frozen in [`backtest-v2-plan.md`](backtest-v2-plan.md) before any run; its results will be added here.
+frozen in [`backtest-v2-plan.md`](backtest-v2-plan.md) before any run. **The model failed it:** see
+[Part 4](#part-4-back-test-v2-24-december-2026).
 
 ## Part 1: plan (committed before the runs)
 
@@ -242,3 +243,185 @@ python scripts/data/export_kresna_scar.py --perimeter data/raw/kresna_2017_dnbr.
 The observed scar is exported (22 kB, simplified to 30 m) to
 [`docs/data/kresna-2017-observed-scar.geojson`](../data/kresna-2017-observed-scar.geojson) with its
 attribution, for the web app (T-073).
+
+## Part 4: back-test v2 (24 December 2026)
+
+The protocol, [`backtest-v2-plan.md`](backtest-v2-plan.md), was merged to `main` in
+`adb8a389bd69e029ddb29fcfe85a6d56c4f36fe2` before any run and has not changed since. The first engine
+call started at 03:56 UTC, seven minutes after that merge. Model `0.4-calibrated`, engine 0.3.0.
+
+The engine flags every run `outside_calibrated_domain`. The model was calibrated for wind of 2 to 12 m/s. In the
+ERA5 series 44 of the 49 hourly values are below 2 m/s, and the run without wind has a fixed 0 m/s.
+
+### Result in one sentence
+
+**Model 0.4 failed the test, on timing and on shape.** Over 48 hours its predicted area (p ≥ 0.5) reached
+16 of the 96 later satellite detections: a hit rate of **0.167**, where the pass mark is 0.50. Its overlap
+with the final scar is a Jaccard index of **0.056**, where the pass mark is 0.30. The assumption that the fire
+never left its first detections scores better on both: 26 detections and 0.070.
+
+Both scores are also below the absolute fail limits of the plan (0.25 and 0.15), so the verdict does not
+depend on the two references. That matters because the scores of "no spread" had been computed, unseen,
+before the merge (see the plan). Seeds 43 and 44 give the same grades.
+
+### Beside v1
+
+| | v1, primary | v1, best of eleven | Fit after seeing the scar (Part 3, not a test) | **v2, primary** |
+|---|---|---|---|---|
+| Date | 10 November | 10 November | 17 November | 24 December |
+| Model | 0.2-provisional | 0.2-provisional | 0.3-provisional | **0.4-calibrated** |
+| Ignition | guess near Mechkul | same guess | searched for | first VIIRS detections |
+| Wind | guess, 6 m/s toward 225° | 6 m/s toward 90° | searched for, 11.7 m/s toward 33° | ERA5, hourly, 0.2 to 2.1 m/s |
+| Fuel map | 2019, after the fire | 2019, after the fire | 2019, after the fire | 2016, made partly from images after the fire |
+| Length | 400 steps, no calibrated duration | 400 steps, no calibrated duration | 478 steps, no calibrated duration | 48 hours, 28,800 steps |
+| Members, seed | 500, 42 | 500, 42 | 500, 62580374 | 500, 42 |
+| Area at p ≥ 0.5, ha (observed 2,174.8) | 3,058.5 | 2,867.7 | 4,054 | **252.6** |
+| Jaccard index at p ≥ 0.5 | 0.000 | 0.110 | 0.23 | **0.056** |
+| Hit rate on later detections | not measured | not measured | not measured | **0.167** (16 of 96) |
+
+The step from 0.000 to 0.056 does not measure a better model: the ignition, wind, fuels and length
+changed too.
+
+### All runs
+
+500 members each. Fifteen runs, all reported, and one row computed from the ten ignition runs. The primary
+run decides the verdict; the two other seeds could only have made it inconclusive. "No spread" is the same
+for every row: **26 of 96 detections (0.271), Jaccard 0.070, 182.2 ha.** Except for fuels-2019, all rows use
+the 2016 fuels, made partly from images after the fire.
+
+| Run | Seed | Hits of 96 | Hit rate | Circle: hits | J at 0.3 | J at 0.5 | J at 0.7 | Circle: J at 0.5 | Area p ≥ 0.5, ha | Timing | Shape |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| **primary** | 42 | 16 | **0.167** | 15 | 0.064 | **0.056** | 0.049 | 0.090 | 252.6 | fail | fail |
+| seed-43 | 43 | 16 | 0.167 | 15 | 0.065 | 0.057 | 0.049 | 0.091 | 257.8 | fail | fail |
+| seed-44 | 44 | 16 | 0.167 | 15 | 0.064 | 0.057 | 0.049 | 0.090 | 252.2 | fail | fail |
+| ignition-01 | 101 | 7 | 0.073 | 9 | 0.006 | 0.004 | 0.004 | 0.004 | 9.6 | fail | fail |
+| ignition-02 | 102 | 10 | 0.104 | 12 | 0.065 | 0.052 | 0.042 | 0.066 | 162.2 | fail | fail |
+| ignition-03 | 103 | 7 | 0.073 | 7 | 0.075 | 0.065 | 0.049 | 0.083 | 185.8 | fail | fail |
+| ignition-04 | 104 | 10 | 0.104 | 8 | 0.060 | 0.052 | 0.037 | 0.063 | 163.4 | fail | fail |
+| ignition-05 | 105 | 9 | 0.094 | 9 | 0.056 | 0.046 | 0.005 | 0.058 | 142.0 | fail | fail |
+| ignition-06 | 106 | 16 | 0.167 | 13 | 0.063 | 0.056 | 0.049 | 0.082 | 256.6 | fail | fail |
+| ignition-07 | 107 | 10 | 0.104 | 12 | 0.075 | 0.069 | 0.060 | 0.083 | 309.2 | fail | fail |
+| ignition-08 | 108 | 13 | 0.135 | 11 | 0.061 | 0.055 | 0.052 | 0.056 | 261.7 | fail | fail |
+| ignition-09 | 109 | 12 | 0.125 | 11 | 0.058 | 0.052 | 0.047 | 0.051 | 263.6 | fail | fail |
+| ignition-10 | 110 | 13 | 0.135 | 10 | 0.060 | 0.054 | 0.051 | 0.047 | 268.4 | fail | fail |
+| fuels-2019 (**fuels after the fire**) | 42 | 33 | 0.344 | 27 | 0.493 | 0.496 | 0.005 | 0.211 | 1,214.2 | inconclusive | pass |
+| calm | 42 | 15 | 0.156 | 16 | 0.056 | 0.050 | 0.043 | 0.096 | 276.9 | fail | fail |
+| all-ten-starts | 101–110 | 25 | 0.260 | 28 | 0.108 | 0.103 | 0.098 | 0.143 | 537.3 | – | – |
+
+![Figure: the primary run and the run with the 2019 fuels against the observed burned area](figures/kresna-comparison-v2.png)
+
+*Figure. Left: the primary run, which decides the verdict, with the 2016 fuels, made partly from images after
+the fire. Right: the same run with the 2019 fuels, made after the fire. Blue is the area where the burn
+probability is at least 0.5, red the observed 2017 burned area, the star the ignition cell. Drawn by
+`scripts/data/plot_comparison.py`.*
+
+### Sensitivity to the 2019 fuel map
+
+The run with the 2019 fuels has the grade "inconclusive" for timing (33 of 96) and "pass" for shape
+(Jaccard index 0.496). Both grades are what the plan's rules give for this run. They show how much the result
+depends on the fuel map, and they must not be quoted as accuracy, because that map was made after the fire:
+
+| Share of the cells | Inside the scar, 2016 map | Inside the scar, 2019 map | Outside, 2016 map | Outside, 2019 map |
+|---|---|---|---|---|
+| Forest | 78.2 % | 30.0 % | 80.2 % | 80.0 % |
+| Grass | 8.7 % | 33.5 % | 6.0 % | 6.2 % |
+| Cropland or low vegetation | 1.5 % | 27.7 % | 3.1 % | 3.2 % |
+
+Between the two maps the fuel class changed in 52.1 % of the cells inside the scar and in 0.26 % outside. Most
+of that is forest that became grass or low vegetation, where the model spreads faster. Of this run's area
+at p ≥ 0.5, 64 % was forest in 2016 and is not forest in 2019. The scar itself was not an input, but the map
+very likely carries traces of the fire's outcome. At p ≥ 0.7 the overlap of this run is 0.005. The plan had
+labelled it "fuels after the fire" in advance and gave it no part in the verdict.
+
+**This also touches v1.** The runs of Parts 2 and 3 used the same 2019 fuel map, and those parts do not say
+so. Their numbers stay as they are.
+
+### Hits at each overpass, primary run
+
+| UTC | Minutes after time zero | Satellite | Detections | Model | No spread | Circle |
+|---|---|---|---|---|---|---|
+| 24 Aug 11:44 | 53 | Aqua | 6 | 2 | 5 | 2 |
+| 24 Aug 12:31 | 100 | S-NPP | 17 | 6 | 11 | 4 |
+| 24 Aug 19:32 | 521 | Terra | 1 | 0 | 0 | 0 |
+| 24 Aug 21:10 | 619 | Terra | 2 | 2 | 2 | 2 |
+| 25 Aug 00:49 | 838 | S-NPP | 35 | 4 | 5 | 4 |
+| 25 Aug 09:09 | 1,338 | Terra | 2 | 0 | 0 | 0 |
+| 25 Aug 10:32 | 1,421 | S-NPP | 8 | 0 | 0 | 0 |
+| 25 Aug 10:49 | 1,438 | Aqua | 1 | 0 | 0 | 0 |
+| 25 Aug 12:12 | 1,521 | S-NPP | 5 | 0 | 0 | 0 |
+| 25 Aug 20:15 | 2,004 | Terra | 1 | 0 | 0 | 1 |
+| 26 Aug 00:26 | 2,255 | Aqua | 1 | 1 | 1 | 1 |
+| 26 Aug 00:30 | 2,259 | S-NPP | 17 | 1 | 2 | 1 |
+
+In the first three hours the model covers 8 of 23 detections, "no spread" 16 and the circle 6.
+At 48 hours, 56.1 ha of the model's 252.6 ha lie outside every footprint of this fire.
+
+### Checks
+
+- **CPU against GPU:** the primary run is the same in every cell of the 13 rasters. The largest difference is
+  0 of 500 members; the plan allows 5.
+- **Repeat:** all 15 runs, the CPU check and the scoring were done again from a fresh clone, with a second
+  build of the engine. Every count is identical, and so is every raster, byte for byte.
+- **Void sets:** none. No engine call failed.
+- **Second calculation:** the hits of the model and of "no spread", and the Jaccard index of the primary,
+  fuels-2019, calm and "no spread" areas, were computed again without the scorer
+  (`scripts/data/backtest_v2_diagnostics.py`). They agree.
+
+### Where the misses come from (post-hoc, not used to change any run)
+
+Looked at after the scores, only to explain them. The numbers are from
+`scripts/data/backtest_v2_diagnostics.py`.
+
+- **At the overpasses, the predicted area stayed too close to the start.** At 00:49 UTC, 14 hours after
+  time zero, the satellite saw 35 detections. The nearest cells of their footprints are 2.2 km from the model's
+  ignition cell in the median, and 6.0 km at most. The area with p ≥ 0.5 reached 0.95 km from that cell and
+  touched 4 of the 35 footprints. This does not measure the speed of the real fire: its true start is not
+  known, and VIIRS had already recorded ten detections at time zero.
+- **Compared with the final scar, the area is small and in another place.** After 48 hours it reaches 1.8 km
+  from the ignition cell, and its centre is 0.45 km north of it. The centre of the final scar is 3.0 km south
+  and 1.6 km east of that cell, and the scar extends to 9.1 km. The scar is from the end of a fire of five to
+  six days, so the burned area at 48 hours is not known.
+- **The wind series changes the two scores little.** Without wind the model reaches 15 detections instead of
+  16, and the Jaccard index is 0.050 instead of 0.056. The final areas (p ≥ 0.5) still differ in 588 cells.
+- **About 80 % of the 2016 map is forest,** the class in which model 0.4 spreads slowest.
+- **Combining ten starts helps, but not enough.** The row all-ten-starts combines ten separate runs. It is not
+  one fire with ten burning cells. It scores better than the primary run (25 detections, Jaccard 0.103) and
+  misses both pass marks. "No spread" reaches 26 detections, and the circle of this row 28.
+
+These are observations, not proven causes. The test cannot separate the coarse wind, the fuel map and the
+missing processes (gusts, slope winds, crown fire, spotting) from errors of the model itself.
+
+### What this does and does not show
+
+- **It shows** that model 0.4, started from the first satellite detections with ERA5 wind and the 2016 fuels,
+  missed most of the later detections in the first 48 hours. Its area was about a ninth of the final scar, and
+  only half of it lay inside the scar.
+- **It does not show** how the model does on other fires, in grass, or in stronger wind. One fire is one
+  sample.
+- **It does not justify** changing `config/spread_model.yaml`, and nothing was changed.
+- **Wording:** times such as "in 3 hours" stay cautious in the app and the documents. For pages and reports:
+  "In a test fixed in advance, the model failed on the 2017 Kresna fire. Over 48 hours its predicted area
+  reached 16 of 96 later satellite detections, and its overlap with the final burned area was 0.06 on a scale
+  from 0 to 1."
+
+### Download
+
+The inputs and all runs, with requests, rasters, manifests and call logs, are in the pre-release
+[`backtest-v2-2026-12-24`](https://github.com/velislav088/WildfireBG/releases/tag/backtest-v2-2026-12-24).
+`complete.json` in each set has the SHA-256 of every file, and the committed
+[`backtest-v2-results.json`](backtest-v2-results.json) has the SHA-256 of each `complete.json`.
+
+| Content | File | SHA-256 |
+|---|---|---|
+| The pinned inputs | [`backtest-v2-inputs.zip`](https://github.com/velislav088/WildfireBG/releases/download/backtest-v2-2026-12-24/backtest-v2-inputs.zip) | `7b4bbf00f7635e7f1fdfd2d3b079c5a5564a3548b6acde9bf6cfedb032d7d5af` |
+| First set, GPU: 15 runs | [`backtest-v2-first-cuda.zip`](https://github.com/velislav088/WildfireBG/releases/download/backtest-v2-2026-12-24/backtest-v2-first-cuda.zip) | `e2ca0584dbaa56fb6049fdec060f2a37d67dbf8f95f5f45751b6229566d2e895` |
+| First set, CPU: the primary run | [`backtest-v2-first-cpu.zip`](https://github.com/velislav088/WildfireBG/releases/download/backtest-v2-2026-12-24/backtest-v2-first-cpu.zip) | `7f794f31bce63edab30c318161daae7b8aaff5aa54afbf80488b3d18f706791d` |
+| Repeat, GPU: 15 runs | [`backtest-v2-repeat-cuda.zip`](https://github.com/velislav088/WildfireBG/releases/download/backtest-v2-2026-12-24/backtest-v2-repeat-cuda.zip) | `c2e337c926b0a25bb8158275c0ec284fe2dc754c66ea4101f311cb1181d6e6d6` |
+| Repeat, CPU: the primary run | [`backtest-v2-repeat-cpu.zip`](https://github.com/velislav088/WildfireBG/releases/download/backtest-v2-2026-12-24/backtest-v2-repeat-cpu.zip) | `7f83a1fed1a807a57f54b915d50d089b70048bdf8f48426c260a1509130d350e` |
+
+To repeat it, unpack the inputs in a checkout with the full history and use the commands of the
+[plan](backtest-v2-plan.md#commands), with the registration above. For the second calculation:
+
+```
+python scripts/data/backtest_v2_diagnostics.py --runs data/runs/backtest-v2/cuda
+```
