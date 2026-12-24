@@ -28,7 +28,10 @@ including one that was just built on demand.
 
 - [ ] The scene opens for a newly built landscape in under 3 s on the laptop: the median of 5 runs,
   with the times written down.
-- [ ] The home page and the map page request no 3D code before the 3D view is opened (an e2e check).
+- [ ] The map page requests no 3D code before the 3D view is opened (an e2e check).
+- [ ] The home page requests 3D code only after its first screen is ready. With the browser's data saver
+  on, it shows the still picture and a "Show in 3D" button, and requests 3D code only after a click
+  (an e2e check for each).
 - [ ] Without WebGL, or on a weak device, the flat view still opens.
 - [ ] Codex has reviewed it.
 
@@ -44,8 +47,8 @@ including one that was just built on demand.
   and size, and who reduces the grid. It is a contract change, so the maintainer accepts it first.
 - `loadLand(name)` in `web/src/three/land.ts` is the one place that fetches a relief, and `Terrain`
   takes the bake's name in its `land` prop. A new source goes behind `loadLand`.
-- Today the home page loads three.js for its relief when the browser is idle. The second criterion
-  forbids that, so decide with the maintainer whether the home page is an exception.
+- The maintainer decided on 24 December that the home page keeps loading its relief by itself when the
+  browser is idle. It is the one exception. The page does not read the data-saver setting yet.
 - The saved plan of 11 December (`2026-12-11-C1-3d-time-lapse.md`, outside the repository) is about the
   time-lapse. What still holds for this task: rendering on demand, the device tiers, the
   adaptive resolution and the performance budget. Out of date: its Kresna run is 400 steps of 12 s, and

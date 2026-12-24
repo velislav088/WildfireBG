@@ -17,6 +17,8 @@
 - The maintainer moved the demo's ignition from row 110, column 305 to row 148, column 346. The first
   point gave 18 ha at a probability of at least 50 %, under the 20 ha gate, and 17 to 18 ha for three more seeds.
 - The maintainer approved the Bulgarian sentences on 24 December.
+- The home page may keep loading its 3D relief by itself, except with the browser's data saver on. The map
+  page loads 3D code only when the view is opened. This is for WIL-185; nothing is built yet.
 
 ## Contracts touched
 
