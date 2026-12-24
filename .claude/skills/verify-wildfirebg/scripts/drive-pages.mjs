@@ -147,9 +147,17 @@ try {
       methodText.lede,
       "0.2",
       bg
-        ? /планираните симулации[^.]* с по-ранния модел 0\.2, а нагодените впоследствие – с по-ранния модел 0\.3/i
-        : /planned Kresna runs were measured with the earlier model 0\.2; the Kresna runs fitted afterwards, with the earlier model 0\.3/i,
+        ? /Сравнението между процесора и видеокартата, бързината и планираните симулации[^.]* с по-ранния модел 0\.2, а нагодените впоследствие – с по-ранния модел 0\.3/i
+        : /comparison of processor and graphics card, the speed and the planned Kresna runs were measured with the earlier model 0\.2; the Kresna runs fitted afterwards, with the earlier model 0\.3/i,
     ) &&
+      names(
+        method,
+        methodText.summary.same,
+        "0.2",
+        bg
+          ? /^При по-ранния модел 0\.2 видеокартата изчисли точно същите карти/
+          : /^With the earlier model 0\.2, the graphics card computed exactly the same maps/,
+      ) &&
       names(
         method,
         methodText.summary.kresna,

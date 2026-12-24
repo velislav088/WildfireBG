@@ -126,7 +126,6 @@ def test_the_live_engine_accepts_the_demo_request(tmp_path):
 def test_the_committed_demo_is_this_run_and_passes_the_gate():
     folder = ROOT / "web/public/terrain/kresna-demo"
     meta = json.loads((folder / "meta.json").read_text(encoding="utf-8"))
-    home.require_area(meta["burned_ha"])
     row, col = home.DEMO["ignition"]["row"], home.DEMO["ignition"]["col"]
     assert meta["ignition"] == {"row": row / 2, "col": col / 2}
     assert meta["demo"]["model_version"] == LIVE["model_version"]
@@ -136,7 +135,15 @@ def test_the_committed_demo_is_this_run_and_passes_the_gate():
     def pixels(name):
         return np.asarray(Image.open(folder / name).convert("RGB")).astype(np.int64)
 
+    # The area is measured on the picture that is replayed, not read from meta.json. A stored value is
+    # rint(p * 255), at least 1 where any member burned, so 128 and more is p >= 0.5.
+    burned = pixels("probability.png")[..., 0]
+    cell_ha = meta["cell_size_m"] ** 2 / 10_000
+    area = {"p50": (burned >= 128).sum() * cell_ha, "any": (burned > 0).sum() * cell_ha}
+    home.require_area(area)
+    assert {name: round(value) for name, value in area.items()} == meta["burned_ha"]
+
     arrival = pixels("arrival.png")
     arrived = arrival[..., 0] * 256 + arrival[..., 1]
-    assert ((arrived > 0) == (pixels("probability.png")[..., 0] > 0)).all()
+    assert ((arrived > 0) == (burned > 0)).all()
     assert arrived.max() <= meta["demo"]["max_steps"] * meta["arrival"]["scale"] + 1
