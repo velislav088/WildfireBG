@@ -42,7 +42,8 @@ where the satellites saw it over the next 48 hours, better than assuming that it
 - **This departs from item 18 of [ADR-0029](../decisions/ADR-0029-real-time-and-wind-series.md)**, which
   wants the protocol merged before any scoring. The thresholds were written before the first of these tests
   and have not changed since. Later tests use made-up observations. Knowing that "no spread" had been
-  computed, the maintainer decided on 24 December to go ahead with this fire.
+  computed, the maintainer decided on 24 December to go ahead with this fire. The circle equivalence was
+  identified after that decision.
 - The speed of a 28,800-step run was measured on synthetic terrain.
 
 ## Model, frozen
