@@ -232,18 +232,15 @@ async function record(version) {
     await glide(b.x + b.width / 2, b.y + b.height / 2);
   };
   const extent = () => page.locator('.landscape-extent').boundingBox();
-  const runId = async () => {
-    const t = await page.locator('body').innerText();
-    return (t.match(/run_[0-9a-f]+/) ?? [''])[0];
-  };
+  // The page shows the id without "run_"; the title has all of it. No run yet: an empty string.
+  const runId = () => page.evaluate(() => document.querySelector('.run-id[title]')?.title ?? '');
   const runAndWait = async () => {
     const before = await runId();
     await clickEl(page.getByRole('button', { name: bg.controls.run }));
     await page.waitForFunction(
       ([prev, done]) => {
-        const t = document.body.innerText;
-        const m = t.match(/run_[0-9a-f]+/);
-        return m && m[0] !== prev && t.includes(done);
+        const id = document.querySelector('.run-id[title]')?.title;
+        return id && id !== prev && document.querySelector('.run-status')?.innerText.includes(done);
       },
       [before, bg.status.succeeded],
       { timeout: 120000 },
@@ -291,6 +288,9 @@ async function record(version) {
       await overEl(select);
       await sleep(600);
       await select.selectOption('kresna');
+      // Kresna opens in 3D where WebGL works. The storyboard shows the flat map, and clicks on it.
+      const flat = page.getByRole('button', { name: bg.relief.flat });
+      await flat.waitFor({ timeout: 10000 }).then(() => clickEl(flat), () => {});
       await page.locator('.landscape-extent').waitFor({ timeout: 20000 });
       await sleep(2500);
     },
