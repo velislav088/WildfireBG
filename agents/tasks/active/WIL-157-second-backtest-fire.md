@@ -64,7 +64,8 @@ calculation without the scorer.
   into one shape.
 - The test code must never score the real observations before the merge. On Kresna that happened by
   accident. Use made-up observations from the start.
-- On the RTX 5050 one run takes 4 to 34 s, so the work is in the data and the plan.
+- The Kresna v2 runs took 4 to 34 s of engine time each on CUDA. Another fire can differ; measure on synthetic
+  terrain, not on the real inputs.
 
 ## Done when
 

@@ -26,8 +26,8 @@
 - Primary run: 16 of 96 later detections (0.167, pass mark 0.50) and Jaccard 0.056 (pass mark 0.30).
   "No spread" scores 26 of 96 and 0.070.
 - CPU and GPU equal in every cell. The repeat has identical counts and byte-identical rasters. No void set.
-- On the RTX 5050: a run of 500 members and 28,800 steps takes 4 to 34 s in two calls. On one CPU core
-  it takes about 232 s.
+- Runs of 500 members and 28,800 steps: 4 to 34 s of engine time on the RTX 5050. The primary run on one CPU
+  core: about 232 s.
 
 ## Blockers and open questions
 
@@ -51,7 +51,7 @@
 
 ## Notes for the next session
 
-- A run costs seconds, not minutes. A second fire with the same scorer is mostly data work.
+- The Kresna v2 runs took 4 to 34 s of engine time each on CUDA, in two calls. The CPU check took about 232 s.
 - Do not edit `docs/model/backtest-v2-plan.md`. Corrections go into `validation.md` with a date.
 - `backtest_v2.py` works only while the files in its `FROZEN` list equal the registration. When `sim/src` or
   `config/spread_model.yaml` changes on `main`, repeat v2 from a checkout of `adb8a38`.
