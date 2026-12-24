@@ -30,14 +30,15 @@
 
 ## Tests and checks
 
-- 287 web tests, 145 mocked browser tests, the scripts and deck tests pass.
+- 290 web tests, 145 mocked browser tests, the scripts and deck tests pass.
 - Real app, English and Bulgarian: a 1 hour run (600 steps of 6 s, `calibrated-0.4`) and the pages at 360 px.
 
 ## Blockers and open questions
 
-- The maintainer approves those three later changes to the Bulgarian before the merge.
-- The 0.4 model has not been compared with the 2017 fire. When the second back-test is published, the home
-  page's sentence "has not yet been tested against the fire" and `/kresna` must change.
+- The maintainer approves the later changes to the Bulgarian before the merge (the table on WIL-199).
+- Model 0.4 failed the second back-test (WIL-174, `validation.md`, Part 4). Home, the guide, the method page
+  and `/kresna` now say so, with the numbers of the primary run. The score of the run with the 2019 fuel map
+  is left out on purpose. These Bulgarian sentences also wait for the maintainer.
 
 ## Proposals outside scope
 
