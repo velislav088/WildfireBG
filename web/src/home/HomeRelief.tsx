@@ -8,7 +8,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import figure from '../assets/home-result.png';
 import { legendGradient } from '../map/colorRamp';
-import { formatMoment } from '../map/moment';
+import { CALIBRATION_REPORT, formatMoment } from '../map/moment';
 import Terrain, { type TerrainMode } from '../three/Terrain';
 import { hectares, type Land } from '../three/land';
 import { DEMO } from './content';
@@ -123,7 +123,10 @@ export default function HomeRelief({
           direction: format(DEMO.windToward),
           hours: format(DEMO.hours),
         })}{' '}
-        {mode === '3d' ? t('home.figure.drag') : null}
+        {mode === '3d' ? <>{t('home.figure.drag')} </> : null}
+        <a href={CALIBRATION_REPORT} rel="noreferrer">
+          {t('time.basis.link')}
+        </a>
       </figcaption>
     </figure>
   );

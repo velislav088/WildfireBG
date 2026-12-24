@@ -8,7 +8,7 @@ import Home from '../home/Home';
 import NotFound from '../home/NotFound';
 import HomeRelief from '../home/HomeRelief';
 import { DEMO, FACTS, LINKS } from '../home/content';
-import { formatMoment } from '../map/moment';
+import { CALIBRATION_REPORT, formatMoment } from '../map/moment';
 import { RELIEF_LANDSCAPES } from '../three/cells';
 import type { TerrainProps } from '../three/Terrain';
 import type { Land, LandMeta } from '../three/land';
@@ -156,6 +156,18 @@ describe('the figure: the demo run of the live model (WIL-199)', () => {
     expect(
       screen.getByText(/500 simulated fires, wind 6 m\/s toward 225°, 3 hours\./),
     ).toBeInTheDocument();
+  });
+
+  it('links its approximate time to the calibration report (ADR-0029, item 12)', async () => {
+    render(<HomeRelief format={(value) => plain(value)} />);
+    expect(screen.getByRole('link', { name: 'Calibration report' })).toHaveAttribute(
+      'href',
+      CALIBRATION_REPORT,
+    );
+    await act(async () => {
+      await i18n.changeLanguage('bg');
+    });
+    expect(screen.getByRole('link', { name: 'Доклад за калибрирането' })).toBeInTheDocument();
   });
 
   it('loads the 0.4 bake, which is not a landscape of the map', () => {
