@@ -1,0 +1,3657 @@
+{
+ "schema_version": 1,
+ "plan": "docs/model/backtest-v2-plan.md",
+ "registration": "adb8a389bd69e029ddb29fcfe85a6d56c4f36fe2",
+ "pins": {
+  "config": "d0ee30f1f8bfcf4f04001619d0e385b133471e3faa60dc0ecc2fdcea0f71273d",
+  "inputs": "64d972874d24ac1cc8ae985be27c33fec06cd6e1cee022b23d4d6a8ce1e9be4a",
+  "observed": "913303315b35097d36a8584563c95a2b11847057f1f4977942401657fe6058a2",
+  "postfire": "ca2ce0773548b663947bacf7f185331c751be72e9f16e549aff20877d1326eeb"
+ },
+ "verdict": {
+  "timing": "fail",
+  "shape": "fail",
+  "overall": "fail"
+ },
+ "status": "final",
+ "cpu_check": {
+  "largest_difference_members": 0,
+  "tolerance_members": 5,
+  "agrees": true
+ },
+ "observed_ha": 2174.8,
+ "no_spread_area_ha": 182.2,
+ "passes": [
+  {
+   "platform": "Aqua",
+   "utc": "2017-08-24T11:44Z",
+   "minutes_after_t0": 53,
+   "detections": 6,
+   "gap_to_previous_overpass_min": [
+    53,
+    53
+   ]
+  },
+  {
+   "platform": "S-NPP",
+   "utc": "2017-08-24T12:31Z",
+   "minutes_after_t0": 100,
+   "detections": 17,
+   "gap_to_previous_overpass_min": [
+    48,
+    48
+   ]
+  },
+  {
+   "platform": "Terra",
+   "utc": "2017-08-24T19:32Z",
+   "minutes_after_t0": 521,
+   "detections": 1,
+   "gap_to_previous_overpass_min": [
+    419,
+    419
+   ]
+  },
+  {
+   "platform": "Terra",
+   "utc": "2017-08-24T21:10Z",
+   "minutes_after_t0": 619,
+   "detections": 2,
+   "gap_to_previous_overpass_min": [
+    98,
+    98
+   ]
+  },
+  {
+   "platform": "S-NPP",
+   "utc": "2017-08-25T00:49Z",
+   "minutes_after_t0": 838,
+   "detections": 35,
+   "gap_to_previous_overpass_min": [
+    66,
+    66
+   ]
+  },
+  {
+   "platform": "Terra",
+   "utc": "2017-08-25T09:09Z",
+   "minutes_after_t0": 1338,
+   "detections": 2,
+   "gap_to_previous_overpass_min": [
+    466,
+    466
+   ]
+  },
+  {
+   "platform": "S-NPP",
+   "utc": "2017-08-25T10:32Z",
+   "minutes_after_t0": 1421,
+   "detections": 8,
+   "gap_to_previous_overpass_min": [
+    84,
+    84
+   ]
+  },
+  {
+   "platform": "Aqua",
+   "utc": "2017-08-25T10:49Z",
+   "minutes_after_t0": 1438,
+   "detections": 1,
+   "gap_to_previous_overpass_min": [
+    16,
+    16
+   ]
+  },
+  {
+   "platform": "S-NPP",
+   "utc": "2017-08-25T12:12Z",
+   "minutes_after_t0": 1521,
+   "detections": 5,
+   "gap_to_previous_overpass_min": [
+    84,
+    84
+   ]
+  },
+  {
+   "platform": "Terra",
+   "utc": "2017-08-25T20:15Z",
+   "minutes_after_t0": 2004,
+   "detections": 1,
+   "gap_to_previous_overpass_min": [
+    468,
+    468
+   ]
+  },
+  {
+   "platform": "Aqua",
+   "utc": "2017-08-26T00:26Z",
+   "minutes_after_t0": 2255,
+   "detections": 1,
+   "gap_to_previous_overpass_min": [
+    248,
+    248
+   ]
+  },
+  {
+   "platform": "S-NPP",
+   "utc": "2017-08-26T00:30Z",
+   "minutes_after_t0": 2259,
+   "detections": 17,
+   "gap_to_previous_overpass_min": [
+    2,
+    2
+   ]
+  }
+ ],
+ "runs": {
+  "primary": {
+   "burned_member_cells": 1425650,
+   "role": "primary",
+   "ignition": [
+    194,
+    337
+   ],
+   "seed": 42,
+   "members": 500,
+   "fuels": "2016 fuels, made partly from images after the fire",
+   "timing": {
+    "detections": 96,
+    "hits": {
+     "model": 16,
+     "no_spread": 26,
+     "circle": 15
+    },
+    "rate": {
+     "model": 0.1667,
+     "no_spread": 0.2708,
+     "circle": 0.1562
+    },
+    "hits_per_pass": {
+     "model": [
+      2,
+      6,
+      0,
+      2,
+      4,
+      0,
+      0,
+      0,
+      0,
+      0,
+      1,
+      1
+     ],
+     "no_spread": [
+      5,
+      11,
+      0,
+      2,
+      5,
+      0,
+      0,
+      0,
+      0,
+      0,
+      1,
+      2
+     ],
+     "circle": [
+      2,
+      4,
+      0,
+      2,
+      4,
+      0,
+      0,
+      0,
+      0,
+      1,
+      1,
+      1
+     ]
+    },
+    "first_three_hours": {
+     "detections": 23,
+     "hits": {
+      "model": 8,
+      "no_spread": 16,
+      "circle": 6
+     }
+    },
+    "burned_cells_per_pass": [
+     1,
+     86,
+     293,
+     407,
+     920,
+     1468,
+     1716,
+     1763,
+     1899,
+     2315,
+     2419,
+     2422
+    ],
+    "grade": "fail"
+   },
+   "shape": {
+    "jaccard": {
+     "model": 0.0564,
+     "no_spread": 0.0703,
+     "circle": 0.0903
+    },
+    "cells": {
+     "model": {
+      "both": 1439,
+      "either": 25532
+     },
+     "no_spread": {
+      "both": 1720,
+      "either": 24468
+     },
+     "circle": {
+      "both": 2233,
+      "either": 24738
+     }
+    },
+    "model_at_other_thresholds": {
+     "0.3": {
+      "jaccard": 0.0642,
+      "both": 1668,
+      "either": 25968
+     },
+     "0.7": {
+      "jaccard": 0.0485,
+      "both": 1195,
+      "either": 24624
+     }
+    },
+    "burned_cells": {
+     "0.3": 3472,
+     "0.5": 2807,
+     "0.7": 1655
+    },
+    "area_ha": {
+     "0.3": 312.5,
+     "0.5": 252.6,
+     "0.7": 148.9
+    },
+    "grade": "fail"
+   },
+   "expected_burned_ha": 256.6,
+   "cells_outside_every_footprint": 623,
+   "area_outside_every_footprint_ha": 56.1
+  },
+  "seed-43": {
+   "burned_member_cells": 1421657,
+   "role": "seed",
+   "ignition": [
+    194,
+    337
+   ],
+   "seed": 43,
+   "members": 500,
+   "fuels": "2016 fuels, made partly from images after the fire",
+   "timing": {
+    "detections": 96,
+    "hits": {
+     "model": 16,
+     "no_spread": 26,
+     "circle": 15
+    },
+    "rate": {
+     "model": 0.1667,
+     "no_spread": 0.2708,
+     "circle": 0.1562
+    },
+    "hits_per_pass": {
+     "model": [
+      2,
+      6,
+      0,
+      2,
+      4,
+      0,
+      0,
+      0,
+      0,
+      0,
+      1,
+      1
+     ],
+     "no_spread": [
+      5,
+      11,
+      0,
+      2,
+      5,
+      0,
+      0,
+      0,
+      0,
+      0,
+      1,
+      2
+     ],
+     "circle": [
+      2,
+      4,
+      0,
+      2,
+      4,
+      0,
+      0,
+      0,
+      0,
+      1,
+      1,
+      1
+     ]
+    },
+    "first_three_hours": {
+     "detections": 23,
+     "hits": {
+      "model": 8,
+      "no_spread": 16,
+      "circle": 6
+     }
+    },
+    "burned_cells_per_pass": [
+     1,
+     83,
+     278,
+     393,
+     864,
+     1451,
+     1723,
+     1750,
+     1899,
+     2326,
+     2441,
+     2442
+    ],
+    "grade": "fail"
+   },
+   "shape": {
+    "jaccard": {
+     "model": 0.0573,
+     "no_spread": 0.0703,
+     "circle": 0.0915
+    },
+    "cells": {
+     "model": {
+      "both": 1465,
+      "either": 25563
+     },
+     "no_spread": {
+      "both": 1720,
+      "either": 24468
+     },
+     "circle": {
+      "both": 2265,
+      "either": 24763
+     }
+    },
+    "model_at_other_thresholds": {
+     "0.3": {
+      "jaccard": 0.0649,
+      "both": 1687,
+      "either": 25979
+     },
+     "0.7": {
+      "jaccard": 0.0487,
+      "both": 1199,
+      "either": 24624
+     }
+    },
+    "burned_cells": {
+     "0.3": 3502,
+     "0.5": 2864,
+     "0.7": 1659
+    },
+    "area_ha": {
+     "0.3": 315.2,
+     "0.5": 257.8,
+     "0.7": 149.3
+    },
+    "grade": "fail"
+   },
+   "expected_burned_ha": 255.9,
+   "cells_outside_every_footprint": 639,
+   "area_outside_every_footprint_ha": 57.5
+  },
+  "seed-44": {
+   "burned_member_cells": 1403916,
+   "role": "seed",
+   "ignition": [
+    194,
+    337
+   ],
+   "seed": 44,
+   "members": 500,
+   "fuels": "2016 fuels, made partly from images after the fire",
+   "timing": {
+    "detections": 96,
+    "hits": {
+     "model": 16,
+     "no_spread": 26,
+     "circle": 15
+    },
+    "rate": {
+     "model": 0.1667,
+     "no_spread": 0.2708,
+     "circle": 0.1562
+    },
+    "hits_per_pass": {
+     "model": [
+      2,
+      6,
+      0,
+      2,
+      4,
+      0,
+      0,
+      0,
+      0,
+      0,
+      1,
+      1
+     ],
+     "no_spread": [
+      5,
+      11,
+      0,
+      2,
+      5,
+      0,
+      0,
+      0,
+      0,
+      0,
+      1,
+      2
+     ],
+     "circle": [
+      2,
+      4,
+      0,
+      2,
+      4,
+      0,
+      0,
+      0,
+      0,
+      1,
+      1,
+      1
+     ]
+    },
+    "first_three_hours": {
+     "detections": 23,
+     "hits": {
+      "model": 8,
+      "no_spread": 16,
+      "circle": 6
+     }
+    },
+    "burned_cells_per_pass": [
+     1,
+     82,
+     285,
+     400,
+     908,
+     1466,
+     1510,
+     1562,
+     1805,
+     2286,
+     2410,
+     2413
+    ],
+    "grade": "fail"
+   },
+   "shape": {
+    "jaccard": {
+     "model": 0.0574,
+     "no_spread": 0.0703,
+     "circle": 0.0902
+    },
+    "cells": {
+     "model": {
+      "both": 1463,
+      "either": 25503
+     },
+     "no_spread": {
+      "both": 1720,
+      "either": 24468
+     },
+     "circle": {
+      "both": 2230,
+      "either": 24736
+     }
+    },
+    "model_at_other_thresholds": {
+     "0.3": {
+      "jaccard": 0.0645,
+      "both": 1673,
+      "either": 25953
+     },
+     "0.7": {
+      "jaccard": 0.0486,
+      "both": 1196,
+      "either": 24620
+     }
+    },
+    "burned_cells": {
+     "0.3": 3462,
+     "0.5": 2802,
+     "0.7": 1652
+    },
+    "area_ha": {
+     "0.3": 311.6,
+     "0.5": 252.2,
+     "0.7": 148.7
+    },
+    "grade": "fail"
+   },
+   "expected_burned_ha": 252.7,
+   "cells_outside_every_footprint": 616,
+   "area_outside_every_footprint_ha": 55.4
+  },
+  "ignition-01": {
+   "burned_member_cells": 143549,
+   "role": "ignition",
+   "ignition": [
+    221,
+    353
+   ],
+   "seed": 101,
+   "members": 500,
+   "fuels": "2016 fuels, made partly from images after the fire",
+   "timing": {
+    "detections": 96,
+    "hits": {
+     "model": 7,
+     "no_spread": 26,
+     "circle": 9
+    },
+    "rate": {
+     "model": 0.0729,
+     "no_spread": 0.2708,
+     "circle": 0.0938
+    },
+    "hits_per_pass": {
+     "model": [
+      2,
+      3,
+      0,
+      1,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      1,
+      0
+     ],
+     "no_spread": [
+      5,
+      11,
+      0,
+      2,
+      5,
+      0,
+      0,
+      0,
+      0,
+      0,
+      1,
+      2
+     ],
+     "circle": [
+      3,
+      5,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      1,
+      0
+     ]
+    },
+    "first_three_hours": {
+     "detections": 23,
+     "hits": {
+      "model": 5,
+      "no_spread": 16,
+      "circle": 8
+     }
+    },
+    "burned_cells_per_pass": [
+     97,
+     97,
+     98,
+     98,
+     99,
+     99,
+     99,
+     99,
+     99,
+     102,
+     106,
+     106
+    ],
+    "grade": "fail"
+   },
+   "shape": {
+    "jaccard": {
+     "model": 0.0044,
+     "no_spread": 0.0703,
+     "circle": 0.0044
+    },
+    "cells": {
+     "model": {
+      "both": 107,
+      "either": 24164
+     },
+     "no_spread": {
+      "both": 1720,
+      "either": 24468
+     },
+     "circle": {
+      "both": 107,
+      "either": 24164
+     }
+    },
+    "model_at_other_thresholds": {
+     "0.3": {
+      "jaccard": 0.0056,
+      "both": 136,
+      "either": 24164
+     },
+     "0.7": {
+      "jaccard": 0.0036,
+      "both": 88,
+      "either": 24164
+     }
+    },
+    "burned_cells": {
+     "0.3": 136,
+     "0.5": 107,
+     "0.7": 88
+    },
+    "area_ha": {
+     "0.3": 12.2,
+     "0.5": 9.6,
+     "0.7": 7.9
+    },
+    "grade": "fail"
+   },
+   "expected_burned_ha": 25.8,
+   "cells_outside_every_footprint": 0,
+   "area_outside_every_footprint_ha": 0.0
+  },
+  "ignition-02": {
+   "burned_member_cells": 1079920,
+   "role": "ignition",
+   "ignition": [
+    211,
+    334
+   ],
+   "seed": 102,
+   "members": 500,
+   "fuels": "2016 fuels, made partly from images after the fire",
+   "timing": {
+    "detections": 96,
+    "hits": {
+     "model": 10,
+     "no_spread": 26,
+     "circle": 12
+    },
+    "rate": {
+     "model": 0.1042,
+     "no_spread": 0.2708,
+     "circle": 0.125
+    },
+    "hits_per_pass": {
+     "model": [
+      3,
+      2,
+      0,
+      2,
+      1,
+      0,
+      0,
+      0,
+      0,
+      0,
+      1,
+      1
+     ],
+     "no_spread": [
+      5,
+      11,
+      0,
+      2,
+      5,
+      0,
+      0,
+      0,
+      0,
+      0,
+      1,
+      2
+     ],
+     "circle": [
+      3,
+      2,
+      0,
+      1,
+      1,
+      0,
+      0,
+      0,
+      0,
+      1,
+      1,
+      3
+     ]
+    },
+    "first_three_hours": {
+     "detections": 23,
+     "hits": {
+      "model": 5,
+      "no_spread": 16,
+      "circle": 5
+     }
+    },
+    "burned_cells_per_pass": [
+     1,
+     1,
+     109,
+     119,
+     137,
+     261,
+     292,
+     299,
+     333,
+     925,
+     1350,
+     1356
+    ],
+    "grade": "fail"
+   },
+   "shape": {
+    "jaccard": {
+     "model": 0.0519,
+     "no_spread": 0.0703,
+     "circle": 0.0661
+    },
+    "cells": {
+     "model": {
+      "both": 1280,
+      "either": 24686
+     },
+     "no_spread": {
+      "both": 1720,
+      "either": 24468
+     },
+     "circle": {
+      "both": 1611,
+      "either": 24355
+     }
+    },
+    "model_at_other_thresholds": {
+     "0.3": {
+      "jaccard": 0.0645,
+      "both": 1646,
+      "either": 25518
+     },
+     "0.7": {
+      "jaccard": 0.0419,
+      "both": 1027,
+      "either": 24515
+     }
+    },
+    "burned_cells": {
+     "0.3": 3000,
+     "0.5": 1802,
+     "0.7": 1378
+    },
+    "area_ha": {
+     "0.3": 270.0,
+     "0.5": 162.2,
+     "0.7": 124.0
+    },
+    "grade": "fail"
+   },
+   "expected_burned_ha": 194.4,
+   "cells_outside_every_footprint": 38,
+   "area_outside_every_footprint_ha": 3.4
+  },
+  "ignition-03": {
+   "burned_member_cells": 1170888,
+   "role": "ignition",
+   "ignition": [
+    206,
+    349
+   ],
+   "seed": 103,
+   "members": 500,
+   "fuels": "2016 fuels, made partly from images after the fire",
+   "timing": {
+    "detections": 96,
+    "hits": {
+     "model": 7,
+     "no_spread": 26,
+     "circle": 7
+    },
+    "rate": {
+     "model": 0.0729,
+     "no_spread": 0.2708,
+     "circle": 0.0729
+    },
+    "hits_per_pass": {
+     "model": [
+      2,
+      2,
+      0,
+      2,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      1,
+      0
+     ],
+     "no_spread": [
+      5,
+      11,
+      0,
+      2,
+      5,
+      0,
+      0,
+      0,
+      0,
+      0,
+      1,
+      2
+     ],
+     "circle": [
+      2,
+      2,
+      0,
+      2,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      1,
+      0
+     ]
+    },
+    "first_three_hours": {
+     "detections": 23,
+     "hits": {
+      "model": 4,
+      "no_spread": 16,
+      "circle": 4
+     }
+    },
+    "burned_cells_per_pass": [
+     1,
+     1,
+     10,
+     17,
+     31,
+     152,
+     177,
+     180,
+     202,
+     559,
+     840,
+     846
+    ],
+    "grade": "fail"
+   },
+   "shape": {
+    "jaccard": {
+     "model": 0.0651,
+     "no_spread": 0.0703,
+     "circle": 0.083
+    },
+    "cells": {
+     "model": {
+      "both": 1604,
+      "either": 24625
+     },
+     "no_spread": {
+      "both": 1720,
+      "either": 24468
+     },
+     "circle": {
+      "both": 2010,
+      "either": 24219
+     }
+    },
+    "model_at_other_thresholds": {
+     "0.3": {
+      "jaccard": 0.0752,
+      "both": 1916,
+      "either": 25468
+     },
+     "0.7": {
+      "jaccard": 0.0493,
+      "both": 1207,
+      "either": 24465
+     }
+    },
+    "burned_cells": {
+     "0.3": 3220,
+     "0.5": 2065,
+     "0.7": 1508
+    },
+    "area_ha": {
+     "0.3": 289.8,
+     "0.5": 185.8,
+     "0.7": 135.7
+    },
+    "grade": "fail"
+   },
+   "expected_burned_ha": 210.8,
+   "cells_outside_every_footprint": 37,
+   "area_outside_every_footprint_ha": 3.3
+  },
+  "ignition-04": {
+   "burned_member_cells": 1062426,
+   "role": "ignition",
+   "ignition": [
+    200,
+    315
+   ],
+   "seed": 104,
+   "members": 500,
+   "fuels": "2016 fuels, made partly from images after the fire",
+   "timing": {
+    "detections": 96,
+    "hits": {
+     "model": 10,
+     "no_spread": 26,
+     "circle": 8
+    },
+    "rate": {
+     "model": 0.1042,
+     "no_spread": 0.2708,
+     "circle": 0.0833
+    },
+    "hits_per_pass": {
+     "model": [
+      3,
+      3,
+      0,
+      1,
+      1,
+      0,
+      0,
+      0,
+      0,
+      0,
+      1,
+      1
+     ],
+     "no_spread": [
+      5,
+      11,
+      0,
+      2,
+      5,
+      0,
+      0,
+      0,
+      0,
+      0,
+      1,
+      2
+     ],
+     "circle": [
+      3,
+      0,
+      0,
+      0,
+      1,
+      0,
+      0,
+      0,
+      0,
+      1,
+      1,
+      2
+     ]
+    },
+    "first_three_hours": {
+     "detections": 23,
+     "hits": {
+      "model": 6,
+      "no_spread": 16,
+      "circle": 3
+     }
+    },
+    "burned_cells_per_pass": [
+     73,
+     75,
+     115,
+     120,
+     257,
+     1062,
+     1147,
+     1164,
+     1218,
+     1466,
+     1538,
+     1541
+    ],
+    "grade": "fail"
+   },
+   "shape": {
+    "jaccard": {
+     "model": 0.0517,
+     "no_spread": 0.0703,
+     "circle": 0.0629
+    },
+    "cells": {
+     "model": {
+      "both": 1277,
+      "either": 24703
+     },
+     "no_spread": {
+      "both": 1720,
+      "either": 24468
+     },
+     "circle": {
+      "both": 1538,
+      "either": 24442
+     }
+    },
+    "model_at_other_thresholds": {
+     "0.3": {
+      "jaccard": 0.0599,
+      "both": 1541,
+      "either": 25723
+     },
+     "0.7": {
+      "jaccard": 0.0369,
+      "both": 901,
+      "either": 24422
+     }
+    },
+    "burned_cells": {
+     "0.3": 3100,
+     "0.5": 1816,
+     "0.7": 1159
+    },
+    "area_ha": {
+     "0.3": 279.0,
+     "0.5": 163.4,
+     "0.7": 104.3
+    },
+    "grade": "fail"
+   },
+   "expected_burned_ha": 191.2,
+   "cells_outside_every_footprint": 97,
+   "area_outside_every_footprint_ha": 8.7
+  },
+  "ignition-05": {
+   "burned_member_cells": 960313,
+   "role": "ignition",
+   "ignition": [
+    195,
+    330
+   ],
+   "seed": 105,
+   "members": 500,
+   "fuels": "2016 fuels, made partly from images after the fire",
+   "timing": {
+    "detections": 96,
+    "hits": {
+     "model": 9,
+     "no_spread": 26,
+     "circle": 9
+    },
+    "rate": {
+     "model": 0.0938,
+     "no_spread": 0.2708,
+     "circle": 0.0938
+    },
+    "hits_per_pass": {
+     "model": [
+      2,
+      3,
+      0,
+      1,
+      1,
+      0,
+      0,
+      0,
+      0,
+      0,
+      1,
+      1
+     ],
+     "no_spread": [
+      5,
+      11,
+      0,
+      2,
+      5,
+      0,
+      0,
+      0,
+      0,
+      0,
+      1,
+      2
+     ],
+     "circle": [
+      3,
+      3,
+      0,
+      1,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      1,
+      1
+     ]
+    },
+    "first_three_hours": {
+     "detections": 23,
+     "hits": {
+      "model": 5,
+      "no_spread": 16,
+      "circle": 6
+     }
+    },
+    "burned_cells_per_pass": [
+     58,
+     59,
+     94,
+     98,
+     116,
+     773,
+     925,
+     957,
+     1040,
+     1318,
+     1402,
+     1403
+    ],
+    "grade": "fail"
+   },
+   "shape": {
+    "jaccard": {
+     "model": 0.0457,
+     "no_spread": 0.0703,
+     "circle": 0.058
+    },
+    "cells": {
+     "model": {
+      "both": 1126,
+      "either": 24616
+     },
+     "no_spread": {
+      "both": 1720,
+      "either": 24468
+     },
+     "circle": {
+      "both": 1412,
+      "either": 24330
+     }
+    },
+    "model_at_other_thresholds": {
+     "0.3": {
+      "jaccard": 0.0561,
+      "both": 1439,
+      "either": 25672
+     },
+     "0.7": {
+      "jaccard": 0.0053,
+      "both": 127,
+      "either": 24172
+     }
+    },
+    "burned_cells": {
+     "0.3": 2947,
+     "0.5": 1578,
+     "0.7": 135
+    },
+    "area_ha": {
+     "0.3": 265.2,
+     "0.5": 142.0,
+     "0.7": 12.2
+    },
+    "grade": "fail"
+   },
+   "expected_burned_ha": 172.9,
+   "cells_outside_every_footprint": 35,
+   "area_outside_every_footprint_ha": 3.1
+  },
+  "ignition-06": {
+   "burned_member_cells": 1444440,
+   "role": "ignition",
+   "ignition": [
+    190,
+    336
+   ],
+   "seed": 106,
+   "members": 500,
+   "fuels": "2016 fuels, made partly from images after the fire",
+   "timing": {
+    "detections": 96,
+    "hits": {
+     "model": 16,
+     "no_spread": 26,
+     "circle": 13
+    },
+    "rate": {
+     "model": 0.1667,
+     "no_spread": 0.2708,
+     "circle": 0.1354
+    },
+    "hits_per_pass": {
+     "model": [
+      2,
+      6,
+      0,
+      2,
+      4,
+      0,
+      0,
+      0,
+      0,
+      0,
+      1,
+      1
+     ],
+     "no_spread": [
+      5,
+      11,
+      0,
+      2,
+      5,
+      0,
+      0,
+      0,
+      0,
+      0,
+      1,
+      2
+     ],
+     "circle": [
+      2,
+      3,
+      0,
+      2,
+      4,
+      0,
+      0,
+      0,
+      0,
+      0,
+      1,
+      1
+     ]
+    },
+    "first_three_hours": {
+     "detections": 23,
+     "hits": {
+      "model": 8,
+      "no_spread": 16,
+      "circle": 5
+     }
+    },
+    "burned_cells_per_pass": [
+     84,
+     87,
+     421,
+     704,
+     1152,
+     1800,
+     1888,
+     1897,
+     1984,
+     2345,
+     2447,
+     2450
+    ],
+    "grade": "fail"
+   },
+   "shape": {
+    "jaccard": {
+     "model": 0.0556,
+     "no_spread": 0.0703,
+     "circle": 0.082
+    },
+    "cells": {
+     "model": {
+      "both": 1422,
+      "either": 25593
+     },
+     "no_spread": {
+      "both": 1720,
+      "either": 24468
+     },
+     "circle": {
+      "both": 2047,
+      "either": 24968
+     }
+    },
+    "model_at_other_thresholds": {
+     "0.3": {
+      "jaccard": 0.0628,
+      "both": 1634,
+      "either": 26022
+     },
+     "0.7": {
+      "jaccard": 0.0488,
+      "both": 1202,
+      "either": 24625
+     }
+    },
+    "burned_cells": {
+     "0.3": 3492,
+     "0.5": 2851,
+     "0.7": 1663
+    },
+    "area_ha": {
+     "0.3": 314.3,
+     "0.5": 256.6,
+     "0.7": 149.7
+    },
+    "grade": "fail"
+   },
+   "expected_burned_ha": 260.0,
+   "cells_outside_every_footprint": 641,
+   "area_outside_every_footprint_ha": 57.7
+  },
+  "ignition-07": {
+   "burned_member_cells": 1679314,
+   "role": "ignition",
+   "ignition": [
+    186,
+    350
+   ],
+   "seed": 107,
+   "members": 500,
+   "fuels": "2016 fuels, made partly from images after the fire",
+   "timing": {
+    "detections": 96,
+    "hits": {
+     "model": 10,
+     "no_spread": 26,
+     "circle": 12
+    },
+    "rate": {
+     "model": 0.1042,
+     "no_spread": 0.2708,
+     "circle": 0.125
+    },
+    "hits_per_pass": {
+     "model": [
+      1,
+      2,
+      0,
+      2,
+      3,
+      0,
+      0,
+      0,
+      0,
+      0,
+      1,
+      1
+     ],
+     "no_spread": [
+      5,
+      11,
+      0,
+      2,
+      5,
+      0,
+      0,
+      0,
+      0,
+      0,
+      1,
+      2
+     ],
+     "circle": [
+      1,
+      2,
+      0,
+      2,
+      6,
+      0,
+      0,
+      0,
+      0,
+      0,
+      1,
+      0
+     ]
+    },
+    "first_three_hours": {
+     "detections": 23,
+     "hits": {
+      "model": 3,
+      "no_spread": 16,
+      "circle": 3
+     }
+    },
+    "burned_cells_per_pass": [
+     1,
+     1,
+     40,
+     232,
+     533,
+     1677,
+     1823,
+     1852,
+     2033,
+     2488,
+     2723,
+     2725
+    ],
+    "grade": "fail"
+   },
+   "shape": {
+    "jaccard": {
+     "model": 0.0689,
+     "no_spread": 0.0703,
+     "circle": 0.0832
+    },
+    "cells": {
+     "model": {
+      "both": 1780,
+      "either": 25820
+     },
+     "no_spread": {
+      "both": 1720,
+      "either": 24468
+     },
+     "circle": {
+      "both": 2121,
+      "either": 25479
+     }
+    },
+    "model_at_other_thresholds": {
+     "0.3": {
+      "jaccard": 0.0749,
+      "both": 1962,
+      "either": 26199
+     },
+     "0.7": {
+      "jaccard": 0.0601,
+      "both": 1520,
+      "either": 25286
+     }
+    },
+    "burned_cells": {
+     "0.3": 3997,
+     "0.5": 3436,
+     "0.7": 2642
+    },
+    "area_ha": {
+     "0.3": 359.7,
+     "0.5": 309.2,
+     "0.7": 237.8
+    },
+    "grade": "fail"
+   },
+   "expected_burned_ha": 302.3,
+   "cells_outside_every_footprint": 744,
+   "area_outside_every_footprint_ha": 67.0
+  },
+  "ignition-08": {
+   "burned_member_cells": 1511118,
+   "role": "ignition",
+   "ignition": [
+    180,
+    326
+   ],
+   "seed": 108,
+   "members": 500,
+   "fuels": "2016 fuels, made partly from images after the fire",
+   "timing": {
+    "detections": 96,
+    "hits": {
+     "model": 13,
+     "no_spread": 26,
+     "circle": 11
+    },
+    "rate": {
+     "model": 0.1354,
+     "no_spread": 0.2708,
+     "circle": 0.1146
+    },
+    "hits_per_pass": {
+     "model": [
+      1,
+      3,
+      0,
+      2,
+      5,
+      0,
+      0,
+      0,
+      0,
+      0,
+      1,
+      1
+     ],
+     "no_spread": [
+      5,
+      11,
+      0,
+      2,
+      5,
+      0,
+      0,
+      0,
+      0,
+      0,
+      1,
+      2
+     ],
+     "circle": [
+      1,
+      3,
+      0,
+      2,
+      3,
+      0,
+      0,
+      0,
+      0,
+      0,
+      1,
+      1
+     ]
+    },
+    "first_three_hours": {
+     "detections": 23,
+     "hits": {
+      "model": 4,
+      "no_spread": 16,
+      "circle": 4
+     }
+    },
+    "burned_cells_per_pass": [
+     5,
+     41,
+     1073,
+     1205,
+     1594,
+     1950,
+     1989,
+     2011,
+     2070,
+     2365,
+     2519,
+     2520
+    ],
+    "grade": "fail"
+   },
+   "shape": {
+    "jaccard": {
+     "model": 0.0554,
+     "no_spread": 0.0703,
+     "circle": 0.0555
+    },
+    "cells": {
+     "model": {
+      "both": 1422,
+      "either": 25650
+     },
+     "no_spread": {
+      "both": 1720,
+      "either": 24468
+     },
+     "circle": {
+      "both": 1424,
+      "either": 25648
+     }
+    },
+    "model_at_other_thresholds": {
+     "0.3": {
+      "jaccard": 0.0613,
+      "both": 1603,
+      "either": 26143
+     },
+     "0.7": {
+      "jaccard": 0.0516,
+      "both": 1273,
+      "either": 24647
+     }
+    },
+    "burned_cells": {
+     "0.3": 3582,
+     "0.5": 2908,
+     "0.7": 1756
+    },
+    "area_ha": {
+     "0.3": 322.4,
+     "0.5": 261.7,
+     "0.7": 158.0
+    },
+    "grade": "fail"
+   },
+   "expected_burned_ha": 272.0,
+   "cells_outside_every_footprint": 652,
+   "area_outside_every_footprint_ha": 58.7
+  },
+  "ignition-09": {
+   "burned_member_cells": 1500934,
+   "role": "ignition",
+   "ignition": [
+    176,
+    341
+   ],
+   "seed": 109,
+   "members": 500,
+   "fuels": "2016 fuels, made partly from images after the fire",
+   "timing": {
+    "detections": 96,
+    "hits": {
+     "model": 12,
+     "no_spread": 26,
+     "circle": 11
+    },
+    "rate": {
+     "model": 0.125,
+     "no_spread": 0.2708,
+     "circle": 0.1146
+    },
+    "hits_per_pass": {
+     "model": [
+      0,
+      3,
+      0,
+      2,
+      5,
+      0,
+      0,
+      0,
+      0,
+      0,
+      1,
+      1
+     ],
+     "no_spread": [
+      5,
+      11,
+      0,
+      2,
+      5,
+      0,
+      0,
+      0,
+      0,
+      0,
+      1,
+      2
+     ],
+     "circle": [
+      0,
+      3,
+      0,
+      2,
+      6,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    "first_three_hours": {
+     "detections": 23,
+     "hits": {
+      "model": 3,
+      "no_spread": 16,
+      "circle": 3
+     }
+    },
+    "burned_cells_per_pass": [
+     1,
+     8,
+     821,
+     1127,
+     1633,
+     2018,
+     2053,
+     2063,
+     2096,
+     2370,
+     2533,
+     2535
+    ],
+    "grade": "fail"
+   },
+   "shape": {
+    "jaccard": {
+     "model": 0.0516,
+     "no_spread": 0.0703,
+     "circle": 0.0506
+    },
+    "cells": {
+     "model": {
+      "both": 1329,
+      "either": 25764
+     },
+     "no_spread": {
+      "both": 1720,
+      "either": 24468
+     },
+     "circle": {
+      "both": 1306,
+      "either": 25787
+     }
+    },
+    "model_at_other_thresholds": {
+     "0.3": {
+      "jaccard": 0.0581,
+      "both": 1524,
+      "either": 26216
+     },
+     "0.7": {
+      "jaccard": 0.0475,
+      "both": 1172,
+      "either": 24677
+     }
+    },
+    "burned_cells": {
+     "0.3": 3576,
+     "0.5": 2929,
+     "0.7": 1685
+    },
+    "area_ha": {
+     "0.3": 321.8,
+     "0.5": 263.6,
+     "0.7": 151.7
+    },
+    "grade": "fail"
+   },
+   "expected_burned_ha": 270.2,
+   "cells_outside_every_footprint": 716,
+   "area_outside_every_footprint_ha": 64.4
+  },
+  "ignition-10": {
+   "burned_member_cells": 1596422,
+   "role": "ignition",
+   "ignition": [
+    175,
+    332
+   ],
+   "seed": 110,
+   "members": 500,
+   "fuels": "2016 fuels, made partly from images after the fire",
+   "timing": {
+    "detections": 96,
+    "hits": {
+     "model": 13,
+     "no_spread": 26,
+     "circle": 10
+    },
+    "rate": {
+     "model": 0.1354,
+     "no_spread": 0.2708,
+     "circle": 0.1042
+    },
+    "hits_per_pass": {
+     "model": [
+      1,
+      3,
+      0,
+      2,
+      5,
+      0,
+      0,
+      0,
+      0,
+      0,
+      1,
+      1
+     ],
+     "no_spread": [
+      5,
+      11,
+      0,
+      2,
+      5,
+      0,
+      0,
+      0,
+      0,
+      0,
+      1,
+      2
+     ],
+     "circle": [
+      1,
+      4,
+      0,
+      2,
+      3,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    "first_three_hours": {
+     "detections": 23,
+     "hits": {
+      "model": 4,
+      "no_spread": 16,
+      "circle": 5
+     }
+    },
+    "burned_cells_per_pass": [
+     317,
+     343,
+     1195,
+     1498,
+     1721,
+     1965,
+     1987,
+     1995,
+     2094,
+     2415,
+     2568,
+     2572
+    ],
+    "grade": "fail"
+   },
+   "shape": {
+    "jaccard": {
+     "model": 0.0542,
+     "no_spread": 0.0703,
+     "circle": 0.0465
+    },
+    "cells": {
+     "model": {
+      "both": 1396,
+      "either": 25750
+     },
+     "no_spread": {
+      "both": 1720,
+      "either": 24468
+     },
+     "circle": {
+      "both": 1207,
+      "either": 25939
+     }
+    },
+    "model_at_other_thresholds": {
+     "0.3": {
+      "jaccard": 0.0598,
+      "both": 1571,
+      "either": 26283
+     },
+     "0.7": {
+      "jaccard": 0.0506,
+      "both": 1247,
+      "either": 24648
+     }
+    },
+    "burned_cells": {
+     "0.3": 3690,
+     "0.5": 2982,
+     "0.7": 1731
+    },
+    "area_ha": {
+     "0.3": 332.1,
+     "0.5": 268.4,
+     "0.7": 155.8
+    },
+    "grade": "fail"
+   },
+   "expected_burned_ha": 287.4,
+   "cells_outside_every_footprint": 710,
+   "area_outside_every_footprint_ha": 63.9
+  },
+  "fuels-2019": {
+   "burned_member_cells": 5767872,
+   "role": "fuels",
+   "ignition": [
+    194,
+    337
+   ],
+   "seed": 42,
+   "members": 500,
+   "fuels": "2019 fuels, after the fire",
+   "timing": {
+    "detections": 96,
+    "hits": {
+     "model": 33,
+     "no_spread": 26,
+     "circle": 27
+    },
+    "rate": {
+     "model": 0.3438,
+     "no_spread": 0.2708,
+     "circle": 0.2812
+    },
+    "hits_per_pass": {
+     "model": [
+      2,
+      6,
+      1,
+      2,
+      13,
+      0,
+      1,
+      0,
+      2,
+      1,
+      1,
+      4
+     ],
+     "no_spread": [
+      5,
+      11,
+      0,
+      2,
+      5,
+      0,
+      0,
+      0,
+      0,
+      0,
+      1,
+      2
+     ],
+     "circle": [
+      3,
+      6,
+      0,
+      2,
+      8,
+      0,
+      0,
+      0,
+      0,
+      1,
+      1,
+      6
+     ]
+    },
+    "first_three_hours": {
+     "detections": 23,
+     "hits": {
+      "model": 8,
+      "no_spread": 16,
+      "circle": 9
+     }
+    },
+    "burned_cells_per_pass": [
+     167,
+     192,
+     2520,
+     2863,
+     4080,
+     7062,
+     7311,
+     7357,
+     7608,
+     9249,
+     10991,
+     11026
+    ],
+    "grade": "inconclusive"
+   },
+   "shape": {
+    "jaccard": {
+     "model": 0.4959,
+     "no_spread": 0.0703,
+     "circle": 0.2106
+    },
+    "cells": {
+     "model": {
+      "both": 12483,
+      "either": 25172
+     },
+     "no_spread": {
+      "both": 1720,
+      "either": 24468
+     },
+     "circle": {
+      "both": 6550,
+      "either": 31105
+     }
+    },
+    "model_at_other_thresholds": {
+     "0.3": {
+      "jaccard": 0.4931,
+      "both": 13970,
+      "either": 28333
+     },
+     "0.7": {
+      "jaccard": 0.005,
+      "both": 122,
+      "either": 24164
+     }
+    },
+    "burned_cells": {
+     "0.3": 18139,
+     "0.5": 13491,
+     "0.7": 122
+    },
+    "area_ha": {
+     "0.3": 1632.5,
+     "0.5": 1214.2,
+     "0.7": 11.0
+    },
+    "grade": "pass"
+   },
+   "expected_burned_ha": 1038.2,
+   "cells_outside_every_footprint": 3302,
+   "area_outside_every_footprint_ha": 297.2
+  },
+  "calm": {
+   "burned_member_cells": 1612422,
+   "role": "wind",
+   "ignition": [
+    194,
+    337
+   ],
+   "seed": 42,
+   "members": 500,
+   "fuels": "2016 fuels, made partly from images after the fire",
+   "timing": {
+    "detections": 96,
+    "hits": {
+     "model": 15,
+     "no_spread": 26,
+     "circle": 16
+    },
+    "rate": {
+     "model": 0.1562,
+     "no_spread": 0.2708,
+     "circle": 0.1667
+    },
+    "hits_per_pass": {
+     "model": [
+      2,
+      4,
+      0,
+      2,
+      5,
+      0,
+      0,
+      0,
+      0,
+      0,
+      1,
+      1
+     ],
+     "no_spread": [
+      5,
+      11,
+      0,
+      2,
+      5,
+      0,
+      0,
+      0,
+      0,
+      0,
+      1,
+      2
+     ],
+     "circle": [
+      2,
+      4,
+      0,
+      2,
+      5,
+      0,
+      0,
+      0,
+      0,
+      1,
+      1,
+      1
+     ]
+    },
+    "first_three_hours": {
+     "detections": 23,
+     "hits": {
+      "model": 6,
+      "no_spread": 16,
+      "circle": 6
+     }
+    },
+    "burned_cells_per_pass": [
+     5,
+     80,
+     884,
+     1456,
+     1790,
+     2182,
+     2235,
+     2246,
+     2293,
+     2564,
+     2746,
+     2749
+    ],
+    "grade": "fail"
+   },
+   "shape": {
+    "jaccard": {
+     "model": 0.0496,
+     "no_spread": 0.0703,
+     "circle": 0.0957
+    },
+    "cells": {
+     "model": {
+      "both": 1287,
+      "either": 25954
+     },
+     "no_spread": {
+      "both": 1720,
+      "either": 24468
+     },
+     "circle": {
+      "both": 2380,
+      "either": 24861
+     }
+    },
+    "model_at_other_thresholds": {
+     "0.3": {
+      "jaccard": 0.0559,
+      "both": 1475,
+      "either": 26389
+     },
+     "0.7": {
+      "jaccard": 0.0431,
+      "both": 1098,
+      "either": 25457
+     }
+    },
+    "burned_cells": {
+     "0.3": 3700,
+     "0.5": 3077,
+     "0.7": 2391
+    },
+    "area_ha": {
+     "0.3": 333.0,
+     "0.5": 276.9,
+     "0.7": 215.2
+    },
+    "grade": "fail"
+   },
+   "expected_burned_ha": 290.2,
+   "cells_outside_every_footprint": 873,
+   "area_outside_every_footprint_ha": 78.6
+  },
+  "all-ten-starts": {
+   "role": "combined",
+   "note": "1 - product of (1 - p) over the ten ignition runs; not graded",
+   "fuels": "2016 fuels, made partly from images after the fire",
+   "timing": {
+    "detections": 96,
+    "hits": {
+     "model": 25,
+     "no_spread": 26,
+     "circle": 28
+    },
+    "rate": {
+     "model": 0.2604,
+     "no_spread": 0.2708,
+     "circle": 0.2917
+    },
+    "hits_per_pass": {
+     "model": [
+      5,
+      10,
+      0,
+      2,
+      5,
+      0,
+      0,
+      0,
+      0,
+      0,
+      1,
+      2
+     ],
+     "no_spread": [
+      5,
+      11,
+      0,
+      2,
+      5,
+      0,
+      0,
+      0,
+      0,
+      0,
+      1,
+      2
+     ],
+     "circle": [
+      3,
+      8,
+      0,
+      2,
+      8,
+      0,
+      0,
+      0,
+      0,
+      1,
+      1,
+      5
+     ]
+    },
+    "first_three_hours": {
+     "detections": 23,
+     "hits": {
+      "model": 15,
+      "no_spread": 16,
+      "circle": 11
+     }
+    },
+    "burned_cells_per_pass": [
+     643,
+     792,
+     2104,
+     2415,
+     2641,
+     3389,
+     3519,
+     3541,
+     3650,
+     4416,
+     4849,
+     4855
+    ]
+   },
+   "shape": {
+    "jaccard": {
+     "model": 0.1028,
+     "no_spread": 0.0703,
+     "circle": 0.143
+    },
+    "cells": {
+     "model": {
+      "both": 2808,
+      "either": 27326
+     },
+     "no_spread": {
+      "both": 1720,
+      "either": 24468
+     },
+     "circle": {
+      "both": 3769,
+      "either": 26365
+     }
+    },
+    "model_at_other_thresholds": {
+     "0.3": {
+      "jaccard": 0.1084,
+      "both": 3027,
+      "either": 27928
+     },
+     "0.7": {
+      "jaccard": 0.0984,
+      "both": 2632,
+      "either": 26752
+     }
+    },
+    "burned_cells": {
+     "0.3": 6791,
+     "0.5": 5970,
+     "0.7": 5220
+    },
+    "area_ha": {
+     "0.3": 611.2,
+     "0.5": 537.3,
+     "0.7": 469.8
+    }
+   },
+   "expected_burned_ha": 556.1,
+   "cells_outside_every_footprint": 1770,
+   "area_outside_every_footprint_ha": 159.3
+  }
+ },
+ "provenance": {
+  "cuda": {
+   "registration": "adb8a389bd69e029ddb29fcfe85a6d56c4f36fe2",
+   "build_id": "9a687985c3bb46babf0c0dd407f6d73f",
+   "options": [
+    "-DCMAKE_BUILD_TYPE=Release",
+    "-DWILDFIRE_ENABLE_CUDA=ON",
+    "-DCMAKE_CUDA_ARCHITECTURES=120",
+    "-DWILDFIRE_BUILD_TESTS=OFF",
+    "-DCMAKE_EXPORT_COMPILE_COMMANDS=ON"
+   ],
+   "toolchain": {
+    "CMAKE_BUILD_TYPE": "Release",
+    "CMAKE_CXX_FLAGS": "/DWIN32 /D_WINDOWS /EHsc",
+    "CMAKE_CXX_FLAGS_RELEASE": "/O2 /Ob2 /DNDEBUG",
+    "CMAKE_CUDA_FLAGS": "-D_WINDOWS -Xcompiler=\" /EHsc\"",
+    "CMAKE_CUDA_FLAGS_RELEASE": "-Xcompiler=\"-O2 -Ob2\" -DNDEBUG",
+    "CMAKE_CUDA_ARCHITECTURES": "120",
+    "CMAKE_CXX_COMPILER_ID": "MSVC",
+    "CMAKE_CXX_COMPILER_VERSION": "19.52.37029.0",
+    "CMAKE_CUDA_COMPILER_ID": "NVIDIA",
+    "CMAKE_CUDA_COMPILER_VERSION": "13.5.37",
+    "compile_commands": [
+     {
+      "file": "~/Projects/WildfireBG-wil174/sim/src/cli.cpp",
+      "command": "\"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.52.37025\\bin\\Hostx64\\x64\\cl.exe\"  /nologo /TP -DWILDFIRE_HAVE_CUDA=1 -DYAML_CPP_STATIC_DEFINE -I~\\Projects\\WildfireBG-wil174\\sim\\include -I~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\generated -I~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\nlohmann_json-src\\include -I~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\yaml_cpp-src\\include -external:I\"C:\\Program Files\\NVIDIA GPU Computing Toolkit\\CUDA\\v13.5\\include\" -external:I\"C:\\Program Files\\NVIDIA GPU Computing Toolkit\\CUDA\\v13.5\\include\\cccl\" -external:W0 /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++17 -MD /W4 /permissive- /fp:precise /utf-8 /FoCMakeFiles\\wildfire_core.dir\\src\\cli.cpp.obj /FdCMakeFiles\\wildfire_core.dir\\wildfire_core.pdb /FS -c ~\\Projects\\WildfireBG-wil174\\sim\\src\\cli.cpp"
+     },
+     {
+      "file": "~/Projects/WildfireBG-wil174/sim/src/config.cpp",
+      "command": "\"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.52.37025\\bin\\Hostx64\\x64\\cl.exe\"  /nologo /TP -DWILDFIRE_HAVE_CUDA=1 -DYAML_CPP_STATIC_DEFINE -I~\\Projects\\WildfireBG-wil174\\sim\\include -I~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\generated -I~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\nlohmann_json-src\\include -I~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\yaml_cpp-src\\include -external:I\"C:\\Program Files\\NVIDIA GPU Computing Toolkit\\CUDA\\v13.5\\include\" -external:I\"C:\\Program Files\\NVIDIA GPU Computing Toolkit\\CUDA\\v13.5\\include\\cccl\" -external:W0 /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++17 -MD /W4 /permissive- /fp:precise /utf-8 /FoCMakeFiles\\wildfire_core.dir\\src\\config.cpp.obj /FdCMakeFiles\\wildfire_core.dir\\wildfire_core.pdb /FS -c ~\\Projects\\WildfireBG-wil174\\sim\\src\\config.cpp"
+     },
+     {
+      "file": "~/Projects/WildfireBG-wil174/sim/src/engine_cpu.cpp",
+      "command": "\"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.52.37025\\bin\\Hostx64\\x64\\cl.exe\"  /nologo /TP -DWILDFIRE_HAVE_CUDA=1 -DYAML_CPP_STATIC_DEFINE -I~\\Projects\\WildfireBG-wil174\\sim\\include -I~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\generated -I~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\nlohmann_json-src\\include -I~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\yaml_cpp-src\\include -external:I\"C:\\Program Files\\NVIDIA GPU Computing Toolkit\\CUDA\\v13.5\\include\" -external:I\"C:\\Program Files\\NVIDIA GPU Computing Toolkit\\CUDA\\v13.5\\include\\cccl\" -external:W0 /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++17 -MD /W4 /permissive- /fp:precise /utf-8 /FoCMakeFiles\\wildfire_core.dir\\src\\engine_cpu.cpp.obj /FdCMakeFiles\\wildfire_core.dir\\wildfire_core.pdb /FS -c ~\\Projects\\WildfireBG-wil174\\sim\\src\\engine_cpu.cpp"
+     },
+     {
+      "file": "~/Projects/WildfireBG-wil174/sim/src/geotiff.cpp",
+      "command": "\"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.52.37025\\bin\\Hostx64\\x64\\cl.exe\"  /nologo /TP -DWILDFIRE_HAVE_CUDA=1 -DYAML_CPP_STATIC_DEFINE -I~\\Projects\\WildfireBG-wil174\\sim\\include -I~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\generated -I~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\nlohmann_json-src\\include -I~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\yaml_cpp-src\\include -external:I\"C:\\Program Files\\NVIDIA GPU Computing Toolkit\\CUDA\\v13.5\\include\" -external:I\"C:\\Program Files\\NVIDIA GPU Computing Toolkit\\CUDA\\v13.5\\include\\cccl\" -external:W0 /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++17 -MD /W4 /permissive- /fp:precise /utf-8 /FoCMakeFiles\\wildfire_core.dir\\src\\geotiff.cpp.obj /FdCMakeFiles\\wildfire_core.dir\\wildfire_core.pdb /FS -c ~\\Projects\\WildfireBG-wil174\\sim\\src\\geotiff.cpp"
+     },
+     {
+      "file": "~/Projects/WildfireBG-wil174/sim/src/landscape.cpp",
+      "command": "\"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.52.37025\\bin\\Hostx64\\x64\\cl.exe\"  /nologo /TP -DWILDFIRE_HAVE_CUDA=1 -DYAML_CPP_STATIC_DEFINE -I~\\Projects\\WildfireBG-wil174\\sim\\include -I~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\generated -I~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\nlohmann_json-src\\include -I~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\yaml_cpp-src\\include -external:I\"C:\\Program Files\\NVIDIA GPU Computing Toolkit\\CUDA\\v13.5\\include\" -external:I\"C:\\Program Files\\NVIDIA GPU Computing Toolkit\\CUDA\\v13.5\\include\\cccl\" -external:W0 /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++17 -MD /W4 /permissive- /fp:precise /utf-8 /FoCMakeFiles\\wildfire_core.dir\\src\\landscape.cpp.obj /FdCMakeFiles\\wildfire_core.dir\\wildfire_core.pdb /FS -c ~\\Projects\\WildfireBG-wil174\\sim\\src\\landscape.cpp"
+     },
+     {
+      "file": "~/Projects/WildfireBG-wil174/sim/src/request.cpp",
+      "command": "\"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.52.37025\\bin\\Hostx64\\x64\\cl.exe\"  /nologo /TP -DWILDFIRE_HAVE_CUDA=1 -DYAML_CPP_STATIC_DEFINE -I~\\Projects\\WildfireBG-wil174\\sim\\include -I~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\generated -I~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\nlohmann_json-src\\include -I~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\yaml_cpp-src\\include -external:I\"C:\\Program Files\\NVIDIA GPU Computing Toolkit\\CUDA\\v13.5\\include\" -external:I\"C:\\Program Files\\NVIDIA GPU Computing Toolkit\\CUDA\\v13.5\\include\\cccl\" -external:W0 /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++17 -MD /W4 /permissive- /fp:precise /utf-8 /FoCMakeFiles\\wildfire_core.dir\\src\\request.cpp.obj /FdCMakeFiles\\wildfire_core.dir\\wildfire_core.pdb /FS -c ~\\Projects\\WildfireBG-wil174\\sim\\src\\request.cpp"
+     },
+     {
+      "file": "~/Projects/WildfireBG-wil174/sim/src/sha256.cpp",
+      "command": "\"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.52.37025\\bin\\Hostx64\\x64\\cl.exe\"  /nologo /TP -DWILDFIRE_HAVE_CUDA=1 -DYAML_CPP_STATIC_DEFINE -I~\\Projects\\WildfireBG-wil174\\sim\\include -I~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\generated -I~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\nlohmann_json-src\\include -I~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\yaml_cpp-src\\include -external:I\"C:\\Program Files\\NVIDIA GPU Computing Toolkit\\CUDA\\v13.5\\include\" -external:I\"C:\\Program Files\\NVIDIA GPU Computing Toolkit\\CUDA\\v13.5\\include\\cccl\" -external:W0 /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++17 -MD /W4 /permissive- /fp:precise /utf-8 /FoCMakeFiles\\wildfire_core.dir\\src\\sha256.cpp.obj /FdCMakeFiles\\wildfire_core.dir\\wildfire_core.pdb /FS -c ~\\Projects\\WildfireBG-wil174\\sim\\src\\sha256.cpp"
+     },
+     {
+      "file": "~/Projects/WildfireBG-wil174/sim/src/engine_cuda.cu",
+      "command": "\"C:\\Program Files\\NVIDIA GPU Computing Toolkit\\CUDA\\v13.5\\bin\\nvcc.exe\" -forward-unknown-to-host-compiler -DWILDFIRE_HAVE_CUDA=1 -DYAML_CPP_STATIC_DEFINE -I~\\Projects\\WildfireBG-wil174\\sim\\include -I~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\generated -I~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\nlohmann_json-src\\include -I~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\yaml_cpp-src\\include -isystem \"C:\\Program Files\\NVIDIA GPU Computing Toolkit\\CUDA\\v13.5\\include\" -isystem \"C:\\Program Files\\NVIDIA GPU Computing Toolkit\\CUDA\\v13.5\\include\\cccl\" -D_WINDOWS -Xcompiler=\" /EHsc\" -Xcompiler=\"-O2 -Ob2\" -DNDEBUG -std=c++17 \"--generate-code=arch=compute_120,code=[compute_120,sm_120]\" -Xcompiler=-MD --fmad=false -Xcompiler=/utf-8,/fp:precise -x cu -c ~\\Projects\\WildfireBG-wil174\\sim\\src\\engine_cuda.cu -o CMakeFiles\\wildfire_core.dir\\src\\engine_cuda.cu.obj -Xcompiler=-FdCMakeFiles\\wildfire_core.dir\\wildfire_core.pdb,-FS"
+     },
+     {
+      "file": "~/Projects/WildfireBG-wil174/sim/src/main.cpp",
+      "command": "\"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.52.37025\\bin\\Hostx64\\x64\\cl.exe\"  /nologo /TP -DWILDFIRE_HAVE_CUDA=1 -I~\\Projects\\WildfireBG-wil174\\sim\\include -I~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\nlohmann_json-src\\include -external:I\"C:\\Program Files\\NVIDIA GPU Computing Toolkit\\CUDA\\v13.5\\include\" -external:I\"C:\\Program Files\\NVIDIA GPU Computing Toolkit\\CUDA\\v13.5\\include\\cccl\" -external:W0 /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++17 -MD /W4 /permissive- /fp:precise /utf-8 /FoCMakeFiles\\wildfire-sim.dir\\src\\main.cpp.obj /FdCMakeFiles\\wildfire-sim.dir\\ /FS -c ~\\Projects\\WildfireBG-wil174\\sim\\src\\main.cpp"
+     },
+     {
+      "file": "~/Projects/WildfireBG-wil174/sim/bench/bench_cpu.cpp",
+      "command": "\"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.52.37025\\bin\\Hostx64\\x64\\cl.exe\"  /nologo /TP -DWILDFIRE_HAVE_CUDA=1 -I~\\Projects\\WildfireBG-wil174\\sim\\tests\\support -I~\\Projects\\WildfireBG-wil174\\sim\\include -I~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\nlohmann_json-src\\include -external:I\"C:\\Program Files\\NVIDIA GPU Computing Toolkit\\CUDA\\v13.5\\include\" -external:I\"C:\\Program Files\\NVIDIA GPU Computing Toolkit\\CUDA\\v13.5\\include\\cccl\" -external:W0 /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++17 -MD /W4 /permissive- /fp:precise /utf-8 /FoCMakeFiles\\wildfire-bench.dir\\bench\\bench_cpu.cpp.obj /FdCMakeFiles\\wildfire-bench.dir\\ /FS -c ~\\Projects\\WildfireBG-wil174\\sim\\bench\\bench_cpu.cpp"
+     },
+     {
+      "file": "~/Projects/WildfireBG-wil174/sim/tests/support/test_landscape.cpp",
+      "command": "\"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.52.37025\\bin\\Hostx64\\x64\\cl.exe\"  /nologo /TP -DWILDFIRE_HAVE_CUDA=1 -I~\\Projects\\WildfireBG-wil174\\sim\\tests\\support -I~\\Projects\\WildfireBG-wil174\\sim\\include -I~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\nlohmann_json-src\\include -external:I\"C:\\Program Files\\NVIDIA GPU Computing Toolkit\\CUDA\\v13.5\\include\" -external:I\"C:\\Program Files\\NVIDIA GPU Computing Toolkit\\CUDA\\v13.5\\include\\cccl\" -external:W0 /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++17 -MD /W4 /permissive- /fp:precise /utf-8 /FoCMakeFiles\\wildfire-bench.dir\\tests\\support\\test_landscape.cpp.obj /FdCMakeFiles\\wildfire-bench.dir\\ /FS -c ~\\Projects\\WildfireBG-wil174\\sim\\tests\\support\\test_landscape.cpp"
+     },
+     {
+      "file": "~/Projects/WildfireBG-wil174/build/backtest-v2/_deps/yaml_cpp-src/src/binary.cpp",
+      "command": "\"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.52.37025\\bin\\Hostx64\\x64\\cl.exe\"  /nologo /TP -DYAML_CPP_NO_CONTRIB -DYAML_CPP_STATIC_DEFINE -I~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\yaml_cpp-src\\include -I~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++17 -MD /W3 /wd4127 /wd4355 /Fo_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\src\\binary.cpp.obj /Fd_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\yaml-cpp.pdb /FS -c ~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src\\binary.cpp"
+     },
+     {
+      "file": "~/Projects/WildfireBG-wil174/build/backtest-v2/_deps/yaml_cpp-src/src/convert.cpp",
+      "command": "\"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.52.37025\\bin\\Hostx64\\x64\\cl.exe\"  /nologo /TP -DYAML_CPP_NO_CONTRIB -DYAML_CPP_STATIC_DEFINE -I~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\yaml_cpp-src\\include -I~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++17 -MD /W3 /wd4127 /wd4355 /Fo_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\src\\convert.cpp.obj /Fd_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\yaml-cpp.pdb /FS -c ~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src\\convert.cpp"
+     },
+     {
+      "file": "~/Projects/WildfireBG-wil174/build/backtest-v2/_deps/yaml_cpp-src/src/depthguard.cpp",
+      "command": "\"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.52.37025\\bin\\Hostx64\\x64\\cl.exe\"  /nologo /TP -DYAML_CPP_NO_CONTRIB -DYAML_CPP_STATIC_DEFINE -I~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\yaml_cpp-src\\include -I~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++17 -MD /W3 /wd4127 /wd4355 /Fo_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\src\\depthguard.cpp.obj /Fd_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\yaml-cpp.pdb /FS -c ~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src\\depthguard.cpp"
+     },
+     {
+      "file": "~/Projects/WildfireBG-wil174/build/backtest-v2/_deps/yaml_cpp-src/src/directives.cpp",
+      "command": "\"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.52.37025\\bin\\Hostx64\\x64\\cl.exe\"  /nologo /TP -DYAML_CPP_NO_CONTRIB -DYAML_CPP_STATIC_DEFINE -I~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\yaml_cpp-src\\include -I~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++17 -MD /W3 /wd4127 /wd4355 /Fo_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\src\\directives.cpp.obj /Fd_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\yaml-cpp.pdb /FS -c ~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src\\directives.cpp"
+     },
+     {
+      "file": "~/Projects/WildfireBG-wil174/build/backtest-v2/_deps/yaml_cpp-src/src/emit.cpp",
+      "command": "\"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.52.37025\\bin\\Hostx64\\x64\\cl.exe\"  /nologo /TP -DYAML_CPP_NO_CONTRIB -DYAML_CPP_STATIC_DEFINE -I~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\yaml_cpp-src\\include -I~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++17 -MD /W3 /wd4127 /wd4355 /Fo_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\src\\emit.cpp.obj /Fd_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\yaml-cpp.pdb /FS -c ~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src\\emit.cpp"
+     },
+     {
+      "file": "~/Projects/WildfireBG-wil174/build/backtest-v2/_deps/yaml_cpp-src/src/emitfromevents.cpp",
+      "command": "\"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.52.37025\\bin\\Hostx64\\x64\\cl.exe\"  /nologo /TP -DYAML_CPP_NO_CONTRIB -DYAML_CPP_STATIC_DEFINE -I~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\yaml_cpp-src\\include -I~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++17 -MD /W3 /wd4127 /wd4355 /Fo_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\src\\emitfromevents.cpp.obj /Fd_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\yaml-cpp.pdb /FS -c ~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src\\emitfromevents.cpp"
+     },
+     {
+      "file": "~/Projects/WildfireBG-wil174/build/backtest-v2/_deps/yaml_cpp-src/src/emitter.cpp",
+      "command": "\"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.52.37025\\bin\\Hostx64\\x64\\cl.exe\"  /nologo /TP -DYAML_CPP_NO_CONTRIB -DYAML_CPP_STATIC_DEFINE -I~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\yaml_cpp-src\\include -I~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++17 -MD /W3 /wd4127 /wd4355 /Fo_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\src\\emitter.cpp.obj /Fd_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\yaml-cpp.pdb /FS -c ~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src\\emitter.cpp"
+     },
+     {
+      "file": "~/Projects/WildfireBG-wil174/build/backtest-v2/_deps/yaml_cpp-src/src/emitterstate.cpp",
+      "command": "\"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.52.37025\\bin\\Hostx64\\x64\\cl.exe\"  /nologo /TP -DYAML_CPP_NO_CONTRIB -DYAML_CPP_STATIC_DEFINE -I~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\yaml_cpp-src\\include -I~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++17 -MD /W3 /wd4127 /wd4355 /Fo_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\src\\emitterstate.cpp.obj /Fd_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\yaml-cpp.pdb /FS -c ~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src\\emitterstate.cpp"
+     },
+     {
+      "file": "~/Projects/WildfireBG-wil174/build/backtest-v2/_deps/yaml_cpp-src/src/emitterutils.cpp",
+      "command": "\"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.52.37025\\bin\\Hostx64\\x64\\cl.exe\"  /nologo /TP -DYAML_CPP_NO_CONTRIB -DYAML_CPP_STATIC_DEFINE -I~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\yaml_cpp-src\\include -I~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++17 -MD /W3 /wd4127 /wd4355 /Fo_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\src\\emitterutils.cpp.obj /Fd_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\yaml-cpp.pdb /FS -c ~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src\\emitterutils.cpp"
+     },
+     {
+      "file": "~/Projects/WildfireBG-wil174/build/backtest-v2/_deps/yaml_cpp-src/src/exceptions.cpp",
+      "command": "\"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.52.37025\\bin\\Hostx64\\x64\\cl.exe\"  /nologo /TP -DYAML_CPP_NO_CONTRIB -DYAML_CPP_STATIC_DEFINE -I~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\yaml_cpp-src\\include -I~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++17 -MD /W3 /wd4127 /wd4355 /Fo_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\src\\exceptions.cpp.obj /Fd_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\yaml-cpp.pdb /FS -c ~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src\\exceptions.cpp"
+     },
+     {
+      "file": "~/Projects/WildfireBG-wil174/build/backtest-v2/_deps/yaml_cpp-src/src/exp.cpp",
+      "command": "\"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.52.37025\\bin\\Hostx64\\x64\\cl.exe\"  /nologo /TP -DYAML_CPP_NO_CONTRIB -DYAML_CPP_STATIC_DEFINE -I~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\yaml_cpp-src\\include -I~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++17 -MD /W3 /wd4127 /wd4355 /Fo_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\src\\exp.cpp.obj /Fd_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\yaml-cpp.pdb /FS -c ~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src\\exp.cpp"
+     },
+     {
+      "file": "~/Projects/WildfireBG-wil174/build/backtest-v2/_deps/yaml_cpp-src/src/fptostring.cpp",
+      "command": "\"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.52.37025\\bin\\Hostx64\\x64\\cl.exe\"  /nologo /TP -DYAML_CPP_NO_CONTRIB -DYAML_CPP_STATIC_DEFINE -I~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\yaml_cpp-src\\include -I~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++17 -MD /W3 /wd4127 /wd4355 /Fo_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\src\\fptostring.cpp.obj /Fd_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\yaml-cpp.pdb /FS -c ~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src\\fptostring.cpp"
+     },
+     {
+      "file": "~/Projects/WildfireBG-wil174/build/backtest-v2/_deps/yaml_cpp-src/src/memory.cpp",
+      "command": "\"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.52.37025\\bin\\Hostx64\\x64\\cl.exe\"  /nologo /TP -DYAML_CPP_NO_CONTRIB -DYAML_CPP_STATIC_DEFINE -I~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\yaml_cpp-src\\include -I~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++17 -MD /W3 /wd4127 /wd4355 /Fo_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\src\\memory.cpp.obj /Fd_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\yaml-cpp.pdb /FS -c ~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src\\memory.cpp"
+     },
+     {
+      "file": "~/Projects/WildfireBG-wil174/build/backtest-v2/_deps/yaml_cpp-src/src/node.cpp",
+      "command": "\"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.52.37025\\bin\\Hostx64\\x64\\cl.exe\"  /nologo /TP -DYAML_CPP_NO_CONTRIB -DYAML_CPP_STATIC_DEFINE -I~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\yaml_cpp-src\\include -I~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++17 -MD /W3 /wd4127 /wd4355 /Fo_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\src\\node.cpp.obj /Fd_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\yaml-cpp.pdb /FS -c ~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src\\node.cpp"
+     },
+     {
+      "file": "~/Projects/WildfireBG-wil174/build/backtest-v2/_deps/yaml_cpp-src/src/node_data.cpp",
+      "command": "\"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.52.37025\\bin\\Hostx64\\x64\\cl.exe\"  /nologo /TP -DYAML_CPP_NO_CONTRIB -DYAML_CPP_STATIC_DEFINE -I~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\yaml_cpp-src\\include -I~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++17 -MD /W3 /wd4127 /wd4355 /Fo_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\src\\node_data.cpp.obj /Fd_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\yaml-cpp.pdb /FS -c ~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src\\node_data.cpp"
+     },
+     {
+      "file": "~/Projects/WildfireBG-wil174/build/backtest-v2/_deps/yaml_cpp-src/src/nodebuilder.cpp",
+      "command": "\"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.52.37025\\bin\\Hostx64\\x64\\cl.exe\"  /nologo /TP -DYAML_CPP_NO_CONTRIB -DYAML_CPP_STATIC_DEFINE -I~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\yaml_cpp-src\\include -I~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++17 -MD /W3 /wd4127 /wd4355 /Fo_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\src\\nodebuilder.cpp.obj /Fd_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\yaml-cpp.pdb /FS -c ~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src\\nodebuilder.cpp"
+     },
+     {
+      "file": "~/Projects/WildfireBG-wil174/build/backtest-v2/_deps/yaml_cpp-src/src/nodeevents.cpp",
+      "command": "\"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.52.37025\\bin\\Hostx64\\x64\\cl.exe\"  /nologo /TP -DYAML_CPP_NO_CONTRIB -DYAML_CPP_STATIC_DEFINE -I~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\yaml_cpp-src\\include -I~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++17 -MD /W3 /wd4127 /wd4355 /Fo_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\src\\nodeevents.cpp.obj /Fd_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\yaml-cpp.pdb /FS -c ~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src\\nodeevents.cpp"
+     },
+     {
+      "file": "~/Projects/WildfireBG-wil174/build/backtest-v2/_deps/yaml_cpp-src/src/null.cpp",
+      "command": "\"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.52.37025\\bin\\Hostx64\\x64\\cl.exe\"  /nologo /TP -DYAML_CPP_NO_CONTRIB -DYAML_CPP_STATIC_DEFINE -I~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\yaml_cpp-src\\include -I~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++17 -MD /W3 /wd4127 /wd4355 /Fo_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\src\\null.cpp.obj /Fd_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\yaml-cpp.pdb /FS -c ~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src\\null.cpp"
+     },
+     {
+      "file": "~/Projects/WildfireBG-wil174/build/backtest-v2/_deps/yaml_cpp-src/src/ostream_wrapper.cpp",
+      "command": "\"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.52.37025\\bin\\Hostx64\\x64\\cl.exe\"  /nologo /TP -DYAML_CPP_NO_CONTRIB -DYAML_CPP_STATIC_DEFINE -I~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\yaml_cpp-src\\include -I~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++17 -MD /W3 /wd4127 /wd4355 /Fo_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\src\\ostream_wrapper.cpp.obj /Fd_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\yaml-cpp.pdb /FS -c ~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src\\ostream_wrapper.cpp"
+     },
+     {
+      "file": "~/Projects/WildfireBG-wil174/build/backtest-v2/_deps/yaml_cpp-src/src/parse.cpp",
+      "command": "\"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.52.37025\\bin\\Hostx64\\x64\\cl.exe\"  /nologo /TP -DYAML_CPP_NO_CONTRIB -DYAML_CPP_STATIC_DEFINE -I~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\yaml_cpp-src\\include -I~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++17 -MD /W3 /wd4127 /wd4355 /Fo_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\src\\parse.cpp.obj /Fd_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\yaml-cpp.pdb /FS -c ~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src\\parse.cpp"
+     },
+     {
+      "file": "~/Projects/WildfireBG-wil174/build/backtest-v2/_deps/yaml_cpp-src/src/parser.cpp",
+      "command": "\"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.52.37025\\bin\\Hostx64\\x64\\cl.exe\"  /nologo /TP -DYAML_CPP_NO_CONTRIB -DYAML_CPP_STATIC_DEFINE -I~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\yaml_cpp-src\\include -I~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++17 -MD /W3 /wd4127 /wd4355 /Fo_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\src\\parser.cpp.obj /Fd_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\yaml-cpp.pdb /FS -c ~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src\\parser.cpp"
+     },
+     {
+      "file": "~/Projects/WildfireBG-wil174/build/backtest-v2/_deps/yaml_cpp-src/src/regex_yaml.cpp",
+      "command": "\"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.52.37025\\bin\\Hostx64\\x64\\cl.exe\"  /nologo /TP -DYAML_CPP_NO_CONTRIB -DYAML_CPP_STATIC_DEFINE -I~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\yaml_cpp-src\\include -I~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++17 -MD /W3 /wd4127 /wd4355 /Fo_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\src\\regex_yaml.cpp.obj /Fd_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\yaml-cpp.pdb /FS -c ~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src\\regex_yaml.cpp"
+     },
+     {
+      "file": "~/Projects/WildfireBG-wil174/build/backtest-v2/_deps/yaml_cpp-src/src/scanner.cpp",
+      "command": "\"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.52.37025\\bin\\Hostx64\\x64\\cl.exe\"  /nologo /TP -DYAML_CPP_NO_CONTRIB -DYAML_CPP_STATIC_DEFINE -I~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\yaml_cpp-src\\include -I~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++17 -MD /W3 /wd4127 /wd4355 /Fo_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\src\\scanner.cpp.obj /Fd_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\yaml-cpp.pdb /FS -c ~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src\\scanner.cpp"
+     },
+     {
+      "file": "~/Projects/WildfireBG-wil174/build/backtest-v2/_deps/yaml_cpp-src/src/scanscalar.cpp",
+      "command": "\"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.52.37025\\bin\\Hostx64\\x64\\cl.exe\"  /nologo /TP -DYAML_CPP_NO_CONTRIB -DYAML_CPP_STATIC_DEFINE -I~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\yaml_cpp-src\\include -I~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++17 -MD /W3 /wd4127 /wd4355 /Fo_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\src\\scanscalar.cpp.obj /Fd_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\yaml-cpp.pdb /FS -c ~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src\\scanscalar.cpp"
+     },
+     {
+      "file": "~/Projects/WildfireBG-wil174/build/backtest-v2/_deps/yaml_cpp-src/src/scantag.cpp",
+      "command": "\"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.52.37025\\bin\\Hostx64\\x64\\cl.exe\"  /nologo /TP -DYAML_CPP_NO_CONTRIB -DYAML_CPP_STATIC_DEFINE -I~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\yaml_cpp-src\\include -I~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++17 -MD /W3 /wd4127 /wd4355 /Fo_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\src\\scantag.cpp.obj /Fd_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\yaml-cpp.pdb /FS -c ~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src\\scantag.cpp"
+     },
+     {
+      "file": "~/Projects/WildfireBG-wil174/build/backtest-v2/_deps/yaml_cpp-src/src/scantoken.cpp",
+      "command": "\"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.52.37025\\bin\\Hostx64\\x64\\cl.exe\"  /nologo /TP -DYAML_CPP_NO_CONTRIB -DYAML_CPP_STATIC_DEFINE -I~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\yaml_cpp-src\\include -I~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++17 -MD /W3 /wd4127 /wd4355 /Fo_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\src\\scantoken.cpp.obj /Fd_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\yaml-cpp.pdb /FS -c ~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src\\scantoken.cpp"
+     },
+     {
+      "file": "~/Projects/WildfireBG-wil174/build/backtest-v2/_deps/yaml_cpp-src/src/simplekey.cpp",
+      "command": "\"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.52.37025\\bin\\Hostx64\\x64\\cl.exe\"  /nologo /TP -DYAML_CPP_NO_CONTRIB -DYAML_CPP_STATIC_DEFINE -I~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\yaml_cpp-src\\include -I~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++17 -MD /W3 /wd4127 /wd4355 /Fo_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\src\\simplekey.cpp.obj /Fd_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\yaml-cpp.pdb /FS -c ~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src\\simplekey.cpp"
+     },
+     {
+      "file": "~/Projects/WildfireBG-wil174/build/backtest-v2/_deps/yaml_cpp-src/src/singledocparser.cpp",
+      "command": "\"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.52.37025\\bin\\Hostx64\\x64\\cl.exe\"  /nologo /TP -DYAML_CPP_NO_CONTRIB -DYAML_CPP_STATIC_DEFINE -I~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\yaml_cpp-src\\include -I~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++17 -MD /W3 /wd4127 /wd4355 /Fo_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\src\\singledocparser.cpp.obj /Fd_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\yaml-cpp.pdb /FS -c ~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src\\singledocparser.cpp"
+     },
+     {
+      "file": "~/Projects/WildfireBG-wil174/build/backtest-v2/_deps/yaml_cpp-src/src/stream.cpp",
+      "command": "\"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.52.37025\\bin\\Hostx64\\x64\\cl.exe\"  /nologo /TP -DYAML_CPP_NO_CONTRIB -DYAML_CPP_STATIC_DEFINE -I~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\yaml_cpp-src\\include -I~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++17 -MD /W3 /wd4127 /wd4355 /Fo_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\src\\stream.cpp.obj /Fd_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\yaml-cpp.pdb /FS -c ~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src\\stream.cpp"
+     },
+     {
+      "file": "~/Projects/WildfireBG-wil174/build/backtest-v2/_deps/yaml_cpp-src/src/tag.cpp",
+      "command": "\"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.52.37025\\bin\\Hostx64\\x64\\cl.exe\"  /nologo /TP -DYAML_CPP_NO_CONTRIB -DYAML_CPP_STATIC_DEFINE -I~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\yaml_cpp-src\\include -I~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++17 -MD /W3 /wd4127 /wd4355 /Fo_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\src\\tag.cpp.obj /Fd_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\yaml-cpp.pdb /FS -c ~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src\\tag.cpp"
+     }
+    ]
+   },
+   "engine": "wildfire-sim.exe",
+   "engine_sha256": "3974bcc519a01eae8494879dd6ed1d2e5c56088a5cae66565351f405b29c0074",
+   "engine_commit": "adb8a38",
+   "device": "cuda",
+   "set_id": "79617b353a6848359ad2542c290b078e",
+   "complete_sha256": "9291bd9a621a35fccbc9878b95f9ecf98d596f3cd230b6d4f5c4fba3a19a6c83"
+  },
+  "cpu": {
+   "registration": "adb8a389bd69e029ddb29fcfe85a6d56c4f36fe2",
+   "build_id": "9a687985c3bb46babf0c0dd407f6d73f",
+   "options": [
+    "-DCMAKE_BUILD_TYPE=Release",
+    "-DWILDFIRE_ENABLE_CUDA=ON",
+    "-DCMAKE_CUDA_ARCHITECTURES=120",
+    "-DWILDFIRE_BUILD_TESTS=OFF",
+    "-DCMAKE_EXPORT_COMPILE_COMMANDS=ON"
+   ],
+   "toolchain": {
+    "CMAKE_BUILD_TYPE": "Release",
+    "CMAKE_CXX_FLAGS": "/DWIN32 /D_WINDOWS /EHsc",
+    "CMAKE_CXX_FLAGS_RELEASE": "/O2 /Ob2 /DNDEBUG",
+    "CMAKE_CUDA_FLAGS": "-D_WINDOWS -Xcompiler=\" /EHsc\"",
+    "CMAKE_CUDA_FLAGS_RELEASE": "-Xcompiler=\"-O2 -Ob2\" -DNDEBUG",
+    "CMAKE_CUDA_ARCHITECTURES": "120",
+    "CMAKE_CXX_COMPILER_ID": "MSVC",
+    "CMAKE_CXX_COMPILER_VERSION": "19.52.37029.0",
+    "CMAKE_CUDA_COMPILER_ID": "NVIDIA",
+    "CMAKE_CUDA_COMPILER_VERSION": "13.5.37",
+    "compile_commands": [
+     {
+      "file": "~/Projects/WildfireBG-wil174/sim/src/cli.cpp",
+      "command": "\"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.52.37025\\bin\\Hostx64\\x64\\cl.exe\"  /nologo /TP -DWILDFIRE_HAVE_CUDA=1 -DYAML_CPP_STATIC_DEFINE -I~\\Projects\\WildfireBG-wil174\\sim\\include -I~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\generated -I~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\nlohmann_json-src\\include -I~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\yaml_cpp-src\\include -external:I\"C:\\Program Files\\NVIDIA GPU Computing Toolkit\\CUDA\\v13.5\\include\" -external:I\"C:\\Program Files\\NVIDIA GPU Computing Toolkit\\CUDA\\v13.5\\include\\cccl\" -external:W0 /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++17 -MD /W4 /permissive- /fp:precise /utf-8 /FoCMakeFiles\\wildfire_core.dir\\src\\cli.cpp.obj /FdCMakeFiles\\wildfire_core.dir\\wildfire_core.pdb /FS -c ~\\Projects\\WildfireBG-wil174\\sim\\src\\cli.cpp"
+     },
+     {
+      "file": "~/Projects/WildfireBG-wil174/sim/src/config.cpp",
+      "command": "\"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.52.37025\\bin\\Hostx64\\x64\\cl.exe\"  /nologo /TP -DWILDFIRE_HAVE_CUDA=1 -DYAML_CPP_STATIC_DEFINE -I~\\Projects\\WildfireBG-wil174\\sim\\include -I~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\generated -I~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\nlohmann_json-src\\include -I~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\yaml_cpp-src\\include -external:I\"C:\\Program Files\\NVIDIA GPU Computing Toolkit\\CUDA\\v13.5\\include\" -external:I\"C:\\Program Files\\NVIDIA GPU Computing Toolkit\\CUDA\\v13.5\\include\\cccl\" -external:W0 /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++17 -MD /W4 /permissive- /fp:precise /utf-8 /FoCMakeFiles\\wildfire_core.dir\\src\\config.cpp.obj /FdCMakeFiles\\wildfire_core.dir\\wildfire_core.pdb /FS -c ~\\Projects\\WildfireBG-wil174\\sim\\src\\config.cpp"
+     },
+     {
+      "file": "~/Projects/WildfireBG-wil174/sim/src/engine_cpu.cpp",
+      "command": "\"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.52.37025\\bin\\Hostx64\\x64\\cl.exe\"  /nologo /TP -DWILDFIRE_HAVE_CUDA=1 -DYAML_CPP_STATIC_DEFINE -I~\\Projects\\WildfireBG-wil174\\sim\\include -I~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\generated -I~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\nlohmann_json-src\\include -I~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\yaml_cpp-src\\include -external:I\"C:\\Program Files\\NVIDIA GPU Computing Toolkit\\CUDA\\v13.5\\include\" -external:I\"C:\\Program Files\\NVIDIA GPU Computing Toolkit\\CUDA\\v13.5\\include\\cccl\" -external:W0 /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++17 -MD /W4 /permissive- /fp:precise /utf-8 /FoCMakeFiles\\wildfire_core.dir\\src\\engine_cpu.cpp.obj /FdCMakeFiles\\wildfire_core.dir\\wildfire_core.pdb /FS -c ~\\Projects\\WildfireBG-wil174\\sim\\src\\engine_cpu.cpp"
+     },
+     {
+      "file": "~/Projects/WildfireBG-wil174/sim/src/geotiff.cpp",
+      "command": "\"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.52.37025\\bin\\Hostx64\\x64\\cl.exe\"  /nologo /TP -DWILDFIRE_HAVE_CUDA=1 -DYAML_CPP_STATIC_DEFINE -I~\\Projects\\WildfireBG-wil174\\sim\\include -I~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\generated -I~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\nlohmann_json-src\\include -I~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\yaml_cpp-src\\include -external:I\"C:\\Program Files\\NVIDIA GPU Computing Toolkit\\CUDA\\v13.5\\include\" -external:I\"C:\\Program Files\\NVIDIA GPU Computing Toolkit\\CUDA\\v13.5\\include\\cccl\" -external:W0 /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++17 -MD /W4 /permissive- /fp:precise /utf-8 /FoCMakeFiles\\wildfire_core.dir\\src\\geotiff.cpp.obj /FdCMakeFiles\\wildfire_core.dir\\wildfire_core.pdb /FS -c ~\\Projects\\WildfireBG-wil174\\sim\\src\\geotiff.cpp"
+     },
+     {
+      "file": "~/Projects/WildfireBG-wil174/sim/src/landscape.cpp",
+      "command": "\"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.52.37025\\bin\\Hostx64\\x64\\cl.exe\"  /nologo /TP -DWILDFIRE_HAVE_CUDA=1 -DYAML_CPP_STATIC_DEFINE -I~\\Projects\\WildfireBG-wil174\\sim\\include -I~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\generated -I~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\nlohmann_json-src\\include -I~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\yaml_cpp-src\\include -external:I\"C:\\Program Files\\NVIDIA GPU Computing Toolkit\\CUDA\\v13.5\\include\" -external:I\"C:\\Program Files\\NVIDIA GPU Computing Toolkit\\CUDA\\v13.5\\include\\cccl\" -external:W0 /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++17 -MD /W4 /permissive- /fp:precise /utf-8 /FoCMakeFiles\\wildfire_core.dir\\src\\landscape.cpp.obj /FdCMakeFiles\\wildfire_core.dir\\wildfire_core.pdb /FS -c ~\\Projects\\WildfireBG-wil174\\sim\\src\\landscape.cpp"
+     },
+     {
+      "file": "~/Projects/WildfireBG-wil174/sim/src/request.cpp",
+      "command": "\"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.52.37025\\bin\\Hostx64\\x64\\cl.exe\"  /nologo /TP -DWILDFIRE_HAVE_CUDA=1 -DYAML_CPP_STATIC_DEFINE -I~\\Projects\\WildfireBG-wil174\\sim\\include -I~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\generated -I~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\nlohmann_json-src\\include -I~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\yaml_cpp-src\\include -external:I\"C:\\Program Files\\NVIDIA GPU Computing Toolkit\\CUDA\\v13.5\\include\" -external:I\"C:\\Program Files\\NVIDIA GPU Computing Toolkit\\CUDA\\v13.5\\include\\cccl\" -external:W0 /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++17 -MD /W4 /permissive- /fp:precise /utf-8 /FoCMakeFiles\\wildfire_core.dir\\src\\request.cpp.obj /FdCMakeFiles\\wildfire_core.dir\\wildfire_core.pdb /FS -c ~\\Projects\\WildfireBG-wil174\\sim\\src\\request.cpp"
+     },
+     {
+      "file": "~/Projects/WildfireBG-wil174/sim/src/sha256.cpp",
+      "command": "\"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.52.37025\\bin\\Hostx64\\x64\\cl.exe\"  /nologo /TP -DWILDFIRE_HAVE_CUDA=1 -DYAML_CPP_STATIC_DEFINE -I~\\Projects\\WildfireBG-wil174\\sim\\include -I~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\generated -I~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\nlohmann_json-src\\include -I~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\yaml_cpp-src\\include -external:I\"C:\\Program Files\\NVIDIA GPU Computing Toolkit\\CUDA\\v13.5\\include\" -external:I\"C:\\Program Files\\NVIDIA GPU Computing Toolkit\\CUDA\\v13.5\\include\\cccl\" -external:W0 /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++17 -MD /W4 /permissive- /fp:precise /utf-8 /FoCMakeFiles\\wildfire_core.dir\\src\\sha256.cpp.obj /FdCMakeFiles\\wildfire_core.dir\\wildfire_core.pdb /FS -c ~\\Projects\\WildfireBG-wil174\\sim\\src\\sha256.cpp"
+     },
+     {
+      "file": "~/Projects/WildfireBG-wil174/sim/src/engine_cuda.cu",
+      "command": "\"C:\\Program Files\\NVIDIA GPU Computing Toolkit\\CUDA\\v13.5\\bin\\nvcc.exe\" -forward-unknown-to-host-compiler -DWILDFIRE_HAVE_CUDA=1 -DYAML_CPP_STATIC_DEFINE -I~\\Projects\\WildfireBG-wil174\\sim\\include -I~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\generated -I~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\nlohmann_json-src\\include -I~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\yaml_cpp-src\\include -isystem \"C:\\Program Files\\NVIDIA GPU Computing Toolkit\\CUDA\\v13.5\\include\" -isystem \"C:\\Program Files\\NVIDIA GPU Computing Toolkit\\CUDA\\v13.5\\include\\cccl\" -D_WINDOWS -Xcompiler=\" /EHsc\" -Xcompiler=\"-O2 -Ob2\" -DNDEBUG -std=c++17 \"--generate-code=arch=compute_120,code=[compute_120,sm_120]\" -Xcompiler=-MD --fmad=false -Xcompiler=/utf-8,/fp:precise -x cu -c ~\\Projects\\WildfireBG-wil174\\sim\\src\\engine_cuda.cu -o CMakeFiles\\wildfire_core.dir\\src\\engine_cuda.cu.obj -Xcompiler=-FdCMakeFiles\\wildfire_core.dir\\wildfire_core.pdb,-FS"
+     },
+     {
+      "file": "~/Projects/WildfireBG-wil174/sim/src/main.cpp",
+      "command": "\"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.52.37025\\bin\\Hostx64\\x64\\cl.exe\"  /nologo /TP -DWILDFIRE_HAVE_CUDA=1 -I~\\Projects\\WildfireBG-wil174\\sim\\include -I~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\nlohmann_json-src\\include -external:I\"C:\\Program Files\\NVIDIA GPU Computing Toolkit\\CUDA\\v13.5\\include\" -external:I\"C:\\Program Files\\NVIDIA GPU Computing Toolkit\\CUDA\\v13.5\\include\\cccl\" -external:W0 /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++17 -MD /W4 /permissive- /fp:precise /utf-8 /FoCMakeFiles\\wildfire-sim.dir\\src\\main.cpp.obj /FdCMakeFiles\\wildfire-sim.dir\\ /FS -c ~\\Projects\\WildfireBG-wil174\\sim\\src\\main.cpp"
+     },
+     {
+      "file": "~/Projects/WildfireBG-wil174/sim/bench/bench_cpu.cpp",
+      "command": "\"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.52.37025\\bin\\Hostx64\\x64\\cl.exe\"  /nologo /TP -DWILDFIRE_HAVE_CUDA=1 -I~\\Projects\\WildfireBG-wil174\\sim\\tests\\support -I~\\Projects\\WildfireBG-wil174\\sim\\include -I~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\nlohmann_json-src\\include -external:I\"C:\\Program Files\\NVIDIA GPU Computing Toolkit\\CUDA\\v13.5\\include\" -external:I\"C:\\Program Files\\NVIDIA GPU Computing Toolkit\\CUDA\\v13.5\\include\\cccl\" -external:W0 /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++17 -MD /W4 /permissive- /fp:precise /utf-8 /FoCMakeFiles\\wildfire-bench.dir\\bench\\bench_cpu.cpp.obj /FdCMakeFiles\\wildfire-bench.dir\\ /FS -c ~\\Projects\\WildfireBG-wil174\\sim\\bench\\bench_cpu.cpp"
+     },
+     {
+      "file": "~/Projects/WildfireBG-wil174/sim/tests/support/test_landscape.cpp",
+      "command": "\"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.52.37025\\bin\\Hostx64\\x64\\cl.exe\"  /nologo /TP -DWILDFIRE_HAVE_CUDA=1 -I~\\Projects\\WildfireBG-wil174\\sim\\tests\\support -I~\\Projects\\WildfireBG-wil174\\sim\\include -I~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\nlohmann_json-src\\include -external:I\"C:\\Program Files\\NVIDIA GPU Computing Toolkit\\CUDA\\v13.5\\include\" -external:I\"C:\\Program Files\\NVIDIA GPU Computing Toolkit\\CUDA\\v13.5\\include\\cccl\" -external:W0 /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++17 -MD /W4 /permissive- /fp:precise /utf-8 /FoCMakeFiles\\wildfire-bench.dir\\tests\\support\\test_landscape.cpp.obj /FdCMakeFiles\\wildfire-bench.dir\\ /FS -c ~\\Projects\\WildfireBG-wil174\\sim\\tests\\support\\test_landscape.cpp"
+     },
+     {
+      "file": "~/Projects/WildfireBG-wil174/build/backtest-v2/_deps/yaml_cpp-src/src/binary.cpp",
+      "command": "\"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.52.37025\\bin\\Hostx64\\x64\\cl.exe\"  /nologo /TP -DYAML_CPP_NO_CONTRIB -DYAML_CPP_STATIC_DEFINE -I~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\yaml_cpp-src\\include -I~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++17 -MD /W3 /wd4127 /wd4355 /Fo_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\src\\binary.cpp.obj /Fd_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\yaml-cpp.pdb /FS -c ~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src\\binary.cpp"
+     },
+     {
+      "file": "~/Projects/WildfireBG-wil174/build/backtest-v2/_deps/yaml_cpp-src/src/convert.cpp",
+      "command": "\"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.52.37025\\bin\\Hostx64\\x64\\cl.exe\"  /nologo /TP -DYAML_CPP_NO_CONTRIB -DYAML_CPP_STATIC_DEFINE -I~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\yaml_cpp-src\\include -I~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++17 -MD /W3 /wd4127 /wd4355 /Fo_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\src\\convert.cpp.obj /Fd_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\yaml-cpp.pdb /FS -c ~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src\\convert.cpp"
+     },
+     {
+      "file": "~/Projects/WildfireBG-wil174/build/backtest-v2/_deps/yaml_cpp-src/src/depthguard.cpp",
+      "command": "\"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.52.37025\\bin\\Hostx64\\x64\\cl.exe\"  /nologo /TP -DYAML_CPP_NO_CONTRIB -DYAML_CPP_STATIC_DEFINE -I~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\yaml_cpp-src\\include -I~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++17 -MD /W3 /wd4127 /wd4355 /Fo_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\src\\depthguard.cpp.obj /Fd_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\yaml-cpp.pdb /FS -c ~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src\\depthguard.cpp"
+     },
+     {
+      "file": "~/Projects/WildfireBG-wil174/build/backtest-v2/_deps/yaml_cpp-src/src/directives.cpp",
+      "command": "\"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.52.37025\\bin\\Hostx64\\x64\\cl.exe\"  /nologo /TP -DYAML_CPP_NO_CONTRIB -DYAML_CPP_STATIC_DEFINE -I~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\yaml_cpp-src\\include -I~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++17 -MD /W3 /wd4127 /wd4355 /Fo_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\src\\directives.cpp.obj /Fd_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\yaml-cpp.pdb /FS -c ~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src\\directives.cpp"
+     },
+     {
+      "file": "~/Projects/WildfireBG-wil174/build/backtest-v2/_deps/yaml_cpp-src/src/emit.cpp",
+      "command": "\"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.52.37025\\bin\\Hostx64\\x64\\cl.exe\"  /nologo /TP -DYAML_CPP_NO_CONTRIB -DYAML_CPP_STATIC_DEFINE -I~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\yaml_cpp-src\\include -I~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++17 -MD /W3 /wd4127 /wd4355 /Fo_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\src\\emit.cpp.obj /Fd_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\yaml-cpp.pdb /FS -c ~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src\\emit.cpp"
+     },
+     {
+      "file": "~/Projects/WildfireBG-wil174/build/backtest-v2/_deps/yaml_cpp-src/src/emitfromevents.cpp",
+      "command": "\"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.52.37025\\bin\\Hostx64\\x64\\cl.exe\"  /nologo /TP -DYAML_CPP_NO_CONTRIB -DYAML_CPP_STATIC_DEFINE -I~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\yaml_cpp-src\\include -I~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++17 -MD /W3 /wd4127 /wd4355 /Fo_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\src\\emitfromevents.cpp.obj /Fd_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\yaml-cpp.pdb /FS -c ~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src\\emitfromevents.cpp"
+     },
+     {
+      "file": "~/Projects/WildfireBG-wil174/build/backtest-v2/_deps/yaml_cpp-src/src/emitter.cpp",
+      "command": "\"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.52.37025\\bin\\Hostx64\\x64\\cl.exe\"  /nologo /TP -DYAML_CPP_NO_CONTRIB -DYAML_CPP_STATIC_DEFINE -I~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\yaml_cpp-src\\include -I~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++17 -MD /W3 /wd4127 /wd4355 /Fo_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\src\\emitter.cpp.obj /Fd_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\yaml-cpp.pdb /FS -c ~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src\\emitter.cpp"
+     },
+     {
+      "file": "~/Projects/WildfireBG-wil174/build/backtest-v2/_deps/yaml_cpp-src/src/emitterstate.cpp",
+      "command": "\"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.52.37025\\bin\\Hostx64\\x64\\cl.exe\"  /nologo /TP -DYAML_CPP_NO_CONTRIB -DYAML_CPP_STATIC_DEFINE -I~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\yaml_cpp-src\\include -I~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++17 -MD /W3 /wd4127 /wd4355 /Fo_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\src\\emitterstate.cpp.obj /Fd_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\yaml-cpp.pdb /FS -c ~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src\\emitterstate.cpp"
+     },
+     {
+      "file": "~/Projects/WildfireBG-wil174/build/backtest-v2/_deps/yaml_cpp-src/src/emitterutils.cpp",
+      "command": "\"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.52.37025\\bin\\Hostx64\\x64\\cl.exe\"  /nologo /TP -DYAML_CPP_NO_CONTRIB -DYAML_CPP_STATIC_DEFINE -I~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\yaml_cpp-src\\include -I~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++17 -MD /W3 /wd4127 /wd4355 /Fo_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\src\\emitterutils.cpp.obj /Fd_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\yaml-cpp.pdb /FS -c ~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src\\emitterutils.cpp"
+     },
+     {
+      "file": "~/Projects/WildfireBG-wil174/build/backtest-v2/_deps/yaml_cpp-src/src/exceptions.cpp",
+      "command": "\"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.52.37025\\bin\\Hostx64\\x64\\cl.exe\"  /nologo /TP -DYAML_CPP_NO_CONTRIB -DYAML_CPP_STATIC_DEFINE -I~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\yaml_cpp-src\\include -I~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++17 -MD /W3 /wd4127 /wd4355 /Fo_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\src\\exceptions.cpp.obj /Fd_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\yaml-cpp.pdb /FS -c ~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src\\exceptions.cpp"
+     },
+     {
+      "file": "~/Projects/WildfireBG-wil174/build/backtest-v2/_deps/yaml_cpp-src/src/exp.cpp",
+      "command": "\"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.52.37025\\bin\\Hostx64\\x64\\cl.exe\"  /nologo /TP -DYAML_CPP_NO_CONTRIB -DYAML_CPP_STATIC_DEFINE -I~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\yaml_cpp-src\\include -I~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++17 -MD /W3 /wd4127 /wd4355 /Fo_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\src\\exp.cpp.obj /Fd_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\yaml-cpp.pdb /FS -c ~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src\\exp.cpp"
+     },
+     {
+      "file": "~/Projects/WildfireBG-wil174/build/backtest-v2/_deps/yaml_cpp-src/src/fptostring.cpp",
+      "command": "\"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.52.37025\\bin\\Hostx64\\x64\\cl.exe\"  /nologo /TP -DYAML_CPP_NO_CONTRIB -DYAML_CPP_STATIC_DEFINE -I~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\yaml_cpp-src\\include -I~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++17 -MD /W3 /wd4127 /wd4355 /Fo_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\src\\fptostring.cpp.obj /Fd_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\yaml-cpp.pdb /FS -c ~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src\\fptostring.cpp"
+     },
+     {
+      "file": "~/Projects/WildfireBG-wil174/build/backtest-v2/_deps/yaml_cpp-src/src/memory.cpp",
+      "command": "\"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.52.37025\\bin\\Hostx64\\x64\\cl.exe\"  /nologo /TP -DYAML_CPP_NO_CONTRIB -DYAML_CPP_STATIC_DEFINE -I~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\yaml_cpp-src\\include -I~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++17 -MD /W3 /wd4127 /wd4355 /Fo_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\src\\memory.cpp.obj /Fd_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\yaml-cpp.pdb /FS -c ~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src\\memory.cpp"
+     },
+     {
+      "file": "~/Projects/WildfireBG-wil174/build/backtest-v2/_deps/yaml_cpp-src/src/node.cpp",
+      "command": "\"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.52.37025\\bin\\Hostx64\\x64\\cl.exe\"  /nologo /TP -DYAML_CPP_NO_CONTRIB -DYAML_CPP_STATIC_DEFINE -I~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\yaml_cpp-src\\include -I~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++17 -MD /W3 /wd4127 /wd4355 /Fo_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\src\\node.cpp.obj /Fd_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\yaml-cpp.pdb /FS -c ~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src\\node.cpp"
+     },
+     {
+      "file": "~/Projects/WildfireBG-wil174/build/backtest-v2/_deps/yaml_cpp-src/src/node_data.cpp",
+      "command": "\"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.52.37025\\bin\\Hostx64\\x64\\cl.exe\"  /nologo /TP -DYAML_CPP_NO_CONTRIB -DYAML_CPP_STATIC_DEFINE -I~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\yaml_cpp-src\\include -I~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++17 -MD /W3 /wd4127 /wd4355 /Fo_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\src\\node_data.cpp.obj /Fd_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\yaml-cpp.pdb /FS -c ~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src\\node_data.cpp"
+     },
+     {
+      "file": "~/Projects/WildfireBG-wil174/build/backtest-v2/_deps/yaml_cpp-src/src/nodebuilder.cpp",
+      "command": "\"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.52.37025\\bin\\Hostx64\\x64\\cl.exe\"  /nologo /TP -DYAML_CPP_NO_CONTRIB -DYAML_CPP_STATIC_DEFINE -I~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\yaml_cpp-src\\include -I~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++17 -MD /W3 /wd4127 /wd4355 /Fo_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\src\\nodebuilder.cpp.obj /Fd_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\yaml-cpp.pdb /FS -c ~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src\\nodebuilder.cpp"
+     },
+     {
+      "file": "~/Projects/WildfireBG-wil174/build/backtest-v2/_deps/yaml_cpp-src/src/nodeevents.cpp",
+      "command": "\"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.52.37025\\bin\\Hostx64\\x64\\cl.exe\"  /nologo /TP -DYAML_CPP_NO_CONTRIB -DYAML_CPP_STATIC_DEFINE -I~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\yaml_cpp-src\\include -I~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++17 -MD /W3 /wd4127 /wd4355 /Fo_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\src\\nodeevents.cpp.obj /Fd_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\yaml-cpp.pdb /FS -c ~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src\\nodeevents.cpp"
+     },
+     {
+      "file": "~/Projects/WildfireBG-wil174/build/backtest-v2/_deps/yaml_cpp-src/src/null.cpp",
+      "command": "\"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.52.37025\\bin\\Hostx64\\x64\\cl.exe\"  /nologo /TP -DYAML_CPP_NO_CONTRIB -DYAML_CPP_STATIC_DEFINE -I~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\yaml_cpp-src\\include -I~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++17 -MD /W3 /wd4127 /wd4355 /Fo_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\src\\null.cpp.obj /Fd_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\yaml-cpp.pdb /FS -c ~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src\\null.cpp"
+     },
+     {
+      "file": "~/Projects/WildfireBG-wil174/build/backtest-v2/_deps/yaml_cpp-src/src/ostream_wrapper.cpp",
+      "command": "\"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.52.37025\\bin\\Hostx64\\x64\\cl.exe\"  /nologo /TP -DYAML_CPP_NO_CONTRIB -DYAML_CPP_STATIC_DEFINE -I~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\yaml_cpp-src\\include -I~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++17 -MD /W3 /wd4127 /wd4355 /Fo_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\src\\ostream_wrapper.cpp.obj /Fd_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\yaml-cpp.pdb /FS -c ~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src\\ostream_wrapper.cpp"
+     },
+     {
+      "file": "~/Projects/WildfireBG-wil174/build/backtest-v2/_deps/yaml_cpp-src/src/parse.cpp",
+      "command": "\"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.52.37025\\bin\\Hostx64\\x64\\cl.exe\"  /nologo /TP -DYAML_CPP_NO_CONTRIB -DYAML_CPP_STATIC_DEFINE -I~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\yaml_cpp-src\\include -I~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++17 -MD /W3 /wd4127 /wd4355 /Fo_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\src\\parse.cpp.obj /Fd_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\yaml-cpp.pdb /FS -c ~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src\\parse.cpp"
+     },
+     {
+      "file": "~/Projects/WildfireBG-wil174/build/backtest-v2/_deps/yaml_cpp-src/src/parser.cpp",
+      "command": "\"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.52.37025\\bin\\Hostx64\\x64\\cl.exe\"  /nologo /TP -DYAML_CPP_NO_CONTRIB -DYAML_CPP_STATIC_DEFINE -I~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\yaml_cpp-src\\include -I~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++17 -MD /W3 /wd4127 /wd4355 /Fo_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\src\\parser.cpp.obj /Fd_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\yaml-cpp.pdb /FS -c ~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src\\parser.cpp"
+     },
+     {
+      "file": "~/Projects/WildfireBG-wil174/build/backtest-v2/_deps/yaml_cpp-src/src/regex_yaml.cpp",
+      "command": "\"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.52.37025\\bin\\Hostx64\\x64\\cl.exe\"  /nologo /TP -DYAML_CPP_NO_CONTRIB -DYAML_CPP_STATIC_DEFINE -I~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\yaml_cpp-src\\include -I~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++17 -MD /W3 /wd4127 /wd4355 /Fo_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\src\\regex_yaml.cpp.obj /Fd_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\yaml-cpp.pdb /FS -c ~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src\\regex_yaml.cpp"
+     },
+     {
+      "file": "~/Projects/WildfireBG-wil174/build/backtest-v2/_deps/yaml_cpp-src/src/scanner.cpp",
+      "command": "\"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.52.37025\\bin\\Hostx64\\x64\\cl.exe\"  /nologo /TP -DYAML_CPP_NO_CONTRIB -DYAML_CPP_STATIC_DEFINE -I~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\yaml_cpp-src\\include -I~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++17 -MD /W3 /wd4127 /wd4355 /Fo_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\src\\scanner.cpp.obj /Fd_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\yaml-cpp.pdb /FS -c ~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src\\scanner.cpp"
+     },
+     {
+      "file": "~/Projects/WildfireBG-wil174/build/backtest-v2/_deps/yaml_cpp-src/src/scanscalar.cpp",
+      "command": "\"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.52.37025\\bin\\Hostx64\\x64\\cl.exe\"  /nologo /TP -DYAML_CPP_NO_CONTRIB -DYAML_CPP_STATIC_DEFINE -I~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\yaml_cpp-src\\include -I~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++17 -MD /W3 /wd4127 /wd4355 /Fo_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\src\\scanscalar.cpp.obj /Fd_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\yaml-cpp.pdb /FS -c ~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src\\scanscalar.cpp"
+     },
+     {
+      "file": "~/Projects/WildfireBG-wil174/build/backtest-v2/_deps/yaml_cpp-src/src/scantag.cpp",
+      "command": "\"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.52.37025\\bin\\Hostx64\\x64\\cl.exe\"  /nologo /TP -DYAML_CPP_NO_CONTRIB -DYAML_CPP_STATIC_DEFINE -I~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\yaml_cpp-src\\include -I~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++17 -MD /W3 /wd4127 /wd4355 /Fo_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\src\\scantag.cpp.obj /Fd_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\yaml-cpp.pdb /FS -c ~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src\\scantag.cpp"
+     },
+     {
+      "file": "~/Projects/WildfireBG-wil174/build/backtest-v2/_deps/yaml_cpp-src/src/scantoken.cpp",
+      "command": "\"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.52.37025\\bin\\Hostx64\\x64\\cl.exe\"  /nologo /TP -DYAML_CPP_NO_CONTRIB -DYAML_CPP_STATIC_DEFINE -I~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\yaml_cpp-src\\include -I~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++17 -MD /W3 /wd4127 /wd4355 /Fo_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\src\\scantoken.cpp.obj /Fd_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\yaml-cpp.pdb /FS -c ~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src\\scantoken.cpp"
+     },
+     {
+      "file": "~/Projects/WildfireBG-wil174/build/backtest-v2/_deps/yaml_cpp-src/src/simplekey.cpp",
+      "command": "\"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.52.37025\\bin\\Hostx64\\x64\\cl.exe\"  /nologo /TP -DYAML_CPP_NO_CONTRIB -DYAML_CPP_STATIC_DEFINE -I~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\yaml_cpp-src\\include -I~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++17 -MD /W3 /wd4127 /wd4355 /Fo_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\src\\simplekey.cpp.obj /Fd_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\yaml-cpp.pdb /FS -c ~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src\\simplekey.cpp"
+     },
+     {
+      "file": "~/Projects/WildfireBG-wil174/build/backtest-v2/_deps/yaml_cpp-src/src/singledocparser.cpp",
+      "command": "\"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.52.37025\\bin\\Hostx64\\x64\\cl.exe\"  /nologo /TP -DYAML_CPP_NO_CONTRIB -DYAML_CPP_STATIC_DEFINE -I~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\yaml_cpp-src\\include -I~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++17 -MD /W3 /wd4127 /wd4355 /Fo_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\src\\singledocparser.cpp.obj /Fd_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\yaml-cpp.pdb /FS -c ~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src\\singledocparser.cpp"
+     },
+     {
+      "file": "~/Projects/WildfireBG-wil174/build/backtest-v2/_deps/yaml_cpp-src/src/stream.cpp",
+      "command": "\"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.52.37025\\bin\\Hostx64\\x64\\cl.exe\"  /nologo /TP -DYAML_CPP_NO_CONTRIB -DYAML_CPP_STATIC_DEFINE -I~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\yaml_cpp-src\\include -I~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++17 -MD /W3 /wd4127 /wd4355 /Fo_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\src\\stream.cpp.obj /Fd_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\yaml-cpp.pdb /FS -c ~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src\\stream.cpp"
+     },
+     {
+      "file": "~/Projects/WildfireBG-wil174/build/backtest-v2/_deps/yaml_cpp-src/src/tag.cpp",
+      "command": "\"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.52.37025\\bin\\Hostx64\\x64\\cl.exe\"  /nologo /TP -DYAML_CPP_NO_CONTRIB -DYAML_CPP_STATIC_DEFINE -I~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\yaml_cpp-src\\include -I~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++17 -MD /W3 /wd4127 /wd4355 /Fo_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\src\\tag.cpp.obj /Fd_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\yaml-cpp.pdb /FS -c ~\\Projects\\WildfireBG-wil174\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src\\tag.cpp"
+     }
+    ]
+   },
+   "engine": "wildfire-sim.exe",
+   "engine_sha256": "3974bcc519a01eae8494879dd6ed1d2e5c56088a5cae66565351f405b29c0074",
+   "engine_commit": "adb8a38",
+   "device": "cpu",
+   "set_id": "659469b1ef474396800aff2a0f9ec5c0",
+   "complete_sha256": "a00f34f145f76cdeffc9ca3c3fe973c8fdb7c37e81f431cf3a49aeca66327efc"
+  },
+  "calls": {
+   "primary": [
+    {
+     "engine_version": "0.3.0",
+     "engine_commit": "adb8a38",
+     "device": "cuda:NVIDIA GeForce RTX 5050 Laptop GPU",
+     "started_at": "2026-12-24T03:56:15Z",
+     "runtime_ms": 8533
+    },
+    {
+     "engine_version": "0.3.0",
+     "engine_commit": "adb8a38",
+     "device": "cuda:NVIDIA GeForce RTX 5050 Laptop GPU",
+     "started_at": "2026-12-24T03:56:24Z",
+     "runtime_ms": 7041
+    }
+   ],
+   "seed-43": [
+    {
+     "engine_version": "0.3.0",
+     "engine_commit": "adb8a38",
+     "device": "cuda:NVIDIA GeForce RTX 5050 Laptop GPU",
+     "started_at": "2026-12-24T03:56:31Z",
+     "runtime_ms": 7139
+    },
+    {
+     "engine_version": "0.3.0",
+     "engine_commit": "adb8a38",
+     "device": "cuda:NVIDIA GeForce RTX 5050 Laptop GPU",
+     "started_at": "2026-12-24T03:56:38Z",
+     "runtime_ms": 7021
+    }
+   ],
+   "seed-44": [
+    {
+     "engine_version": "0.3.0",
+     "engine_commit": "adb8a38",
+     "device": "cuda:NVIDIA GeForce RTX 5050 Laptop GPU",
+     "started_at": "2026-12-24T03:56:46Z",
+     "runtime_ms": 6928
+    },
+    {
+     "engine_version": "0.3.0",
+     "engine_commit": "adb8a38",
+     "device": "cuda:NVIDIA GeForce RTX 5050 Laptop GPU",
+     "started_at": "2026-12-24T03:56:53Z",
+     "runtime_ms": 7020
+    }
+   ],
+   "ignition-01": [
+    {
+     "engine_version": "0.3.0",
+     "engine_commit": "adb8a38",
+     "device": "cuda:NVIDIA GeForce RTX 5050 Laptop GPU",
+     "started_at": "2026-12-24T03:57:00Z",
+     "runtime_ms": 2203
+    },
+    {
+     "engine_version": "0.3.0",
+     "engine_commit": "adb8a38",
+     "device": "cuda:NVIDIA GeForce RTX 5050 Laptop GPU",
+     "started_at": "2026-12-24T03:57:02Z",
+     "runtime_ms": 2211
+    }
+   ],
+   "ignition-02": [
+    {
+     "engine_version": "0.3.0",
+     "engine_commit": "adb8a38",
+     "device": "cuda:NVIDIA GeForce RTX 5050 Laptop GPU",
+     "started_at": "2026-12-24T03:57:04Z",
+     "runtime_ms": 5417
+    },
+    {
+     "engine_version": "0.3.0",
+     "engine_commit": "adb8a38",
+     "device": "cuda:NVIDIA GeForce RTX 5050 Laptop GPU",
+     "started_at": "2026-12-24T03:57:10Z",
+     "runtime_ms": 5432
+    }
+   ],
+   "ignition-03": [
+    {
+     "engine_version": "0.3.0",
+     "engine_commit": "adb8a38",
+     "device": "cuda:NVIDIA GeForce RTX 5050 Laptop GPU",
+     "started_at": "2026-12-24T03:57:16Z",
+     "runtime_ms": 6296
+    },
+    {
+     "engine_version": "0.3.0",
+     "engine_commit": "adb8a38",
+     "device": "cuda:NVIDIA GeForce RTX 5050 Laptop GPU",
+     "started_at": "2026-12-24T03:57:22Z",
+     "runtime_ms": 6371
+    }
+   ],
+   "ignition-04": [
+    {
+     "engine_version": "0.3.0",
+     "engine_commit": "adb8a38",
+     "device": "cuda:NVIDIA GeForce RTX 5050 Laptop GPU",
+     "started_at": "2026-12-24T03:57:28Z",
+     "runtime_ms": 5425
+    },
+    {
+     "engine_version": "0.3.0",
+     "engine_commit": "adb8a38",
+     "device": "cuda:NVIDIA GeForce RTX 5050 Laptop GPU",
+     "started_at": "2026-12-24T03:57:34Z",
+     "runtime_ms": 5478
+    }
+   ],
+   "ignition-05": [
+    {
+     "engine_version": "0.3.0",
+     "engine_commit": "adb8a38",
+     "device": "cuda:NVIDIA GeForce RTX 5050 Laptop GPU",
+     "started_at": "2026-12-24T03:57:40Z",
+     "runtime_ms": 4953
+    },
+    {
+     "engine_version": "0.3.0",
+     "engine_commit": "adb8a38",
+     "device": "cuda:NVIDIA GeForce RTX 5050 Laptop GPU",
+     "started_at": "2026-12-24T03:57:45Z",
+     "runtime_ms": 4929
+    }
+   ],
+   "ignition-06": [
+    {
+     "engine_version": "0.3.0",
+     "engine_commit": "adb8a38",
+     "device": "cuda:NVIDIA GeForce RTX 5050 Laptop GPU",
+     "started_at": "2026-12-24T03:57:50Z",
+     "runtime_ms": 7259
+    },
+    {
+     "engine_version": "0.3.0",
+     "engine_commit": "adb8a38",
+     "device": "cuda:NVIDIA GeForce RTX 5050 Laptop GPU",
+     "started_at": "2026-12-24T03:57:57Z",
+     "runtime_ms": 7280
+    }
+   ],
+   "ignition-07": [
+    {
+     "engine_version": "0.3.0",
+     "engine_commit": "adb8a38",
+     "device": "cuda:NVIDIA GeForce RTX 5050 Laptop GPU",
+     "started_at": "2026-12-24T03:58:05Z",
+     "runtime_ms": 8822
+    },
+    {
+     "engine_version": "0.3.0",
+     "engine_commit": "adb8a38",
+     "device": "cuda:NVIDIA GeForce RTX 5050 Laptop GPU",
+     "started_at": "2026-12-24T03:58:14Z",
+     "runtime_ms": 8853
+    }
+   ],
+   "ignition-08": [
+    {
+     "engine_version": "0.3.0",
+     "engine_commit": "adb8a38",
+     "device": "cuda:NVIDIA GeForce RTX 5050 Laptop GPU",
+     "started_at": "2026-12-24T03:58:23Z",
+     "runtime_ms": 7750
+    },
+    {
+     "engine_version": "0.3.0",
+     "engine_commit": "adb8a38",
+     "device": "cuda:NVIDIA GeForce RTX 5050 Laptop GPU",
+     "started_at": "2026-12-24T03:58:30Z",
+     "runtime_ms": 7748
+    }
+   ],
+   "ignition-09": [
+    {
+     "engine_version": "0.3.0",
+     "engine_commit": "adb8a38",
+     "device": "cuda:NVIDIA GeForce RTX 5050 Laptop GPU",
+     "started_at": "2026-12-24T03:58:38Z",
+     "runtime_ms": 7678
+    },
+    {
+     "engine_version": "0.3.0",
+     "engine_commit": "adb8a38",
+     "device": "cuda:NVIDIA GeForce RTX 5050 Laptop GPU",
+     "started_at": "2026-12-24T03:58:46Z",
+     "runtime_ms": 7649
+    }
+   ],
+   "ignition-10": [
+    {
+     "engine_version": "0.3.0",
+     "engine_commit": "adb8a38",
+     "device": "cuda:NVIDIA GeForce RTX 5050 Laptop GPU",
+     "started_at": "2026-12-24T03:58:54Z",
+     "runtime_ms": 8291
+    },
+    {
+     "engine_version": "0.3.0",
+     "engine_commit": "adb8a38",
+     "device": "cuda:NVIDIA GeForce RTX 5050 Laptop GPU",
+     "started_at": "2026-12-24T03:59:02Z",
+     "runtime_ms": 8300
+    }
+   ],
+   "fuels-2019": [
+    {
+     "engine_version": "0.3.0",
+     "engine_commit": "adb8a38",
+     "device": "cuda:NVIDIA GeForce RTX 5050 Laptop GPU",
+     "started_at": "2026-12-24T03:59:11Z",
+     "runtime_ms": 15969
+    },
+    {
+     "engine_version": "0.3.0",
+     "engine_commit": "adb8a38",
+     "device": "cuda:NVIDIA GeForce RTX 5050 Laptop GPU",
+     "started_at": "2026-12-24T03:59:27Z",
+     "runtime_ms": 16997
+    }
+   ],
+   "calm": [
+    {
+     "engine_version": "0.3.0",
+     "engine_commit": "adb8a38",
+     "device": "cuda:NVIDIA GeForce RTX 5050 Laptop GPU",
+     "started_at": "2026-12-24T03:59:44Z",
+     "runtime_ms": 8851
+    },
+    {
+     "engine_version": "0.3.0",
+     "engine_commit": "adb8a38",
+     "device": "cuda:NVIDIA GeForce RTX 5050 Laptop GPU",
+     "started_at": "2026-12-24T03:59:53Z",
+     "runtime_ms": 8039
+    }
+   ],
+   "primary-cpu": [
+    {
+     "engine_version": "0.3.0",
+     "engine_commit": "adb8a38",
+     "device": "cpu",
+     "started_at": "2026-12-24T03:57:48Z",
+     "runtime_ms": 96448
+    },
+    {
+     "engine_version": "0.3.0",
+     "engine_commit": "adb8a38",
+     "device": "cpu",
+     "started_at": "2026-12-24T03:59:24Z",
+     "runtime_ms": 135036
+    }
+   ]
+  }
+ },
+ "repeat": {
+  "identical_scores": true,
+  "different_fields": [],
+  "cpu_check": {
+   "largest_difference_members": 0,
+   "tolerance_members": 5,
+   "agrees": true
+  },
+  "provenance": {
+   "cuda": {
+    "registration": "adb8a389bd69e029ddb29fcfe85a6d56c4f36fe2",
+    "build_id": "bcdb98e4a71b4fb9ad4531e46ec72542",
+    "options": [
+     "-DCMAKE_BUILD_TYPE=Release",
+     "-DWILDFIRE_ENABLE_CUDA=ON",
+     "-DCMAKE_CUDA_ARCHITECTURES=120",
+     "-DWILDFIRE_BUILD_TESTS=OFF",
+     "-DCMAKE_EXPORT_COMPILE_COMMANDS=ON"
+    ],
+    "toolchain": {
+     "CMAKE_BUILD_TYPE": "Release",
+     "CMAKE_CXX_FLAGS": "/DWIN32 /D_WINDOWS /EHsc",
+     "CMAKE_CXX_FLAGS_RELEASE": "/O2 /Ob2 /DNDEBUG",
+     "CMAKE_CUDA_FLAGS": "-D_WINDOWS -Xcompiler=\" /EHsc\"",
+     "CMAKE_CUDA_FLAGS_RELEASE": "-Xcompiler=\"-O2 -Ob2\" -DNDEBUG",
+     "CMAKE_CUDA_ARCHITECTURES": "120",
+     "CMAKE_CXX_COMPILER_ID": "MSVC",
+     "CMAKE_CXX_COMPILER_VERSION": "19.52.37029.0",
+     "CMAKE_CUDA_COMPILER_ID": "NVIDIA",
+     "CMAKE_CUDA_COMPILER_VERSION": "13.5.37",
+     "compile_commands": [
+      {
+       "file": "~/Projects/WildfireBG-wil174-repeat/sim/src/cli.cpp",
+       "command": "\"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.52.37025\\bin\\Hostx64\\x64\\cl.exe\"  /nologo /TP -DWILDFIRE_HAVE_CUDA=1 -DYAML_CPP_STATIC_DEFINE -I~\\Projects\\WildfireBG-wil174-repeat\\sim\\include -I~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\generated -I~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\nlohmann_json-src\\include -I~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\yaml_cpp-src\\include -external:I\"C:\\Program Files\\NVIDIA GPU Computing Toolkit\\CUDA\\v13.5\\include\" -external:I\"C:\\Program Files\\NVIDIA GPU Computing Toolkit\\CUDA\\v13.5\\include\\cccl\" -external:W0 /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++17 -MD /W4 /permissive- /fp:precise /utf-8 /FoCMakeFiles\\wildfire_core.dir\\src\\cli.cpp.obj /FdCMakeFiles\\wildfire_core.dir\\wildfire_core.pdb /FS -c ~\\Projects\\WildfireBG-wil174-repeat\\sim\\src\\cli.cpp"
+      },
+      {
+       "file": "~/Projects/WildfireBG-wil174-repeat/sim/src/config.cpp",
+       "command": "\"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.52.37025\\bin\\Hostx64\\x64\\cl.exe\"  /nologo /TP -DWILDFIRE_HAVE_CUDA=1 -DYAML_CPP_STATIC_DEFINE -I~\\Projects\\WildfireBG-wil174-repeat\\sim\\include -I~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\generated -I~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\nlohmann_json-src\\include -I~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\yaml_cpp-src\\include -external:I\"C:\\Program Files\\NVIDIA GPU Computing Toolkit\\CUDA\\v13.5\\include\" -external:I\"C:\\Program Files\\NVIDIA GPU Computing Toolkit\\CUDA\\v13.5\\include\\cccl\" -external:W0 /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++17 -MD /W4 /permissive- /fp:precise /utf-8 /FoCMakeFiles\\wildfire_core.dir\\src\\config.cpp.obj /FdCMakeFiles\\wildfire_core.dir\\wildfire_core.pdb /FS -c ~\\Projects\\WildfireBG-wil174-repeat\\sim\\src\\config.cpp"
+      },
+      {
+       "file": "~/Projects/WildfireBG-wil174-repeat/sim/src/engine_cpu.cpp",
+       "command": "\"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.52.37025\\bin\\Hostx64\\x64\\cl.exe\"  /nologo /TP -DWILDFIRE_HAVE_CUDA=1 -DYAML_CPP_STATIC_DEFINE -I~\\Projects\\WildfireBG-wil174-repeat\\sim\\include -I~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\generated -I~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\nlohmann_json-src\\include -I~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\yaml_cpp-src\\include -external:I\"C:\\Program Files\\NVIDIA GPU Computing Toolkit\\CUDA\\v13.5\\include\" -external:I\"C:\\Program Files\\NVIDIA GPU Computing Toolkit\\CUDA\\v13.5\\include\\cccl\" -external:W0 /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++17 -MD /W4 /permissive- /fp:precise /utf-8 /FoCMakeFiles\\wildfire_core.dir\\src\\engine_cpu.cpp.obj /FdCMakeFiles\\wildfire_core.dir\\wildfire_core.pdb /FS -c ~\\Projects\\WildfireBG-wil174-repeat\\sim\\src\\engine_cpu.cpp"
+      },
+      {
+       "file": "~/Projects/WildfireBG-wil174-repeat/sim/src/geotiff.cpp",
+       "command": "\"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.52.37025\\bin\\Hostx64\\x64\\cl.exe\"  /nologo /TP -DWILDFIRE_HAVE_CUDA=1 -DYAML_CPP_STATIC_DEFINE -I~\\Projects\\WildfireBG-wil174-repeat\\sim\\include -I~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\generated -I~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\nlohmann_json-src\\include -I~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\yaml_cpp-src\\include -external:I\"C:\\Program Files\\NVIDIA GPU Computing Toolkit\\CUDA\\v13.5\\include\" -external:I\"C:\\Program Files\\NVIDIA GPU Computing Toolkit\\CUDA\\v13.5\\include\\cccl\" -external:W0 /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++17 -MD /W4 /permissive- /fp:precise /utf-8 /FoCMakeFiles\\wildfire_core.dir\\src\\geotiff.cpp.obj /FdCMakeFiles\\wildfire_core.dir\\wildfire_core.pdb /FS -c ~\\Projects\\WildfireBG-wil174-repeat\\sim\\src\\geotiff.cpp"
+      },
+      {
+       "file": "~/Projects/WildfireBG-wil174-repeat/sim/src/landscape.cpp",
+       "command": "\"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.52.37025\\bin\\Hostx64\\x64\\cl.exe\"  /nologo /TP -DWILDFIRE_HAVE_CUDA=1 -DYAML_CPP_STATIC_DEFINE -I~\\Projects\\WildfireBG-wil174-repeat\\sim\\include -I~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\generated -I~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\nlohmann_json-src\\include -I~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\yaml_cpp-src\\include -external:I\"C:\\Program Files\\NVIDIA GPU Computing Toolkit\\CUDA\\v13.5\\include\" -external:I\"C:\\Program Files\\NVIDIA GPU Computing Toolkit\\CUDA\\v13.5\\include\\cccl\" -external:W0 /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++17 -MD /W4 /permissive- /fp:precise /utf-8 /FoCMakeFiles\\wildfire_core.dir\\src\\landscape.cpp.obj /FdCMakeFiles\\wildfire_core.dir\\wildfire_core.pdb /FS -c ~\\Projects\\WildfireBG-wil174-repeat\\sim\\src\\landscape.cpp"
+      },
+      {
+       "file": "~/Projects/WildfireBG-wil174-repeat/sim/src/request.cpp",
+       "command": "\"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.52.37025\\bin\\Hostx64\\x64\\cl.exe\"  /nologo /TP -DWILDFIRE_HAVE_CUDA=1 -DYAML_CPP_STATIC_DEFINE -I~\\Projects\\WildfireBG-wil174-repeat\\sim\\include -I~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\generated -I~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\nlohmann_json-src\\include -I~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\yaml_cpp-src\\include -external:I\"C:\\Program Files\\NVIDIA GPU Computing Toolkit\\CUDA\\v13.5\\include\" -external:I\"C:\\Program Files\\NVIDIA GPU Computing Toolkit\\CUDA\\v13.5\\include\\cccl\" -external:W0 /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++17 -MD /W4 /permissive- /fp:precise /utf-8 /FoCMakeFiles\\wildfire_core.dir\\src\\request.cpp.obj /FdCMakeFiles\\wildfire_core.dir\\wildfire_core.pdb /FS -c ~\\Projects\\WildfireBG-wil174-repeat\\sim\\src\\request.cpp"
+      },
+      {
+       "file": "~/Projects/WildfireBG-wil174-repeat/sim/src/sha256.cpp",
+       "command": "\"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.52.37025\\bin\\Hostx64\\x64\\cl.exe\"  /nologo /TP -DWILDFIRE_HAVE_CUDA=1 -DYAML_CPP_STATIC_DEFINE -I~\\Projects\\WildfireBG-wil174-repeat\\sim\\include -I~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\generated -I~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\nlohmann_json-src\\include -I~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\yaml_cpp-src\\include -external:I\"C:\\Program Files\\NVIDIA GPU Computing Toolkit\\CUDA\\v13.5\\include\" -external:I\"C:\\Program Files\\NVIDIA GPU Computing Toolkit\\CUDA\\v13.5\\include\\cccl\" -external:W0 /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++17 -MD /W4 /permissive- /fp:precise /utf-8 /FoCMakeFiles\\wildfire_core.dir\\src\\sha256.cpp.obj /FdCMakeFiles\\wildfire_core.dir\\wildfire_core.pdb /FS -c ~\\Projects\\WildfireBG-wil174-repeat\\sim\\src\\sha256.cpp"
+      },
+      {
+       "file": "~/Projects/WildfireBG-wil174-repeat/sim/src/engine_cuda.cu",
+       "command": "\"C:\\Program Files\\NVIDIA GPU Computing Toolkit\\CUDA\\v13.5\\bin\\nvcc.exe\" -forward-unknown-to-host-compiler -DWILDFIRE_HAVE_CUDA=1 -DYAML_CPP_STATIC_DEFINE -I~\\Projects\\WildfireBG-wil174-repeat\\sim\\include -I~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\generated -I~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\nlohmann_json-src\\include -I~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\yaml_cpp-src\\include -isystem \"C:\\Program Files\\NVIDIA GPU Computing Toolkit\\CUDA\\v13.5\\include\" -isystem \"C:\\Program Files\\NVIDIA GPU Computing Toolkit\\CUDA\\v13.5\\include\\cccl\" -D_WINDOWS -Xcompiler=\" /EHsc\" -Xcompiler=\"-O2 -Ob2\" -DNDEBUG -std=c++17 \"--generate-code=arch=compute_120,code=[compute_120,sm_120]\" -Xcompiler=-MD --fmad=false -Xcompiler=/utf-8,/fp:precise -x cu -c ~\\Projects\\WildfireBG-wil174-repeat\\sim\\src\\engine_cuda.cu -o CMakeFiles\\wildfire_core.dir\\src\\engine_cuda.cu.obj -Xcompiler=-FdCMakeFiles\\wildfire_core.dir\\wildfire_core.pdb,-FS"
+      },
+      {
+       "file": "~/Projects/WildfireBG-wil174-repeat/sim/src/main.cpp",
+       "command": "\"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.52.37025\\bin\\Hostx64\\x64\\cl.exe\"  /nologo /TP -DWILDFIRE_HAVE_CUDA=1 -I~\\Projects\\WildfireBG-wil174-repeat\\sim\\include -I~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\nlohmann_json-src\\include -external:I\"C:\\Program Files\\NVIDIA GPU Computing Toolkit\\CUDA\\v13.5\\include\" -external:I\"C:\\Program Files\\NVIDIA GPU Computing Toolkit\\CUDA\\v13.5\\include\\cccl\" -external:W0 /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++17 -MD /W4 /permissive- /fp:precise /utf-8 /FoCMakeFiles\\wildfire-sim.dir\\src\\main.cpp.obj /FdCMakeFiles\\wildfire-sim.dir\\ /FS -c ~\\Projects\\WildfireBG-wil174-repeat\\sim\\src\\main.cpp"
+      },
+      {
+       "file": "~/Projects/WildfireBG-wil174-repeat/sim/bench/bench_cpu.cpp",
+       "command": "\"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.52.37025\\bin\\Hostx64\\x64\\cl.exe\"  /nologo /TP -DWILDFIRE_HAVE_CUDA=1 -I~\\Projects\\WildfireBG-wil174-repeat\\sim\\tests\\support -I~\\Projects\\WildfireBG-wil174-repeat\\sim\\include -I~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\nlohmann_json-src\\include -external:I\"C:\\Program Files\\NVIDIA GPU Computing Toolkit\\CUDA\\v13.5\\include\" -external:I\"C:\\Program Files\\NVIDIA GPU Computing Toolkit\\CUDA\\v13.5\\include\\cccl\" -external:W0 /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++17 -MD /W4 /permissive- /fp:precise /utf-8 /FoCMakeFiles\\wildfire-bench.dir\\bench\\bench_cpu.cpp.obj /FdCMakeFiles\\wildfire-bench.dir\\ /FS -c ~\\Projects\\WildfireBG-wil174-repeat\\sim\\bench\\bench_cpu.cpp"
+      },
+      {
+       "file": "~/Projects/WildfireBG-wil174-repeat/sim/tests/support/test_landscape.cpp",
+       "command": "\"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.52.37025\\bin\\Hostx64\\x64\\cl.exe\"  /nologo /TP -DWILDFIRE_HAVE_CUDA=1 -I~\\Projects\\WildfireBG-wil174-repeat\\sim\\tests\\support -I~\\Projects\\WildfireBG-wil174-repeat\\sim\\include -I~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\nlohmann_json-src\\include -external:I\"C:\\Program Files\\NVIDIA GPU Computing Toolkit\\CUDA\\v13.5\\include\" -external:I\"C:\\Program Files\\NVIDIA GPU Computing Toolkit\\CUDA\\v13.5\\include\\cccl\" -external:W0 /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++17 -MD /W4 /permissive- /fp:precise /utf-8 /FoCMakeFiles\\wildfire-bench.dir\\tests\\support\\test_landscape.cpp.obj /FdCMakeFiles\\wildfire-bench.dir\\ /FS -c ~\\Projects\\WildfireBG-wil174-repeat\\sim\\tests\\support\\test_landscape.cpp"
+      },
+      {
+       "file": "~/Projects/WildfireBG-wil174-repeat/build/backtest-v2/_deps/yaml_cpp-src/src/binary.cpp",
+       "command": "\"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.52.37025\\bin\\Hostx64\\x64\\cl.exe\"  /nologo /TP -DYAML_CPP_NO_CONTRIB -DYAML_CPP_STATIC_DEFINE -I~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\yaml_cpp-src\\include -I~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++17 -MD /W3 /wd4127 /wd4355 /Fo_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\src\\binary.cpp.obj /Fd_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\yaml-cpp.pdb /FS -c ~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src\\binary.cpp"
+      },
+      {
+       "file": "~/Projects/WildfireBG-wil174-repeat/build/backtest-v2/_deps/yaml_cpp-src/src/convert.cpp",
+       "command": "\"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.52.37025\\bin\\Hostx64\\x64\\cl.exe\"  /nologo /TP -DYAML_CPP_NO_CONTRIB -DYAML_CPP_STATIC_DEFINE -I~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\yaml_cpp-src\\include -I~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++17 -MD /W3 /wd4127 /wd4355 /Fo_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\src\\convert.cpp.obj /Fd_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\yaml-cpp.pdb /FS -c ~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src\\convert.cpp"
+      },
+      {
+       "file": "~/Projects/WildfireBG-wil174-repeat/build/backtest-v2/_deps/yaml_cpp-src/src/depthguard.cpp",
+       "command": "\"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.52.37025\\bin\\Hostx64\\x64\\cl.exe\"  /nologo /TP -DYAML_CPP_NO_CONTRIB -DYAML_CPP_STATIC_DEFINE -I~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\yaml_cpp-src\\include -I~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++17 -MD /W3 /wd4127 /wd4355 /Fo_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\src\\depthguard.cpp.obj /Fd_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\yaml-cpp.pdb /FS -c ~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src\\depthguard.cpp"
+      },
+      {
+       "file": "~/Projects/WildfireBG-wil174-repeat/build/backtest-v2/_deps/yaml_cpp-src/src/directives.cpp",
+       "command": "\"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.52.37025\\bin\\Hostx64\\x64\\cl.exe\"  /nologo /TP -DYAML_CPP_NO_CONTRIB -DYAML_CPP_STATIC_DEFINE -I~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\yaml_cpp-src\\include -I~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++17 -MD /W3 /wd4127 /wd4355 /Fo_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\src\\directives.cpp.obj /Fd_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\yaml-cpp.pdb /FS -c ~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src\\directives.cpp"
+      },
+      {
+       "file": "~/Projects/WildfireBG-wil174-repeat/build/backtest-v2/_deps/yaml_cpp-src/src/emit.cpp",
+       "command": "\"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.52.37025\\bin\\Hostx64\\x64\\cl.exe\"  /nologo /TP -DYAML_CPP_NO_CONTRIB -DYAML_CPP_STATIC_DEFINE -I~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\yaml_cpp-src\\include -I~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++17 -MD /W3 /wd4127 /wd4355 /Fo_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\src\\emit.cpp.obj /Fd_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\yaml-cpp.pdb /FS -c ~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src\\emit.cpp"
+      },
+      {
+       "file": "~/Projects/WildfireBG-wil174-repeat/build/backtest-v2/_deps/yaml_cpp-src/src/emitfromevents.cpp",
+       "command": "\"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.52.37025\\bin\\Hostx64\\x64\\cl.exe\"  /nologo /TP -DYAML_CPP_NO_CONTRIB -DYAML_CPP_STATIC_DEFINE -I~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\yaml_cpp-src\\include -I~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++17 -MD /W3 /wd4127 /wd4355 /Fo_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\src\\emitfromevents.cpp.obj /Fd_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\yaml-cpp.pdb /FS -c ~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src\\emitfromevents.cpp"
+      },
+      {
+       "file": "~/Projects/WildfireBG-wil174-repeat/build/backtest-v2/_deps/yaml_cpp-src/src/emitter.cpp",
+       "command": "\"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.52.37025\\bin\\Hostx64\\x64\\cl.exe\"  /nologo /TP -DYAML_CPP_NO_CONTRIB -DYAML_CPP_STATIC_DEFINE -I~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\yaml_cpp-src\\include -I~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++17 -MD /W3 /wd4127 /wd4355 /Fo_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\src\\emitter.cpp.obj /Fd_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\yaml-cpp.pdb /FS -c ~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src\\emitter.cpp"
+      },
+      {
+       "file": "~/Projects/WildfireBG-wil174-repeat/build/backtest-v2/_deps/yaml_cpp-src/src/emitterstate.cpp",
+       "command": "\"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.52.37025\\bin\\Hostx64\\x64\\cl.exe\"  /nologo /TP -DYAML_CPP_NO_CONTRIB -DYAML_CPP_STATIC_DEFINE -I~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\yaml_cpp-src\\include -I~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++17 -MD /W3 /wd4127 /wd4355 /Fo_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\src\\emitterstate.cpp.obj /Fd_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\yaml-cpp.pdb /FS -c ~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src\\emitterstate.cpp"
+      },
+      {
+       "file": "~/Projects/WildfireBG-wil174-repeat/build/backtest-v2/_deps/yaml_cpp-src/src/emitterutils.cpp",
+       "command": "\"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.52.37025\\bin\\Hostx64\\x64\\cl.exe\"  /nologo /TP -DYAML_CPP_NO_CONTRIB -DYAML_CPP_STATIC_DEFINE -I~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\yaml_cpp-src\\include -I~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++17 -MD /W3 /wd4127 /wd4355 /Fo_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\src\\emitterutils.cpp.obj /Fd_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\yaml-cpp.pdb /FS -c ~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src\\emitterutils.cpp"
+      },
+      {
+       "file": "~/Projects/WildfireBG-wil174-repeat/build/backtest-v2/_deps/yaml_cpp-src/src/exceptions.cpp",
+       "command": "\"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.52.37025\\bin\\Hostx64\\x64\\cl.exe\"  /nologo /TP -DYAML_CPP_NO_CONTRIB -DYAML_CPP_STATIC_DEFINE -I~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\yaml_cpp-src\\include -I~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++17 -MD /W3 /wd4127 /wd4355 /Fo_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\src\\exceptions.cpp.obj /Fd_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\yaml-cpp.pdb /FS -c ~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src\\exceptions.cpp"
+      },
+      {
+       "file": "~/Projects/WildfireBG-wil174-repeat/build/backtest-v2/_deps/yaml_cpp-src/src/exp.cpp",
+       "command": "\"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.52.37025\\bin\\Hostx64\\x64\\cl.exe\"  /nologo /TP -DYAML_CPP_NO_CONTRIB -DYAML_CPP_STATIC_DEFINE -I~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\yaml_cpp-src\\include -I~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++17 -MD /W3 /wd4127 /wd4355 /Fo_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\src\\exp.cpp.obj /Fd_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\yaml-cpp.pdb /FS -c ~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src\\exp.cpp"
+      },
+      {
+       "file": "~/Projects/WildfireBG-wil174-repeat/build/backtest-v2/_deps/yaml_cpp-src/src/fptostring.cpp",
+       "command": "\"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.52.37025\\bin\\Hostx64\\x64\\cl.exe\"  /nologo /TP -DYAML_CPP_NO_CONTRIB -DYAML_CPP_STATIC_DEFINE -I~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\yaml_cpp-src\\include -I~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++17 -MD /W3 /wd4127 /wd4355 /Fo_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\src\\fptostring.cpp.obj /Fd_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\yaml-cpp.pdb /FS -c ~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src\\fptostring.cpp"
+      },
+      {
+       "file": "~/Projects/WildfireBG-wil174-repeat/build/backtest-v2/_deps/yaml_cpp-src/src/memory.cpp",
+       "command": "\"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.52.37025\\bin\\Hostx64\\x64\\cl.exe\"  /nologo /TP -DYAML_CPP_NO_CONTRIB -DYAML_CPP_STATIC_DEFINE -I~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\yaml_cpp-src\\include -I~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++17 -MD /W3 /wd4127 /wd4355 /Fo_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\src\\memory.cpp.obj /Fd_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\yaml-cpp.pdb /FS -c ~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src\\memory.cpp"
+      },
+      {
+       "file": "~/Projects/WildfireBG-wil174-repeat/build/backtest-v2/_deps/yaml_cpp-src/src/node.cpp",
+       "command": "\"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.52.37025\\bin\\Hostx64\\x64\\cl.exe\"  /nologo /TP -DYAML_CPP_NO_CONTRIB -DYAML_CPP_STATIC_DEFINE -I~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\yaml_cpp-src\\include -I~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++17 -MD /W3 /wd4127 /wd4355 /Fo_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\src\\node.cpp.obj /Fd_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\yaml-cpp.pdb /FS -c ~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src\\node.cpp"
+      },
+      {
+       "file": "~/Projects/WildfireBG-wil174-repeat/build/backtest-v2/_deps/yaml_cpp-src/src/node_data.cpp",
+       "command": "\"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.52.37025\\bin\\Hostx64\\x64\\cl.exe\"  /nologo /TP -DYAML_CPP_NO_CONTRIB -DYAML_CPP_STATIC_DEFINE -I~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\yaml_cpp-src\\include -I~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++17 -MD /W3 /wd4127 /wd4355 /Fo_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\src\\node_data.cpp.obj /Fd_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\yaml-cpp.pdb /FS -c ~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src\\node_data.cpp"
+      },
+      {
+       "file": "~/Projects/WildfireBG-wil174-repeat/build/backtest-v2/_deps/yaml_cpp-src/src/nodebuilder.cpp",
+       "command": "\"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.52.37025\\bin\\Hostx64\\x64\\cl.exe\"  /nologo /TP -DYAML_CPP_NO_CONTRIB -DYAML_CPP_STATIC_DEFINE -I~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\yaml_cpp-src\\include -I~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++17 -MD /W3 /wd4127 /wd4355 /Fo_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\src\\nodebuilder.cpp.obj /Fd_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\yaml-cpp.pdb /FS -c ~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src\\nodebuilder.cpp"
+      },
+      {
+       "file": "~/Projects/WildfireBG-wil174-repeat/build/backtest-v2/_deps/yaml_cpp-src/src/nodeevents.cpp",
+       "command": "\"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.52.37025\\bin\\Hostx64\\x64\\cl.exe\"  /nologo /TP -DYAML_CPP_NO_CONTRIB -DYAML_CPP_STATIC_DEFINE -I~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\yaml_cpp-src\\include -I~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++17 -MD /W3 /wd4127 /wd4355 /Fo_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\src\\nodeevents.cpp.obj /Fd_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\yaml-cpp.pdb /FS -c ~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src\\nodeevents.cpp"
+      },
+      {
+       "file": "~/Projects/WildfireBG-wil174-repeat/build/backtest-v2/_deps/yaml_cpp-src/src/null.cpp",
+       "command": "\"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.52.37025\\bin\\Hostx64\\x64\\cl.exe\"  /nologo /TP -DYAML_CPP_NO_CONTRIB -DYAML_CPP_STATIC_DEFINE -I~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\yaml_cpp-src\\include -I~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++17 -MD /W3 /wd4127 /wd4355 /Fo_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\src\\null.cpp.obj /Fd_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\yaml-cpp.pdb /FS -c ~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src\\null.cpp"
+      },
+      {
+       "file": "~/Projects/WildfireBG-wil174-repeat/build/backtest-v2/_deps/yaml_cpp-src/src/ostream_wrapper.cpp",
+       "command": "\"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.52.37025\\bin\\Hostx64\\x64\\cl.exe\"  /nologo /TP -DYAML_CPP_NO_CONTRIB -DYAML_CPP_STATIC_DEFINE -I~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\yaml_cpp-src\\include -I~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++17 -MD /W3 /wd4127 /wd4355 /Fo_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\src\\ostream_wrapper.cpp.obj /Fd_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\yaml-cpp.pdb /FS -c ~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src\\ostream_wrapper.cpp"
+      },
+      {
+       "file": "~/Projects/WildfireBG-wil174-repeat/build/backtest-v2/_deps/yaml_cpp-src/src/parse.cpp",
+       "command": "\"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.52.37025\\bin\\Hostx64\\x64\\cl.exe\"  /nologo /TP -DYAML_CPP_NO_CONTRIB -DYAML_CPP_STATIC_DEFINE -I~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\yaml_cpp-src\\include -I~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++17 -MD /W3 /wd4127 /wd4355 /Fo_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\src\\parse.cpp.obj /Fd_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\yaml-cpp.pdb /FS -c ~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src\\parse.cpp"
+      },
+      {
+       "file": "~/Projects/WildfireBG-wil174-repeat/build/backtest-v2/_deps/yaml_cpp-src/src/parser.cpp",
+       "command": "\"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.52.37025\\bin\\Hostx64\\x64\\cl.exe\"  /nologo /TP -DYAML_CPP_NO_CONTRIB -DYAML_CPP_STATIC_DEFINE -I~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\yaml_cpp-src\\include -I~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++17 -MD /W3 /wd4127 /wd4355 /Fo_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\src\\parser.cpp.obj /Fd_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\yaml-cpp.pdb /FS -c ~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src\\parser.cpp"
+      },
+      {
+       "file": "~/Projects/WildfireBG-wil174-repeat/build/backtest-v2/_deps/yaml_cpp-src/src/regex_yaml.cpp",
+       "command": "\"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.52.37025\\bin\\Hostx64\\x64\\cl.exe\"  /nologo /TP -DYAML_CPP_NO_CONTRIB -DYAML_CPP_STATIC_DEFINE -I~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\yaml_cpp-src\\include -I~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++17 -MD /W3 /wd4127 /wd4355 /Fo_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\src\\regex_yaml.cpp.obj /Fd_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\yaml-cpp.pdb /FS -c ~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src\\regex_yaml.cpp"
+      },
+      {
+       "file": "~/Projects/WildfireBG-wil174-repeat/build/backtest-v2/_deps/yaml_cpp-src/src/scanner.cpp",
+       "command": "\"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.52.37025\\bin\\Hostx64\\x64\\cl.exe\"  /nologo /TP -DYAML_CPP_NO_CONTRIB -DYAML_CPP_STATIC_DEFINE -I~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\yaml_cpp-src\\include -I~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++17 -MD /W3 /wd4127 /wd4355 /Fo_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\src\\scanner.cpp.obj /Fd_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\yaml-cpp.pdb /FS -c ~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src\\scanner.cpp"
+      },
+      {
+       "file": "~/Projects/WildfireBG-wil174-repeat/build/backtest-v2/_deps/yaml_cpp-src/src/scanscalar.cpp",
+       "command": "\"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.52.37025\\bin\\Hostx64\\x64\\cl.exe\"  /nologo /TP -DYAML_CPP_NO_CONTRIB -DYAML_CPP_STATIC_DEFINE -I~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\yaml_cpp-src\\include -I~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++17 -MD /W3 /wd4127 /wd4355 /Fo_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\src\\scanscalar.cpp.obj /Fd_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\yaml-cpp.pdb /FS -c ~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src\\scanscalar.cpp"
+      },
+      {
+       "file": "~/Projects/WildfireBG-wil174-repeat/build/backtest-v2/_deps/yaml_cpp-src/src/scantag.cpp",
+       "command": "\"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.52.37025\\bin\\Hostx64\\x64\\cl.exe\"  /nologo /TP -DYAML_CPP_NO_CONTRIB -DYAML_CPP_STATIC_DEFINE -I~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\yaml_cpp-src\\include -I~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++17 -MD /W3 /wd4127 /wd4355 /Fo_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\src\\scantag.cpp.obj /Fd_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\yaml-cpp.pdb /FS -c ~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src\\scantag.cpp"
+      },
+      {
+       "file": "~/Projects/WildfireBG-wil174-repeat/build/backtest-v2/_deps/yaml_cpp-src/src/scantoken.cpp",
+       "command": "\"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.52.37025\\bin\\Hostx64\\x64\\cl.exe\"  /nologo /TP -DYAML_CPP_NO_CONTRIB -DYAML_CPP_STATIC_DEFINE -I~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\yaml_cpp-src\\include -I~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++17 -MD /W3 /wd4127 /wd4355 /Fo_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\src\\scantoken.cpp.obj /Fd_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\yaml-cpp.pdb /FS -c ~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src\\scantoken.cpp"
+      },
+      {
+       "file": "~/Projects/WildfireBG-wil174-repeat/build/backtest-v2/_deps/yaml_cpp-src/src/simplekey.cpp",
+       "command": "\"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.52.37025\\bin\\Hostx64\\x64\\cl.exe\"  /nologo /TP -DYAML_CPP_NO_CONTRIB -DYAML_CPP_STATIC_DEFINE -I~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\yaml_cpp-src\\include -I~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++17 -MD /W3 /wd4127 /wd4355 /Fo_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\src\\simplekey.cpp.obj /Fd_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\yaml-cpp.pdb /FS -c ~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src\\simplekey.cpp"
+      },
+      {
+       "file": "~/Projects/WildfireBG-wil174-repeat/build/backtest-v2/_deps/yaml_cpp-src/src/singledocparser.cpp",
+       "command": "\"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.52.37025\\bin\\Hostx64\\x64\\cl.exe\"  /nologo /TP -DYAML_CPP_NO_CONTRIB -DYAML_CPP_STATIC_DEFINE -I~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\yaml_cpp-src\\include -I~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++17 -MD /W3 /wd4127 /wd4355 /Fo_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\src\\singledocparser.cpp.obj /Fd_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\yaml-cpp.pdb /FS -c ~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src\\singledocparser.cpp"
+      },
+      {
+       "file": "~/Projects/WildfireBG-wil174-repeat/build/backtest-v2/_deps/yaml_cpp-src/src/stream.cpp",
+       "command": "\"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.52.37025\\bin\\Hostx64\\x64\\cl.exe\"  /nologo /TP -DYAML_CPP_NO_CONTRIB -DYAML_CPP_STATIC_DEFINE -I~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\yaml_cpp-src\\include -I~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++17 -MD /W3 /wd4127 /wd4355 /Fo_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\src\\stream.cpp.obj /Fd_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\yaml-cpp.pdb /FS -c ~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src\\stream.cpp"
+      },
+      {
+       "file": "~/Projects/WildfireBG-wil174-repeat/build/backtest-v2/_deps/yaml_cpp-src/src/tag.cpp",
+       "command": "\"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.52.37025\\bin\\Hostx64\\x64\\cl.exe\"  /nologo /TP -DYAML_CPP_NO_CONTRIB -DYAML_CPP_STATIC_DEFINE -I~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\yaml_cpp-src\\include -I~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++17 -MD /W3 /wd4127 /wd4355 /Fo_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\src\\tag.cpp.obj /Fd_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\yaml-cpp.pdb /FS -c ~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src\\tag.cpp"
+      }
+     ]
+    },
+    "engine": "wildfire-sim.exe",
+    "engine_sha256": "6294ba3ea9f4dbb3283d41abba0a1e3e7f3ce4186d372699b2a239e5ac52ca3e",
+    "engine_commit": "adb8a38",
+    "device": "cuda",
+    "set_id": "b164453cfebb40a2a7ed6d993776d059",
+    "complete_sha256": "85ad35681a8675352918ab17448f22c9330fe709b7155105ff3b8c9f2d6856d8"
+   },
+   "cpu": {
+    "registration": "adb8a389bd69e029ddb29fcfe85a6d56c4f36fe2",
+    "build_id": "bcdb98e4a71b4fb9ad4531e46ec72542",
+    "options": [
+     "-DCMAKE_BUILD_TYPE=Release",
+     "-DWILDFIRE_ENABLE_CUDA=ON",
+     "-DCMAKE_CUDA_ARCHITECTURES=120",
+     "-DWILDFIRE_BUILD_TESTS=OFF",
+     "-DCMAKE_EXPORT_COMPILE_COMMANDS=ON"
+    ],
+    "toolchain": {
+     "CMAKE_BUILD_TYPE": "Release",
+     "CMAKE_CXX_FLAGS": "/DWIN32 /D_WINDOWS /EHsc",
+     "CMAKE_CXX_FLAGS_RELEASE": "/O2 /Ob2 /DNDEBUG",
+     "CMAKE_CUDA_FLAGS": "-D_WINDOWS -Xcompiler=\" /EHsc\"",
+     "CMAKE_CUDA_FLAGS_RELEASE": "-Xcompiler=\"-O2 -Ob2\" -DNDEBUG",
+     "CMAKE_CUDA_ARCHITECTURES": "120",
+     "CMAKE_CXX_COMPILER_ID": "MSVC",
+     "CMAKE_CXX_COMPILER_VERSION": "19.52.37029.0",
+     "CMAKE_CUDA_COMPILER_ID": "NVIDIA",
+     "CMAKE_CUDA_COMPILER_VERSION": "13.5.37",
+     "compile_commands": [
+      {
+       "file": "~/Projects/WildfireBG-wil174-repeat/sim/src/cli.cpp",
+       "command": "\"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.52.37025\\bin\\Hostx64\\x64\\cl.exe\"  /nologo /TP -DWILDFIRE_HAVE_CUDA=1 -DYAML_CPP_STATIC_DEFINE -I~\\Projects\\WildfireBG-wil174-repeat\\sim\\include -I~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\generated -I~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\nlohmann_json-src\\include -I~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\yaml_cpp-src\\include -external:I\"C:\\Program Files\\NVIDIA GPU Computing Toolkit\\CUDA\\v13.5\\include\" -external:I\"C:\\Program Files\\NVIDIA GPU Computing Toolkit\\CUDA\\v13.5\\include\\cccl\" -external:W0 /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++17 -MD /W4 /permissive- /fp:precise /utf-8 /FoCMakeFiles\\wildfire_core.dir\\src\\cli.cpp.obj /FdCMakeFiles\\wildfire_core.dir\\wildfire_core.pdb /FS -c ~\\Projects\\WildfireBG-wil174-repeat\\sim\\src\\cli.cpp"
+      },
+      {
+       "file": "~/Projects/WildfireBG-wil174-repeat/sim/src/config.cpp",
+       "command": "\"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.52.37025\\bin\\Hostx64\\x64\\cl.exe\"  /nologo /TP -DWILDFIRE_HAVE_CUDA=1 -DYAML_CPP_STATIC_DEFINE -I~\\Projects\\WildfireBG-wil174-repeat\\sim\\include -I~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\generated -I~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\nlohmann_json-src\\include -I~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\yaml_cpp-src\\include -external:I\"C:\\Program Files\\NVIDIA GPU Computing Toolkit\\CUDA\\v13.5\\include\" -external:I\"C:\\Program Files\\NVIDIA GPU Computing Toolkit\\CUDA\\v13.5\\include\\cccl\" -external:W0 /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++17 -MD /W4 /permissive- /fp:precise /utf-8 /FoCMakeFiles\\wildfire_core.dir\\src\\config.cpp.obj /FdCMakeFiles\\wildfire_core.dir\\wildfire_core.pdb /FS -c ~\\Projects\\WildfireBG-wil174-repeat\\sim\\src\\config.cpp"
+      },
+      {
+       "file": "~/Projects/WildfireBG-wil174-repeat/sim/src/engine_cpu.cpp",
+       "command": "\"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.52.37025\\bin\\Hostx64\\x64\\cl.exe\"  /nologo /TP -DWILDFIRE_HAVE_CUDA=1 -DYAML_CPP_STATIC_DEFINE -I~\\Projects\\WildfireBG-wil174-repeat\\sim\\include -I~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\generated -I~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\nlohmann_json-src\\include -I~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\yaml_cpp-src\\include -external:I\"C:\\Program Files\\NVIDIA GPU Computing Toolkit\\CUDA\\v13.5\\include\" -external:I\"C:\\Program Files\\NVIDIA GPU Computing Toolkit\\CUDA\\v13.5\\include\\cccl\" -external:W0 /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++17 -MD /W4 /permissive- /fp:precise /utf-8 /FoCMakeFiles\\wildfire_core.dir\\src\\engine_cpu.cpp.obj /FdCMakeFiles\\wildfire_core.dir\\wildfire_core.pdb /FS -c ~\\Projects\\WildfireBG-wil174-repeat\\sim\\src\\engine_cpu.cpp"
+      },
+      {
+       "file": "~/Projects/WildfireBG-wil174-repeat/sim/src/geotiff.cpp",
+       "command": "\"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.52.37025\\bin\\Hostx64\\x64\\cl.exe\"  /nologo /TP -DWILDFIRE_HAVE_CUDA=1 -DYAML_CPP_STATIC_DEFINE -I~\\Projects\\WildfireBG-wil174-repeat\\sim\\include -I~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\generated -I~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\nlohmann_json-src\\include -I~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\yaml_cpp-src\\include -external:I\"C:\\Program Files\\NVIDIA GPU Computing Toolkit\\CUDA\\v13.5\\include\" -external:I\"C:\\Program Files\\NVIDIA GPU Computing Toolkit\\CUDA\\v13.5\\include\\cccl\" -external:W0 /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++17 -MD /W4 /permissive- /fp:precise /utf-8 /FoCMakeFiles\\wildfire_core.dir\\src\\geotiff.cpp.obj /FdCMakeFiles\\wildfire_core.dir\\wildfire_core.pdb /FS -c ~\\Projects\\WildfireBG-wil174-repeat\\sim\\src\\geotiff.cpp"
+      },
+      {
+       "file": "~/Projects/WildfireBG-wil174-repeat/sim/src/landscape.cpp",
+       "command": "\"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.52.37025\\bin\\Hostx64\\x64\\cl.exe\"  /nologo /TP -DWILDFIRE_HAVE_CUDA=1 -DYAML_CPP_STATIC_DEFINE -I~\\Projects\\WildfireBG-wil174-repeat\\sim\\include -I~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\generated -I~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\nlohmann_json-src\\include -I~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\yaml_cpp-src\\include -external:I\"C:\\Program Files\\NVIDIA GPU Computing Toolkit\\CUDA\\v13.5\\include\" -external:I\"C:\\Program Files\\NVIDIA GPU Computing Toolkit\\CUDA\\v13.5\\include\\cccl\" -external:W0 /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++17 -MD /W4 /permissive- /fp:precise /utf-8 /FoCMakeFiles\\wildfire_core.dir\\src\\landscape.cpp.obj /FdCMakeFiles\\wildfire_core.dir\\wildfire_core.pdb /FS -c ~\\Projects\\WildfireBG-wil174-repeat\\sim\\src\\landscape.cpp"
+      },
+      {
+       "file": "~/Projects/WildfireBG-wil174-repeat/sim/src/request.cpp",
+       "command": "\"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.52.37025\\bin\\Hostx64\\x64\\cl.exe\"  /nologo /TP -DWILDFIRE_HAVE_CUDA=1 -DYAML_CPP_STATIC_DEFINE -I~\\Projects\\WildfireBG-wil174-repeat\\sim\\include -I~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\generated -I~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\nlohmann_json-src\\include -I~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\yaml_cpp-src\\include -external:I\"C:\\Program Files\\NVIDIA GPU Computing Toolkit\\CUDA\\v13.5\\include\" -external:I\"C:\\Program Files\\NVIDIA GPU Computing Toolkit\\CUDA\\v13.5\\include\\cccl\" -external:W0 /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++17 -MD /W4 /permissive- /fp:precise /utf-8 /FoCMakeFiles\\wildfire_core.dir\\src\\request.cpp.obj /FdCMakeFiles\\wildfire_core.dir\\wildfire_core.pdb /FS -c ~\\Projects\\WildfireBG-wil174-repeat\\sim\\src\\request.cpp"
+      },
+      {
+       "file": "~/Projects/WildfireBG-wil174-repeat/sim/src/sha256.cpp",
+       "command": "\"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.52.37025\\bin\\Hostx64\\x64\\cl.exe\"  /nologo /TP -DWILDFIRE_HAVE_CUDA=1 -DYAML_CPP_STATIC_DEFINE -I~\\Projects\\WildfireBG-wil174-repeat\\sim\\include -I~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\generated -I~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\nlohmann_json-src\\include -I~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\yaml_cpp-src\\include -external:I\"C:\\Program Files\\NVIDIA GPU Computing Toolkit\\CUDA\\v13.5\\include\" -external:I\"C:\\Program Files\\NVIDIA GPU Computing Toolkit\\CUDA\\v13.5\\include\\cccl\" -external:W0 /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++17 -MD /W4 /permissive- /fp:precise /utf-8 /FoCMakeFiles\\wildfire_core.dir\\src\\sha256.cpp.obj /FdCMakeFiles\\wildfire_core.dir\\wildfire_core.pdb /FS -c ~\\Projects\\WildfireBG-wil174-repeat\\sim\\src\\sha256.cpp"
+      },
+      {
+       "file": "~/Projects/WildfireBG-wil174-repeat/sim/src/engine_cuda.cu",
+       "command": "\"C:\\Program Files\\NVIDIA GPU Computing Toolkit\\CUDA\\v13.5\\bin\\nvcc.exe\" -forward-unknown-to-host-compiler -DWILDFIRE_HAVE_CUDA=1 -DYAML_CPP_STATIC_DEFINE -I~\\Projects\\WildfireBG-wil174-repeat\\sim\\include -I~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\generated -I~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\nlohmann_json-src\\include -I~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\yaml_cpp-src\\include -isystem \"C:\\Program Files\\NVIDIA GPU Computing Toolkit\\CUDA\\v13.5\\include\" -isystem \"C:\\Program Files\\NVIDIA GPU Computing Toolkit\\CUDA\\v13.5\\include\\cccl\" -D_WINDOWS -Xcompiler=\" /EHsc\" -Xcompiler=\"-O2 -Ob2\" -DNDEBUG -std=c++17 \"--generate-code=arch=compute_120,code=[compute_120,sm_120]\" -Xcompiler=-MD --fmad=false -Xcompiler=/utf-8,/fp:precise -x cu -c ~\\Projects\\WildfireBG-wil174-repeat\\sim\\src\\engine_cuda.cu -o CMakeFiles\\wildfire_core.dir\\src\\engine_cuda.cu.obj -Xcompiler=-FdCMakeFiles\\wildfire_core.dir\\wildfire_core.pdb,-FS"
+      },
+      {
+       "file": "~/Projects/WildfireBG-wil174-repeat/sim/src/main.cpp",
+       "command": "\"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.52.37025\\bin\\Hostx64\\x64\\cl.exe\"  /nologo /TP -DWILDFIRE_HAVE_CUDA=1 -I~\\Projects\\WildfireBG-wil174-repeat\\sim\\include -I~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\nlohmann_json-src\\include -external:I\"C:\\Program Files\\NVIDIA GPU Computing Toolkit\\CUDA\\v13.5\\include\" -external:I\"C:\\Program Files\\NVIDIA GPU Computing Toolkit\\CUDA\\v13.5\\include\\cccl\" -external:W0 /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++17 -MD /W4 /permissive- /fp:precise /utf-8 /FoCMakeFiles\\wildfire-sim.dir\\src\\main.cpp.obj /FdCMakeFiles\\wildfire-sim.dir\\ /FS -c ~\\Projects\\WildfireBG-wil174-repeat\\sim\\src\\main.cpp"
+      },
+      {
+       "file": "~/Projects/WildfireBG-wil174-repeat/sim/bench/bench_cpu.cpp",
+       "command": "\"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.52.37025\\bin\\Hostx64\\x64\\cl.exe\"  /nologo /TP -DWILDFIRE_HAVE_CUDA=1 -I~\\Projects\\WildfireBG-wil174-repeat\\sim\\tests\\support -I~\\Projects\\WildfireBG-wil174-repeat\\sim\\include -I~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\nlohmann_json-src\\include -external:I\"C:\\Program Files\\NVIDIA GPU Computing Toolkit\\CUDA\\v13.5\\include\" -external:I\"C:\\Program Files\\NVIDIA GPU Computing Toolkit\\CUDA\\v13.5\\include\\cccl\" -external:W0 /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++17 -MD /W4 /permissive- /fp:precise /utf-8 /FoCMakeFiles\\wildfire-bench.dir\\bench\\bench_cpu.cpp.obj /FdCMakeFiles\\wildfire-bench.dir\\ /FS -c ~\\Projects\\WildfireBG-wil174-repeat\\sim\\bench\\bench_cpu.cpp"
+      },
+      {
+       "file": "~/Projects/WildfireBG-wil174-repeat/sim/tests/support/test_landscape.cpp",
+       "command": "\"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.52.37025\\bin\\Hostx64\\x64\\cl.exe\"  /nologo /TP -DWILDFIRE_HAVE_CUDA=1 -I~\\Projects\\WildfireBG-wil174-repeat\\sim\\tests\\support -I~\\Projects\\WildfireBG-wil174-repeat\\sim\\include -I~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\nlohmann_json-src\\include -external:I\"C:\\Program Files\\NVIDIA GPU Computing Toolkit\\CUDA\\v13.5\\include\" -external:I\"C:\\Program Files\\NVIDIA GPU Computing Toolkit\\CUDA\\v13.5\\include\\cccl\" -external:W0 /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++17 -MD /W4 /permissive- /fp:precise /utf-8 /FoCMakeFiles\\wildfire-bench.dir\\tests\\support\\test_landscape.cpp.obj /FdCMakeFiles\\wildfire-bench.dir\\ /FS -c ~\\Projects\\WildfireBG-wil174-repeat\\sim\\tests\\support\\test_landscape.cpp"
+      },
+      {
+       "file": "~/Projects/WildfireBG-wil174-repeat/build/backtest-v2/_deps/yaml_cpp-src/src/binary.cpp",
+       "command": "\"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.52.37025\\bin\\Hostx64\\x64\\cl.exe\"  /nologo /TP -DYAML_CPP_NO_CONTRIB -DYAML_CPP_STATIC_DEFINE -I~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\yaml_cpp-src\\include -I~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++17 -MD /W3 /wd4127 /wd4355 /Fo_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\src\\binary.cpp.obj /Fd_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\yaml-cpp.pdb /FS -c ~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src\\binary.cpp"
+      },
+      {
+       "file": "~/Projects/WildfireBG-wil174-repeat/build/backtest-v2/_deps/yaml_cpp-src/src/convert.cpp",
+       "command": "\"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.52.37025\\bin\\Hostx64\\x64\\cl.exe\"  /nologo /TP -DYAML_CPP_NO_CONTRIB -DYAML_CPP_STATIC_DEFINE -I~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\yaml_cpp-src\\include -I~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++17 -MD /W3 /wd4127 /wd4355 /Fo_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\src\\convert.cpp.obj /Fd_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\yaml-cpp.pdb /FS -c ~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src\\convert.cpp"
+      },
+      {
+       "file": "~/Projects/WildfireBG-wil174-repeat/build/backtest-v2/_deps/yaml_cpp-src/src/depthguard.cpp",
+       "command": "\"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.52.37025\\bin\\Hostx64\\x64\\cl.exe\"  /nologo /TP -DYAML_CPP_NO_CONTRIB -DYAML_CPP_STATIC_DEFINE -I~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\yaml_cpp-src\\include -I~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++17 -MD /W3 /wd4127 /wd4355 /Fo_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\src\\depthguard.cpp.obj /Fd_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\yaml-cpp.pdb /FS -c ~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src\\depthguard.cpp"
+      },
+      {
+       "file": "~/Projects/WildfireBG-wil174-repeat/build/backtest-v2/_deps/yaml_cpp-src/src/directives.cpp",
+       "command": "\"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.52.37025\\bin\\Hostx64\\x64\\cl.exe\"  /nologo /TP -DYAML_CPP_NO_CONTRIB -DYAML_CPP_STATIC_DEFINE -I~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\yaml_cpp-src\\include -I~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++17 -MD /W3 /wd4127 /wd4355 /Fo_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\src\\directives.cpp.obj /Fd_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\yaml-cpp.pdb /FS -c ~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src\\directives.cpp"
+      },
+      {
+       "file": "~/Projects/WildfireBG-wil174-repeat/build/backtest-v2/_deps/yaml_cpp-src/src/emit.cpp",
+       "command": "\"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.52.37025\\bin\\Hostx64\\x64\\cl.exe\"  /nologo /TP -DYAML_CPP_NO_CONTRIB -DYAML_CPP_STATIC_DEFINE -I~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\yaml_cpp-src\\include -I~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++17 -MD /W3 /wd4127 /wd4355 /Fo_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\src\\emit.cpp.obj /Fd_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\yaml-cpp.pdb /FS -c ~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src\\emit.cpp"
+      },
+      {
+       "file": "~/Projects/WildfireBG-wil174-repeat/build/backtest-v2/_deps/yaml_cpp-src/src/emitfromevents.cpp",
+       "command": "\"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.52.37025\\bin\\Hostx64\\x64\\cl.exe\"  /nologo /TP -DYAML_CPP_NO_CONTRIB -DYAML_CPP_STATIC_DEFINE -I~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\yaml_cpp-src\\include -I~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++17 -MD /W3 /wd4127 /wd4355 /Fo_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\src\\emitfromevents.cpp.obj /Fd_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\yaml-cpp.pdb /FS -c ~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src\\emitfromevents.cpp"
+      },
+      {
+       "file": "~/Projects/WildfireBG-wil174-repeat/build/backtest-v2/_deps/yaml_cpp-src/src/emitter.cpp",
+       "command": "\"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.52.37025\\bin\\Hostx64\\x64\\cl.exe\"  /nologo /TP -DYAML_CPP_NO_CONTRIB -DYAML_CPP_STATIC_DEFINE -I~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\yaml_cpp-src\\include -I~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++17 -MD /W3 /wd4127 /wd4355 /Fo_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\src\\emitter.cpp.obj /Fd_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\yaml-cpp.pdb /FS -c ~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src\\emitter.cpp"
+      },
+      {
+       "file": "~/Projects/WildfireBG-wil174-repeat/build/backtest-v2/_deps/yaml_cpp-src/src/emitterstate.cpp",
+       "command": "\"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.52.37025\\bin\\Hostx64\\x64\\cl.exe\"  /nologo /TP -DYAML_CPP_NO_CONTRIB -DYAML_CPP_STATIC_DEFINE -I~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\yaml_cpp-src\\include -I~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++17 -MD /W3 /wd4127 /wd4355 /Fo_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\src\\emitterstate.cpp.obj /Fd_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\yaml-cpp.pdb /FS -c ~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src\\emitterstate.cpp"
+      },
+      {
+       "file": "~/Projects/WildfireBG-wil174-repeat/build/backtest-v2/_deps/yaml_cpp-src/src/emitterutils.cpp",
+       "command": "\"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.52.37025\\bin\\Hostx64\\x64\\cl.exe\"  /nologo /TP -DYAML_CPP_NO_CONTRIB -DYAML_CPP_STATIC_DEFINE -I~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\yaml_cpp-src\\include -I~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++17 -MD /W3 /wd4127 /wd4355 /Fo_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\src\\emitterutils.cpp.obj /Fd_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\yaml-cpp.pdb /FS -c ~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src\\emitterutils.cpp"
+      },
+      {
+       "file": "~/Projects/WildfireBG-wil174-repeat/build/backtest-v2/_deps/yaml_cpp-src/src/exceptions.cpp",
+       "command": "\"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.52.37025\\bin\\Hostx64\\x64\\cl.exe\"  /nologo /TP -DYAML_CPP_NO_CONTRIB -DYAML_CPP_STATIC_DEFINE -I~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\yaml_cpp-src\\include -I~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++17 -MD /W3 /wd4127 /wd4355 /Fo_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\src\\exceptions.cpp.obj /Fd_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\yaml-cpp.pdb /FS -c ~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src\\exceptions.cpp"
+      },
+      {
+       "file": "~/Projects/WildfireBG-wil174-repeat/build/backtest-v2/_deps/yaml_cpp-src/src/exp.cpp",
+       "command": "\"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.52.37025\\bin\\Hostx64\\x64\\cl.exe\"  /nologo /TP -DYAML_CPP_NO_CONTRIB -DYAML_CPP_STATIC_DEFINE -I~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\yaml_cpp-src\\include -I~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++17 -MD /W3 /wd4127 /wd4355 /Fo_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\src\\exp.cpp.obj /Fd_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\yaml-cpp.pdb /FS -c ~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src\\exp.cpp"
+      },
+      {
+       "file": "~/Projects/WildfireBG-wil174-repeat/build/backtest-v2/_deps/yaml_cpp-src/src/fptostring.cpp",
+       "command": "\"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.52.37025\\bin\\Hostx64\\x64\\cl.exe\"  /nologo /TP -DYAML_CPP_NO_CONTRIB -DYAML_CPP_STATIC_DEFINE -I~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\yaml_cpp-src\\include -I~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++17 -MD /W3 /wd4127 /wd4355 /Fo_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\src\\fptostring.cpp.obj /Fd_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\yaml-cpp.pdb /FS -c ~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src\\fptostring.cpp"
+      },
+      {
+       "file": "~/Projects/WildfireBG-wil174-repeat/build/backtest-v2/_deps/yaml_cpp-src/src/memory.cpp",
+       "command": "\"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.52.37025\\bin\\Hostx64\\x64\\cl.exe\"  /nologo /TP -DYAML_CPP_NO_CONTRIB -DYAML_CPP_STATIC_DEFINE -I~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\yaml_cpp-src\\include -I~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++17 -MD /W3 /wd4127 /wd4355 /Fo_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\src\\memory.cpp.obj /Fd_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\yaml-cpp.pdb /FS -c ~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src\\memory.cpp"
+      },
+      {
+       "file": "~/Projects/WildfireBG-wil174-repeat/build/backtest-v2/_deps/yaml_cpp-src/src/node.cpp",
+       "command": "\"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.52.37025\\bin\\Hostx64\\x64\\cl.exe\"  /nologo /TP -DYAML_CPP_NO_CONTRIB -DYAML_CPP_STATIC_DEFINE -I~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\yaml_cpp-src\\include -I~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++17 -MD /W3 /wd4127 /wd4355 /Fo_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\src\\node.cpp.obj /Fd_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\yaml-cpp.pdb /FS -c ~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src\\node.cpp"
+      },
+      {
+       "file": "~/Projects/WildfireBG-wil174-repeat/build/backtest-v2/_deps/yaml_cpp-src/src/node_data.cpp",
+       "command": "\"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.52.37025\\bin\\Hostx64\\x64\\cl.exe\"  /nologo /TP -DYAML_CPP_NO_CONTRIB -DYAML_CPP_STATIC_DEFINE -I~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\yaml_cpp-src\\include -I~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++17 -MD /W3 /wd4127 /wd4355 /Fo_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\src\\node_data.cpp.obj /Fd_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\yaml-cpp.pdb /FS -c ~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src\\node_data.cpp"
+      },
+      {
+       "file": "~/Projects/WildfireBG-wil174-repeat/build/backtest-v2/_deps/yaml_cpp-src/src/nodebuilder.cpp",
+       "command": "\"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.52.37025\\bin\\Hostx64\\x64\\cl.exe\"  /nologo /TP -DYAML_CPP_NO_CONTRIB -DYAML_CPP_STATIC_DEFINE -I~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\yaml_cpp-src\\include -I~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++17 -MD /W3 /wd4127 /wd4355 /Fo_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\src\\nodebuilder.cpp.obj /Fd_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\yaml-cpp.pdb /FS -c ~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src\\nodebuilder.cpp"
+      },
+      {
+       "file": "~/Projects/WildfireBG-wil174-repeat/build/backtest-v2/_deps/yaml_cpp-src/src/nodeevents.cpp",
+       "command": "\"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.52.37025\\bin\\Hostx64\\x64\\cl.exe\"  /nologo /TP -DYAML_CPP_NO_CONTRIB -DYAML_CPP_STATIC_DEFINE -I~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\yaml_cpp-src\\include -I~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++17 -MD /W3 /wd4127 /wd4355 /Fo_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\src\\nodeevents.cpp.obj /Fd_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\yaml-cpp.pdb /FS -c ~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src\\nodeevents.cpp"
+      },
+      {
+       "file": "~/Projects/WildfireBG-wil174-repeat/build/backtest-v2/_deps/yaml_cpp-src/src/null.cpp",
+       "command": "\"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.52.37025\\bin\\Hostx64\\x64\\cl.exe\"  /nologo /TP -DYAML_CPP_NO_CONTRIB -DYAML_CPP_STATIC_DEFINE -I~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\yaml_cpp-src\\include -I~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++17 -MD /W3 /wd4127 /wd4355 /Fo_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\src\\null.cpp.obj /Fd_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\yaml-cpp.pdb /FS -c ~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src\\null.cpp"
+      },
+      {
+       "file": "~/Projects/WildfireBG-wil174-repeat/build/backtest-v2/_deps/yaml_cpp-src/src/ostream_wrapper.cpp",
+       "command": "\"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.52.37025\\bin\\Hostx64\\x64\\cl.exe\"  /nologo /TP -DYAML_CPP_NO_CONTRIB -DYAML_CPP_STATIC_DEFINE -I~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\yaml_cpp-src\\include -I~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++17 -MD /W3 /wd4127 /wd4355 /Fo_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\src\\ostream_wrapper.cpp.obj /Fd_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\yaml-cpp.pdb /FS -c ~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src\\ostream_wrapper.cpp"
+      },
+      {
+       "file": "~/Projects/WildfireBG-wil174-repeat/build/backtest-v2/_deps/yaml_cpp-src/src/parse.cpp",
+       "command": "\"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.52.37025\\bin\\Hostx64\\x64\\cl.exe\"  /nologo /TP -DYAML_CPP_NO_CONTRIB -DYAML_CPP_STATIC_DEFINE -I~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\yaml_cpp-src\\include -I~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++17 -MD /W3 /wd4127 /wd4355 /Fo_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\src\\parse.cpp.obj /Fd_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\yaml-cpp.pdb /FS -c ~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src\\parse.cpp"
+      },
+      {
+       "file": "~/Projects/WildfireBG-wil174-repeat/build/backtest-v2/_deps/yaml_cpp-src/src/parser.cpp",
+       "command": "\"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.52.37025\\bin\\Hostx64\\x64\\cl.exe\"  /nologo /TP -DYAML_CPP_NO_CONTRIB -DYAML_CPP_STATIC_DEFINE -I~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\yaml_cpp-src\\include -I~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++17 -MD /W3 /wd4127 /wd4355 /Fo_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\src\\parser.cpp.obj /Fd_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\yaml-cpp.pdb /FS -c ~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src\\parser.cpp"
+      },
+      {
+       "file": "~/Projects/WildfireBG-wil174-repeat/build/backtest-v2/_deps/yaml_cpp-src/src/regex_yaml.cpp",
+       "command": "\"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.52.37025\\bin\\Hostx64\\x64\\cl.exe\"  /nologo /TP -DYAML_CPP_NO_CONTRIB -DYAML_CPP_STATIC_DEFINE -I~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\yaml_cpp-src\\include -I~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++17 -MD /W3 /wd4127 /wd4355 /Fo_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\src\\regex_yaml.cpp.obj /Fd_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\yaml-cpp.pdb /FS -c ~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src\\regex_yaml.cpp"
+      },
+      {
+       "file": "~/Projects/WildfireBG-wil174-repeat/build/backtest-v2/_deps/yaml_cpp-src/src/scanner.cpp",
+       "command": "\"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.52.37025\\bin\\Hostx64\\x64\\cl.exe\"  /nologo /TP -DYAML_CPP_NO_CONTRIB -DYAML_CPP_STATIC_DEFINE -I~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\yaml_cpp-src\\include -I~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++17 -MD /W3 /wd4127 /wd4355 /Fo_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\src\\scanner.cpp.obj /Fd_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\yaml-cpp.pdb /FS -c ~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src\\scanner.cpp"
+      },
+      {
+       "file": "~/Projects/WildfireBG-wil174-repeat/build/backtest-v2/_deps/yaml_cpp-src/src/scanscalar.cpp",
+       "command": "\"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.52.37025\\bin\\Hostx64\\x64\\cl.exe\"  /nologo /TP -DYAML_CPP_NO_CONTRIB -DYAML_CPP_STATIC_DEFINE -I~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\yaml_cpp-src\\include -I~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++17 -MD /W3 /wd4127 /wd4355 /Fo_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\src\\scanscalar.cpp.obj /Fd_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\yaml-cpp.pdb /FS -c ~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src\\scanscalar.cpp"
+      },
+      {
+       "file": "~/Projects/WildfireBG-wil174-repeat/build/backtest-v2/_deps/yaml_cpp-src/src/scantag.cpp",
+       "command": "\"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.52.37025\\bin\\Hostx64\\x64\\cl.exe\"  /nologo /TP -DYAML_CPP_NO_CONTRIB -DYAML_CPP_STATIC_DEFINE -I~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\yaml_cpp-src\\include -I~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++17 -MD /W3 /wd4127 /wd4355 /Fo_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\src\\scantag.cpp.obj /Fd_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\yaml-cpp.pdb /FS -c ~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src\\scantag.cpp"
+      },
+      {
+       "file": "~/Projects/WildfireBG-wil174-repeat/build/backtest-v2/_deps/yaml_cpp-src/src/scantoken.cpp",
+       "command": "\"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.52.37025\\bin\\Hostx64\\x64\\cl.exe\"  /nologo /TP -DYAML_CPP_NO_CONTRIB -DYAML_CPP_STATIC_DEFINE -I~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\yaml_cpp-src\\include -I~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++17 -MD /W3 /wd4127 /wd4355 /Fo_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\src\\scantoken.cpp.obj /Fd_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\yaml-cpp.pdb /FS -c ~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src\\scantoken.cpp"
+      },
+      {
+       "file": "~/Projects/WildfireBG-wil174-repeat/build/backtest-v2/_deps/yaml_cpp-src/src/simplekey.cpp",
+       "command": "\"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.52.37025\\bin\\Hostx64\\x64\\cl.exe\"  /nologo /TP -DYAML_CPP_NO_CONTRIB -DYAML_CPP_STATIC_DEFINE -I~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\yaml_cpp-src\\include -I~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++17 -MD /W3 /wd4127 /wd4355 /Fo_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\src\\simplekey.cpp.obj /Fd_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\yaml-cpp.pdb /FS -c ~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src\\simplekey.cpp"
+      },
+      {
+       "file": "~/Projects/WildfireBG-wil174-repeat/build/backtest-v2/_deps/yaml_cpp-src/src/singledocparser.cpp",
+       "command": "\"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.52.37025\\bin\\Hostx64\\x64\\cl.exe\"  /nologo /TP -DYAML_CPP_NO_CONTRIB -DYAML_CPP_STATIC_DEFINE -I~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\yaml_cpp-src\\include -I~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++17 -MD /W3 /wd4127 /wd4355 /Fo_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\src\\singledocparser.cpp.obj /Fd_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\yaml-cpp.pdb /FS -c ~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src\\singledocparser.cpp"
+      },
+      {
+       "file": "~/Projects/WildfireBG-wil174-repeat/build/backtest-v2/_deps/yaml_cpp-src/src/stream.cpp",
+       "command": "\"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.52.37025\\bin\\Hostx64\\x64\\cl.exe\"  /nologo /TP -DYAML_CPP_NO_CONTRIB -DYAML_CPP_STATIC_DEFINE -I~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\yaml_cpp-src\\include -I~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++17 -MD /W3 /wd4127 /wd4355 /Fo_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\src\\stream.cpp.obj /Fd_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\yaml-cpp.pdb /FS -c ~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src\\stream.cpp"
+      },
+      {
+       "file": "~/Projects/WildfireBG-wil174-repeat/build/backtest-v2/_deps/yaml_cpp-src/src/tag.cpp",
+       "command": "\"C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.52.37025\\bin\\Hostx64\\x64\\cl.exe\"  /nologo /TP -DYAML_CPP_NO_CONTRIB -DYAML_CPP_STATIC_DEFINE -I~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\yaml_cpp-src\\include -I~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++17 -MD /W3 /wd4127 /wd4355 /Fo_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\src\\tag.cpp.obj /Fd_deps\\yaml_cpp-build\\CMakeFiles\\yaml-cpp.dir\\yaml-cpp.pdb /FS -c ~\\Projects\\WildfireBG-wil174-repeat\\build\\backtest-v2\\_deps\\yaml_cpp-src\\src\\tag.cpp"
+      }
+     ]
+    },
+    "engine": "wildfire-sim.exe",
+    "engine_sha256": "6294ba3ea9f4dbb3283d41abba0a1e3e7f3ce4186d372699b2a239e5ac52ca3e",
+    "engine_commit": "adb8a38",
+    "device": "cpu",
+    "set_id": "806e8309463648d8b7654fc82132c49b",
+    "complete_sha256": "deb92de7648f158f5e8a4f784df5666f86a9cd9aa46671fca274c354d729b68a"
+   },
+   "calls": {
+    "primary": [
+     {
+      "engine_version": "0.3.0",
+      "engine_commit": "adb8a38",
+      "device": "cuda:NVIDIA GeForce RTX 5050 Laptop GPU",
+      "started_at": "2026-12-24T04:00:11Z",
+      "runtime_ms": 17495
+     },
+     {
+      "engine_version": "0.3.0",
+      "engine_commit": "adb8a38",
+      "device": "cuda:NVIDIA GeForce RTX 5050 Laptop GPU",
+      "started_at": "2026-12-24T04:00:29Z",
+      "runtime_ms": 7418
+     }
+    ],
+    "seed-43": [
+     {
+      "engine_version": "0.3.0",
+      "engine_commit": "adb8a38",
+      "device": "cuda:NVIDIA GeForce RTX 5050 Laptop GPU",
+      "started_at": "2026-12-24T04:00:36Z",
+      "runtime_ms": 7333
+     },
+     {
+      "engine_version": "0.3.0",
+      "engine_commit": "adb8a38",
+      "device": "cuda:NVIDIA GeForce RTX 5050 Laptop GPU",
+      "started_at": "2026-12-24T04:00:44Z",
+      "runtime_ms": 9270
+     }
+    ],
+    "seed-44": [
+     {
+      "engine_version": "0.3.0",
+      "engine_commit": "adb8a38",
+      "device": "cuda:NVIDIA GeForce RTX 5050 Laptop GPU",
+      "started_at": "2026-12-24T04:00:54Z",
+      "runtime_ms": 9252
+     },
+     {
+      "engine_version": "0.3.0",
+      "engine_commit": "adb8a38",
+      "device": "cuda:NVIDIA GeForce RTX 5050 Laptop GPU",
+      "started_at": "2026-12-24T04:01:03Z",
+      "runtime_ms": 15778
+     }
+    ],
+    "ignition-01": [
+     {
+      "engine_version": "0.3.0",
+      "engine_commit": "adb8a38",
+      "device": "cuda:NVIDIA GeForce RTX 5050 Laptop GPU",
+      "started_at": "2026-12-24T04:01:20Z",
+      "runtime_ms": 8887
+     },
+     {
+      "engine_version": "0.3.0",
+      "engine_commit": "adb8a38",
+      "device": "cuda:NVIDIA GeForce RTX 5050 Laptop GPU",
+      "started_at": "2026-12-24T04:01:30Z",
+      "runtime_ms": 4034
+     }
+    ],
+    "ignition-02": [
+     {
+      "engine_version": "0.3.0",
+      "engine_commit": "adb8a38",
+      "device": "cuda:NVIDIA GeForce RTX 5050 Laptop GPU",
+      "started_at": "2026-12-24T04:01:34Z",
+      "runtime_ms": 7598
+     },
+     {
+      "engine_version": "0.3.0",
+      "engine_commit": "adb8a38",
+      "device": "cuda:NVIDIA GeForce RTX 5050 Laptop GPU",
+      "started_at": "2026-12-24T04:01:42Z",
+      "runtime_ms": 7421
+     }
+    ],
+    "ignition-03": [
+     {
+      "engine_version": "0.3.0",
+      "engine_commit": "adb8a38",
+      "device": "cuda:NVIDIA GeForce RTX 5050 Laptop GPU",
+      "started_at": "2026-12-24T04:01:50Z",
+      "runtime_ms": 8344
+     },
+     {
+      "engine_version": "0.3.0",
+      "engine_commit": "adb8a38",
+      "device": "cuda:NVIDIA GeForce RTX 5050 Laptop GPU",
+      "started_at": "2026-12-24T04:01:58Z",
+      "runtime_ms": 7776
+     }
+    ],
+    "ignition-04": [
+     {
+      "engine_version": "0.3.0",
+      "engine_commit": "adb8a38",
+      "device": "cuda:NVIDIA GeForce RTX 5050 Laptop GPU",
+      "started_at": "2026-12-24T04:02:06Z",
+      "runtime_ms": 7193
+     },
+     {
+      "engine_version": "0.3.0",
+      "engine_commit": "adb8a38",
+      "device": "cuda:NVIDIA GeForce RTX 5050 Laptop GPU",
+      "started_at": "2026-12-24T04:02:14Z",
+      "runtime_ms": 6256
+     }
+    ],
+    "ignition-05": [
+     {
+      "engine_version": "0.3.0",
+      "engine_commit": "adb8a38",
+      "device": "cuda:NVIDIA GeForce RTX 5050 Laptop GPU",
+      "started_at": "2026-12-24T04:02:20Z",
+      "runtime_ms": 5123
+     },
+     {
+      "engine_version": "0.3.0",
+      "engine_commit": "adb8a38",
+      "device": "cuda:NVIDIA GeForce RTX 5050 Laptop GPU",
+      "started_at": "2026-12-24T04:02:26Z",
+      "runtime_ms": 4935
+     }
+    ],
+    "ignition-06": [
+     {
+      "engine_version": "0.3.0",
+      "engine_commit": "adb8a38",
+      "device": "cuda:NVIDIA GeForce RTX 5050 Laptop GPU",
+      "started_at": "2026-12-24T04:02:31Z",
+      "runtime_ms": 7555
+     },
+     {
+      "engine_version": "0.3.0",
+      "engine_commit": "adb8a38",
+      "device": "cuda:NVIDIA GeForce RTX 5050 Laptop GPU",
+      "started_at": "2026-12-24T04:02:38Z",
+      "runtime_ms": 7658
+     }
+    ],
+    "ignition-07": [
+     {
+      "engine_version": "0.3.0",
+      "engine_commit": "adb8a38",
+      "device": "cuda:NVIDIA GeForce RTX 5050 Laptop GPU",
+      "started_at": "2026-12-24T04:02:46Z",
+      "runtime_ms": 24815
+     },
+     {
+      "engine_version": "0.3.0",
+      "engine_commit": "adb8a38",
+      "device": "cuda:NVIDIA GeForce RTX 5050 Laptop GPU",
+      "started_at": "2026-12-24T04:03:11Z",
+      "runtime_ms": 9101
+     }
+    ],
+    "ignition-08": [
+     {
+      "engine_version": "0.3.0",
+      "engine_commit": "adb8a38",
+      "device": "cuda:NVIDIA GeForce RTX 5050 Laptop GPU",
+      "started_at": "2026-12-24T04:03:20Z",
+      "runtime_ms": 7862
+     },
+     {
+      "engine_version": "0.3.0",
+      "engine_commit": "adb8a38",
+      "device": "cuda:NVIDIA GeForce RTX 5050 Laptop GPU",
+      "started_at": "2026-12-24T04:03:28Z",
+      "runtime_ms": 7838
+     }
+    ],
+    "ignition-09": [
+     {
+      "engine_version": "0.3.0",
+      "engine_commit": "adb8a38",
+      "device": "cuda:NVIDIA GeForce RTX 5050 Laptop GPU",
+      "started_at": "2026-12-24T04:03:36Z",
+      "runtime_ms": 7616
+     },
+     {
+      "engine_version": "0.3.0",
+      "engine_commit": "adb8a38",
+      "device": "cuda:NVIDIA GeForce RTX 5050 Laptop GPU",
+      "started_at": "2026-12-24T04:03:44Z",
+      "runtime_ms": 7591
+     }
+    ],
+    "ignition-10": [
+     {
+      "engine_version": "0.3.0",
+      "engine_commit": "adb8a38",
+      "device": "cuda:NVIDIA GeForce RTX 5050 Laptop GPU",
+      "started_at": "2026-12-24T04:03:52Z",
+      "runtime_ms": 8501
+     },
+     {
+      "engine_version": "0.3.0",
+      "engine_commit": "adb8a38",
+      "device": "cuda:NVIDIA GeForce RTX 5050 Laptop GPU",
+      "started_at": "2026-12-24T04:04:01Z",
+      "runtime_ms": 8809
+     }
+    ],
+    "fuels-2019": [
+     {
+      "engine_version": "0.3.0",
+      "engine_commit": "adb8a38",
+      "device": "cuda:NVIDIA GeForce RTX 5050 Laptop GPU",
+      "started_at": "2026-12-24T04:04:09Z",
+      "runtime_ms": 15696
+     },
+     {
+      "engine_version": "0.3.0",
+      "engine_commit": "adb8a38",
+      "device": "cuda:NVIDIA GeForce RTX 5050 Laptop GPU",
+      "started_at": "2026-12-24T04:04:25Z",
+      "runtime_ms": 15852
+     }
+    ],
+    "calm": [
+     {
+      "engine_version": "0.3.0",
+      "engine_commit": "adb8a38",
+      "device": "cuda:NVIDIA GeForce RTX 5050 Laptop GPU",
+      "started_at": "2026-12-24T04:04:41Z",
+      "runtime_ms": 7822
+     },
+     {
+      "engine_version": "0.3.0",
+      "engine_commit": "adb8a38",
+      "device": "cuda:NVIDIA GeForce RTX 5050 Laptop GPU",
+      "started_at": "2026-12-24T04:04:49Z",
+      "runtime_ms": 7849
+     }
+    ],
+    "primary-cpu": [
+     {
+      "engine_version": "0.3.0",
+      "engine_commit": "adb8a38",
+      "device": "cpu",
+      "started_at": "2026-12-24T03:57:48Z",
+      "runtime_ms": 96955
+     },
+     {
+      "engine_version": "0.3.0",
+      "engine_commit": "adb8a38",
+      "device": "cpu",
+      "started_at": "2026-12-24T03:59:25Z",
+      "runtime_ms": 135221
+     }
+    ]
+   }
+  }
+ }
+}
