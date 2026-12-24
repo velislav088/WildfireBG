@@ -1,5 +1,9 @@
 # A2, part 1: back-test v2 inputs and pre-registration
 
+> **Superseded on 24 December 2026** by [`docs/model/backtest-v2-plan.md`](../../model/backtest-v2-plan.md).
+> In particular, task 2 selected the detections with the observed scar. That is scoring data, so the frozen
+> protocol uses the Kresna landscape tile instead.
+
 **Goal:** Prepare every input of the second Кресна back-test and draft its pre-registration, without
 running the engine. The protocol must be frozen before any run (ADR-0029, item 18).
 

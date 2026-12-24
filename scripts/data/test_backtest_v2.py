@@ -310,16 +310,15 @@ class BuildTest(unittest.TestCase):
             (folder / f"CMake{language}Compiler.cmake").write_text(
                 f'set(CMAKE_{language}_COMPILER_ID "{name}")\nset(CMAKE_{language}_COMPILER_VERSION "1.2")\n'
                 f'set(CMAKE_{language}_COMPILER_ARG1 "{arg}")\n')
-        (root / "build.ninja").write_text("build x\n  FLAGS = /O2 \n")
-        (root / "CMakeFiles/rules.ninja").write_text(
-            f"rule CXX_COMPILER__a\n  deps = msvc\n  command = {Path.home()}\\cl.exe $FLAGS\n  description = b\n")
+        bt.write_json(root / "compile_commands.json",
+                      [{"file": f"{Path.home()}/a.cpp", "command": f"cl.exe /O2 -c {Path.home()}/a.cpp"}])
 
     def test_the_toolchain_is_recorded_without_the_profile_path(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             self.cmake_files(Path(tmp))
             out = bt.toolchain(Path(tmp))
-        self.assertEqual((out["CMAKE_CXX_COMPILER_VERSION"], out["compile_flags"]), ("1.2", ["/O2"]))
-        self.assertEqual(out["compile_commands"], ["~\\cl.exe $FLAGS"])
+        self.assertEqual(out["CMAKE_CXX_COMPILER_VERSION"], "1.2")
+        self.assertEqual(out["compile_commands"], [{"file": "~/a.cpp", "command": "cl.exe /O2 -c ~/a.cpp"}])
 
     def test_another_compiler_or_extra_arguments_are_refused(self) -> None:
         for change in ({"cxx": "Clang"}, {"arg": "/fp:fast"}):

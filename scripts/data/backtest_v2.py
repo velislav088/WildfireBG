@@ -55,7 +55,7 @@ MEMBERS = 500  # as back-test v1
 PRIMARY_SEED = 42
 ENGINE_VERSION = "0.3.0"
 BUILD_OPTIONS = ("-DCMAKE_BUILD_TYPE=Release", "-DWILDFIRE_ENABLE_CUDA=ON", "-DCMAKE_CUDA_ARCHITECTURES=120",
-                 "-DWILDFIRE_BUILD_TESTS=OFF")
+                 "-DWILDFIRE_BUILD_TESTS=OFF", "-DCMAKE_EXPORT_COMPILE_COMMANDS=ON")
 GPU = "cuda:NVIDIA GeForce RTX 5050 Laptop GPU"  # compute capability 12.0, the only target of the build
 COMPILERS = {"CXX": "MSVC", "CUDA": "NVIDIA"}
 # Variables that choose another compiler or add flags without being seen in BUILD_OPTIONS; also CMAKE_*.
@@ -284,7 +284,7 @@ def check_frozen(registration: str) -> None:
 
 
 def toolchain(build: Path) -> dict:
-    """Compilers, versions, effective flags and commands, from CMake's own files. Refuses other compilers."""
+    """Compilers, versions and the full command of every file, from CMake's own files. Refuses other compilers."""
     cache = dict(re.findall(r"^(\w+):\w+=(.*)$", (build / "CMakeCache.txt").read_text(encoding="utf-8"), re.MULTILINE))
     out = {k: cache.get(k, "") for k in ("CMAKE_BUILD_TYPE", "CMAKE_CXX_FLAGS", "CMAKE_CXX_FLAGS_RELEASE",
                                          "CMAKE_CUDA_FLAGS", "CMAKE_CUDA_FLAGS_RELEASE", "CMAKE_CUDA_ARCHITECTURES")}
@@ -297,11 +297,8 @@ def toolchain(build: Path) -> dict:
             raise BacktestError(f"the {language} compiler is not {expected}")
         if re.search(rf'set\(CMAKE_{language}_COMPILER_ARG1 "[^"]+"\)', text):
             raise BacktestError(f"the {language} compiler has extra arguments")
-    ninja = (build / "build.ninja").read_text(encoding="utf-8")
-    out["compile_flags"] = sorted({f.strip() for f in re.findall(r"^  FLAGS = (.*)$", ninja, re.MULTILINE)})
-    rules = (build / "CMakeFiles/rules.ninja").read_text(encoding="utf-8")
-    commands = re.findall(r"^rule (?:CXX|CUDA)_COMPILER\S*\n(?:  .*\n)*?  command = (.*)$", rules, re.MULTILINE)
-    out["compile_commands"] = sorted({without_home(c) for c in commands})
+    out["compile_commands"] = [{"file": without_home(c["file"]), "command": without_home(c["command"])}
+                               for c in read_json(build / "compile_commands.json")]
     return out
 
 

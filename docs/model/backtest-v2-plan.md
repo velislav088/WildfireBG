@@ -26,9 +26,18 @@ where the satellites saw it over the next 48 hours, better than assuming that it
   area was 1 to 17 ha. They used the site's landscape (2019 fuels), not these inputs, and were not compared
   with any observation.
 - The observed scar, and the results of back-test v1 and of its fitted reconstruction, were known.
-- **Not computed:** any hit rate or Jaccard index of model 0.4, of "no spread" or of a circle on these
-  inputs. The scoring code was tested with rasters of all zeros and all ones only, and with only the
-  model's own score printed. The speed of a 28,800-step run was measured on synthetic terrain.
+- Until 24 December the detections of this fire were selected by their distance to the observed scar. The
+  rule below replaced that before any run. Time zero, the ignition and the 96 scored detections are the
+  same under both rules.
+- **Never computed:** any score of model 0.4 on these inputs. The engine has not run on them.
+- **Computed but never seen: the scores of "no spread".** On 24 December the scoring code was tested five
+  times with made-up model rasters, all zeros and all ones, against the real detections and the real scar.
+  "No spread" does not depend on the model, so its real hit rate and Jaccard index were computed too,
+  together with those of circles as large as nothing or as the whole tile. They were written to temporary
+  files that were deleted, and only the scores of the made-up rasters were shown. A search of the session
+  log and of the reviewer's logs found no reference score. The thresholds were written before the first of
+  these tests and have not changed since. Later tests use made-up observations.
+- The speed of a 28,800-step run was measured on synthetic terrain.
 
 ## Model, frozen
 
@@ -36,7 +45,7 @@ where the satellites saw it over the next 48 hours, better than assuming that it
 |---|---|
 | Model | `0.4-calibrated`, `config/spread_model.yaml` as merged in `bdeca14` (PR #222) |
 | Config SHA-256 | `d0ee30f1f8bfcf4f04001619d0e385b133471e3faa60dc0ecc2fdcea0f71273d` |
-| Engine | 0.3.0, built by `backtest_v2.py build` in a new directory, with fixed options, from engine source identical to the registration. The commit, the options and the SHA-256 of the program are recorded, and only that program is started. The compilers must be MSVC and NVIDIA nvcc. Their versions, flags and commands are recorded too, and environment variables that change the compiler or its flags are refused |
+| Engine | 0.3.0, built by `backtest_v2.py build` in a new directory, with fixed options, from engine source identical to the registration. The commit, the options and the SHA-256 of the program are recorded, and only that program is started. The compilers must be MSVC and NVIDIA nvcc. Their versions and the full command for every source file are recorded too, and environment variables that change the compiler or its flags are refused |
 | Device | CUDA on the RTX 5050 Laptop GPU, for both sets. Windows, MSVC, target compute capability 12.0. The primary run is repeated on the CPU reference engine (see "Before a verdict is published") |
 | Time step | 6 s on the 30 m grid |
 
