@@ -3,8 +3,10 @@
 One page for the presentation. Source for every row: the report ([`docs/report/report.md`](../report/report.md))
 and its appendix.
 
-It describes model 0.3-provisional (`config/spread_model-0.3.yaml`), before the calibration. Since
-24 December 2026 the live model is 0.4-calibrated ([`calibration.md`](../model/calibration.md)).
+It describes model 0.3-provisional (`config/spread_model-0.3.yaml`), before the calibration. The
+comparison of the two engines (speed and equality), the web app timings and the eleven planned Kresna
+runs were measured on 0.2-provisional, which gives the same results. Since 24 December 2026 the live
+model is 0.4-calibrated ([`calibration.md`](../model/calibration.md)).
 
 ## Real
 

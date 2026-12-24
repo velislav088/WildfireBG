@@ -3,8 +3,10 @@
 For the maintainer. Every answer uses only facts from the report or the files it cites; the source
 is in brackets. If a question goes beyond this list, "we have not measured that" is a correct answer.
 
-These answers describe model 0.3-provisional (`config/spread_model-0.3.yaml`), as the report does.
-Since 24 December 2026 the live model is 0.4-calibrated (`docs/model/calibration.md`).
+These answers describe model 0.3-provisional (`config/spread_model-0.3.yaml`), as the report does. The
+comparison of the two engines (speed and equality), the web app timings and the eleven planned Kresna
+runs were measured on 0.2-provisional, which gives the same results. Since 24 December 2026 the live
+model is 0.4-calibrated (`docs/model/calibration.md`).
 
 ## The three standard questions
 

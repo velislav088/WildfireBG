@@ -11,8 +11,10 @@ The Bulgarian slide text and the **speaker notes** live in one file,
 all read it. Questions and answers: [`qa.md`](qa.md). What is real and what is simplified:
 [`real-vs-simplified.md`](real-vs-simplified.md).
 
-The deck describes model 0.3-provisional (`config/spread_model-0.3.yaml`), before the calibration. Since
-24 December 2026 the live model is 0.4-calibrated ([`calibration.md`](../model/calibration.md)).
+The deck describes model 0.3-provisional (`config/spread_model-0.3.yaml`), before the calibration. The
+comparison of the two engines (speed and equality), the web app timings and the eleven planned Kresna
+runs were measured on 0.2-provisional, which gives the same results. Since 24 December 2026 the live
+model is 0.4-calibrated ([`calibration.md`](../model/calibration.md)).
 
 | # | Slide | Message | What moves | Time |
 |---|-------|---------|------------|------|

@@ -6,7 +6,9 @@ English source is named by its own section. Comma is the decimal separator in th
 full stop in the English one.
 
 The numbers are those of model 0.3-provisional (`config/spread_model-0.3.yaml`), as in both reports. The
-live model is 0.4-calibrated ([`calibration.md`](../../model/calibration.md)).
+comparison of the two engines (speed and equality), the web app timings and the eleven planned Kresna
+runs were measured on 0.2-provisional, which gives the same results. The live model is 0.4-calibrated
+([`calibration.md`](../../model/calibration.md)).
 
 | Bulgarian section | Number | English source |
 |---|---|---|
